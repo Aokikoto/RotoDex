@@ -1,6 +1,5 @@
 import { createPokeAPI, LookupError } from './pokeapi.js';
-import { handleDiscord, verify } from './discord.js';
-import {registerDiscordCommands} from './discord-registration.js';
+import { handleDiscord } from './discord.js';
 import {createEncyclopedia} from './encyclopedia.js';
 export {DiscordPresence} from './discord-presence.js';
 import {worldDirectory} from '../public/world-directory.js';
@@ -9,21 +8,11 @@ import {encounterGame,gameVersions} from './discord-locations.js';
 import {worldEncounters} from './world-encounters.js';
 const api=createPokeAPI();
 api.dex=createEncyclopedia(api.get);
-const installRegistrationKey='6b66b79fa6721cd9730bd83b2f9afd3cfe21807b18977352e79be074876c8e24';
 export default {
   async scheduled(_event,env,ctx){if(env.DISCORD_BOT_TOKEN&&env.PRESENCE)ctx.waitUntil(env.PRESENCE.get(env.PRESENCE.idFromName('rotodex-gateway')).fetch('https://presence.internal/ensure',{method:'POST'}));},
   async fetch(request,env,ctx) {
     const url=new URL(request.url);
     if(url.pathname==='/discord/interactions') return handleDiscord(request,env,ctx,api);
-    if(url.pathname==='/discord/register-user-install'&&request.method==='POST'){
-      const body=await request.text();
-      if(body!=='rotodex:user-install' || !await verify(request,body,installRegistrationKey))return new Response('Unauthorized',{status:401});
-      if(!env.DISCORD_BOT_TOKEN||!env.DISCORD_PUBLIC_KEY)return new Response('Registration is unavailable',{status:503});
-      try{
-        const configuration=await registerDiscordCommands(env.DISCORD_BOT_TOKEN,{verifyKey:env.DISCORD_PUBLIC_KEY});
-        return Response.json({complete:true,...configuration});
-      }catch(error){return Response.json({complete:false,error:error.message},{status:502});}
-    }
     if(url.pathname==='/api/presence'){if(!env.DISCORD_BOT_TOKEN||!env.PRESENCE)return Response.json({configured:false,connected:false},{headers:{'Cache-Control':'no-store'}});try{const r=await env.PRESENCE.get(env.PRESENCE.idFromName('rotodex-gateway')).fetch('https://presence.internal/status');return Response.json(await r.json(),{headers:{'Cache-Control':'no-store'}});}catch{return Response.json({configured:true,connected:false,phase:'durable-object-error'},{status:503,headers:{'Cache-Control':'no-store'}});}}
     if(url.pathname==='/api/world'){
       if(request.method!=='GET')return new Response('Method not allowed',{status:405});
