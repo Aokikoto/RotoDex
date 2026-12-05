@@ -42,7 +42,24 @@ const common={23:['First Battle','Iki Town'],90:['First Battle','Ruins of Life']
 const sm={...common,155:['First Battle','Vast Poni Canyon'],359:['Title Defense','Pokémon League'],403:['Rematch','Seafolk Village'],149:['First Battle','Pokémon League'],152:['First Battle','Pokémon League'],153:['First Battle','Pokémon League'],349:['Rematch','Pokémon League'],350:['Rematch','Pokémon League'],351:['Rematch','Pokémon League']};
 const us={...common,497:['First Battle','Exeggutor Island'],359:['Title Defense','Pokémon League'],650:['Rematch','Iki Town'],149:['First Battle','Pokémon League'],153:['First Battle','Pokémon League'],350:['Rematch','Pokémon League'],351:['Rematch','Pokémon League']};
 const kahunaSource='https://bulbapedia.bulbagarden.net/wiki/';
+// ORAS story encounter locations, matched by ROM slot and party against
+// https://www.serebii.net/omegarubyalphasapphire/aquamagma.shtml
+// and the respective Bulbapedia character battle tables. Multi-battle rows
+// describe this trainer's own party, not the partner's separate ROM slot.
+const oras={
+ 'omega-ruby':{
+  235:['Rematch','Seafloor Cavern'],236:['First Battle','Mt. Chimney'],
+  691:['Double Battle with Team Magma Grunt','Meteor Falls'],692:['Rematch','Mt. Chimney'],693:['Rematch','Weather Institute'],
+  694:['Double Battle with Team Magma Grunt','Southern Island'],695:['Rematch','Mt. Pyre'],696:['Rematch','Team Magma Hideout'],697:['Rematch','Petalburg City'],698:['Double Battle with Team Magma Grunt','Mossdeep Space Center']
+ },
+ 'alpha-sapphire':{
+  178:['Rematch','Seafloor Cavern'],231:['First Battle','Mt. Chimney'],
+  683:['Double Battle with Team Aqua Grunt','Southern Island'],684:['Rematch','Mt. Pyre'],685:['Rematch','Team Aqua Hideout'],686:['Rematch','Petalburg City'],687:['Double Battle with Team Aqua Grunt','Mossdeep Space Center'],
+  688:['Double Battle with Team Aqua Grunt','Meteor Falls'],689:['Rematch','Mt. Chimney'],690:['Rematch','Weather Institute']
+ }
+};
 function knownEncounter(game,id,name,role){
+ if(oras[game]?.[id])return oras[game][id];
  const ultra=game==='ultra-sun'||game==='ultra-moon',alola=ultra||game==='sun'||game==='moon';
  if(!alola)return null;
  if(id==='508'&&name==='Nanu')return game==='ultra-moon'?['Rematch','Aether House']:false;
@@ -65,7 +82,7 @@ export function modernArchivedBattles(name,game){
   const levels=team.map(p=>p.level),range=Math.min(...levels)===Math.max(...levels)?'Lv. '+levels[0]:'Lv. '+Math.min(...levels)+'–'+Math.max(...levels);
   const kind=verified?.[0]||format||'Battle';
   const label=kind+' — '+area;
-  const t={name:role?name:display,role,team,source,archive:true,condition:[verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(verified?{extraSources:[kahunaSource+name,'https://www.serebii.net/'+(game.startsWith('ultra')?'ultrasunultramoon':'sunmoon')+'/grandtrials.shtml']}: {})};
+  const t={name:role?name:display,role,team,source,archive:true,condition:[verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(verified?{extraSources:[kahunaSource+name,oras[game]?'https://www.serebii.net/omegarubyalphasapphire/aquamagma.shtml':'https://www.serebii.net/'+(game.startsWith('ultra')?'ultrasunultramoon':'sunmoon')+'/grandtrials.shtml']}: {})};
   results.push({key:slug(area),v:{key:game,name:game},t,battle:'modern:'+game+':'+id,battleLabel:label,choiceLabel:verified?label:kind+' ('+range+') — '+area,verified:!!verified,priority:kind==='First Battle'?0:kind==='Rematch'?1:kind==='Title Defense'?2:3});
  }
  return results.sort((a,b)=>a.priority-b.priority);
