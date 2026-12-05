@@ -24,3 +24,15 @@ test('PWT and archive version limitations remain visible; navigation uses archiv
  const r=trainerMessage('n','black',origin),payload=withGuideControls(r,'trainer','n','black',owner,origin);
  assert.equal(readGuideControl(payload.components[0].components.at(-1).components[1],owner,payload,origin).page,2);
 });
+
+test('Lance HGSS battle labels expose verified locations and no ROM IDs',()=>{
+ const choices=nativeChoices('trainer',[{name:'game',value:'heartgold'},{name:'name',value:'lance'},{name:'battle',value:'',focused:true}]);
+ assert.deepEqual(choices.map(c=>c.name),['First Battle — Indigo Plateau','Double Battle with Player — Team Rocket HQ','Rematch — Indigo Plateau','Double Battle with Clair — Dragon’s Den']);
+ for(const choice of choices){
+  const r=trainerMessage('lance','heartgold',origin,1,{battle:choice.value});
+  assert.ok(r.embeds[0].description.includes(choice.name));
+ }
+ assert.ok(nativeChoices('trainer',[{name:'game',value:'soulsilver'},{name:'name',value:'clair'},{name:'battle',value:'',focused:true}]).some(c=>c.name==='Double Battle with Lance — Dragon’s Den'));
+ assert.ok(archivedBattles('falkner','heartgold').some(r=>r.battleLabel==='Rematch — Fighting Dojo'));
+ assert.ok(archivedBattles('red','heartgold').some(r=>r.battleLabel==='First Battle — Mt. Silver'));
+});

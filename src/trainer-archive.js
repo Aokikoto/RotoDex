@@ -26,15 +26,46 @@ for(const [file,games,rows] of datasets)for(const game of games){
  for(const row of rows){const key=row[0],list=names.get(key)||[];list.push({file,row});names.set(key,list);}
 }
 export function archiveNames(game){return [...(index.get(game)?.keys()||[])];}
+// Verified encounter labels; ROM IDs are internal lookup keys only.
+// Sources: https://bulbapedia.bulbagarden.net/wiki/Lance_(game)
+// https://www.serebii.net/heartgoldsoulsilver/gym-rematch.shtml
+// https://www.serebii.net/pokearth/johto/dragon%27sden.shtml
+const hgss={
+ 244:['First Battle','Indigo Plateau'],675:['Double Battle with Player','Team Rocket HQ'],
+ 701:['Rematch','Indigo Plateau'],733:['Double Battle with Clair',"Dragon’s Den"],
+ 734:['Double Battle with Lance',"Dragon’s Den"],260:['First Battle','Mt. Silver'],
+ 478:['Double Battle with Team Rocket Grunt','Team Rocket HQ'],479:['First Battle','Team Rocket HQ'],
+ 485:['First Battle','Goldenrod Radio Tower'],486:['First Battle','Slowpoke Well'],
+ 487:['Rematch','Goldenrod Radio Tower'],488:['First Battle','Team Rocket HQ'],706:['Rematch','Goldenrod Radio Tower']
+};
+for(const [id,name] of [[20,'Violet'],[21,'Azalea'],[30,'Goldenrod'],[31,'Ecruteak'],[32,'Mahogany'],[33,'Olivine'],[34,'Cianwood'],[35,'Blackthorn'],[253,'Pewter'],[254,'Cerulean'],[255,'Vermilion'],[256,'Celadon'],[257,'Fuchsia'],[258,'Saffron'],[259,'Seafoam Islands'],[261,'Viridian']])hgss[id]=['First Battle',name==='Seafoam Islands'?'Seafoam Islands Gym':name+' Gym'];
+for(let id=712;id<=727;id++)hgss[id]=['Rematch','Fighting Dojo'];
+for(const id of [245,246,247,418])hgss[id]=['First Battle','Indigo Plateau'];
+for(const id of [702,703,704,705])hgss[id]=['Rematch','Indigo Plateau'];
+export function archiveEncounterLabel(file,row,ordinal,count){
+ const [,display,rawName,trainerClass,location,,party,id,battleType]=row;
+ const known=file==='heartgold_soulsilver'?hgss[id]:null;
+ if(known)return {kind:known[0],area:known[1],verified:true};
+ const pwt=file.endsWith('_pwt'),challenge=file.endsWith('_challenge');
+ const area=location||'Location unverified';
+ const rematch=rawName.match(/\brematch\s*(\d+)?/i);
+ const namedPair=display.includes(' & ')?display.split(' & ').slice(1).join(' & '):null;
+ let kind=pwt?'Tournament Battle':challenge?'Challenge Mode':rematch?'Rematch'+(rematch[1]?' '+rematch[1]:''):battleType==='double'?(namedPair?'Double Battle with '+namedPair:'Double Battle'):count===1?'Battle':'Battle '+(ordinal+1);
+ // Don't equate ordering of unknown ROM slots with in-game encounter order.
+ const signature=party.map(p=>p[0]+' Lv. '+p[1]).join(', ');
+ return {kind,area,verified:false,signature};
+}
+
 export function archivedBattles(name,game){
  const results=index.get(game)?.get(slug(name))||[];
- return results.map(({file,row})=>{
+ return results.map(({file,row},ordinal)=>{
   const [key,display,rawName,trainerClass,location,reward,party,id,battleType]=row;
   const pwt=file.endsWith('_pwt'),challenge=file.endsWith('_challenge');
-  const area=location||'Location not mapped';
+  const encounter=archiveEncounterLabel(file,row,ordinal,results.length);
+  const area=encounter.area;
   const tag=pwt?'PWT roster (tentative name match)':challenge?'Challenge Mode':'ROM archive';
   const source='https://github.com/Scotts-Thoughts/pokemon-data/blob/96107bb60fc031b699602483ce67fe201443af1d/trainers/'+file+'.js';
-  const t={name:display,reward,team:party.slice(0,6).map(([name,level,ability,heldItem,moves,id])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),...(id?{id}:{})})),condition:[tag+' • '+(trainerClass||rawName),rawName!==display?rawName:null,battleType&&battleType!=='single'?'Format: '+battleType:null,pwt?'Pool, not a fixed party; trainer attribution provisional':null,!pwt&&['red_blue','gold_silver','firered_leafgreen','diamond_pearl','heartgold_soulsilver','black_white','black2_white2','black2_white2_challenge'].includes(file)?'Combined-version data; individual version availability not confirmed':null,!pwt&&!location?'Exact encounter location / availability not confirmed':null].filter(Boolean).join(' • '),source,archive:true};
-  return {key:slug(area)||'unknown',v:{key:game,name:game},t,battle:'archive:'+file+':'+id,battleLabel:(pwt?'PWT roster':challenge?'Challenge Mode':'Record '+id)+' — '+area};
+  const t={name:display,reward,team:party.slice(0,6).map(([name,level,ability,heldItem,moves,id])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),...(id?{id}:{})})),condition:[tag+' • '+(trainerClass||rawName),rawName!==display?rawName:null,battleType&&battleType!=='single'?'Format: '+battleType:null,pwt?'Pool, not a fixed party; trainer attribution provisional':null,!pwt&&['red_blue','gold_silver','firered_leafgreen','diamond_pearl','heartgold_soulsilver','black_white','black2_white2','black2_white2_challenge'].includes(file)?'Combined-version data; individual version availability not confirmed':null,!pwt&&!location&&!encounter.verified?'Exact encounter location / availability not confirmed':null].filter(Boolean).join(' • '),source,archive:true};
+  return {key:slug(area)||'unknown',v:{key:game,name:game},t,battle:'archive:'+file+':'+id,battleLabel:encounter.kind+' — '+area};
  });
 }

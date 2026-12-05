@@ -64,9 +64,9 @@ export function nativeChoices(command,options=[]){
   if(!game||!value('name'))return [];
   let records;try{records=focused.name==='battle'?trainerRecords(value('name'),game):selectedTrainerRecords(value('name'),game,value('battle'));}catch{return [];}
   if(focused.name==='battle'){
-   const distinct=new Map(records.map(r=>[r.battle,r.battleLabel]));
+   const distinct=new Map(records.map(r=>[r.battle,r.choiceLabel||r.battleLabel]));
    const q=clean(focused.value);
-   return [...distinct].filter(([key,name])=>key.length<=100&&(!q||clean(name).includes(q)||clean(key).includes(q))).slice(0,25).map(([value,name])=>({name:name.slice(0,100),value}));
+   return [...distinct].filter(([key,name])=>key.length<=100&&(!q||clean(name).includes(q))).slice(0,25).map(([value,name])=>({name:name.slice(0,100),value}));
   }
   const starters=unique(records.filter(r=>r.t.starter).map(r=>normalize(r.t.starter)));
   return choices(starters,focused.value);
