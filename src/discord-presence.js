@@ -1,8 +1,5 @@
 // One outbound Discord Gateway session, independent of HTTP slash-command processing.
-import {registerDiscordCommands} from './discord-registration.js';
-
 const DEFAULT_GATEWAY='https://gateway.discord.gg/?v=10&encoding=json';
-const installRegistrationKey='user-install-registration-v1';
 const fatal=new Set([4004,4010,4011,4012,4013,4014]);
 const invalidSession=new Set([4007,4009]);
 export const identifyPayload=token=>({op:2,d:{token,intents:0,properties:{os:'linux',browser:'RotoDex',device:'RotoDex'},presence:{since:null,activities:[{name:'Pokémon | /pokemon',type:0}],status:'online',afk:false}}});
@@ -14,33 +11,11 @@ export class DiscordPresence {
  constructor(state,env){this.state=state;this.env=env;this.socket=null;this.connecting=null;this.seq=null;this.session=null;this.resume=DEFAULT_GATEWAY;this.ready=false;this.ack=true;this.timer=null;this.helloTimer=null;this.retryAt=0;this.failures=0;this.phase='idle';this.closeCode=null;this.upgradeStatus=null;}
  async fetch(request){
   const path=new URL(request.url).pathname;
-  if(path==='/status'){
-   if(this.env.DISCORD_BOT_TOKEN)await this.ensure();
-   const commandRegistration=await this.state.storage.get(installRegistrationKey);
-   return Response.json({...this.status(),commandRegistration});
-  }
-  if(path==='/register-user-install'&&request.method==='POST'){
-   this.commandRegistration??=this.registerUserInstall();
-   try{return Response.json(await this.commandRegistration);}
-   finally{this.commandRegistration=null;}
-  }
+  if(path==='/status'){if(this.env.DISCORD_BOT_TOKEN)await this.ensure();return Response.json(this.status());}
   if(path!=='/ensure'||request.method!=='POST')return new Response('Not found',{status:404});
   if(!this.env.DISCORD_BOT_TOKEN)return Response.json({configured:false,connected:false});
   await this.ensure();
   return Response.json(this.status());
- }
- async registerUserInstall(){
-  const previous=await this.state.storage.get(installRegistrationKey);
-  if(previous?.complete)return previous;
-  let result;
-  try{
-   const configuration=await registerDiscordCommands(this.env.DISCORD_BOT_TOKEN,{verifyKey:this.env.DISCORD_PUBLIC_KEY});
-   result={complete:true,...configuration};
-  }catch(error){
-   result={complete:false,error:error.message};
-  }
-  await this.state.storage.put(installRegistrationKey,result);
-  return result;
  }
  status(){return {configured:!!this.env.DISCORD_BOT_TOKEN,connected:!!(this.ready&&this.socket?.readyState===1),phase:this.phase,closeCode:this.closeCode,upgradeStatus:this.upgradeStatus,retryAt:this.retryAt?new Date(this.retryAt).toISOString():null};}
  async ensure(){
