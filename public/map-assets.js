@@ -13,4 +13,5 @@ export const mapAssets=[
  asset('pallet-frlg','Pallet_Town_FRLG.png','7/77','Pallet Town — town layout','FireRed / LeafGreen','Town layout showing the houses and laboratory.','Amiosi','pallet-town','frlg')
  ,...expandedMapAssets
 ];
-export function mapsFor(location,version=null){return mapAssets.filter(a=>a.location===location&&(!version||a.version===version));}
+export const mapGameIds=a=>a.versions||a.game.split(' / ').map(g=>g.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''));
+export function mapsFor(location,version=null){return mapAssets.filter(a=>a.location===location&&(!version||a.version===version||mapGameIds(a).includes(version)));}
