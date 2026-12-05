@@ -3,6 +3,21 @@ import {characters} from './characters.js';
 import {supplementalPlaces} from '../public/location-supplement.js';
 import {normalize,LookupError} from './pokeapi.js';
 const all=[...categories,'character'];
+// The upstream geography and release catalogues also contain spin-off records.
+const orreLocations=new Set(('outskirt-stand phenac-city snagem-hideout shadow-pokemon-lab pyrite-town pyrite-bldg '+
+ 'pyrite-cave realgam-tower agate-village the-under mt-battle pokemon-hq-lab gateon-port cipher-lab pokespot '+
+ 'onbs cipher-key-lair citadark-isle').split(' '));
+const spinoffVersions=new Set(['colosseum','xd','champions']);
+const releaseScope={
+ location:name=>orreLocations.has(name),
+ 'location-area':name=>[...orreLocations].some(location=>name?.startsWith(location+'-')),
+ region:name=>name==='orre',
+ version:name=>spinoffVersions.has(name),
+ 'version-group':name=>spinoffVersions.has(name),
+};
+const outsideReleaseScope=(category,name)=>Object.hasOwn(releaseScope,category)&&releaseScope[category](name);
+const fullListPath=category=>category+'/?limit=10000&offset=0';
+const missingResource=category=>new LookupError('No matching '+label(category).toLowerCase()+' found.',404);
 export function categoryOf(value){const c=aliases[value]||value;if(!all.includes(c))throw new LookupError('Choose a supported resource category.',400);return c;}
 function queryOf(value){return normalize(value);}
 const keyOf=r=>r.name||resourceRef(r.url)?.key;
@@ -11,14 +26,21 @@ const score=(name,q)=>{const n=name.toLowerCase();return n===q?0:n.startsWith(q)
 export function createEncyclopedia(get){
  async function list(category,limit=50,offset=0){const c=categoryOf(category);limit=Math.min(100,Math.max(1,Number(limit)||50));offset=Math.max(0,Math.min(100000,Math.floor(Number(offset)||0)));
  if(c==='character')return {category:c,count:characters.length,results:characters.slice(offset,offset+limit).map(r=>row(c,r)),offset,limit,source:'Curated official sources'};
+ if(Object.hasOwn(releaseScope,c)){
+  const data=await get(fullListPath(c));
+  const allowed=data.results.filter(r=>!outsideReleaseScope(c,r.name));
+  return {category:c,count:allowed.length,results:allowed.slice(offset,offset+limit).map(r=>row(c,r)),offset,limit,source:'PokéAPI'};
+ }
  const data=await get(c+'/?limit='+limit+'&offset='+offset);return {category:c,count:data.count,results:data.results.map(r=>row(c,r)).filter(r=>r.key),offset,limit,source:'PokéAPI'};}
  async function lookup(category,key){const c=categoryOf(category),q=queryOf(key);
  if(c==='character'){const d=characters.find(x=>x.name===q);if(!d)throw new LookupError('Character not in the curated directory yet.',404);return {category:c,key:q,name:label(d.name),data:d,source:d.source,coverage:'Starter directory; not exhaustive.'};}
+ if(outsideReleaseScope(c,q))throw missingResource(c);
  if(c==='location'&&Object.hasOwn(supplementalPlaces,q)){
  const place=supplementalPlaces[q];
  return {category:c,key:q,name:place.names.en,data:{name:q,region:{name:place.region},areas:[]},source:place.source,coverage:'Documented location. Maps and encounter records may be incomplete.'};}
  if(unnamed.has(c)&&!/^\d+$/.test(q))throw new LookupError('This resource uses a numeric ID. Browse its category to find entries.',400);
- let d;try{d=await get(c+'/'+q+'/');}catch(e){if(e.status===404&&c!=='pokemon')throw new LookupError('No matching '+label(c).toLowerCase()+' found.',404);throw e;}
+ let d;try{d=await get(c+'/'+q+'/');}catch(e){if(e.status===404&&c!=='pokemon')throw missingResource(c);throw e;}
+ if(outsideReleaseScope(c,d.name))throw missingResource(c);
  let machineDetails;
  if(c==='machine'||(c==='item'&&d.machines?.length)){
  const rows=c==='machine'?[d]:[];
@@ -36,8 +58,8 @@ export function createEncyclopedia(get){
  }
  // Keep concurrent upstream connections under the Worker limit. Each list is edge-cached.
  for(let i=0;i<selected.length;i+=5)await Promise.all(selected.slice(i,i+5).map(async c=>{
-  try{if(unnamed.has(c))return;const d=c==='character'?{results:characters,count:characters.length}:await get(c+'/?limit=10000&offset=0',3000);if(d.count>d.results.length)incomplete=true;
-   for(const r of d.results){if(!r.name||(c==='location'&&Object.hasOwn(supplementalPlaces,r.name)))continue;const rank=score(r.name,q);if(rank<99)matches.push({...row(c,r),rank});}
+  try{if(unnamed.has(c))return;const d=c==='character'?{results:characters,count:characters.length}:await get(fullListPath(c),3000);if(d.count>d.results.length)incomplete=true;
+   for(const r of d.results){if(!r.name||outsideReleaseScope(c,r.name)||(c==='location'&&Object.hasOwn(supplementalPlaces,r.name)))continue;const rank=score(r.name,q);if(rank<99)matches.push({...row(c,r),rank});}
   }catch{unavailable.push(c);}
  }));
  matches.sort((a,b)=>a.rank-b.rank||a.name.localeCompare(b.name)||a.category.localeCompare(b.category));

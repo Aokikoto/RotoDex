@@ -15,9 +15,18 @@ export const group=g=>Object.keys(groups).find(k=>groups[k].includes(g))||g;
 const field=(name,value)=>({name:clip(name,256),value:clip(value,800)});
 function response(title,description,fields=[],extra={}){return {embeds:[{title:clip(title,256),description:clip(description,2000),color:ROTOM_ORANGE,fields:fields.slice(0,4),footer:{text:'RotoDex • Main-series video games'},...extra}],allowed_mentions:{parse:[]}};}
 export function mapSupportsGame(a,g){if(a.versions)return a.versions.includes(g)||g===a.version;return a.game.split(' / ').map(normalize).includes(g)||g===a.version&&['oras','hgss','frlg','rse'].includes(g);}
-export function mapMessage(entry,game,origin,page=1){const key=entry.data.name||entry.key;const g=game?normalize(game):'';const maps=mapsFor(key).filter(a=>!g||mapSupportsGame(a,g));
+export function mapsForGame(location,game){
+ const g=game?normalize(game):'';
+ return mapsFor(location).filter(asset=>!g||mapSupportsGame(asset,g));
+}
+export function mapMessage(entry,game,origin,page=1,mapId){
+ const key=entry.data.name||entry.key,maps=mapsForGame(key,game);
  if(!maps.length)return response(entry.name+' — Maps','No map matches this selection.',[],{url:href(origin,'location',key)});
- const i=Math.max(0,Math.min(maps.length-1,Math.floor(Number(page)||1)-1)),a=maps[i];return response(a.title,a.game+' • '+a.note+'\nMap '+(i+1)+' of '+maps.length+'.',[],{image:{url:a.src},url:href(origin,'location',key),footer:{text:'Game imagery © respective rights holders • Bulbagarden Archives / '+a.contributor}});}
+ const i=mapId?maps.findIndex(asset=>asset.id===mapId):Math.max(0,Math.min(maps.length-1,Math.floor(Number(page)||1)-1));
+ if(i<0)throw new LookupError('That map is no longer available for this location and game.',404);
+ const a=maps[i];
+ return response(a.title,a.game+' • '+a.note+'\nMap '+(i+1)+' of '+maps.length+'.',[],{image:{url:a.src},url:href(origin,'location',key),footer:{text:'Game imagery © respective rights holders • Bulbagarden Archives / '+a.contributor}});
+}
 export function guideMessage(entry,game,origin,page=1){const key=entry.data.name||entry.key,g=guideFor(key),v=g?.versions.find(v=>v.key===game)||g?.versions.find(v=>v.key===group(game?normalize(game):''))||(!game?g?.versions[0]:null);const maps=mapsFor(key).filter(a=>!game||mapSupportsGame(a,game));return renderPlace(entry,game,origin,page,g,v,maps);}
 export function encounterMessage(entry,game,origin,page=1){const rows=filterRows(areaRows(entry.data),{game:game?normalize(game):''}),size=12,total=Math.max(1,Math.ceil(rows.length/size)),p=Math.min(total,Math.max(1,Math.floor(Number(page)||1)));const lines=rows.slice((p-1)*size,p*size).map(r=>'**'+label(r.pokemon)+'** • '+label(r.game)+' • '+label(r.method)+' • Lv. '+r.min+(r.min===r.max?'':'–'+r.max)+' • '+r.chance+'%'+(r.conditions.length?' • '+r.conditions.map(label).join(', '):''));return response(entry.name+' — Encounters',lines.length?lines.join('\n')+'\n\nPage '+p+'/'+total:'No recorded matches for this selection.',[],{url:href(origin,'location-area',entry.key)});}
 // Keep battle identity separate from team alternatives and pagination.

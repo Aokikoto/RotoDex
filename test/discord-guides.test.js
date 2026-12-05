@@ -1,5 +1,49 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {mapMessage,guideMessage,encounterMessage,trainerMessage} from '../src/discord-guides.js';import {commands,resourceMessage,locationMessage} from '../src/discord.js';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mapMessage,guideMessage,encounterMessage,trainerMessage,mapsForGame} from '../src/discord-guides.js';
+import {commands,resourceMessage,locationMessage} from '../src/discord.js';
+import {guideResult,readGuideControl,withGuideControls} from '../src/discord-game-picker.js';
 const origin='https://example.com',entry={name:'Mauville City',category:'location',key:'mauville-city',data:{name:'mauville-city'}};
 test('shared maps and trainer moves in Discord',()=>{assert.match(mapMessage(entry,'emerald',origin).embeds[0].image.url,/Mauville/);assert.match(mapMessage(entry,'ruby',origin).embeds[0].image.url,/Mauville_City_RS\.png$/);const rendered=Array.from({length:15},(_,i)=>guideMessage(entry,'oras',origin,i+1)).flatMap(x=>x.embeds);assert.ok(rendered.some(e=>e.title.includes('TM58')));const t=trainerMessage('wattson','oras',origin).embeds;assert.equal(t.length,4);assert.match(t[1].description,/Volt Switch/);assert.match(t[0].url,/mauville-city/);assert.ok(t.slice(1).every(e=>e.thumbnail?.url));});
 test('commands and encounter rows',()=>{for(const n of ['map','place','encounters','trainer','team'])assert.ok(commands.some(c=>c.name===n));const e={name:'Route',key:'route',data:{pokemon_encounters:[{pokemon:{name:'pikachu'},version_details:[{version:{name:'emerald'},encounter_details:[{method:{name:'walk'},min_level:5,max_level:6,chance:20}]}]}]}};assert.match(encounterMessage(e,'emerald',origin).embeds[0].description,/20%/);});
 test('no third-party source navigation',()=>{const r=resourceMessage({name:'Potion',category:'item',key:'potion',data:{},source:'https://other.example'},origin);assert.doesNotMatch(r.embeds[0].description,/other\.example/);const e=locationMessage({displayName:'Mew',name:'mew',events:[{games:['scarlet'],title:'Gift',status:'Ended',location:'Menu',details:'Gift',source:'https://other.example'}]},origin,true);assert.doesNotMatch(e.embeds[0].description,/other\.example/);});
+
+test('map menus jump by title across Discord option limits and preserve arrows and game',async()=>{
+ const name='secret-base',game='omega-ruby',owner='123456789012345678';
+ const location={name:'Secret Base',key:name,data:{name}};
+ const api={dex:{lookup:async()=>location}};
+ const assets=mapsForGame(name,game);
+ const first=withGuideControls(await guideResult(api,'map',name,game,origin),'map',name,game,owner,origin);
+ const menus=first.components.slice(1).map(row=>row.components[0]);
+ assert.deepEqual(menus.map(menu=>menu.options.length),[25,25,1]);
+ assert.ok(menus.every(menu=>menu.type===3));
+ assert.deepEqual(menus.flatMap(menu=>menu.options.map(option=>option.value)),assets.map(asset=>asset.id));
+ assert.ok(menus.flatMap(menu=>menu.options).every(option=>option.label.length<=100&&option.value.length<=100));
+ assert.equal(menus[0].options[0].default,true);
+
+ const last=menus[2].options[0],input={custom_id:menus[2].custom_id,values:[last.value]};
+ assert.deepEqual(readGuideControl(input,'2',first,origin),{forbidden:true});
+ assert.equal(readGuideControl({...input,values:[]},owner,first,origin),null);
+ const control=readGuideControl(input,owner,first,origin);
+ assert.equal(control.game,game);
+ const selected=await guideResult(api,control.cmd,control.name,control.game,origin,control.page,control.filters);
+ assert.equal(selected.embeds[0].title,last.label);
+ assert.equal(selected.embeds[0].image.url,assets.at(-1).src);
+ assert.match(selected.embeds[0].description,/Map 51 of 51/);
+
+ const final=withGuideControls(selected,'map',name,game,owner,origin);
+ assert.equal(final.components[3].components[0].options[0].default,true);
+ const [previous,next]=final.components[0].components;
+ assert.equal(next.disabled,true);
+ const back=readGuideControl(previous,owner,final,origin);
+ assert.equal(back.page,50);
+ assert.equal(back.game,game);
+ await assert.rejects(guideResult(api,'map',name,game,origin,1,{mapId:'removed-map'}),{status:404});
+});
+
+test('a single map keeps its existing embed with no navigation rows',()=>{
+ const location={name:'Pallet Town',key:'pallet-town',data:{name:'pallet-town'}};
+ const map=withGuideControls(mapMessage(location,'firered',origin),'map',location.key,'firered','1',origin);
+ assert.deepEqual(map.components,[]);
+ assert.match(map.embeds[0].image.url,/Pallet_Town_FRLG\.png$/);
+});

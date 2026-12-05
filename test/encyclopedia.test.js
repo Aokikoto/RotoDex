@@ -18,3 +18,28 @@ test('source-backed locations resolve without an upstream ID and remain searchab
  const matches=await dex.search('hyperspace lumiose','location');
  assert.deepEqual(matches.results,[{category:'location',key:'hyperspace-lumiose',name:'Hyperspace Lumiose'}]);
 });
+
+test('main-series geography and release browsing exclude upstream spin-offs before pagination',async()=>{
+ const listings={
+  location:['pallet-town','outskirt-stand','viridian-city'],
+  'location-area':['kanto-route-1-area','outskirt-stand-outside','motostoke-outskirts-area'],
+  region:['kanto','orre','paldea'],
+  version:['black','colosseum','xd','champions','black-2'],
+  'version-group':['black-white','colosseum','xd','champions','black-2-white-2'],
+ };
+ const dex=createEncyclopedia(async path=>{
+  if(path==='location/1095/')return {id:1095,name:'outskirt-stand'};
+  const names=listings[path.split('/')[0]];
+  return {count:names.length,results:names.map(name=>({name}))};
+ });
+ for(const [category,names] of Object.entries(listings)){
+  const page=await dex.list(category,1,1);
+  assert.equal(page.count,2,category);
+  assert.deepEqual(page.results.map(r=>r.key),[names.at(-1)],category);
+  for(const name of names.slice(1,-1)){
+   assert.deepEqual((await dex.search(name,category)).results,[]);
+   await assert.rejects(dex.lookup(category,name),{status:404});
+  }
+ }
+ await assert.rejects(dex.lookup('location','1095'),{status:404});
+});

@@ -1,6 +1,6 @@
 import {gameVersions,gameName,encounterGame} from './discord-locations.js';
 import {normalize,LookupError,pretty} from './pokeapi.js';
-import {mapMessage,guideMessage,encounterMessage,trainerMessage,mapSupportsGame,group} from './discord-guides.js';
+import {mapMessage,guideMessage,encounterMessage,trainerMessage,mapsForGame,mapSupportsGame,group} from './discord-guides.js';
 import {guideFor,guides} from '../public/guide-registry.js';
 import {archiveNames} from './trainer-archive.js';
 import {modernArchiveNames} from './modern-trainer-archive.js';
@@ -48,6 +48,27 @@ function stateUrl(origin,cmd,name,game,page,base,filters={}){
 }
 const cid=(cmd,owner,action,page=1)=>['rdguide',cmd,owner,action,page].join(':');
 const btn=(emoji,custom_id,disabled=false)=>({type:2,style:2,emoji:{name:emoji},custom_id,disabled});
+function mapControlRows(maps,page,buttons,owner){
+ // Discord allows 25 options per select and five action rows per message.
+ const menuSize=25,visibleMaps=menuSize*4;
+ const start=Math.floor((page-1)/visibleMaps)*visibleMaps;
+ const end=Math.min(start+visibleMaps,maps.length);
+ if(start>0)buttons.push({type:2,style:2,label:'Earlier map choices',custom_id:cid('map',owner,'prev',start)});
+ if(end<maps.length)buttons.push({type:2,style:2,label:'More map choices',custom_id:cid('map',owner,'next',end+1)});
+ const rows=[{type:1,components:buttons}];
+ const clipOption=value=>value.length>100?value.slice(0,99)+'…':value;
+ for(let offset=start;offset<end;offset+=menuSize){
+  const last=Math.min(offset+menuSize,end);
+  const options=maps.slice(offset,last).map((asset,index)=>({
+   label:clipOption(asset.title),value:asset.id,description:clipOption(asset.game),default:offset+index+1===page,
+  }));
+  rows.push({type:1,components:[{
+   type:3,custom_id:cid('map',owner,'map',offset+1),min_values:1,max_values:1,options,
+   placeholder:maps.length>menuSize?'Choose a map ('+(offset+1)+'–'+last+')':'Choose a map',
+  }]});
+ }
+ return rows;
+}
 export function guidePicker(cmd,name,owner,origin,versions=[]){
  const choices=versions.map(value=>({label:gameName(value),value}));
  const components=[];
@@ -58,7 +79,7 @@ export function readGuideControl(data,owner,message,origin){
  const parts=String(data?.custom_id||'').split(':');
  if(parts.length!==5||parts[0]!=='rdguide')return null;
  const [,cmd,expectedOwner,action,page]=parts;
- if(!guideCommands.includes(cmd)||!/^\d{1,22}$/.test(expectedOwner)||!/^(menu|prev|next|pick\d+)$/.test(action))return null;
+ if(!guideCommands.includes(cmd)||!/^\d{1,22}$/.test(expectedOwner)||!(/^(menu|prev|next|pick\d+)$/.test(action)||cmd==='map'&&action==='map'))return null;
  if(owner!==expectedOwner)return {forbidden:true};
  const container=message?.components?.find(c=>c.type===17);
  const header=container?.components?.[0];
@@ -70,6 +91,11 @@ export function readGuideControl(data,owner,message,origin){
  const game=encounterGame(action.startsWith('pick')?data.values?.[0]:url.searchParams.get('rdgame'));
  if(action.startsWith('pick')&&!data.values?.[0])return null;
  const filters={};if(cmd==='trainer'){const battle=url.searchParams.get('rdbattle'),starter=url.searchParams.get('rdstarter');if(battle)filters.battle=battle;if(starter)filters.starter=starter;}
+ if(action==='map'){
+  const mapId=data.values?.[0];
+  if(data.values?.length!==1||typeof mapId!=='string'||mapId.length===0||mapId.length>100)return null;
+  filters.mapId=mapId;
+ }
  return {cmd,name,action,game,page:action==='prev'||action==='next'?Math.max(1,Math.min(10000,Number(page)||1)):1,...(Object.keys(filters).length?{filters}:{})};
 }
 export function withGuideControls(payload,cmd,name,game,owner,origin,filters={}){
@@ -102,13 +128,15 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
   if(buttons.length)children.push({type:1,components:buttons});
   return {flags:32768,content:null,embeds:null,components:[{type:17,accent_color:embed.color,components:children}],allowed_mentions:payload.allowed_mentions};
  }
- return {...payload,content:null,components:buttons.length?[{type:1,components:buttons}]:[]};
+ const components=buttons.length?(cmd==='map'?mapControlRows(mapsForGame(new URL(embed.url).searchParams.get('key'),game),page,buttons,owner):[{type:1,components:buttons}]):[];
+ return {...payload,content:null,components};
 }
 export async function guideResult(api,cmd,name,game,origin,page=1,filters={}){
  if(cmd==='trainer')return trainerMessage(name,game,origin,page,filters);
  const category=cmd==='encounters'?'location-area':'location';
  let entry;if(game){const entries=await matchingEntries(api,cmd,name);const matches=entries.filter(e=>entryGames(e,cmd).has(game));if(matches.length>1){const preferred=matches.find(e=>e.key.startsWith(regionForGame(game)+'-'));if(!preferred)throw new LookupError('Multiple matching locations. Include the region in the name.',400);entry=preferred;}else entry=matches[0];if(!entry)throw new LookupError('No matching documented data for this game.',404);}else entry=await resolvePlace(api.dex,category,name,game);
- return (cmd==='map'?mapMessage:cmd==='place'?guideMessage:encounterMessage)(entry,game,origin,page);
+ if(cmd==='map')return mapMessage(entry,game,origin,page,filters.mapId);
+ return (cmd==='place'?guideMessage:encounterMessage)(entry,game,origin,page);
 }
 
 const versionGroups={
