@@ -50,3 +50,16 @@ test('encounter-specific trainer titles are visible without changing lookup valu
  assert.equal(trainerMessage('steven','emerald',origin).embeds[0].title,'Pokémon Trainer Steven');
  assert.equal(trainerRecords('lance','heartgold')[0].battleLabel,'First Battle — Indigo Plateau');
 });
+
+test('Unova facility bosses and story multi battles retain precise version-specific locations',()=>{
+ for(const [game,area,legend] of [['black-2','Black Tower','Latios'],['white-2','White Treehollow','Latias']]){
+  const b=archivedBattles('benga',game);
+  assert.equal(b.length,1);
+  assert.equal(b[0].battleLabel,'Facility Boss Battle — '+area+' — Area 10');
+  assert.ok(b[0].t.team.some(p=>p.name===legend));
+  assert.equal(b[0].verified,true);
+  assert.ok(archivedBattles('ingo',game).some(r=>r.battleLabel==='Multi Battle with Emmet — Nimbasa City — Gear Station'));
+  assert.ok(archivedBattles('emmet',game).some(r=>r.battleLabel==='Multi Battle with Ingo — Nimbasa City — Gear Station'));
+ }
+ assert.equal(archivedBattles('steven','emerald')[0].battleLabel,'Special Battle — Meteor Falls');
+});
