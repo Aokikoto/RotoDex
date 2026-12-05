@@ -13,10 +13,22 @@ test('rival records retain version, location, starter and real teams',()=>{
  assert.equal(rivalsAt('hoenn-route-110','black').length,0);
 });
 test('rival battle available on both trainer and place',()=>{
- const result=trainerMessage('may','emerald',origin,4).embeds[0];
+ const result=trainerMessage('may','emerald',origin,7).embeds[0];
  assert.match(result.description,/Hoenn Route 110/);
  assert.match(result.description,/Player chose/);
  const entry={key:'hoenn-route-110',name:'Route 110',data:{name:'hoenn-route-110',region:{name:'hoenn'},areas:[]}};
  const pages=Array.from({length:8},(_,i)=>guideMessage(entry,'emerald',origin,i+1));
  assert.ok(pages.some(p=>p.embeds[0].description.includes('Battle: May')&&p.embeds[0].description.includes('Player chose')));
+});
+
+test('Emerald May and Brendan have all five story encounters, with alternate Rustboro location and correct variant distinctions',()=>{
+ for(const rival of ['May','Brendan']){
+  const records=rivalBattles.filter(r=>r.name===rival&&r.games.includes('emerald'));
+  assert.equal(records.length,15);
+  for(let i=1;i<=5;i++)assert.equal(records.filter(r=>r.order===i).length,3);
+  assert.equal(rivalsAt('hoenn-route-104','emerald').filter(r=>r.name===rival&&r.order===2).length,3);
+  assert.equal(rivalsAt('lilycove-city','emerald').filter(r=>r.name===rival&&r.order===5).length,3);
+  assert.equal(records.find(r=>r.order===2&&r.starter==='Torchic').team[0].name,rival==='May'?'Torkoal':'Slugma');
+  assert.equal(records.find(r=>r.order===4&&r.starter==='Mudkip').team[1].name,rival==='May'?'Lombre':'Pelipper');
+ }
 });

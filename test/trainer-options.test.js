@@ -15,7 +15,8 @@ test('trainer registers two optional native autocomplete options after required 
 });
 test('battle choices deduplicate starter variants and depend on game and trainer',()=>{
  const battles=choices(base,'battle');
- assert.equal(battles.length,2);
+ assert.equal(battles.length,5);
+ assert.deepEqual(battles.map(c=>Number(c.name.match(/^Battle (\d+)/)[1])),[1,2,3,4,5]);
  assert.ok(battles.every(c=>c.name.length<=100&&c.value.length<=100));
  assert.equal(choices(base,'battle','110').length,1);
  assert.deepEqual(choices([{name:'game',value:'black'},{name:'name',value:'may'}],'battle'),[]);

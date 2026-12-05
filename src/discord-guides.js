@@ -20,9 +20,9 @@ export function encounterMessage(entry,game,origin,page=1){const rows=filterRows
 export function trainerRecords(name,game){
  const q=normalize(name),g=game?group(normalize(game)):'',matches=[];
  for(const [key,guide] of Object.entries(guides))for(const v of guide.versions)if(!g||g===v.key||game===v.key)for(const a of v.areas)for(const t of a.trainers??[]){
-  if(normalize(t.name)!==q)continue;
+  if(normalize(t.name)!==q||(t.location&&t.location!==key))continue;
   const battle=[key,String(t.order??0),normalize(a.name)].join(':');
-  const battleLabel=(t.order!=null?'Battle '+t.order+' — ':'')+a.name+(normalize(a.name)===normalize(key)||normalize(a.name)===normalize(label(key).replace(/^(Hoenn|Sinnoh|Unova|Kanto|Johto|Alola|Kalos|Galar|Paldea) /i,''))?'':' · '+label(key));
+  const battleLabel=(t.order!=null?'Battle '+t.order+' — ':'')+a.name+(normalize(a.name).startsWith(normalize(key))||normalize(a.name)===normalize(label(key).replace(/^(Hoenn|Sinnoh|Unova|Kanto|Johto|Alola|Kalos|Galar|Paldea) /i,''))?'':' · '+label(key));
   matches.push({key,v,t,battle,battleLabel});
  }
  return matches.sort((a,b)=>(a.t.order??0)-(b.t.order??0)||a.key.localeCompare(b.key)||a.battle.localeCompare(b.battle));
