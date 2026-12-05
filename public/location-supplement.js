@@ -6,7 +6,7 @@ const wildZones = Array.from({length: 20}, (_, index) => {
 });
 
 const places = [
-  ['silph-co', 'Silph Co.', 'kanto', 3, 'Silph_Co.'],
+  ['silph-co', 'Silph Co.', 'kanto', [1, 3], 'Silph_Co.'],
   ['obsidian-fieldlands', 'Obsidian Fieldlands', 'hisui', 8, 'Obsidian_Fieldlands'],
   ['crimson-mirelands', 'Crimson Mirelands', 'hisui', 8, 'Crimson_Mirelands'],
   ['cobalt-coastlands', 'Cobalt Coastlands', 'hisui', 8, 'Cobalt_Coastlands'],
@@ -27,6 +27,6 @@ const places = [
 
 export const supplementalPlaces = Object.fromEntries(
   places.map(([key, en, region, generation, article]) => [
-    key, {names: {en}, region, generations: [generation], source: bulbapedia + article},
+    key, {names: {en}, region, generations: [].concat(generation), source: bulbapedia + article},
   ])
 );

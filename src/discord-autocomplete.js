@@ -2,7 +2,8 @@ import {encounterIndex} from './encounter-index.js';
 import {gameVersions,gameName,encounterGame} from './discord-locations.js';
 import {guides} from '../public/guide-registry.js';
 import {mapAssets,mapLocationKeys} from '../public/map-assets.js';
-import {mapSupportsGame,group,trainerRecords,selectedTrainerRecords} from './discord-guides.js';
+import {mapMatchesSelection,mapSupportsGame,group,trainerRecords,selectedTrainerRecords} from './discord-guides.js';
+import {mapGameBundles,mapGameSelection,mapLocationEditionLabel} from './map-game-bundles.js';
 import {eventsFor,eventPokemon} from './events.js';
 import {pretty,normalize} from './pokeapi.js';
 import {extraPlaces,excludedPlace,placeCategory} from './place-catalog.js';
@@ -32,7 +33,7 @@ function trainersFor(game){
 }
 export function namesFor(command,game){
  if(command==='place')return placesFor(game);
- if(command==='map')return unique(mapAssets.filter(a=>mapSupportsGame(a,game)).flatMap(mapLocationKeys));
+ if(command==='map')return unique(mapAssets.filter(a=>mapMatchesSelection(a,game)).flatMap(mapLocationKeys));
  if(command==='encounters')return index(game,'areas');
  if(command==='trainer')return trainersFor(game);
  return [];
@@ -57,6 +58,11 @@ export function nativeChoices(command,options=[]){
  const pokemon=value('pokemon');
  if(focused.name==='pokemon'&&['location','events'].includes(command))return choices(command==='events'?eventPokemon():allPokemon,focused.value);
  if(focused.name==='game'){
+  if(command==='map'){
+   const query=clean(focused.value);
+   return mapGameBundles.filter(bundle=>[bundle.name,bundle.key,...bundle.editions.map(gameName)].some(name=>clean(name).includes(query)))
+    .map(({id,name})=>({name,value:id}));
+  }
   const games=command==='game'?gameVersions:geography.includes(command)?gameVersions.filter(game=>namesFor(command,game).length):gamesForPokemon(pokemon,command==='events');
   const values=['location','events'].includes(command)&&games.length?['all',...games]:games;
   return choices(values,focused.value,v=>v==='all'?'All recorded games':'Pokémon '+gameName(v));
@@ -74,7 +80,7 @@ export function nativeChoices(command,options=[]){
   return choices(starters,focused.value);
  }
  if(focused.name==='name'&&geography.includes(command)){
-  let game;try{game=encounterGame(value('game'));}catch{return [];}
+  let game;try{game=(command==='map'?mapGameSelection:encounterGame)(value('game'));}catch{return [];}
   const category=value('category');
   if(command==='trainer'&&game){
    const labels=new Map();
@@ -91,7 +97,11 @@ export function nativeChoices(command,options=[]){
    };
    return choices(namesFor(command,game),focused.value,trainerLabel);
   }
-  return game?choices(namesFor(command,game).filter(key=>command!=='place'||!category||placeCategory(key)===category),focused.value,placeName):[];
+  const locationLabel=command==='map'?key=>{
+   const edition=mapLocationEditionLabel(key,game);
+   return placeName(key)+(edition?' ('+edition+')':'');
+  }:placeName;
+  return game?choices(namesFor(command,game).filter(key=>command!=='place'||!category||placeCategory(key)===category),focused.value,locationLabel):[];
  }
  return [];
 }

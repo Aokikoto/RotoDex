@@ -5,6 +5,7 @@ import {label} from '../public/catalog.js';
 import {gameChoices,encounterGame,locationMessage,locationPicker,readLocationControl} from './discord-locations.js';
 import {guideCommands,readGuideControl,withGuideControls,guideResult,filteredGuidePicker} from './discord-game-picker.js';
 import {nativeCommands,nativeOptions,nativeChoices} from './discord-autocomplete.js';
+import {mapGameSelection} from './map-game-bundles.js';
 export {locationMessage};
 const shortcuts={move:'move',ability:'ability',item:'item',berry:'berry',area:'location-area',region:'region',game:'version',nature:'nature',type:'type',character:'character',species:'pokemon-species',form:'pokemon-form',breeding:'egg-group',tm:'machine',evolution:'evolution-chain'};
 export const commands=[{name:'pokemon',description:'Look up a main-series Pokémon by name or National Dex ID',type:1,options:[{name:'name',description:'Pokémon name or ID',type:3,required:true}]},...['location','events'].map(name=>({name,description:name==='location'?'Find Pokémon encounters by game':'Find historical Pokémon events by game',type:1,options:[{name:'pokemon',description:'Pokémon name or ID',type:3,required:true}]}))];
@@ -64,7 +65,7 @@ export async function handleDiscord(request,env,ctx,api) {
     else if(control){const p=await api.locations(control.id,control.action==='menu'?null:control.game);payload=control.action==='menu'?locationPicker(p,control.eventOnly,owner):{content:null,...locationMessage(p,origin,control.eventOnly,control.page,owner)};}
     else if(cmd==='pokemon')payload=pokemonMessage(await api.pokemon(name),origin);
     else if(cmd==='location'||cmd==='events'){const p=await api.locations(name,encounterGame(game));payload=locationMessage(p,origin,cmd==='events',page,owner);}
-    else if(guideCommands.includes(cmd)){const q=cmd==='game'?'game':name;const selected=encounterGame(cmd==='game'?(game||name):game);if(!selected)throw new LookupError('Select a game in the slash command. Refresh Discord if the game field is missing.',400);const result=cmd==='game'?resourceMessage(await api.dex.lookup('version',selected),origin):await guideResult(api,cmd,q,selected,origin,page,filters);payload=withGuideControls(result,cmd,q,selected,owner,origin,filters);}
+    else if(guideCommands.includes(cmd)){const q=cmd==='game'?'game':name;const selected=(cmd==='map'?mapGameSelection:encounterGame)(cmd==='game'?(game||name):game);if(!selected)throw new LookupError('Select a game in the slash command. Refresh Discord if the game field is missing.',400);const result=cmd==='game'?resourceMessage(await api.dex.lookup('version',selected),origin):await guideResult(api,cmd,q,selected,origin,page,filters);payload=withGuideControls(result,cmd,q,selected,owner,origin,filters);}
     else if(cmd==='team')payload={embeds:[{title:'RotoDex Team Builder',description:'Plan six Pokémon, their moves, abilities, items and natures.',url:origin+'/team.html',color:0x27C7E8}],allowed_mentions:{parse:[]}};
     else if(cmd==='search')payload=searchMessage(await api.dex.search(name),name,origin);
     else {const category=cmd==='lookup'?i.data.options.find(o=>o.name==='category')?.value:shortcuts[cmd];payload=resourceMessage(await api.dex.lookup(category,name),origin);} }

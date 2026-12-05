@@ -1,5 +1,17 @@
 // Location layouts from the Game Boy and Game Boy Advance Archives categories.
 const rows = [
+  // Bulbapedia's layout tables share all 11 floors across the six original releases.
+  ["silph-co", "Silph Co. 1F", "Silph_Co_1F_RBY.png", "b5", "SILPH_RBY"],
+  ["silph-co", "Silph Co. 2F", "Silph_Co_2F_RBY.png", "45", "SILPH_RBY"],
+  ["silph-co", "Silph Co. 3F", "Silph_Co_3F_RBY.png", "68", "SILPH_RBY"],
+  ["silph-co", "Silph Co. 4F", "Silph_Co_4F_RBY.png", "f3", "SILPH_RBY"],
+  ["silph-co", "Silph Co. 5F", "Silph_Co_5F_RBY.png", "74", "SILPH_RBY"],
+  ["silph-co", "Silph Co. 6F", "Silph_Co_6F_RBY.png", "2f", "SILPH_RBY"],
+  ["silph-co", "Silph Co. 7F", "Silph_Co_7F_RBY.png", "d3", "SILPH_RBY"],
+  ["silph-co", "Silph Co. 8F", "Silph_Co_8F_RBY.png", "51", "SILPH_RBY"],
+  ["silph-co", "Silph Co. 9F", "Silph_Co_9F_RBY.png", "d5", "SILPH_RBY"],
+  ["silph-co", "Silph Co. 10F", "Silph_Co_10F_RBY.png", "69", "SILPH_RBY"],
+  ["silph-co", "Silph Co. 11F", "Silph_Co_11F_RBY.png", "fb", "SILPH_RBY"],
   ["ancient-tomb", "Ancient Tomb interior", "Ancient_Tomb_interior_E.png", "2b", "E"],
   ["berry-forest", "Berry Forest", "Berry_Forest.png", "b1", "FRLG"],
   ["birth-island", "Birth Island", "Birth_Island_E.png", "78", "E"],
@@ -313,6 +325,7 @@ const releases = {
   RG: ['Red (Japan) / Green (Japan)', 'rg-japan', ['red-japan', 'green-japan']],
   RB: ['Red / Blue / Blue (Japan)', 'rby', ['red', 'blue', 'blue-japan']],
   RBY: ['Red / Blue / Yellow / Blue (Japan)', 'rby', ['red', 'blue', 'yellow', 'blue-japan']],
+  SILPH_RBY: ['Red / Blue / Yellow / Red (Japan) / Blue (Japan) / Green (Japan)', 'rby', ['red', 'blue', 'yellow', 'red-japan', 'blue-japan', 'green-japan']],
   Y: ['Yellow', 'rby', ['yellow']],
   R: ['Ruby', 'rse', ['ruby']],
   S: ['Sapphire', 'rse', ['sapphire']],
@@ -339,6 +352,7 @@ export const gameBoyMapAssets = rows.map(([location, title, file, hash, release]
     id: 'game-boy-' + file.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
     location,
     ...(title==='Kanto Routes 14 and 15' ? {alternateLocations:['kanto-route-15']} : {}),
+    ...(location==='silph-co' ? {alternateLocations:['saffron-city']} : {}),
     game,
     version,
     versions,

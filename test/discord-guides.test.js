@@ -89,5 +89,69 @@ test('each FireRed and LeafGreen Silph Co. floor opens from the named location',
   const selected=await guideResult({dex},control.cmd,control.name,control.game,origin,control.page,control.filters);
   assert.match(selected.embeds[0].image.url,/Silph_Co_11F_FRLG\.png$/);
  }
- assert.deepEqual(mapsForGame(key,'red'),[]);
+ assert.ok(mapsForGame(key,'red').every(map=>map.file.endsWith('_RBY.png')));
+});
+
+test('the two original Kanto bundles can each select all 11 source-matched Silph Co. floors',async()=>{
+ const name='Silph Co.',key='silph-co',owner='123456789012345678';
+ const dex=createEncyclopedia(async()=>assert.fail('Silph Co. is a source-backed location'));
+ const releases=['red','blue','yellow','red-japan','blue-japan','green-japan'];
+ const files=Array.from({length:11},(_,index)=>'Silph_Co_'+(index+1)+'F_RBY.png');
+ for(const game of releases){
+  assert.ok(placesFor(game,{includeMaps:false}).includes(key));
+  assert.deepEqual(mapsForGame(key,game).map(asset=>asset.file),files);
+ }
+ for(const bundle of ['bundle-rby','bundle-rbg-jp']){
+  assert.deepEqual(nativeChoices('map',[{name:'game',value:bundle},{name:'name',value:name,focused:true}]),[{name,value:key}]);
+  const result=withGuideControls(await guideResult({dex},'map',name,bundle,origin),'map',name,bundle,owner,origin);
+  const [picker]=result.components[0].components;
+  assert.deepEqual(picker.options.map(option=>option.label),files.map((_,index)=>'Silph Co. '+(index+1)+'F'));
+  const selection=readGuideControl({custom_id:picker.custom_id,values:[picker.options.at(-1).value]},owner,result,origin);
+  assert.equal(selection.game,bundle);
+  const selected=await guideResult({dex},selection.cmd,selection.name,selection.game,origin,selection.page,selection.filters);
+  assert.match(selected.embeds[0].image.url,/Silph_Co_11F_RBY\.png$/);
+ }
+});
+
+test('shared layouts reuse their image in each supported bundle with a bundle-specific header',()=>{
+ for(const [key,first,second,names] of [
+  ['hoenn-route-122','bundle-rs','bundle-emerald',['Ruby/Sapphire','Emerald']],
+  ['canalave-city','bundle-dp','bundle-platinum',['Diamond/Pearl','Platinum']],
+  ['abyssal-ruins','bundle-bw','bundle-b2w2',['Black/White','Black 2/White 2']],
+ ]){
+  const alternate=mapsForGame(key,second);
+  const shared=mapsForGame(key,first).find(asset=>alternate.includes(asset));
+  assert.ok(shared,key);
+  const location={name:key,key,data:{name:key}};
+  for(const [bundle,name] of [[first,names[0]],[second,names[1]]]){
+   const {embeds:[embed]}=mapMessage(location,bundle,origin,1,shared.id);
+   assert.equal(embed.image.url,shared.src);
+   assert.ok(embed.description.startsWith('Pokémon '+name+' • '));
+  }
+ }
+});
+
+test('floor names stay intact for exclusive locations and expansions are named in embeds',()=>{
+ const view=(key,game,withControls=false)=>{
+  const location={name:key,key,data:{name:key}};
+  const response=mapMessage(location,game,origin);
+  return withControls?withGuideControls(response,'map',key,game,'1',origin):response;
+ };
+ const aqua=view('team-aqua-hideout','bundle-rs',true);
+ const options=aqua.components[0].components[0].options;
+ assert.deepEqual(options.map(option=>option.label),['Aqua Hideout 1F','Aqua Hideout B1F','Aqua Hideout B2F']);
+ assert.ok(options.every(option=>!option.description));
+ assert.match(aqua.embeds[0].description,/Ruby\/Sapphire • Sapphire/);
+ for(const [key,game,expansion] of [
+  ['brawlers-cave','bundle-swsh','The Isle of Armor'],
+  ['apple-hills','bundle-sv','The Teal Mask'],
+  ['hyperspace-lumiose','bundle-za','Mega Dimension'],
+ ]){
+  assert.ok(view(key,game).embeds[0].description.includes(expansion),key);
+ }
+ const galar=view('galar','bundle-swsh',true);
+ assert.match(galar.embeds[0].title,/Expansion Pass/);
+ assert.ok(galar.components[0].components[0].options.every(option=>!JSON.stringify(option).includes('Expansion Pass')));
+ const variants=view('reversal-mountain','bundle-b2w2',true).components[0].components[0].options;
+ assert.deepEqual(variants.filter(option=>option.label==='Reversal Mountain 1F').map(option=>option.description),['Black 2','White 2']);
 });

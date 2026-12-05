@@ -8,6 +8,7 @@ import {trainerSprite} from './trainer-sprites.js';
 import {archivedBattles} from './trainer-archive.js';
 import {modernArchivedBattles} from './modern-trainer-archive.js';
 import {curatedRole,titledTrainer} from './trainer-roles.js';
+import {mapBundleFor,mapEditionName,mapExpansions} from './map-game-bundles.js';
 const clip=(s,n)=>String(s).length>n?String(s).slice(0,n-1)+'…':String(s);
 const href=(origin,c,k)=>origin+'/?'+new URLSearchParams({category:c,key:k});
 const groups={oras:['oras','omega-ruby','alpha-sapphire','omega-ruby-alpha-sapphire'],rse:['rse','ruby','sapphire','emerald','ruby-sapphire'],hgss:['hgss','heartgold','soulsilver','heartgold-soulsilver'],frlg:['frlg','firered','leafgreen','firered-leafgreen']};
@@ -15,9 +16,19 @@ export const group=g=>Object.keys(groups).find(k=>groups[k].includes(g))||g;
 const field=(name,value)=>({name:clip(name,256),value:clip(value,800)});
 function response(title,description,fields=[],extra={}){return {embeds:[{title:clip(title,256),description:clip(description,2000),color:ROTOM_ORANGE,fields:fields.slice(0,4),footer:{text:'RotoDex • Main-series video games'},...extra}],allowed_mentions:{parse:[]}};}
 export function mapSupportsGame(a,g){if(a.versions)return a.versions.includes(g)||g===a.version;return a.game.split(' / ').map(normalize).includes(g)||g===a.version&&['oras','hgss','frlg','rse'].includes(g);}
+export function mapMatchesSelection(asset,game){
+ const bundle=mapBundleFor(game);
+ return bundle?bundle.versions.some(version=>mapSupportsGame(asset,version)):mapSupportsGame(asset,game);
+}
 export function mapsForGame(location,game){
  const g=game?normalize(game):'';
- return mapsFor(location).filter(asset=>!g||mapSupportsGame(asset,g));
+ return mapsFor(location).filter(asset=>!g||mapMatchesSelection(asset,g));
+}
+export function mapAssetEditionLabel(asset,game){
+ const bundle=mapBundleFor(game);
+ if(!bundle)return '';
+ const supported=new Set(bundle.versions.filter(version=>mapSupportsGame(asset,version)).map(version=>mapExpansions[version]?.[0]??version));
+ return supported.size<bundle.editions.length?bundle.editions.filter(edition=>supported.has(edition)).map(mapEditionName).join(' / '):'';
 }
 export function mapMessage(entry,game,origin,page=1,mapId){
  const key=entry.data.name||entry.key,maps=mapsForGame(key,game);
@@ -25,7 +36,10 @@ export function mapMessage(entry,game,origin,page=1,mapId){
  const i=mapId?maps.findIndex(asset=>asset.id===mapId):Math.max(0,Math.min(maps.length-1,Math.floor(Number(page)||1)-1));
  if(i<0)throw new LookupError('That map is no longer available for this location and game.',404);
  const a=maps[i];
- return response(a.title,a.game+' • '+a.note+'\nMap '+(i+1)+' of '+maps.length+'.',[],{image:{url:a.src},url:href(origin,'location',key),footer:{text:'Game imagery © respective rights holders • Bulbagarden Archives / '+a.contributor}});
+ const bundle=mapBundleFor(game);
+ const expansions=bundle?.versions.filter(version=>mapExpansions[version]&&mapSupportsGame(a,version)).map(version=>mapExpansions[version][1]);
+ const caption=bundle?[bundle.name,mapAssetEditionLabel(a,game),...new Set(expansions)].filter(Boolean).join(' • '):a.game;
+ return response(a.title,caption+' • '+a.note+'\nMap '+(i+1)+' of '+maps.length+'.',[],{image:{url:a.src},url:href(origin,'location',key),footer:{text:'Game imagery © respective rights holders • Bulbagarden Archives / '+a.contributor}});
 }
 export function guideMessage(entry,game,origin,page=1){const key=entry.data.name||entry.key,g=guideFor(key),v=g?.versions.find(v=>v.key===game)||g?.versions.find(v=>v.key===group(game?normalize(game):''))||(!game?g?.versions[0]:null);const maps=mapsFor(key).filter(a=>!game||mapSupportsGame(a,game));return renderPlace(entry,game,origin,page,g,v,maps);}
 export function encounterMessage(entry,game,origin,page=1){const rows=filterRows(areaRows(entry.data),{game:game?normalize(game):''}),size=12,total=Math.max(1,Math.ceil(rows.length/size)),p=Math.min(total,Math.max(1,Math.floor(Number(page)||1)));const lines=rows.slice((p-1)*size,p*size).map(r=>'**'+label(r.pokemon)+'** • '+label(r.game)+' • '+label(r.method)+' • Lv. '+r.min+(r.min===r.max?'':'–'+r.max)+' • '+r.chance+'%'+(r.conditions.length?' • '+r.conditions.map(label).join(', '):''));return response(entry.name+' — Encounters',lines.length?lines.join('\n')+'\n\nPage '+p+'/'+total:'No recorded matches for this selection.',[],{url:href(origin,'location-area',entry.key)});}

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {nativeChoices,namesFor,gamesForPokemon} from '../src/discord-autocomplete.js';
 import {handleDiscord} from '../src/discord.js';
+import {gameVersions} from '../src/discord-locations.js';
+import {mapGameBundles} from '../src/map-game-bundles.js';
 test('native game-first Route 4 suggestions use exact game evidence',()=>{
  const options=game=>[{name:'game',value:game},{name:'name',value:'route 4',focused:true}];
  assert.ok(nativeChoices('place',options('black')).some(c=>c.value==='unova-route-4'));
@@ -15,6 +17,35 @@ test('curated maps and trainers do not offer unsupported games',()=>{
  assert.ok(!namesFor('map','platinum').includes('mauville-city'));
  assert.ok(namesFor('trainer','omega-ruby').includes('wattson'));
  assert.ok(!namesFor('trainer','black').includes('wattson'));
+});
+
+test('map game suggestions list the 21 bundles in release order and group every supported version',()=>{
+ const bundles=nativeChoices('map',[{name:'game',value:'',focused:true}]);
+ assert.equal(bundles.length,21);
+ assert.deepEqual(bundles.map(choice=>choice.name),[
+  'Pokémon Red/Blue/Yellow','Pokémon Red/Blue/Green (JP)','Pokémon Gold/Silver/Crystal','Pokémon Ruby/Sapphire',
+  'Pokémon Emerald','Pokémon FireRed/LeafGreen','Pokémon Diamond/Pearl','Pokémon Platinum','Pokémon HeartGold/SoulSilver',
+  'Pokémon Black/White','Pokémon Black 2/White 2','Pokémon X/Y','Pokémon Omega Ruby/Alpha Sapphire','Pokémon Sun/Moon',
+  'Pokémon Ultra Sun/Ultra Moon','Pokémon Let’s Go Pikachu/Let’s Go Eevee','Pokémon Sword/Shield',
+  'Pokémon Brilliant Diamond/Shining Pearl','Pokémon Legends Arceus','Pokémon Scarlet/Violet','Pokémon Legends: Z-A',
+ ]);
+ assert.deepEqual(mapGameBundles.flatMap(bundle=>bundle.versions).sort(),[...gameVersions].sort());
+ assert.deepEqual(nativeChoices('map',[{name:'game',value:'FRLG',focused:true}]),[bundles[5]]);
+});
+
+test('map location suggestions label verified exclusives and avoid inferring them from image gaps',()=>{
+ const choices=(game,value)=>nativeChoices('map',[{name:'game',value:game},{name:'name',value,focused:true}]);
+ assert.deepEqual(choices('bundle-rs','hideout'),[
+  {name:'Team Aqua Hideout (Sapphire)',value:'team-aqua-hideout'},
+  {name:'Team Magma Hideout (Ruby)',value:'team-magma-hideout'},
+ ]);
+ assert.deepEqual(choices('bundle-oras','hideout'),[
+  {name:'Team Aqua Hideout (Alpha Sapphire)',value:'team-aqua-hideout'},
+  {name:'Team Magma Hideout (Omega Ruby)',value:'team-magma-hideout'},
+ ]);
+ assert.equal(choices('bundle-bw','black city')[0].name,'Black City (Black)');
+ assert.equal(choices('bundle-b2w2','black city')[0].name,'Black City');
+ assert.equal(choices('bundle-sm','altar of the sunne')[0].name,'Altar of the Sunne');
 });
 test('native game suggestions only include documented Pokemon encounters or events',()=>{
  assert.ok(gamesForPokemon('ralts').includes('emerald'));
