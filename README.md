@@ -1,17 +1,42 @@
-## What is LuxiDex?
+# RotoDex 3.0 — Project Rebirth
 
-LuxiDex is your all-round general Pokebot, suited for the average individual. There will be access to search any and everything involving Pokemon!
+Pokémon knowledge, electrified. An unofficial Pokémon information website and Discord slash-command application, evolved from LuxiDex.
 
-## General Information
+## First milestone
 
-Support server: https://discord.gg/y9h6MUk
+- Shared main-series Pokémon lookup via PokéAPI, cached at Cloudflare's edge.
+- Web search by Pokémon name or ID, artwork, types, abilities, stats, size and branching evolutions.
+- Discord `/pokemon name:rotom`, using signed HTTP interactions with deferred responses.
+- No moderation commands, bundled dataset or always-running bot process.
+- PokeMMO is explicitly deferred until approved data sources are understood.
 
-Bot prefix: &
+## Local development
 
-List of commands: &help
+Install Node.js 22 or newer. Run `npm test` for dependency-free mocked unit tests. Run `npm run dev` for local Workers development (Wrangler is downloaded by npx). Open the local address Wrangler prints.
 
-## Bot Developers
+## Deploy (Cloudflare Workers)
 
-• WispySkies02
+1. Create a Cloudflare account, then run `npx wrangler@4 login` locally and `npm run deploy` from this branch. Alternatively connect GitHub to Workers Builds, choose develop, set deploy command to `npx wrangler@4 deploy` and use the repository root.
+2. In Discord Developer Portal > your existing RotoDex application > General Information, copy the Public Key. Set it on the Worker with `npx wrangler@4 secret put DISCORD_PUBLIC_KEY` or the dashboard. The key is public, but using a binding avoids hardcoding application configuration.
+3. Set the Discord Interactions Endpoint URL to the deployed Worker URL plus `/discord/interactions`. Discord will send a signed PING to validate the endpoint.
+4. Locally set DISCORD_APPLICATION_ID and DISCORD_BOT_TOKEN in your environment (optional DISCORD_GUILD_ID for a test server). Run `npm run register:commands`. In Node 22, an ignored local .env file can also be loaded using `node --env-file=.env scripts/register.mjs`.
+5. Test `/pokemon name:rotom` and the website search. Global commands may take time to propagate. Ensure the app is installed with application commands enabled.
 
-• NooblysVR
+Never commit or send your Discord bot token in chat. The deployed Worker does not require the bot token; registration does. HTTP interactions do not provide persistent Gateway presence or legacy prefix commands. The bot may appear offline while slash commands work. Free hosting is subject to Cloudflare limits; deployment is not automatic until connected. 
+
+## Structure
+
+- src/pokeapi.js — data retrieval, normalization and evolution handling
+- src/discord.js — slash command schema, signature verification, response formatting
+- src/worker.js — HTTP routing
+- public/ — website
+- scripts/register.mjs — command registration
+- test/ — unit tests
+
+Original code and bundled data remain preserved on legacy/luxidex-2.0 and master. The develop branch removes these from its current tree; historical Git objects remain in the repository.
+
+## Roadmap
+
+Game-specific learnsets and encounters, moves, items, abilities, generation-specific data, type and stat calculators, team builder, improved name aliases and form search. PokeMMO on hold.
+
+Data: https://pokeapi.co/ (cache requests, per fair-use policy). Pokémon artwork, names and trademarks belong to their respective owners. This fan project is not affiliated with Nintendo, Game Freak, Creatures or The Pokémon Company. Check relevant asset and branding permissions before public distribution.
