@@ -39,7 +39,7 @@ export function createPokeAPI(fetcher=globalThis.fetch) {
       const name=normalize(query), version=game?normalize(game):null;
       const p=await get('pokemon/'+name+'/');
       const encounters=await get(p.location_area_encounters||'pokemon/'+p.id+'/encounters');
-      return {name:p.name,displayName:pretty(p.name),game:version,locations:flattenEncounters(encounters).filter(r=>!version||r.game===version),events:eventsFor(p.name,version),coverage:'Partial PokéAPI coverage; missing records do not mean unavailable. Historical event archive is incomplete.',source:'PokéAPI and cited official announcements'};
+      return {name:p.name,displayName:pretty(p.name),artwork:p.sprites?.other?.['official-artwork']?.front_default??p.sprites?.front_default??null,game:version,locations:flattenEncounters(encounters).filter(r=>!version||r.game===version),events:eventsFor(p.name,version),coverage:'Partial PokéAPI coverage; missing records do not mean unavailable. Historical event archive is incomplete.',source:'PokéAPI and cited official announcements'};
     },
     async pokemon(query) {
       const p=await get('pokemon/'+normalize(query)+'/');
