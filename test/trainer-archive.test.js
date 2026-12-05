@@ -33,6 +33,6 @@ test('Lance HGSS battle labels expose verified locations and no ROM IDs',()=>{
   assert.ok(r.embeds[0].description.includes(choice.name));
  }
  assert.ok(nativeChoices('trainer',[{name:'game',value:'soulsilver'},{name:'name',value:'clair'},{name:'battle',value:'',focused:true}]).some(c=>c.name==='Double Battle with Lance — Dragon’s Den'));
- assert.ok(archivedBattles('falkner','heartgold').some(r=>r.battleLabel==='Rematch — Fighting Dojo'));
+ assert.ok(archivedBattles('falkner','heartgold').some(r=>r.battleLabel==='Rematch — Fighting Dojo, Saffron City'));
  assert.ok(archivedBattles('red','heartgold').some(r=>r.battleLabel==='First Battle — Mt. Silver'));
 });

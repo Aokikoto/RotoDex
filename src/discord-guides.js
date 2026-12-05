@@ -28,7 +28,7 @@ export function trainerRecords(name,game){
   const battleLabel=(t.order!=null?'Battle '+t.order+' — ':'')+a.name+(areaSlug.startsWith(normalize(key))||areaSlug===normalize(label(key).replace(/^(Hoenn|Sinnoh|Unova|Kanto|Johto|Alola|Kalos|Galar|Paldea) /i,''))?'':' · '+label(key));
   const loc=areaSlug===normalize(label(key).replace(/^(Hoenn|Sinnoh|Unova|Kanto|Johto|Alola|Kalos|Galar|Paldea) /i,''))?a.name:(a.name==='Gym battle'||a.name==='Gym'?label(key)+' Gym':a.name);
   const phase=/phase\s*\d|Giratina/i.test(t.condition||'')||/Giratina/i.test(a.name);
-  const kind=phase?'Special Battle':/double battle/i.test(t.condition||'')?'Double Battle':/rematch/i.test(a.name)?'Rematch':t.order===1||t.order==null?'First Battle':'Battle '+t.order;
+  const kind=phase?'Special Battle':/double battle/i.test(t.condition||'')?'Double Battle':/rematch/i.test(a.name)?'Rematch':t.order===1||t.order==null?'First Battle':'Rematch';
   const choiceLabel=kind+' — '+loc;
   matches.push({key,v,t,battle,battleLabel,choiceLabel});
  }

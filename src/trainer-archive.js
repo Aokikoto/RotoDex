@@ -34,12 +34,12 @@ const hgss={
  244:['First Battle','Indigo Plateau'],675:['Double Battle with Player','Team Rocket HQ'],
  701:['Rematch','Indigo Plateau'],733:['Double Battle with Clair',"Dragon’s Den"],
  734:['Double Battle with Lance',"Dragon’s Den"],260:['First Battle','Mt. Silver'],
- 478:['Double Battle with Team Rocket Grunt','Team Rocket HQ'],479:['First Battle','Team Rocket HQ'],
+ 478:['Rematch','Goldenrod Radio Tower'],479:['Double Battle with Team Rocket Grunt','Team Rocket HQ'],
  485:['First Battle','Goldenrod Radio Tower'],486:['First Battle','Slowpoke Well'],
  487:['Rematch','Goldenrod Radio Tower'],488:['First Battle','Team Rocket HQ'],706:['Rematch','Goldenrod Radio Tower']
 };
 for(const [id,name] of [[20,'Violet'],[21,'Azalea'],[30,'Goldenrod'],[31,'Ecruteak'],[32,'Mahogany'],[33,'Olivine'],[34,'Cianwood'],[35,'Blackthorn'],[253,'Pewter'],[254,'Cerulean'],[255,'Vermilion'],[256,'Celadon'],[257,'Fuchsia'],[258,'Saffron'],[259,'Seafoam Islands'],[261,'Viridian']])hgss[id]=['First Battle',name==='Seafoam Islands'?'Seafoam Islands Gym':name+' Gym'];
-for(let id=712;id<=727;id++)hgss[id]=['Rematch','Fighting Dojo'];
+for(let id=712;id<=727;id++)hgss[id]=['Rematch','Fighting Dojo, Saffron City'];
 for(const id of [245,246,247,418])hgss[id]=['First Battle','Indigo Plateau'];
 for(const id of [702,703,704,705])hgss[id]=['Rematch','Indigo Plateau'];
 export function archiveEncounterLabel(file,row,ordinal,count){
