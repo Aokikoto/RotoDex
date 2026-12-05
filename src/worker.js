@@ -9,7 +9,13 @@ import {worldEncounters} from './world-encounters.js';
 const api=createPokeAPI();
 api.dex=createEncyclopedia(api.get);
 export default {
-  async scheduled(_event,env,ctx){if(env.DISCORD_BOT_TOKEN&&env.PRESENCE)ctx.waitUntil(env.PRESENCE.get(env.PRESENCE.idFromName('rotodex-gateway')).fetch('https://presence.internal/ensure',{method:'POST'}));},
+  async scheduled(_event,env,ctx){
+    if(env.DISCORD_BOT_TOKEN&&env.PRESENCE){
+      const presence=env.PRESENCE.get(env.PRESENCE.idFromName('rotodex-gateway'));
+      ctx.waitUntil(presence.fetch('https://presence.internal/ensure',{method:'POST'}));
+      ctx.waitUntil(presence.fetch('https://presence.internal/register-user-install',{method:'POST'}));
+    }
+  },
   async fetch(request,env,ctx) {
     const url=new URL(request.url);
     if(url.pathname==='/discord/interactions') return handleDiscord(request,env,ctx,api);
