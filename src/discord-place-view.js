@@ -16,6 +16,7 @@ const monDetails=p=>[
  p.types?.length?'**Type:** '+p.types.map(label).join(' / '):'',
  p.ability?'**Ability:** '+label(p.ability):'',
  p.heldItem?'**Held item:** '+label(p.heldItem):'',
+ p.teraType?'**Tera type:** '+label(p.teraType):'',
  p.moves?.length?'**Moves**\n'+p.moves.map(m=>'• '+label(m.name)+(m.type?' · '+label(m.type):'')).join('\n'):''
 ].filter(Boolean).join('\n');
 export function trainerTeamEmbeds(team){return team.slice(0,6).map(p=>mini(p.name+' • Lv. '+p.level,monDetails(p),sprite(p.name,p.id))).map(e=>{if(!e.description)delete e.description;return e;});}

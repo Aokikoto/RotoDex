@@ -32,7 +32,7 @@ export function trainerRecords(name,game){
  if(!game)return curated;
  // Preserve the carefully ordered, starter-aware Emerald rival records.
  if(game==='emerald'&&['may','brendan'].includes(q))return curated;
- const signature=t=>t.team.map(p=>normalize(p.name)+':'+p.level).sort().join('|');
+ const signature=t=>t.team.map(p=>String(p.name).toLowerCase().replace(/[^a-z0-9]+/g,'-')+':'+p.level).sort().join('|');
  const curatedTeams=new Set(curated.map(r=>signature(r.t)));
  const extra=archivedBattles(q,game).filter(r=>{
   if(r.battle.startsWith('archive:black2_white2_pwt:')||r.battle.startsWith('archive:black2_white2_challenge:'))return true;
