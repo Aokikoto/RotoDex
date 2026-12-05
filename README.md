@@ -11,7 +11,7 @@ On the website, search by Pokémon name or National Pokédex number, browse the 
 | Discord command | What it shows |
 | --- | --- |
 | `/pokemon name:rotom` | A Pokémon's types, abilities, base stats, and evolution tree |
-| `/map game:emerald name:mauville-city` | In-game maps for a location, with arrows and **Choose a map** menus for direct selection |
+| `/map game:emerald name:mauville-city` | In-game maps for a location, with **Choose a map** menus to jump to a floor or map by name |
 | `/trainer game:emerald name:may` | Documented battles, teams, and moves, with battle and starter filters when available |
 | `/location pokemon:sandile game:black` | Recorded wild encounters by area, method, level, and conditions |
 | `/search query:thunder stone` | Matching entries across the encyclopedia |
