@@ -1,6 +1,6 @@
 import { pretty, conditionText } from './format.js';
 import {categories,label,resourceRef} from './catalog.js';
-import {installEncyclopedia} from './encyclopedia-ui.js?v=3.0.6';
+import {installEncyclopedia} from './encyclopedia-ui.js?v=3.0.7';
 const form=document.querySelector('#search'), input=document.querySelector('#name'), status=document.querySelector('#status'), result=document.querySelector('#result'), button=form.querySelector('button');
 function el(tag,text,cls){const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;}
 function tree(node){const li=el('li',pretty(node.name)+(node.conditions.length?' — '+node.conditions.map(conditionText).join(' OR '):''));if(node.children.length){const ul=el('ul');node.children.forEach(c=>ul.append(tree(c)));li.append(ul);}return li;}
