@@ -14,7 +14,7 @@ const mini=(title,description,thumbnail)=>({title:clip(title,256),description:cl
 const page=(section,description,embeds=[],fields=[],image=null)=>({section,description,embeds,fields,...(image?{image}: {})});
 const monDetails=p=>[
  p.types?.length?'**Type:** '+p.types.map(label).join(' / '):'',
- p.ability?'**Ability:** '+label(p.ability):'',
+ p.ability?'**Ability:** '+label(p.ability):p.possibleAbilities?.length?'**Possible abilities:** '+p.possibleAbilities.map(label).join(' / '):'',
  p.heldItem?'**Held item:** '+label(p.heldItem):'',
  p.teraType?'**Tera type:** '+label(p.teraType):'',
  p.moves?.length?'**Moves**\n'+p.moves.map(m=>'• '+label(m.name)+(m.type?' · '+label(m.type):'')).join('\n'):''

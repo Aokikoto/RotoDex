@@ -45,7 +45,7 @@ test('encounter-specific trainer titles are visible without changing lookup valu
   assert.ok(suggestions.some(c=>c.value===name&&c.name===title),title);
  }
  const larry=trainerRecords('larry','scarlet');
- assert.deepEqual(larry.map(r=>r.t.role),['Gym Leader','Elite Four']);
+ assert.deepEqual(larry.slice(0,2).map(r=>r.t.role),['Gym Leader','Elite Four']);
  assert.equal(trainerMessage('larry','scarlet',origin,2).embeds[0].title,'Elite Four Larry');
  assert.equal(trainerMessage('steven','emerald',origin).embeds[0].title,'Pokémon Trainer Steven');
  assert.equal(trainerRecords('lance','heartgold')[0].battleLabel,'First Battle — Indigo Plateau');

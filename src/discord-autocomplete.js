@@ -8,6 +8,7 @@ import {pretty,normalize} from './pokeapi.js';
 import {extraPlaces,excludedPlace,placeCategory} from './place-catalog.js';
 import {worldDirectory} from '../public/world-directory.js';
 import {archiveNames,archiveTrainerTitle} from './trainer-archive.js';
+import {modernArchiveNames,modernArchiveTitle} from './modern-trainer-archive.js';
 import {curatedRole,titledTrainer} from './trainer-roles.js';
 const geography=['place','map','encounters','trainer'];
 export const nativeCommands=[...geography,'game','location','events'];
@@ -27,7 +28,7 @@ export function placesFor(game){
 }
 function trainersFor(game){
  const out=[];for(const guide of Object.values(guides))for(const v of guide.versions)if(group(game)===v.key||game===v.key)for(const a of v.areas)for(const t of a.trainers||[])out.push(normalize(t.name));
- return unique([...out,...archiveNames(game).filter(n=>n.length<=79)]);
+ return unique([...out,...archiveNames(game).filter(n=>n.length<=79),...modernArchiveNames(game)]);
 }
 export function namesFor(command,game){
  if(command==='place')return placesFor(game);
@@ -86,7 +87,7 @@ export function nativeChoices(command,options=[]){
     const entry=labels.get(key);
     if(entry?.roles.size>1)return entry.name+' — '+[...entry.roles].join(' / ');
     if(entry?.roles.size)return titledTrainer(entry.name,[...entry.roles][0]);
-    return archiveTrainerTitle(key,game)||entry?.name||placeName(key);
+    return archiveTrainerTitle(key,game)||modernArchiveTitle(key,game)||entry?.name||placeName(key);
    };
    return choices(namesFor(command,game),focused.value,trainerLabel);
   }

@@ -6,6 +6,7 @@ import {renderPlace,ROTOM_ORANGE,trainerTeamEmbeds} from './discord-place-view.j
 import {normalize,LookupError} from './pokeapi.js';
 import {trainerSprite} from './trainer-sprites.js';
 import {archivedBattles} from './trainer-archive.js';
+import {modernArchivedBattles} from './modern-trainer-archive.js';
 import {curatedRole,titledTrainer} from './trainer-roles.js';
 const clip=(s,n)=>String(s).length>n?String(s).slice(0,n-1)+'…':String(s);
 const href=(origin,c,k)=>origin+'/?'+new URLSearchParams({category:c,key:k});
@@ -40,7 +41,7 @@ export function trainerRecords(name,game){
  if(game==='emerald'&&['may','brendan'].includes(q))return curated;
  const signature=t=>t.team.map(p=>String(p.name).toLowerCase().replace(/[^a-z0-9]+/g,'-')+':'+p.level).sort().join('|');
  const curatedTeams=new Set(curated.map(r=>signature(r.t)));
- const extra=archivedBattles(q,game).filter(r=>{
+ const extra=[...archivedBattles(q,game),...modernArchivedBattles(q,game)].filter(r=>{
   if(r.battle.startsWith('archive:black2_white2_pwt:')||r.battle.startsWith('archive:black2_white2_challenge:'))return true;
   return !curatedTeams.has(signature(r.t));
  });
