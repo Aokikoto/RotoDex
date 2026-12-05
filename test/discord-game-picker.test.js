@@ -4,13 +4,15 @@ import {commands} from '../src/discord.js';
 import {guidePicker,readGuideControl,resolvePlace,withGuideControls,availableGuideGames} from '../src/discord-game-picker.js';
 import {LookupError} from '../src/pokeapi.js';
 const origin='https://example.com',owner='123456789012345678';
-test('every game-dependent slash command removes free text game option',()=>{
+test('every game-dependent slash command has native game suggestions and no page option',()=>{
  for(const name of ['map','place','encounters','trainer','location','events','game']){
   const c=commands.find(c=>c.name===name);
   assert.ok(c);
-  assert.ok(!(c.options||[]).some(o=>o.name==='game'));
+  assert.ok(c.options.find(o=>o.name==='game').autocomplete);
+  assert.ok(!c.options.some(o=>o.name==='page'));
  }
- assert.deepEqual(commands.find(c=>c.name==='game').options||[],[]);
+ assert.deepEqual(commands.find(c=>c.name==='game').options.map(o=>o.name),['game']);
+ assert.deepEqual(commands.find(c=>c.name==='place').options.map(o=>o.name),['game','name']);
 });
 test('game dropdowns preserve query and reject other users',()=>{
  const name='Route 4',p=guidePicker('place',name,owner,origin,['black','white']);

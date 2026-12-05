@@ -4,11 +4,13 @@ import {summary} from './encyclopedia.js';
 import {label} from '../public/catalog.js';
 import {gameChoices,encounterGame,locationMessage,locationPicker,readLocationControl} from './discord-locations.js';
 import {guideCommands,readGuideControl,withGuideControls,guideResult,filteredGuidePicker} from './discord-game-picker.js';
+import {nativeCommands,nativeOptions,nativeChoices} from './discord-autocomplete.js';
 export {locationMessage};
 const shortcuts={move:'move',ability:'ability',item:'item',berry:'berry',area:'location-area',region:'region',game:'version',nature:'nature',type:'type',character:'character',species:'pokemon-species',form:'pokemon-form',breeding:'egg-group',tm:'machine',evolution:'evolution-chain'};
-export const commands=[{name:'pokemon',description:'Look up a main-series Pokémon by name or National Dex ID',type:1,options:[{name:'name',description:'Pokémon name or ID',type:3,required:true}]},...['location','events'].map(name=>({name,description:name==='location'?'Find Pokémon encounters with a clickable game picker':'Find historical Pokémon events with a clickable game picker',type:1,options:[{name:'pokemon',description:'Pokémon name or ID',type:3,required:true}]}))];
+export const commands=[{name:'pokemon',description:'Look up a main-series Pokémon by name or National Dex ID',type:1,options:[{name:'name',description:'Pokémon name or ID',type:3,required:true}]},...['location','events'].map(name=>({name,description:name==='location'?'Find Pokémon encounters by game':'Find historical Pokémon events by game',type:1,options:[{name:'pokemon',description:'Pokémon name or ID',type:3,required:true}]}))];
 commands.push({name:'search',description:'Search Pokémon encyclopedia names across categories',type:1,options:[{name:'query',description:'Name or partial name',type:3,required:true}]},{name:'lookup',description:'Look up any supported resource by category and name or ID',type:1,options:[{name:'category',description:'Resource category, e.g. item or evolution-chain',type:3,required:true},{name:'name',description:'Name or numeric ID',type:3,required:true}]},...Object.keys(shortcuts).filter(name=>name!=='game').map(name=>({name,description:'Look up '+label(shortcuts[name])+' data by name or ID',type:1,options:[{name:'name',description:'Name or numeric ID',type:3,required:true}]})));
 commands.push(...['map','place','encounters','trainer'].map(name=>({name,description:({map:'View an in-game map',place:'Read a game location guide',encounters:'View wild encounters in a location area',trainer:'Look up a documented trainer battle'})[name],type:1,options:[{name:'name',description:'Location, area or trainer name',type:3,required:true}]})),{name:'game',description:'Choose a game to view its encyclopedia record',type:1},{name:'team',description:'Open the RotoDex team builder',type:1});
+for(const command of commands)if(nativeCommands.includes(command.name))command.options=nativeOptions(command.name);
 const encoder=new TextEncoder();
 function hex(s,n) {
   if(typeof s!=='string'||s.length!==n*2||!/^[0-9a-f]+$/i.test(s)) throw new Error('Invalid hex');
@@ -43,7 +45,7 @@ export async function handleDiscord(request,env,ctx,api) {
   let i;
   try { i=JSON.parse(raw); } catch { return new Response('Invalid JSON',{status:400}); }
   if(i.type===1) return Response.json({type:1});
-  if(i.type===4){const focused=i.data?.options?.find(o=>o.focused);return Response.json({type:8,data:{choices:focused?.name==='game'&&['location','events'].includes(i.data.name)?gameChoices(focused.value):[]}});}
+  if(i.type===4)return Response.json({type:8,data:{choices:nativeChoices(i.data?.name,i.data?.options)}});
   const owner=i.member?.user?.id??i.user?.id;
   let control=null;
   if(i.type===3){
@@ -60,8 +62,8 @@ export async function handleDiscord(request,env,ctx,api) {
     if(control?.cmd){if(control.action==='menu')payload=await filteredGuidePicker(api,control.cmd,control.name,owner,origin);else {const result=control.cmd==='game'?resourceMessage(await api.dex.lookup('version',control.game),origin):await guideResult(api,control.cmd,control.name,control.game,origin,control.page);payload=withGuideControls(result,control.cmd,control.name,control.game,owner,origin);}}
     else if(control){const p=await api.locations(control.id,control.action==='menu'?null:control.game);payload=control.action==='menu'?locationPicker(p,control.eventOnly,owner):{content:null,...locationMessage(p,origin,control.eventOnly,control.page,owner)};}
     else if(cmd==='pokemon')payload=pokemonMessage(await api.pokemon(name),origin);
-    else if(cmd==='location'||cmd==='events'){const p=await api.locations(name,encounterGame(game));payload=game||page?locationMessage(p,origin,cmd==='events',page,owner):locationPicker(p,cmd==='events',owner);}
-    else if(guideCommands.includes(cmd)){const q=cmd==='game'?'game':name;if(game||page||(cmd==='game'&&name)){const selected=encounterGame(cmd==='game'?name:game);const result=cmd==='game'?resourceMessage(await api.dex.lookup('version',selected),origin):await guideResult(api,cmd,q,selected,origin,page);payload=withGuideControls(result,cmd,q,selected,owner,origin);}else payload=await filteredGuidePicker(api,cmd,q,owner,origin);}
+    else if(cmd==='location'||cmd==='events'){const p=await api.locations(name,encounterGame(game));payload=locationMessage(p,origin,cmd==='events',page,owner);}
+    else if(guideCommands.includes(cmd)){const q=cmd==='game'?'game':name;const selected=encounterGame(cmd==='game'?(game||name):game);if(!selected)throw new LookupError('Select a game in the slash command. Refresh Discord if the game field is missing.',400);const result=cmd==='game'?resourceMessage(await api.dex.lookup('version',selected),origin):await guideResult(api,cmd,q,selected,origin,page);payload=withGuideControls(result,cmd,q,selected,owner,origin);}
     else if(cmd==='team')payload={embeds:[{title:'RotoDex Team Builder',description:'Plan six Pokémon, their moves, abilities, items and natures.',url:origin+'/team.html',color:0x27C7E8}],allowed_mentions:{parse:[]}};
     else if(cmd==='search')payload=searchMessage(await api.dex.search(name),name,origin);
     else {const category=cmd==='lookup'?i.data.options.find(o=>o.name==='category')?.value:shortcuts[cmd];payload=resourceMessage(await api.dex.lookup(category,name),origin);} }

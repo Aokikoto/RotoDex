@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {nativeChoices,namesFor,gamesForPokemon} from '../src/discord-autocomplete.js';
+import {handleDiscord} from '../src/discord.js';
+test('native game-first Route 4 suggestions use exact game evidence',()=>{
+ const options=game=>[{name:'game',value:game},{name:'name',value:'route 4',focused:true}];
+ assert.ok(nativeChoices('place',options('black')).some(c=>c.value==='unova-route-4'));
+ assert.ok(!namesFor('place','emerald').includes('unova-route-4'));
+ assert.ok(!nativeChoices('place',options('platinum')).some(c=>c.value==='unova-route-4'));
+ assert.deepEqual(nativeChoices('place',[{name:'name',value:'route',focused:true}]),[]);
+});
+test('curated maps and trainers do not offer unsupported games',()=>{
+ assert.ok(namesFor('map','emerald').includes('mauville-city'));
+ assert.ok(!namesFor('map','ruby').includes('mauville-city'));
+ assert.ok(namesFor('trainer','omega-ruby').includes('wattson'));
+ assert.ok(!namesFor('trainer','black').includes('wattson'));
+});
+test('native game suggestions only include documented Pokemon encounters or events',()=>{
+ assert.ok(gamesForPokemon('ralts').includes('emerald'));
+ assert.ok(!gamesForPokemon('ralts').includes('red'));
+ assert.deepEqual(gamesForPokemon('mew',true),['scarlet','violet']);
+ const c=nativeChoices('events',[{name:'pokemon',value:'mew'},{name:'game',value:'',focused:true}]);
+ assert.deepEqual(new Set(c.map(x=>x.value)),new Set(['all','scarlet','violet']));
+ assert.ok(nativeChoices('game',[{name:'game',value:'',focused:true}]).length<=25);
+});
+test('signed Discord autocomplete receives native type 8 response',async()=>{
+ const pair=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']),hex=x=>Buffer.from(x).toString('hex'),key=hex(await crypto.subtle.exportKey('raw',pair.publicKey)),stamp=String(Math.floor(Date.now()/1000));
+ const body=JSON.stringify({type:4,data:{name:'place',options:[{name:'game',value:'black'},{name:'name',value:'route 4',focused:true}]}});
+ const signature=hex(await crypto.subtle.sign('Ed25519',pair.privateKey,new TextEncoder().encode(stamp+body)));
+ const req=new Request('https://example.com/discord/interactions',{method:'POST',headers:{'X-Signature-Ed25519':signature,'X-Signature-Timestamp':stamp},body});
+ const response=await (await handleDiscord(req,{DISCORD_PUBLIC_KEY:key},{},{})).json();
+ assert.equal(response.type,8);assert.ok(response.data.choices.some(c=>c.value==='unova-route-4'));
+});

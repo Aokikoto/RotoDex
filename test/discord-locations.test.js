@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {commands} from '../src/discord.js';
 import {gameChoices,encounterGame,groupedEncounterFields,locationMessage,locationPicker,readLocationControl} from '../src/discord-locations.js';
-test('location and events only require Pokemon; game selection uses message menus',()=>{
+test('location and events use native Pokemon and game autocomplete',()=>{
  for(const name of ['location','events']){
   const c=commands.find(c=>c.name===name);
-  assert.deepEqual(c.options.map(o=>o.name),['pokemon']);
+  assert.deepEqual(c.options.map(o=>o.name),['pokemon','game']);
+  assert.ok(c.options.every(o=>o.autocomplete&&o.required));
  }
 });
 test('game suggestions cover versions and accept friendly names',()=>{
@@ -48,11 +49,12 @@ test('game picker exposes only recorded games without typing',()=>{
  assert.deepEqual(readLocationControl({custom_id:menu.custom_id,values:['emerald']},owner),{action:menu.custom_id.split(':')[1],eventOnly:false,id:'280',game:'emerald',page:1});
  assert.deepEqual(readLocationControl({custom_id:menu.custom_id,values:['emerald']},'1'),{forbidden:true});
 });
-test('results have working next, previous and change-game controls',()=>{
+test('results have working arrow-only next and previous controls',()=>{
  const owner='123456789012345678',p={id:280,name:'ralts',displayName:'Ralts',game:'emerald',locations:Array.from({length:12},(_,i)=>({...row,location:'route-'+i})),events:[]};
  const buttons=locationMessage(p,'https://example.com',false,1,owner).components[0].components;
  assert.equal(buttons[0].disabled,true);
  assert.equal(buttons[1].disabled,false);
  assert.equal(readLocationControl(buttons[1],owner).page,2);
- assert.equal(readLocationControl(buttons[2],owner).action,'menu');
+ assert.equal(buttons.length,2);
+ assert.equal(buttons[0].emoji.name,'⬅️');assert.equal(buttons[1].emoji.name,'➡️');
 });

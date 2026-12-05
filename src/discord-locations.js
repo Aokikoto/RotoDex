@@ -69,7 +69,7 @@ export function locationMessage(p,origin,eventOnly=false,page=1,owner=null){
  }
  if(current.length)pages.push(current);
  const total=Math.max(1,pages.length),index=Math.max(1,Math.min(total,Math.floor(Number(page)||1)));
- const description=(p.game?gameName(p.game):'All games')+' • '+(eventOnly?p.events.length+' recorded events':new Set(p.locations.map(r=>JSON.stringify([r.game,r.location]))).size+' game/location combinations')+(fields.length?'\nPage '+index+' of '+total+(total>1?(owner?' • Use the navigation buttons.':' • Use the page option for more.'):''):'\nNo records in the selected data.');
+ const description=(p.game?gameName(p.game):'All games')+' • '+(eventOnly?p.events.length+' recorded events':new Set(p.locations.map(r=>JSON.stringify([r.game,r.location]))).size+' game/location combinations')+(fields.length?'\nPage '+index+' of '+total+(total>1?(owner?' • Use the arrows below.':''):''):'\nNo records in the selected data.');
  const embed={title:p.displayName+' — '+(eventOnly?'Events':'Locations'),url:origin+'/?'+q,description,color:0x27C7E8,fields:pages[index-1]||[],footer:{text:'RotoDex • Partial coverage; missing records do not mean unavailable.'}};
  if(p.artwork)embed.thumbnail={url:p.artwork};
  return {embeds:[embed],allowed_mentions:{parse:[]},...(owner&&p.id?{components:gameControls(p,eventOnly,owner,index,total)}:{})};
@@ -77,7 +77,7 @@ export function locationMessage(p,origin,eventOnly=false,page=1,owner=null){
 
 export function recordedGames(p,eventOnly=false){const found=new Set(eventOnly?(p.events||[]).flatMap(e=>e.games):(p.locations||[]).map(r=>r.game));return gameVersions.filter(v=>found.has(v));}
 const controlId=(action,eventOnly,id,owner,game='all',page=1)=>['rdloc',action,eventOnly?'e':'l',id,owner,game,page].join(':');
-const button=(label,custom_id,disabled=false)=>({type:2,style:2,label,custom_id,disabled});
+const button=(emoji,custom_id,disabled=false)=>({type:2,style:2,emoji:{name:emoji},custom_id,disabled});
 export function gameControls(p,eventOnly,owner,page=1,total=1,selecting=false){
  const rows=[];
  if(selecting){
@@ -86,11 +86,11 @@ export function gameControls(p,eventOnly,owner,page=1,total=1,selecting=false){
    rows.push({type:1,components:[{type:3,custom_id:controlId('pick'+start,eventOnly,p.id,owner),placeholder:'Select a game ('+(Math.floor(start/25)+1)+'/'+Math.ceil(choices.length/25)+')',min_values:1,max_values:1,options:choices.slice(start,start+25)}]});
   }
  }else{
+  if(total<=1)return rows;
   const selected=p.game||'all';
   rows.push({type:1,components:[
-   button('Previous',controlId('page',eventOnly,p.id,owner,selected,page-1),page<=1),
-   button('Next',controlId('page',eventOnly,p.id,owner,selected,page+1),page>=total),
-   button('Change game',controlId('menu',eventOnly,p.id,owner,selected,page))
+   button('⬅️',controlId('page',eventOnly,p.id,owner,selected,page-1),page<=1),
+   button('➡️',controlId('page',eventOnly,p.id,owner,selected,page+1),page>=total)
   ]});
  }
  return rows;

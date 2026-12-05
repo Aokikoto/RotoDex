@@ -4,6 +4,7 @@ import {mapMessage,guideMessage,encounterMessage,trainerMessage,mapSupportsGame,
 import {guideFor,guides} from '../public/guide-registry.js';
 import {mapsFor} from '../public/map-assets.js';
 import {areaRows} from '../public/encounter-view.js';
+import {encounterIndex} from './encounter-index.js';
 export const guideCommands=['map','place','encounters','trainer','game'];
 const regions=[
  ['kanto','red blue yellow red-japan green-japan blue-japan firered leafgreen lets-go-pikachu lets-go-eevee'],
@@ -42,7 +43,7 @@ function stateUrl(origin,cmd,name,game,page,base){
  return u.href;
 }
 const cid=(cmd,owner,action,page=1)=>['rdguide',cmd,owner,action,page].join(':');
-const btn=(label,custom_id,disabled=false)=>({type:2,style:2,label,custom_id,disabled});
+const btn=(emoji,custom_id,disabled=false)=>({type:2,style:2,emoji:{name:emoji},custom_id,disabled});
 export function guidePicker(cmd,name,owner,origin,versions=[]){
  const choices=versions.map(value=>({label:gameName(value),value}));
  const components=[];
@@ -65,8 +66,8 @@ export function readGuideControl(data,owner,message,origin){
 export function withGuideControls(payload,cmd,name,game,owner,origin){
  const embed=payload.embeds[0],match=embed.description?.match(/(?:Map|Guide page|Battle|Page)\s+(\d+)\s*(?:of|\/)\s*(\d+)/i),page=Number(match?.[1]||1),total=Number(match?.[2]||1);
  embed.url=stateUrl(origin,cmd,name,game,page,embed.url);
- const buttons=[...(total>1?[btn('Previous',cid(cmd,owner,'prev',page-1),page<=1),btn('Next',cid(cmd,owner,'next',page+1),page>=total)]:[]),btn('Change game',cid(cmd,owner,'menu'))];
- return {...payload,content:null,components:[{type:1,components:buttons}]};
+ const buttons=total>1?[btn('⬅️',cid(cmd,owner,'prev',page-1),page<=1),btn('➡️',cid(cmd,owner,'next',page+1),page>=total)]:[];
+ return {...payload,content:null,components:buttons.length?[{type:1,components:buttons}]:[]};
 }
 export async function guideResult(api,cmd,name,game,origin,page=1){
  if(cmd==='trainer')return trainerMessage(name,game,origin,page);
@@ -81,6 +82,7 @@ const versionGroups={
 const sortedGames=found=>gameVersions.filter(v=>found.has(v));
 function placeVersions(entry){
  const found=new Set((entry.data.version_groups||[]).flatMap(v=>versionGroups[v.name]||[]));
+ for(const [game,data] of Object.entries(encounterIndex))if(data.places.includes(entry.key))found.add(game);
  for(const name of guideFor(entry.key)?.games||[]){try{const v=encounterGame(name);if(v)found.add(v);}catch{}}
  for(const v of gameVersions)if(mapsFor(entry.key).some(a=>mapSupportsGame(a,v)))found.add(v);
  return found;

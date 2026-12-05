@@ -1,0 +1,62 @@
+import {encounterIndex} from './encounter-index.js';
+import {gameVersions,gameName,encounterGame} from './discord-locations.js';
+import {guides} from '../public/guide-registry.js';
+import {mapAssets} from '../public/map-assets.js';
+import {mapSupportsGame,group} from './discord-guides.js';
+import {eventsFor,eventPokemon} from './events.js';
+import {pretty,normalize} from './pokeapi.js';
+const geography=['place','map','encounters','trainer'];
+export const nativeCommands=[...geography,'game','location','events'];
+const index=(game,kind)=>encounterIndex[game]?.[kind]||[];
+const unique=values=>[...new Set(values)];
+const clean=value=>String(value??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const placeName=key=>pretty(key).replace(/ Mt /g,' Mt. ');
+function choices(values,query,label=pretty){
+ const q=clean(query);
+ return unique(values).map(value=>({name:label(value).slice(0,100),value})).filter(c=>c.value.length<=100&&(clean(c.name).includes(q)||clean(c.value).includes(q))).sort((a,b)=>Number(clean(b.name).startsWith(q))-Number(clean(a.name).startsWith(q))||a.name.localeCompare(b.name,undefined,{numeric:true})).slice(0,25);
+}
+export function placesFor(game){
+ const result=new Set(index(game,'places'));
+ for(const [key,guide] of Object.entries(guides))if(guide.games?.some(name=>{try{return encounterGame(name)===game;}catch{return false;}}))result.add(key);
+ for(const a of mapAssets)if(mapSupportsGame(a,game))result.add(a.location);
+ return [...result];
+}
+function trainersFor(game){
+ const out=[];for(const guide of Object.values(guides))for(const v of guide.versions)if(group(game)===v.key)for(const a of v.areas)for(const t of a.trainers||[])out.push(normalize(t.name));
+ return unique(out);
+}
+export function namesFor(command,game){
+ if(command==='place')return placesFor(game);
+ if(command==='map')return unique(mapAssets.filter(a=>mapSupportsGame(a,game)).map(a=>a.location));
+ if(command==='encounters')return index(game,'areas');
+ if(command==='trainer')return trainersFor(game);
+ return [];
+}
+export function gamesForPokemon(name,events=false){
+ let q;try{q=normalize(name);}catch{return [];}
+ return gameVersions.filter(game=>events?eventsFor(q,game).length>0:index(game,'pokemon').includes(q));
+}
+const allPokemon=unique(Object.values(encounterIndex).flatMap(data=>data.pokemon));
+export function nativeOptions(command){
+ const game={name:'game',description:'Select a Pokémon game',type:3,required:true,autocomplete:true};
+ const name={name:'name',description:command==='trainer'?'Choose a trainer':'Choose a location in the selected game',type:3,required:true,autocomplete:true};
+ if(geography.includes(command))return [game,name];
+ if(command==='game')return [game];
+ return [{name:'pokemon',description:'Choose a Pokémon',type:3,required:true,autocomplete:true},game];
+}
+export function nativeChoices(command,options=[]){
+ const focused=options.find(o=>o.focused);if(!focused)return [];
+ const value=name=>options.find(o=>o.name===name)?.value;
+ const pokemon=value('pokemon');
+ if(focused.name==='pokemon'&&['location','events'].includes(command))return choices(command==='events'?eventPokemon():allPokemon,focused.value);
+ if(focused.name==='game'){
+  const games=command==='game'?gameVersions:geography.includes(command)?gameVersions.filter(game=>namesFor(command,game).length):gamesForPokemon(pokemon,command==='events');
+  const values=['location','events'].includes(command)&&games.length?['all',...games]:games;
+  return choices(values,focused.value,v=>v==='all'?'All recorded games':'Pokémon '+gameName(v));
+ }
+ if(focused.name==='name'&&geography.includes(command)){
+  let game;try{game=encounterGame(value('game'));}catch{return [];}
+  return game?choices(namesFor(command,game),focused.value,placeName):[];
+ }
+ return [];
+}
