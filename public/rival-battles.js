@@ -1,7 +1,8 @@
 // Selected independently structured game facts. Each starter alternative is a separate battle record.
 // Sources identify the specific game's battle tables; this is not a complete rival archive.
 const bulb='https://bulbapedia.bulbagarden.net/wiki/';
-const m=(name,level,ability,moves)=>({name,level,...(ability?{ability}:{}),...(moves?{moves:moves.split('|').map(name=>({name}))}:{})});
+const ids={"Wingull":278,"Lombre":271,"Slugma":218,"Combusken":256,"Marshtomp":259,"Grovyle":253,"Starly":396,"Purrloin":509,"Pidove":519,"Timburr":532,"Tympole":535,"Eevee":133,"Pikachu":25,"Wooloo":831,"Bulbasaur":1,"Charmander":4,"Squirtle":7,"Chikorita":152,"Cyndaquil":155,"Totodile":158,"Treecko":252,"Torchic":255,"Mudkip":258,"Turtwig":387,"Chimchar":390,"Piplup":393,"Snivy":495,"Tepig":498,"Oshawott":501,"Rowlet":722,"Litten":725,"Popplio":728,"Grookey":810,"Scorbunny":813,"Sobble":816,"Sprigatito":906,"Fuecoco":909,"Quaxly":912};
+const m=(name,level,ability,moves)=>({name,id:ids[name],level,...(ability?{ability}:{}),...(moves?{moves:moves.split('|').map(name=>({name}))}:{})});
 const records=[];
 const add=(games,location,area,name,order,reward,source,team,starter=null,condition=null)=>{
  records.push({games:games.split(' '),location,area,name,order,reward,source:bulb+source,team,starter,condition:[starter?'Player chose '+starter:null,condition].filter(Boolean).join(' • ')||null,kind:'rival'});

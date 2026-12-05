@@ -11,7 +11,7 @@ export function entryView(entry){
  switch(c){
  case 'location':
  add('Region',d.region);
- m.guide=guideFor(d.name||entry.key);if(m.guide){m.description=m.guide.description;m.facts.push(...m.guide.facts);}
+ m.guide=guideFor(d.name||entry.key);if(m.guide){if(m.guide.description)m.description=m.guide.description;m.facts.push(...(m.guide.facts||[]));}
  else list('Recorded generations',(d.game_indices??[]).map(x=>x.generation).filter(Boolean));
  list('Encounter areas',d.areas,'No encounter areas are recorded in PokéAPI. This does not mean the location has no encounters.');break;
  case 'location-area':
