@@ -61,8 +61,7 @@ export function archiveEncounterLabel(file,row,ordinal,count,game){
 
 export function archivedBattles(name,game){
  const results=(index.get(game)?.get(slug(name))||[]).filter(({file,row})=>{
-  // Benga is the native-version final boss. Other-version facilities use different bosses.
-  if(file==='black2_white2'&&row[0]==='benga')return String(row[7])===(game==='black-2'?'202':'201');
+  // Both facilities can be accessed via exchanged Unova Link keys.
   // BW's low-level placeholders are not the Battle Subway boss encounters.
   if(file==='black_white'&&['ingo','emmet'].includes(row[0])&&row[6].length===1&&row[6][0][1]===10)return false;
   return true;
@@ -74,7 +73,8 @@ export function archivedBattles(name,game){
   const area=encounter.area;
   const tag=pwt?'PWT roster (tentative name match)':challenge?'Challenge Mode':'ROM archive';
   const source='https://github.com/Scotts-Thoughts/pokemon-data/blob/96107bb60fc031b699602483ce67fe201443af1d/trainers/'+file+'.js';
-  const t={name:display,role:archiveRole(file,row),reward,team:party.slice(0,6).map(([name,level,ability,heldItem,moves,id])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),...(id?{id}:{})})),condition:[tag+' • '+(trainerClass||rawName),rawName!==display?rawName:null,battleType&&battleType!=='single'?'Format: '+battleType:null,pwt?'Pool, not a fixed party; trainer attribution provisional':null,!pwt&&!encounter.verified&&['red_blue','gold_silver','firered_leafgreen','diamond_pearl','heartgold_soulsilver','black_white','black2_white2','black2_white2_challenge'].includes(file)?'Combined-version data; individual version availability not confirmed':null,!pwt&&!location&&!encounter.verified?'Exact encounter location / availability not confirmed':null].filter(Boolean).join(' • '),source,archive:true,...(encounter.verified&&file==='black2_white2'?{extraSources:[row[0]==='benga'?'https://bulbapedia.bulbagarden.net/wiki/Benga':'https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City',row[0]==='benga'?'https://www.serebii.net/black2white2/bswth/':'https://bulbapedia.bulbagarden.net/wiki/Battle_Subway']}: {})};
+  const crossBenga=file==='black2_white2'&&row[0]==='benga'&&String(id)!==(game==='black-2'?'202':'201');
+  const t={name:display,role:archiveRole(file,row),reward,team:party.slice(0,6).map(([name,level,ability,heldItem,moves,id])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),...(id?{id}:{})})),condition:[tag+' • '+(trainerClass||rawName),crossBenga?'Requires exchanged facility key; first Area 10 visit before clearing the native facility':null,rawName!==display?rawName:null,battleType&&battleType!=='single'?'Format: '+battleType:null,pwt?'Pool, not a fixed party; trainer attribution provisional':null,!pwt&&!encounter.verified&&['red_blue','gold_silver','firered_leafgreen','diamond_pearl','heartgold_soulsilver','black_white','black2_white2','black2_white2_challenge'].includes(file)?'Combined-version data; individual version availability not confirmed':null,!pwt&&!location&&!encounter.verified?'Exact encounter location / availability not confirmed':null].filter(Boolean).join(' • '),source,archive:true,...(encounter.verified&&file==='black2_white2'?{extraSources:[row[0]==='benga'?(String(id)==='201'?'https://bulbapedia.bulbagarden.net/wiki/White_Treehollow':'https://bulbapedia.bulbagarden.net/wiki/Black_Tower'):'https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City',row[0]==='benga'?'https://www.serebii.net/black2white2/bswth/':'https://bulbapedia.bulbagarden.net/wiki/Battle_Subway']}: {})};
   return {key:slug(area)||'unknown',v:{key:game,name:game},t,battle:'archive:'+file+':'+id,battleLabel:encounter.kind+' — '+area,verified:encounter.verified};
  });
 }
