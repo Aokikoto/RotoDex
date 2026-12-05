@@ -124,3 +124,14 @@ test('Unova route battles respect split versions and battle formats',()=>{
  const brenda=trainerRecords('brenda','black').find(r=>r.key==='unova-route-1');
  assert.match(brenda.t.condition,/Requires Surf/);
 });
+
+test('Unova route matches handle named swimmer classes and Team Plasma titles',()=>{
+ const joyce=trainerRecords('joyce','black').find(r=>r.key==='unova-route-17');
+ assert.equal(joyce.verified,true);
+ assert.equal(joyce.t.team[0].name,'Alomomola');
+ assert.match(joyce.t.condition,/Before Route 18/);
+ const grunt=trainerRecords('team-plasma-grunt','white-2').find(r=>r.key==='unova-route-20');
+ assert.equal(grunt.verified,true);
+ assert.deepEqual(grunt.t.team.map(p=>[p.name,p.level]),[['Purrloin',14]]);
+ assert.match(grunt.t.condition,/After defeating Team Plasma in Virbank City/);
+});

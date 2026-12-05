@@ -16,7 +16,7 @@ Littleroot Dreams returned HTTP 403 from this environment. Its data was unavaila
 
 ## Unova archive reconciliation
 
-Routes 1–7 have 54 source-matched standard-difficulty trainer encounters in Black and White and 56 each in Black 2 and White 2. Edition-specific Route 4 trainers appear in their documented sequels. Ace Trainer Elmer’s Route 7 party has a separate Rotation Battle in Black and Triple Battle in White. The inventory retains documented access requirements. Rival variants, Memory Link battles, difficulty variants, facilities, and remaining locations still require reconciliation.
+The route inventory has 119 source-matched standard-difficulty trainer encounters each in Black and White, and 153 each in Black 2 and White 2. Newly reviewed encounters include Routes 8–18 and 20–23, where those routes and battles appear. Edition-specific Route 4 trainers appear in their documented sequels. Ace Trainer Elmer’s Route 7 party has a separate Rotation Battle in Black and Triple Battle in White. The inventory retains documented access requirements. Rival variants, Memory Link battles, difficulty variants, facilities, and remaining locations still require reconciliation.
 
 - [Bulbapedia Unova Route 1](https://bulbapedia.bulbagarden.net/wiki/Unova_Route_1#Trainers) through [Route 7](https://bulbapedia.bulbagarden.net/wiki/Unova_Route_7#Trainers), and [Serebii Pokéarth Route 1](https://www.serebii.net/pokearth/unova/route1.shtml) through [Route 7](https://www.serebii.net/pokearth/unova/route7.shtml)
 

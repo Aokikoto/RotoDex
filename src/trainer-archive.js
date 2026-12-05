@@ -35,12 +35,11 @@ for (const [file, games, rows] of datasets) {
  const sinnoh = ['diamond_pearl','platinum'].includes(file);
  const unova = ['black_white','black2_white2'].includes(file);
  if (!sinnoh && !unova) continue;
- const candidates = rows.map(row => ({
-  trainer: unova ? row[3]+' '+row[1] : row[0],
-  party: row[6],
-  id: row[7],
-  format: row[8],
- }));
+ const candidates = rows.map(([key,name,,trainerClass,,,party,id,format]) => {
+  const label=String(trainerClass??'').replace(/[♀♂]/g,'').trim();
+  const title=!label||name.startsWith(label+' ') ? name : label+' '+name;
+  return {trainer:unova ? title : key,party,id,format};
+ });
  for (const game of games) {
   const result = reconcileInventory(unova ? unovaTrainerInventory : sinnohTrainerInventory, game, candidates);
   legacySources.set(game, {file, ...result});

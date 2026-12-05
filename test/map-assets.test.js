@@ -173,3 +173,12 @@ test('the map audit counts locator views separately from layouts',()=>{
  assert.ok(!red.missing.includes('cerulean-cave'));
  assert.equal(red.inventoryComplete,false);
 });
+
+test('Alola locators fill version gaps alongside existing layouts',()=>{
+ const sun=mapsFor('alola-route-2','sun');
+ const ultraSun=mapsFor('alola-route-2','ultra-sun');
+ assert.ok(sun.some(a=>a.file==='Alola_Route_2_SM.png'));
+ assert.deepEqual(ultraSun.map(a=>[a.file,a.kind]),[['Alola_Route_2_Map.png','locator']]);
+ assert.ok(mapsFor('alola-route-14','ultra-moon').some(a=>a.kind==='locator'));
+ assert.equal(mapsFor('lake-of-the-sunne','ultra-moon').length,0);
+});
