@@ -31,3 +31,21 @@ test('expanded maps retain canonical location keys, unique IDs and correct file 
  assert.match(mapMessage(e,'ruby','https://example.com').embeds[0].image.url,/_RS\.png$/);
  assert.match(mapMessage(e,'emerald','https://example.com').embeds[0].image.url,/_E\.png$/);
 });
+
+test('classic map expansion preserves exact version membership and distinct floors',()=>{
+ for(const game of ['gold','silver','crystal'])for(let n=29;n<=46;n++){
+  const key='johto-'+([40,41].includes(n)?'sea-':'')+'route-'+n;
+  assert.ok(namesFor('map',game).includes(key),game+' '+key);
+ }
+ for(const game of ['firered','leafgreen'])for(let n=1;n<=25;n++){
+  const key='kanto-'+([19,20,21].includes(n)?'sea-':'')+'route-'+n;
+  assert.ok(namesFor('map',game).includes(key),game+' '+key);
+ }
+ assert.equal(mapsFor('ice-path','crystal').length,4);
+ assert.equal(mapsFor('ice-path','gold').length,4);
+ assert.notEqual(mapsFor('ice-path','crystal')[0].src,mapsFor('ice-path','gold')[0].src);
+ assert.equal(mapsFor('saffron-city','firered').filter(a=>a.file.startsWith('Silph_Co_')).length,11);
+ assert.equal(mapsFor('cerulean-cave','leafgreen').length,3);
+ assert.ok(!namesFor('map','gold').includes('navel-rock'));
+ assert.ok(namesFor('map','firered').includes('navel-rock'));
+});
