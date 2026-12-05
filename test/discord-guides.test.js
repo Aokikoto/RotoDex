@@ -4,6 +4,8 @@ import {mapMessage,guideMessage,encounterMessage,trainerMessage,mapsForGame} fro
 import {commands,resourceMessage,locationMessage} from '../src/discord.js';
 import {guideResult,readGuideControl,withGuideControls} from '../src/discord-game-picker.js';
 import {mapAssets} from '../public/map-assets.js';
+import {nativeChoices,placesFor} from '../src/discord-autocomplete.js';
+import {createEncyclopedia} from '../src/encyclopedia.js';
 const origin='https://example.com',entry={name:'Mauville City',category:'location',key:'mauville-city',data:{name:'mauville-city'}};
 test('shared maps and trainer moves in Discord',()=>{assert.match(mapMessage(entry,'emerald',origin).embeds[0].image.url,/Mauville/);assert.match(mapMessage(entry,'ruby',origin).embeds[0].image.url,/Mauville_City_RS\.png$/);const rendered=Array.from({length:15},(_,i)=>guideMessage(entry,'oras',origin,i+1)).flatMap(x=>x.embeds);assert.ok(rendered.some(e=>e.title.includes('TM58')));const t=trainerMessage('wattson','oras',origin).embeds;assert.equal(t.length,4);assert.match(t[1].description,/Volt Switch/);assert.match(t[0].url,/mauville-city/);assert.ok(t.slice(1).every(e=>e.thumbnail?.url));});
 test('commands and encounter rows',()=>{for(const n of ['map','place','encounters','trainer','team'])assert.ok(commands.some(c=>c.name===n));const e={name:'Route',key:'route',data:{pokemon_encounters:[{pokemon:{name:'pikachu'},version_details:[{version:{name:'emerald'},encounter_details:[{method:{name:'walk'},min_level:5,max_level:6,chance:20}]}]}]}};assert.match(encounterMessage(e,'emerald',origin).embeds[0].description,/20%/);});
@@ -66,4 +68,26 @@ test('a single map keeps its existing embed with no navigation rows',()=>{
  const map=withGuideControls(mapMessage(location,'firered',origin),'map',location.key,'firered','1',origin);
  assert.deepEqual(map.components,[]);
  assert.match(map.embeds[0].image.url,/Pallet_Town_FRLG\.png$/);
+});
+
+test('each FireRed and LeafGreen Silph Co. floor opens from the named location',async()=>{
+ const name='Silph Co.',key='silph-co',owner='123456789012345678';
+ const dex=createEncyclopedia(async()=>assert.fail('Silph Co. should resolve as a source-backed location'));
+ for(const game of ['firered','leafgreen']){
+  assert.ok(placesFor(game,{includeMaps:false}).includes(key));
+  assert.deepEqual(nativeChoices('map',[{name:'game',value:game},{name:'name',value:name,focused:true}]),[{name,value:key}]);
+  const floors=mapsForGame('saffron-city',game).filter(map=>map.file.startsWith('Silph_Co_'));
+  assert.deepEqual(mapsForGame(key,game),floors);
+  assert.deepEqual(floors.map(map=>map.file),Array.from({length:11},(_,index)=>'Silph_Co_'+(index+1)+'F_FRLG.png'));
+
+  const first=withGuideControls(await guideResult({dex},'map',name,game,origin),'map',name,game,owner,origin);
+  assert.equal(new URL(first.embeds[0].url).searchParams.get('key'),key);
+  const [picker]=first.components[0].components;
+  assert.equal(picker.type,3);
+  assert.deepEqual(picker.options.map(option=>option.value),floors.map(floor=>floor.id));
+  const control=readGuideControl({custom_id:picker.custom_id,values:[picker.options.at(-1).value]},owner,first,origin);
+  const selected=await guideResult({dex},control.cmd,control.name,control.game,origin,control.page,control.filters);
+  assert.match(selected.embeds[0].image.url,/Silph_Co_11F_FRLG\.png$/);
+ }
+ assert.deepEqual(mapsForGame(key,'red'),[]);
 });

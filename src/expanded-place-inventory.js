@@ -29,6 +29,9 @@ const indigoDisk = ('blueberry-academy blueberry-cafeteria league-club-room tera
 const lumiose = ['lumiose-city', ...Array.from({length: 20}, (_, index) => 'legends-za-wild-zone-' + (index + 1))];
 
 export const expandedPlaceInventory = {
+  // https://bulbapedia.bulbagarden.net/wiki/Silph_Co.
+  firered: ['silph-co'],
+  leafgreen: ['silph-co'],
   // https://bulbapedia.bulbagarden.net/wiki/Hisui#Notable_locations
   'legends-arceus': hisui,
   // https://bulbapedia.bulbagarden.net/wiki/Paldea
