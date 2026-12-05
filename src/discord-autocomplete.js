@@ -7,6 +7,7 @@ import {eventsFor,eventPokemon} from './events.js';
 import {pretty,normalize} from './pokeapi.js';
 import {extraPlaces,excludedPlace,placeCategory} from './place-catalog.js';
 import {worldDirectory} from '../public/world-directory.js';
+import {archiveNames} from './trainer-archive.js';
 const geography=['place','map','encounters','trainer'];
 export const nativeCommands=[...geography,'game','location','events'];
 const index=(game,kind)=>encounterIndex[game]?.[kind]||[];
@@ -25,7 +26,7 @@ export function placesFor(game){
 }
 function trainersFor(game){
  const out=[];for(const guide of Object.values(guides))for(const v of guide.versions)if(group(game)===v.key||game===v.key)for(const a of v.areas)for(const t of a.trainers||[])out.push(normalize(t.name));
- return unique(out);
+ return unique([...out,...archiveNames(game).filter(n=>n.length<=79)]);
 }
 export function namesFor(command,game){
  if(command==='place')return placesFor(game);

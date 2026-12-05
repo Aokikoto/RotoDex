@@ -1,0 +1,26 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {archiveNames,archivedBattles} from '../src/trainer-archive.js';
+import {trainerRecords,trainerMessage} from '../src/discord-guides.js';
+import {nativeChoices,namesFor} from '../src/discord-autocomplete.js';
+import {withGuideControls,readGuideControl} from '../src/discord-game-picker.js';
+const origin='https://example.com',owner='123456789012345678';
+test('archive makes major trainers and grunts searchable in their games',()=>{
+ for(const [g,n] of [['red','brock'],['emerald','steven'],['emerald','team-aqua-grunt'],['heartgold','red'],['platinum','cynthia'],['black','ghetsis'],['black-2','benga']])assert.ok(namesFor('trainer',g).includes(n),g+' '+n);
+ assert.ok(!archiveNames('scarlet').length);
+ assert.ok(nativeChoices('trainer',[{name:'game',value:'emerald'},{name:'name',value:'steven',focused:true}]).some(c=>c.value==='steven'));
+});
+test('Steven in Emerald has six Pokémon, and real held items survive import',()=>{
+ const r=trainerMessage('steven','emerald',origin);
+ assert.equal(r.embeds.length,7);
+ assert.ok(r.embeds.some(e=>e.title.includes('Metagross')));
+ assert.match(r.embeds[0].description,/Meteor Falls/);
+ const rox=archivedBattles('roxanne','emerald');assert.ok(rox.some(r=>r.t.team.some(p=>p.heldItem==='Oran Berry')));
+});
+test('PWT and archive version limitations remain visible; navigation uses archive IDs',()=>{
+ const p=trainerRecords('red','black-2').find(r=>r.battle.includes('_pwt:'));
+ assert.ok(p);assert.match(p.t.condition,/provisional/);
+ const raw=trainerMessage('red','black-2',origin,1,{battle:p.battle});
+ assert.match(raw.embeds[0].description,/Pool, not a fixed party/);
+ const r=trainerMessage('n','black',origin),payload=withGuideControls(r,'trainer','n','black',owner,origin);
+ assert.equal(readGuideControl(payload.components[0].components.at(-1).components[1],owner,payload,origin).page,2);
+});

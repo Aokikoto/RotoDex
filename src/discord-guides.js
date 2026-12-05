@@ -5,6 +5,7 @@ import {label} from '../public/catalog.js';
 import {renderPlace,ROTOM_ORANGE,trainerTeamEmbeds} from './discord-place-view.js';
 import {normalize,LookupError} from './pokeapi.js';
 import {trainerSprite} from './trainer-sprites.js';
+import {archivedBattles} from './trainer-archive.js';
 const clip=(s,n)=>String(s).length>n?String(s).slice(0,n-1)+'…':String(s);
 const href=(origin,c,k)=>origin+'/?'+new URLSearchParams({category:c,key:k});
 const groups={oras:['oras','omega-ruby','alpha-sapphire','omega-ruby-alpha-sapphire'],rse:['rse','ruby','sapphire','emerald','ruby-sapphire'],hgss:['hgss','heartgold','soulsilver','heartgold-soulsilver'],frlg:['frlg','firered','leafgreen','firered-leafgreen']};
@@ -27,7 +28,17 @@ export function trainerRecords(name,game){
   const battleLabel=(t.order!=null?'Battle '+t.order+' — ':'')+a.name+(areaSlug.startsWith(normalize(key))||areaSlug===normalize(label(key).replace(/^(Hoenn|Sinnoh|Unova|Kanto|Johto|Alola|Kalos|Galar|Paldea) /i,''))?'':' · '+label(key));
   matches.push({key,v,t,battle,battleLabel});
  }
- return matches.sort((a,b)=>(a.t.order??0)-(b.t.order??0)||a.key.localeCompare(b.key)||a.battle.localeCompare(b.battle));
+ const curated=matches.sort((a,b)=>(a.t.order??0)-(b.t.order??0)||a.key.localeCompare(b.key)||a.battle.localeCompare(b.battle));
+ if(!game)return curated;
+ // Preserve the carefully ordered, starter-aware Emerald rival records.
+ if(game==='emerald'&&['may','brendan'].includes(q))return curated;
+ const signature=t=>t.team.map(p=>normalize(p.name)+':'+p.level).sort().join('|');
+ const curatedTeams=new Set(curated.map(r=>signature(r.t)));
+ const extra=archivedBattles(q,game).filter(r=>{
+  if(r.battle.startsWith('archive:black2_white2_pwt:')||r.battle.startsWith('archive:black2_white2_challenge:'))return true;
+  return !curatedTeams.has(signature(r.t));
+ });
+ return [...curated,...extra];
 }
 export function selectedTrainerRecords(name,game,battle,starter){
  let records=trainerRecords(name,game);
@@ -39,8 +50,8 @@ export function trainerMessage(name,game,origin,page=1,filters={}){
  const matches=selectedTrainerRecords(name,game,filters.battle,filters.starter);
  if(!matches.length)throw new LookupError('No recorded trainer battle matches this selection. Choose a battle and starter from the suggestions, or leave them blank.',404);
  const index=Math.min(matches.length-1,Math.max(0,Math.floor(Number(page)||1)-1)),{key,v,t,battleLabel}=matches[index];
- const description=[label(game||v.name)+' • '+label(key),'**'+battleLabel+'**',t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition,'Battle '+(index+1)+' of '+matches.length].filter(Boolean).join('\n');
- const result=response(t.name,description,[],{url:href(origin,'location',key),footer:{text:'RotoDex • Trainer battles'}});
+ const description=[label(game||v.name)+' • '+(t.archive?(battleLabel.split(' — ').slice(1).join(' — ')||'Archive record'):label(key)),'**'+battleLabel+'**',t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition,'Battle '+(index+1)+' of '+matches.length].filter(Boolean).join('\n');
+ const result=response(t.name,description,[],{url:href(origin,'location',key),footer:{text:'RotoDex • Trainer battles'+(t.archive?' • ROM archive':'')}});
  const portrait=trainerSprite(t.name,game||v.key);
  if(portrait)result.embeds[0].thumbnail={url:portrait};
  delete result.embeds[0].fields;
