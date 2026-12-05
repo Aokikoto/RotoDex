@@ -57,3 +57,6 @@ Mauville City now has selected, original game-specific highlights, floor navigat
 
 ## Battle records and machine sprites
 Selected Mauville ORAS Wattson and Wally and RSE Wally records include moves, abilities, items, types, levels and rewards in the website. References remain credited below the relevant content. TM sprites and available HM sprites use PokéAPI's actual type-specific images; unsupported machine images use an explicitly colored or neutral fallback. Historical types may differ in generic API machine results. Scope is video games only; no anime or manga. Embedded map images still need asset rights clearance. Other location guides and trainer records remain incomplete.
+
+## Product scope and team builder
+See [product requirements](docs/product-scope.md). The on-site `/team.html` planner supports six slots, Pokémon art, game-version learnset filtering, abilities, held item/nature text, levels, type distribution and local persistence with text export. It is not a legality checker. Map/image asset reuse must be reviewed individually; no external redirect is required for supported data.
