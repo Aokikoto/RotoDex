@@ -1,11 +1,19 @@
 import { createPokeAPI, LookupError } from './pokeapi.js';
 import { handleDiscord } from './discord.js';
+import {createEncyclopedia} from './encyclopedia.js';
 const api=createPokeAPI();
+api.dex=createEncyclopedia(api.get);
 export default {
   async fetch(request,env,ctx) {
     const url=new URL(request.url);
     if(url.pathname==='/discord/interactions') return handleDiscord(request,env,ctx,api);
     if(url.pathname==='/api/health') return Response.json({status:'ok',version:'3.0.0',discordConfigured:!!env.DISCORD_PUBLIC_KEY});
+    if(['/api/search','/api/resource','/api/browse'].includes(url.pathname)){
+      if(request.method!=='GET')return new Response('Method not allowed',{status:405});
+      const p=url.searchParams;
+      try{const data=await (url.pathname==='/api/search'?api.dex.search(p.get('q'),p.get('category')):url.pathname==='/api/resource'?api.dex.lookup(p.get('category'),p.get('key')):api.dex.list(p.get('category'),p.get('limit'),p.get('offset')));return Response.json(data,{headers:{'Cache-Control':'public, max-age=300'}});}
+      catch(e){return Response.json({error:e instanceof LookupError?e.message:'Unable to retrieve this resource.'},{status:e instanceof LookupError?e.status:502});}
+    }
     if(url.pathname==='/api/pokemon'||url.pathname==='/api/locations') {
       if(request.method!=='GET') return new Response('Method not allowed',{status:405});
       try { return Response.json(await (url.pathname==='/api/locations'?api.locations(url.searchParams.get('name'),url.searchParams.get('game')):api.pokemon(url.searchParams.get('name'))),{headers:{'Cache-Control':'public, max-age=300'}}); }

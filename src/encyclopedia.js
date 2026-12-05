@@ -1,0 +1,36 @@
+import {categories,unnamed,aliases,label,resourceRef} from '../public/catalog.js';
+import {characters} from './characters.js';
+import {normalize,LookupError} from './pokeapi.js';
+const all=[...categories,'character'];
+export function categoryOf(value){const c=aliases[value]||value;if(!all.includes(c))throw new LookupError('Choose a supported resource category.',400);return c;}
+function queryOf(value){return normalize(value);}
+const keyOf=r=>r.name||resourceRef(r.url)?.key;
+const row=(category,r)=>({category,key:keyOf(r),name:r.name?label(r.name):label(category)+' #'+keyOf(r)});
+const score=(name,q)=>{const n=name.toLowerCase();return n===q?0:n.startsWith(q)?1:n.includes(q)?2:99;};
+export function createEncyclopedia(get){
+ async function list(category,limit=50,offset=0){const c=categoryOf(category);limit=Math.min(100,Math.max(1,Number(limit)||50));offset=Math.max(0,Math.min(100000,Math.floor(Number(offset)||0)));
+ if(c==='character')return {category:c,count:characters.length,results:characters.slice(offset,offset+limit).map(r=>row(c,r)),offset,limit,source:'Curated official sources'};
+ const data=await get(c+'/?limit='+limit+'&offset='+offset);return {category:c,count:data.count,results:data.results.map(r=>row(c,r)).filter(r=>r.key),offset,limit,source:'PokéAPI'};}
+ async function lookup(category,key){const c=categoryOf(category),q=queryOf(key);
+ if(c==='character'){const d=characters.find(x=>x.name===q);if(!d)throw new LookupError('Character not in the curated directory yet.',404);return {category:c,key:q,name:label(d.name),data:d,source:d.source,coverage:'Starter directory; not exhaustive.'};}
+ if(unnamed.has(c)&&!/^\d+$/.test(q))throw new LookupError('This resource uses a numeric ID. Browse its category to find entries.',400);
+ const d=await get(c+'/'+q+'/');return {category:c,key:d.name||String(d.id??q),name:d.name?label(d.name):label(c)+' #'+(d.id??q),data:d,source:'https://pokeapi.co/api/v2/'+c+'/'+q+'/',coverage:'Data may vary by game; fields reflect the upstream resource.'};}
+ async function search(value,category=null){const q=queryOf(value);const selected=category?[categoryOf(category)]:all.filter(c=>!unnamed.has(c));const matches=[],unavailable=[];let incomplete=false;
+ if(/^\d+$/.test(q)){if(!category){return {results:[{category:'pokemon',key:q,name:'Pokémon #'+q}],unavailable:[],incomplete:false};}try{const e=await lookup(selected[0],q);return {results:[{category:e.category,key:e.key,name:e.name}],unavailable:[],incomplete:false};}catch(e){if(e.status===404)return {results:[],unavailable:[],incomplete:false};throw e;}}
+ // Keep concurrent upstream connections under the Worker limit. Each list is edge-cached.
+ for(let i=0;i<selected.length;i+=5)await Promise.all(selected.slice(i,i+5).map(async c=>{
+  try{if(unnamed.has(c))return;const d=c==='character'?{results:characters,count:characters.length}:await get(c+'/?limit=10000&offset=0',3000);if(d.count>d.results.length)incomplete=true;
+   for(const r of d.results){if(!r.name)continue;const rank=score(r.name,q);if(rank<99)matches.push({...row(c,r),rank});}
+  }catch{unavailable.push(c);}
+ }));
+ matches.sort((a,b)=>a.rank-b.rank||a.name.localeCompare(b.name)||a.category.localeCompare(b.category));
+ return {results:matches.slice(0,100).map(({rank,...r})=>r),total:matches.length,unavailable,incomplete:incomplete||unavailable.length>0||matches.length>100};}
+ return {list,lookup,search};
+}
+export function summary(entry){
+ const d=entry.data;const english=a=>(a||[]).filter(x=>x.language?.name==='en');const effect=english(d.effect_entries).find(x=>x.short_effect||x.effect);const flavor=english(d.flavor_text_entries).at(-1);
+ const desc=effect?.short_effect||effect?.effect||flavor?.flavor_text||english(d.descriptions)[0]?.description||d.role||'';
+ const fields=[];for(const k of ['type','damage_class','power','accuracy','pp','priority','cost','category','generation','region','location','role','specialty','increased_stat','decreased_stat','move','item','version_group','main_generation','growth_rate','size','firmness','natural_gift_power']){
+ const v=d[k];if(v===null||v===undefined)continue;const value=typeof v==='object'?v.name: v;if(value!==undefined)fields.push({name:label(k),value:typeof value==='string'?label(value):String(value)});}
+ return {description:String(desc).replace(/\s+/g,' '),fields};
+}

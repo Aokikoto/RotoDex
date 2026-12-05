@@ -1,5 +1,9 @@
 import { pretty, evolutionLines, LookupError } from './pokeapi.js';
+import {summary} from './encyclopedia.js';
+import {label} from '../public/catalog.js';
+const shortcuts={move:'move',ability:'ability',item:'item',berry:'berry',area:'location-area',region:'region',game:'version',nature:'nature',type:'type',character:'character',species:'pokemon-species',form:'pokemon-form',breeding:'egg-group',tm:'machine',evolution:'evolution-chain'};
 export const commands=[{name:'pokemon',description:'Look up a main-series Pokémon by name or National Dex ID',type:1,options:[{name:'name',description:'Pokémon name or ID',type:3,required:true}]},...['location','events'].map(name=>({name,description:name==='location'?'Find documented Pokémon encounters':'Find curated historical Pokémon events',type:1,options:[{name:'pokemon',description:'Pokémon name or ID',type:3,required:true},{name:'game',description:'Game version, e.g. black-2 or scarlet',type:3,required:false}]}))];
+commands.push({name:'search',description:'Search Pokémon encyclopedia names across categories',type:1,options:[{name:'query',description:'Name or partial name',type:3,required:true}]},{name:'lookup',description:'Look up any supported resource by category and name or ID',type:1,options:[{name:'category',description:'Resource category, e.g. item or evolution-chain',type:3,required:true},{name:'name',description:'Name or numeric ID',type:3,required:true}]},...Object.keys(shortcuts).map(name=>({name,description:'Look up '+label(shortcuts[name])+' data by name or ID',type:1,options:[{name:'name',description:'Name or numeric ID',type:3,required:true}]})));
 const encoder=new TextEncoder();
 function hex(s,n) {
   if(typeof s!=='string'||s.length!==n*2||!/^[0-9a-f]+$/i.test(s)) throw new Error('Invalid hex');
@@ -35,12 +39,16 @@ export async function handleDiscord(request,env,ctx,api) {
   try { i=JSON.parse(raw); } catch { return new Response('Invalid JSON',{status:400}); }
   if(i.type===1) return Response.json({type:1});
   if(i.type!==2 || !commands.some(c=>c.name===i.data?.name)) return Response.json({type:4,data:{content:'Unknown command.',flags:64}});
-  const name=i.data.options?.find(o=>o.name==='name'||o.name==='pokemon')?.value;
+  const name=i.data.options?.find(o=>o.name==='name'||o.name==='pokemon'||o.name==='query')?.value;
   const game=i.data.options?.find(o=>o.name==='game')?.value;
   ctx.waitUntil((async()=>{
     let payload;
-    try { const origin=new URL(request.url).origin; payload=i.data.name==='pokemon'?pokemonMessage(await api.pokemon(name),origin):locationMessage(await api.locations(name,game),origin,i.data.name==='events'); }
-    catch(e){ payload={content:e instanceof LookupError?e.message:'Unable to look up that Pokémon right now.',allowed_mentions:{parse:[]}}; }
+    try { const origin=new URL(request.url).origin; const cmd=i.data.name;
+    if(cmd==='pokemon')payload=pokemonMessage(await api.pokemon(name),origin);
+    else if(cmd==='location'||cmd==='events')payload=locationMessage(await api.locations(name,game),origin,cmd==='events');
+    else if(cmd==='search')payload=searchMessage(await api.dex.search(name),name,origin);
+    else {const category=cmd==='lookup'?i.data.options.find(o=>o.name==='category')?.value:shortcuts[cmd];payload=resourceMessage(await api.dex.lookup(category,name),origin);} }
+    catch(e){ payload={content:e instanceof LookupError?e.message:'Unable to retrieve that entry right now.',allowed_mentions:{parse:[]}}; }
     try {
       const r=await fetch('https://discord.com/api/v10/webhooks/'+encodeURIComponent(i.application_id)+'/'+encodeURIComponent(i.token)+'/messages/@original',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(6000)});
       if(!r.ok) console.error('Discord response failed:',r.status);
@@ -54,4 +62,13 @@ export function locationMessage(p,origin,eventOnly=false){
  const q=new URLSearchParams({pokemon:p.name,tab:eventOnly?'events':'all'});if(p.game)q.set('game',p.game);
  const shown=[];let length=0;for(const line of lines){if(length+line.length+2>3200)break;shown.push(line);length+=line.length+2;}
  return {embeds:[{title:p.displayName+' — '+(eventOnly?'Events':'Locations'),url:origin+'/?'+q,description:(shown.join('\n\n')||'No records in the selected data.')+(shown.length<lines.length?'\n\nMore results on the website.':''),color:0x27C7E8,footer:{text:'Partial coverage • Missing records do not mean unavailable.'}}],allowed_mentions:{parse:[]}};
+}
+
+export function resourceMessage(entry,origin){
+ const s=summary(entry),url=origin+'/?'+new URLSearchParams({category:entry.category,key:entry.key});
+ return {embeds:[{title:clip(entry.name,256),url,description:clip([s.description,entry.coverage,'[Full record and related entries]('+url+')','[Source]('+entry.source+')'].filter(Boolean).join('\n\n'),3500),fields:s.fields.slice(0,12).map(f=>({name:clip(f.name,256),value:clip(f.value,512)||'Unknown',inline:true})),color:0x27C7E8,footer:{text:'RotoDex • '+label(entry.category)}}],allowed_mentions:{parse:[]}};
+}
+export function searchMessage(data,q,origin){
+ const lines=data.results.slice(0,15).map(r=>'['+r.name+']('+origin+'/?'+new URLSearchParams({category:r.category,key:r.key})+') — '+label(r.category));
+ return {embeds:[{title:clip('Search: '+q,256),description:clip((lines.join('\n')||'No matching names.')+(data.incomplete?'\nSome sources or results were unavailable or limited.':''),3500),url:origin+'/?'+new URLSearchParams({q}),color:0x27C7E8,footer:{text:'RotoDex • Open the website for more results'}}],allowed_mentions:{parse:[]}};
 }

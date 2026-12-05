@@ -24,16 +24,17 @@ function resourceUrl(path) {
   return url.href;
 }
 export function createPokeAPI(fetcher=globalThis.fetch) {
-  async function get(path) {
+  async function get(path, timeout=6000) {
     const url = resourceUrl(path);
     let response;
-    try { response=await fetcher(url,{headers:{Accept:'application/json'},cf:{cacheEverything:true,cacheTtlByStatus:{'200-299':86400,'404':60,'500-599':0}},signal:AbortSignal.timeout(6000)}); }
+    try { response=await fetcher(url,{headers:{Accept:'application/json'},cf:{cacheEverything:true,cacheTtlByStatus:{'200-299':86400,'404':60,'500-599':0}},signal:AbortSignal.timeout(timeout)}); }
     catch { throw new LookupError('PokéAPI is temporarily unavailable.',503); }
     if(response.status===404) throw new LookupError('Pokémon not found.',404);
     if(!response.ok) throw new LookupError('PokéAPI is temporarily unavailable.',503);
     return response.json();
   }
   return {
+    get,
     async locations(query,game=null) {
       const name=normalize(query), version=game?normalize(game):null;
       const p=await get('pokemon/'+name+'/');
