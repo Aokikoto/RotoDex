@@ -24,40 +24,88 @@ const area={key:'johto-route-31-area',name:'Johto Route 31 Area',data:{pokemon_e
 test('the method picker separates radio conditions, fishing rods, and surf from regular slots',()=>{
  const bundle='bundle-hgss';
  const result=withGuideControls(encounterMessage(area,bundle,origin),'encounters',area.key,bundle,owner,origin);
- const picker=result.components[0].components[0];
+ assert.equal(result.embeds,null);
+ assert.equal(result.flags,32768);
+ assert.equal(result.components.length,1);
+ const [container]=result.components;
+ assert.equal(container.type,17);
+ const [picker]=container.components.find(component=>component.type===1).components;
  assert.deepEqual(picker.options.map(option=>option.label),[
   'Regular','Surf','Old Rod','Good Rod','Super Rod','Sinnoh Sounds','Hoenn Sounds',
  ]);
- const [,caterpie,hoothoot,weedle]=result.embeds;
- assert.equal(caterpie.thumbnail.url,'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10.png');
- assert.match(caterpie.description,/Recorded only in HeartGold for this method/);
- assert.match(weedle.description,/Recorded only in SoulSilver for this method/);
- assert.match(hoothoot.description,/\*\*HeartGold\*\*.*20% per slot \(×2 slots\)/);
- assert.match(hoothoot.description,/\*\*SoulSilver\*\*.*20% per slot · Radio off/);
+ const [caterpie,hoothoot,weedle]=container.components.filter(component=>component.type===9);
+ assert.equal(caterpie.accessory.media.url,'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10.png');
+ assert.match(caterpie.components[0].content,/Recorded only in HeartGold for this method/);
+ assert.match(weedle.components[0].content,/Recorded only in SoulSilver for this method/);
+ assert.match(hoothoot.components[0].content,/\*\*HeartGold\*\*.*20% per slot \(×2 slots\)/);
+ assert.match(hoothoot.components[0].content,/\*\*SoulSilver\*\*.*20% per slot · Radio off/);
 
  const data={custom_id:picker.custom_id,values:['radio-hoenn']};
  assert.deepEqual(readGuideControl(data,'2',result,origin),{forbidden:true});
  const selection=readGuideControl(data,owner,result,origin);
  const radio=encounterMessage(area,selection.game,origin,selection.page,selection.filters.method);
  assert.match(radio.embeds[0].description,/Hoenn Sounds/);
- assert.equal(radio.embeds.length,2);
- assert.match(radio.embeds[1].description,/HeartGold \/ SoulSilver.*20% per slot/);
+ assert.equal(radio.encounterRows.length,1);
+ assert.match(radio.encounterRows[0].details,/HeartGold \/ SoulSilver.*20% per slot/);
 });
 
 test('Poké Radar and GBA cartridge conditions remain distinct and method survives pagination',()=>{
  const key='sinnoh-route-202-area',bundle='bundle-dp';
  const methods=[slot('walk',['radar-off']),slot('walk',['radar-on']),slot('walk',['slot2-sapphire']),slot('walk',['swarm-yes'])];
  const entry={key,name:'Sinnoh Route 202 Area',data:{pokemon_encounters:
-  Array.from({length:7},(_,index)=>pokemon('fixture-'+index,index+1,{diamond:methods,pearl:methods}))}};
+  Array.from({length:10},(_,index)=>pokemon('fixture-'+index,index+1,{diamond:methods,pearl:methods}))}};
  const result=withGuideControls(encounterMessage(entry,bundle,origin,1,'poke-radar'),'encounters',key,bundle,owner,origin);
- assert.match(result.embeds[0].description,/Poké Radar.*\nPage 1 of 2/);
- assert.deepEqual(result.components[0].components[0].options.map(option=>option.label),['Regular','Poké Radar','Swarm','GBA Cartridge']);
- const next=result.components[1].components[1];
- const control=readGuideControl(next,owner,result,origin);
+ const sections=result.components[0].components;
+ assert.match(sections[0].content,/Poké Radar/);
+ assert.equal(sections.filter(section=>section.type===9).length,8);
+ assert.ok(sections.some(section=>section.content?.includes('Page 1 of 2')));
+ const [method,pages]=sections.filter(component=>component.type===1).map(row=>row.components[0]);
+ assert.deepEqual(method.options.map(option=>option.label),['Regular','Poké Radar','Swarm','GBA Cartridge']);
+ assert.deepEqual(pages.options.map(option=>option.label),['Page 1','Page 2']);
+ const control=readGuideControl({custom_id:pages.custom_id,values:['2']},owner,result,origin);
  assert.equal(control.page,2);
  assert.equal(control.filters.method,'poke-radar');
  const second=encounterMessage(entry,bundle,origin,control.page,control.filters.method);
  assert.match(second.embeds[0].description,/Page 2 of 2/);
- assert.equal(second.embeds.length,3);
- assert.ok(second.embeds.slice(1).every(embed=>embed.thumbnail?.url&&embed.description.includes('Diamond / Pearl')));
+ assert.equal(second.encounterRows.length,2);
+ assert.ok(second.encounterRows.every(row=>row.sprite&&row.details.includes('Diamond / Pearl')));
+});
+
+test('a large encounter list stays within the component limit with both sets of dropdowns',()=>{
+ const key='fixture-area',game='bundle-hgss';
+ const extraMethods=Array.from({length:65},(_,index)=>slot('fixture-method-'+index));
+ const entry={key,name:'Fixture Area',data:{pokemon_encounters:
+  Array.from({length:201},(_,index)=>pokemon('fixture-'+index,index+1,{
+   heartgold:index===0?[slot('walk'),...extraMethods]:[slot('walk')],
+  })),
+ }};
+ const result=withGuideControls(encounterMessage(entry,game,origin),'encounters',key,game,owner,origin);
+ const count=component=>1+(component.components??[]).reduce((total,child)=>total+count(child),0)
+  +(component.accessory?count(component.accessory):0);
+ const [container]=result.components;
+ assert.ok(count(container)<=40);
+ assert.equal(container.components.filter(component=>component.type===9).length,8);
+ const menus=container.components.filter(component=>component.type===1).flatMap(row=>row.components);
+ assert.deepEqual(menus.map(menu=>menu.options.length),[25,25,16,2,25]);
+ assert.ok(menus.every(menu=>menu.type===3));
+});
+
+test('long encounter conditions paginate before reaching the total text limit',()=>{
+ const key='fixture-area',game='bundle-hgss';
+ const conditions=Array.from({length:6},(_,index)=>slot('walk',['fixture-condition-'+index+'-'+'detail'.repeat(16)]));
+ const entry={key,name:'Fixture Area',data:{pokemon_encounters:
+  Array.from({length:10},(_,index)=>pokemon('fixture-'+index,index+1,{heartgold:conditions}))}};
+ const first=withGuideControls(encounterMessage(entry,game,origin),'encounters',key,game,owner,origin);
+ const [container]=first.components;
+ assert.ok(container.components.filter(component=>component.type===9).length<8);
+ const pageMenu=container.components.at(-1).components[0];
+ assert.ok(pageMenu.options.length>1);
+ const textSize=component=>(component.content?.length??0)+(component.components??[]).reduce((sum,child)=>sum+textSize(child),0);
+ let total=0;
+ for(const option of pageMenu.options){
+  const page=withGuideControls(encounterMessage(entry,game,origin,Number(option.value)),'encounters',key,game,owner,origin);
+  assert.ok(textSize(page.components[0])<=4000);
+  total+=page.components[0].components.filter(component=>component.type===9).length;
+ }
+ assert.equal(total,10);
 });

@@ -1,6 +1,7 @@
 import {pretty} from './pokeapi.js';
 import {gameVersions,gameName} from './game-versions.js';
 import {mapGameBundles,mapBundleFor,mapGameSelection,selectionName} from './map-game-bundles.js';
+import {pageMenuRows,selectedPage} from './discord-page-menu.js';
 export {gameVersions,gameName,gameChoices,encounterGame} from './game-versions.js';
 
 const levelText=r=>String(r.minLevel)+(r.minLevel===r.maxLevel?'':'–'+r.maxLevel);
@@ -54,7 +55,7 @@ export function locationMessage(p,origin,eventOnly=false,page=1,owner=null){
  }
  if(current.length)pages.push(current);
  const total=Math.max(1,pages.length),index=Math.max(1,Math.min(total,Math.floor(Number(page)||1)));
- const description=(p.game?selectionName(p.game):'All games')+' • '+(eventOnly?p.events.length+' recorded events':new Set(p.locations.map(r=>JSON.stringify([r.game,r.location]))).size+' game/location combinations')+(fields.length?'\nPage '+index+' of '+total+(total>1?(owner?' • Use the arrows below.':''):''):'\nNo records in the selected data.');
+ const description=(p.game?selectionName(p.game):'All games')+' • '+(eventOnly?p.events.length+' recorded events':new Set(p.locations.map(r=>JSON.stringify([r.game,r.location]))).size+' game/location combinations')+(fields.length?'\nPage '+index+' of '+total:'\nNo records in the selected data.');
  const embed={title:p.displayName+' — '+(eventOnly?'Events':'Locations'),url:origin+'/?'+q,description,color:0x27C7E8,fields:pages[index-1]||[],footer:{text:'RotoDex • Partial coverage; missing records do not mean unavailable.'}};
  if(p.artwork)embed.thumbnail={url:p.artwork};
  return {embeds:[embed],allowed_mentions:{parse:[]},...(owner&&p.id?{components:gameControls(p,eventOnly,owner,index,total)}:{})};
@@ -62,7 +63,6 @@ export function locationMessage(p,origin,eventOnly=false,page=1,owner=null){
 
 export function recordedGames(p,eventOnly=false){const found=new Set(eventOnly?(p.events||[]).flatMap(e=>e.games):(p.locations||[]).map(r=>r.game));return gameVersions.filter(v=>found.has(v));}
 const controlId=(action,eventOnly,id,owner,game='all',page=1)=>['rdloc',action,eventOnly?'e':'l',id,owner,game,page].join(':');
-const button=(emoji,custom_id,disabled=false)=>({type:2,style:2,emoji:{name:emoji},custom_id,disabled});
 export function gameControls(p,eventOnly,owner,page=1,total=1,selecting=false){
  const rows=[];
  if(selecting){
@@ -73,12 +73,8 @@ export function gameControls(p,eventOnly,owner,page=1,total=1,selecting=false){
    rows.push({type:1,components:[{type:3,custom_id:controlId('pick'+start,eventOnly,p.id,owner),placeholder:'Select a game ('+(Math.floor(start/25)+1)+'/'+Math.ceil(choices.length/25)+')',min_values:1,max_values:1,options:choices.slice(start,start+25)}]});
   }
  }else{
-  if(total<=1)return rows;
   const selected=p.game||'all';
-  rows.push({type:1,components:[
-   button('⬅️',controlId('page',eventOnly,p.id,owner,selected,page-1),page<=1),
-   button('➡️',controlId('page',eventOnly,p.id,owner,selected,page+1),page>=total)
-  ]});
+  return pageMenuRows(page,total,kind=>controlId('browse',eventOnly,p.id,owner,selected,kind==='range'?0:1));
  }
  return rows;
 }
@@ -91,9 +87,11 @@ export function readLocationControl(data,owner){
  const parts=String(data?.custom_id||'').split(':');
  if(parts.length!==7||parts[0]!=='rdloc')return null;
  const [,action,mode,id,expectedOwner,version,page]=parts;
- if(!/^(l|e)$/.test(mode)||!/^\d{1,10}$/.test(id)||!/^\d{1,22}$/.test(expectedOwner)||!(/^(menu|page|pick\d+)$/.test(action)))return null;
+ if(!/^(l|e)$/.test(mode)||!/^\d{1,10}$/.test(id)||!/^\d{1,22}$/.test(expectedOwner)||!(/^(menu|page|browse|pick\d+)$/.test(action)))return null;
  if(owner!==expectedOwner)return {forbidden:true};
  const selected=action.startsWith('pick')?data.values?.[0]:version;
  if(!selected)return null;
- return {action, eventOnly:mode==='e',id,game:mapGameSelection(selected),page:action==='page'?Math.max(1,Math.min(10000,Number(page)||1)):1};
+ const target=action==='browse'?selectedPage(data):action==='page'?Math.max(1,Math.min(10000,Number(page)||1)):1;
+ if(target===null)return null;
+ return {action,eventOnly:mode==='e',id,game:mapGameSelection(selected),page:target};
 }

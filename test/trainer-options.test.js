@@ -38,24 +38,28 @@ test('starter choices follow selected battle and direct result selects the corre
  assert.throws(()=>trainerMessage('may','emerald',origin,1,{battle,starter:'pikachu'}),/No recorded trainer battle/);
  assert.deepEqual(choices([{name:'game',value:'black'},{name:'name',value:'n'}],'starter'),[]);
 });
-test('arrows preserve selected battle when browsing starter alternatives',async()=>{
+test('the battle dropdown preserves the selected encounter when browsing starter alternatives',async()=>{
  const battle=choices(base,'battle','110')[0].value,filters={battle};
  const raw=await guideResult({},'trainer','may','emerald',origin,1,filters);
  assert.match(raw.embeds[0].description,/Battle 1 of 3/);
  const payload=withGuideControls(raw,'trainer','may','emerald',owner,origin,filters);
  assert.match(payload.components[0].components.at(-2).content,/Battle 1 of 3/);
- const ctrl=readGuideControl(payload.components[0].components.at(-1).components[1],owner,payload,origin);
+ const [menu]=payload.components[0].components.at(-1).components;
+ assert.equal(menu.type,3);
+ const data={custom_id:menu.custom_id,values:['2']};
+ const ctrl=readGuideControl(data,owner,payload,origin);
  assert.deepEqual(ctrl.filters,filters);
  const next=await guideResult({},ctrl.cmd,ctrl.name,ctrl.game,origin,ctrl.page,ctrl.filters);
  assert.match(next.embeds[0].description,/Hoenn Route 110/);
  assert.match(next.embeds[0].description,/Battle 2 of 3/);
- assert.deepEqual(readGuideControl(payload.components[0].components.at(-1).components[1],'1',payload,origin),{forbidden:true});
+ assert.deepEqual(readGuideControl(data,'1',payload,origin),{forbidden:true});
 });
 test('starter alone preserves the selection across locations',async()=>{
  const filters={starter:'treecko'};
  const raw=await guideResult({},'trainer','may','emerald',origin,1,filters);
  const payload=withGuideControls(raw,'trainer','may','emerald',owner,origin,filters);
- const ctrl=readGuideControl(payload.components[0].components.at(-1).components[1],owner,payload,origin);
+ const [menu]=payload.components[0].components.at(-1).components;
+ const ctrl=readGuideControl({custom_id:menu.custom_id,values:['2']},owner,payload,origin);
  assert.deepEqual(ctrl.filters,filters);
  const next=await guideResult({},ctrl.cmd,ctrl.name,ctrl.game,origin,ctrl.page,ctrl.filters);
  assert.match(next.embeds[0].description,/Player chose Treecko/);
@@ -104,8 +108,8 @@ test('trainer card without an available portrait keeps working navigation',()=>{
  const payload=withGuideControls(raw,'trainer','may','emerald',owner,origin);
  const card=payload.components[0];
  assert.equal(card.components[0].type,10);
- const next=card.components.at(-1).components[1];
- assert.equal(readGuideControl(next,owner,payload,origin).page,2);
+ const [menu]=card.components.at(-1).components;
+ assert.equal(readGuideControl({custom_id:menu.custom_id,values:['2']},owner,payload,origin).page,2);
 });
 
 test('held items appear only when recorded, including in the unified trainer card',()=>{

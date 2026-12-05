@@ -49,12 +49,29 @@ test('game picker exposes only bundles with recorded games without typing',()=>{
  assert.deepEqual(readLocationControl({custom_id:menu.custom_id,values:['bundle-emerald']},owner),{action:menu.custom_id.split(':')[1],eventOnly:false,id:'280',game:'bundle-emerald',page:1});
  assert.deepEqual(readLocationControl({custom_id:menu.custom_id,values:['bundle-emerald']},'1'),{forbidden:true});
 });
-test('results have working arrow-only next and previous controls',()=>{
+test('location pagination uses a page dropdown',()=>{
  const owner='123456789012345678',p={id:280,name:'ralts',displayName:'Ralts',game:'emerald',locations:Array.from({length:12},(_,i)=>({...row,location:'route-'+i})),events:[]};
- const buttons=locationMessage(p,'https://example.com',false,1,owner).components[0].components;
- assert.equal(buttons[0].disabled,true);
- assert.equal(buttons[1].disabled,false);
- assert.equal(readLocationControl(buttons[1],owner).page,2);
- assert.equal(buttons.length,2);
- assert.equal(buttons[0].emoji.name,'⬅️');assert.equal(buttons[1].emoji.name,'➡️');
+ const [menu]=locationMessage(p,'https://example.com',false,1,owner).components[0].components;
+ assert.equal(menu.type,3);
+ assert.deepEqual(menu.options.map(option=>option.label),['Page 1','Page 2','Page 3']);
+ assert.equal(menu.options[0].default,true);
+ assert.equal(readLocationControl({custom_id:menu.custom_id,values:['3']},owner).page,3);
+});
+
+test('event pagination exposes every page through ranges and preserves older messages',()=>{
+ const owner='123456789012345678',origin='https://example.com';
+ const p={id:151,name:'mew',displayName:'Mew',game:'bundle-sv',locations:[],
+  events:Array.from({length:130},(_,index)=>({games:['scarlet','violet'],title:'Gift '+index,status:'Ended',location:'Mystery Gift',details:'Fixture'})),
+ };
+ const first=locationMessage(p,origin,true,1,owner);
+ const [range,pages]=first.components.map(row=>row.components[0]);
+ assert.deepEqual(range.options.map(option=>option.label),['Pages 1–25','Page 26']);
+ assert.equal(pages.options.length,25);
+ const jump=readLocationControl({custom_id:range.custom_id,values:['26']},owner);
+ assert.equal(jump.game,'bundle-sv');
+ assert.equal(jump.eventOnly,true);
+ const last=locationMessage(p,origin,true,jump.page,owner);
+ assert.match(last.embeds[0].description,/Page 26 of 26/);
+ assert.deepEqual(last.components[1].components[0].options,[{label:'Page 26',value:'26',default:true}]);
+ assert.equal(readLocationControl({custom_id:'rdloc:page:e:151:'+owner+':bundle-sv:2'},owner).page,2);
 });

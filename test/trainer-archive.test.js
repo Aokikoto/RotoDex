@@ -22,7 +22,8 @@ test('PWT and archive version limitations remain visible; navigation uses archiv
  const raw=trainerMessage('red','black-2',origin,1,{battle:p.battle});
  assert.match(raw.embeds[0].description,/Pool, not a fixed party/);
  const r=trainerMessage('n','black',origin),payload=withGuideControls(r,'trainer','n','black',owner,origin);
- assert.equal(readGuideControl(payload.components[0].components.at(-1).components[1],owner,payload,origin).page,2);
+ const [menu]=payload.components[0].components.at(-1).components;
+ assert.equal(readGuideControl({custom_id:menu.custom_id,values:['2']},owner,payload,origin).page,2);
 });
 
 test('Lance HGSS battle labels expose verified locations and no ROM IDs',()=>{

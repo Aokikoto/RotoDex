@@ -68,7 +68,7 @@ Gameplay and map information must be shown on-site. Removed external guide, map,
 
 In Discord, choose a game bundle and location in `/map`. Documented version-exclusive locations include the edition in the location choice, such as **Team Aqua Hideout (Sapphire)**. Select a floor or map from **Choose a map** when the location has multiple images. Shared layouts appear separately in every game bundle they support, and expansion names appear in the map embed.
 
-All Discord slash commands with a game option use the same bundles. In `/encounters`, select an area and use **Choose an encounter type** to browse the recorded methods. Pokémon cards show sprites, editions, level ranges, slot rates, and conditions. Where the data includes each edition, the cards identify encounters recorded in just one edition for the selected method.
+All Discord slash commands with a game option use the same bundles. In `/encounters`, select an area and use **Choose an encounter type** to browse the recorded methods. One encounter card lists the Pokémon with their sprites, editions, level ranges, slot rates, and conditions. Where the data includes each edition, the card identifies encounters recorded in just one edition for the selected method.
 
 Mauville City now includes two Emerald maps and one ORAS ground-floor map, with version labels, inline viewing, zoom, and non-clickable credits. Selected assets are referenced remotely from Bulbagarden Archives and are not licensed by the archive's fair-use claim. See public/map-assets.js for provenance. Additional maps remain incomplete.
 
@@ -76,7 +76,7 @@ Mauville City now includes two Emerald maps and one ORAS ground-floor map, with 
 Location/area pages use the same live encounter component across the PokéAPI catalog, with area/game/method filters, rates, levels, conditions and sprites. The map registry accepts arbitrary location keys, with verified archive image references for Pallet Town, Goldenrod City and Hoenn Route 110 added. Empty data sections and unintegrated map galleries are not rendered; failed image cards are hidden. Guide data is indexed by location slug. Additional maps, trainer, shop and item records still require sourcing. World atlas opens the region directory, not a geographic map.
 
 ## Shared Discord experience
-Commands /map, /place, /encounters, /trainer and /team use the same registry and encounter data as the website. Maps render inline; trainer teams include recorded moves, abilities and items; encounter pages show methods, levels and rates. /team opens the first-party team builder (editing is web-only for now). Optional page arguments handle long result sets. Register the new slash commands after deployment. A persistent green online status needs a Gateway connection; the current HTTP architecture can answer commands without it. No third-party gameplay navigation in bot responses.
+Commands /map, /place, /encounters, /trainer and /team use the same registry and encounter data as the website. Maps render inline; trainer teams include recorded moves, abilities and items; encounter pages show methods, levels and rates. /team opens the first-party team builder (editing is web-only for now). Use the page or battle dropdown to navigate long result sets. Register the new slash commands after deployment. A persistent green online status needs a Gateway connection; the current HTTP architecture can answer commands without it. No third-party gameplay navigation in bot responses.
 
 
 ## Expanded trainer archive (Generations I–V)

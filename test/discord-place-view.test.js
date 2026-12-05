@@ -36,7 +36,7 @@ test('maps are separate, version-specific, and no unsupported data sections are 
  assert.match(unknown.embeds[0].description,/Page 1 of 1/);
  assert.ok(!unknown.embeds[0].fields.some(f=>/battle|item|shop|map/i.test(f.name)));
 });
-test('arrow navigation uses the rendered page numbers and stays within Discord limits',()=>{
+test('the page dropdown uses the rendered page numbers and stays within Discord limits',()=>{
  const all=pages(city,'black');
  for(const p of all){
   assert.ok(p.embeds.length<=10);
@@ -44,10 +44,10 @@ test('arrow navigation uses the rendered page numbers and stays within Discord l
   assert.ok(size<=6000);
  }
  const first=withGuideControls(all[0],'place','castelia-city','black',owner,origin);
- const buttons=first.components[0].components;
- assert.equal(buttons[0].emoji.name,'⬅️');assert.equal(buttons[0].disabled,true);
- assert.equal(buttons[1].emoji.name,'➡️');
- assert.equal(readGuideControl(buttons[1],owner,first,origin).page,2);
+ const [menu]=first.components[0].components;
+ assert.equal(menu.type,3);
+ assert.equal(menu.options.find(option=>option.default).value,'1');
+ assert.equal(readGuideControl({custom_id:menu.custom_id,values:['2']},owner,first,origin).page,2);
  const last=withGuideControls(all.at(-1),'place','castelia-city','black',owner,origin);
- assert.equal(last.components[0].components[1].disabled,true);
+ assert.equal(last.components.at(-1).components[0].options.find(option=>option.default).value,String(all.length));
 });

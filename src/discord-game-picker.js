@@ -9,6 +9,7 @@ import {mapsFor} from '../public/map-assets.js';
 import {areaRows} from '../public/encounter-view.js';
 import {encounterIndex} from './encounter-index.js';
 import {extraPlaces,excludedPlace} from './place-catalog.js';
+import {pageMenuRows,selectedPage} from './discord-page-menu.js';
 export const guideCommands=['map','place','encounters','trainer','game'];
 const regions=[
  ['kanto','red blue yellow red-japan green-japan blue-japan firered leafgreen lets-go-pikachu lets-go-eevee'],
@@ -53,7 +54,8 @@ function stateUrl(origin,cmd,name,game,page,base,filters={}){
  return u.href;
 }
 const cid=(cmd,owner,action,page=1)=>['rdguide',cmd,owner,action,page].join(':');
-const btn=(emoji,custom_id,disabled=false)=>({type:2,style:2,emoji:{name:emoji},custom_id,disabled});
+const display=content=>({type:10,content});
+const separator=()=>({type:14,divider:true,spacing:1});
 function mapControlRows(maps,page,owner,location,game){
  // Discord allows 25 options per select and five action rows per message.
  const menuSize=25,needsRangePicker=maps.length>menuSize*5;
@@ -105,7 +107,7 @@ export function readGuideControl(data,owner,message,origin){
  if(parts.length!==5||parts[0]!=='rdguide')return null;
  const [,cmd,expectedOwner,action,page]=parts;
  if(!guideCommands.includes(cmd)||!/^\d{1,22}$/.test(expectedOwner))return null;
- if(!(/^(menu|prev|next|pick\d+)$/.test(action)||cmd==='map'&&action==='map'||cmd==='encounters'&&action==='method'||['place','game'].includes(cmd)&&action==='edition'))return null;
+ if(!(/^(menu|prev|next|pick\d+)$/.test(action)||cmd!=='map'&&action==='browse'||cmd==='map'&&action==='map'||cmd==='encounters'&&action==='method'||['place','game'].includes(cmd)&&action==='edition'))return null;
  if(owner!==expectedOwner)return {forbidden:true};
  const container=message?.components?.find(c=>c.type===17);
  const header=container?.components?.[0];
@@ -135,10 +137,12 @@ export function readGuideControl(data,owner,message,origin){
    filters.edition=edition;
   }
  }
- return {cmd,name,action,game,page:action==='prev'||action==='next'?Math.max(1,Math.min(10000,Number(page)||1)):1,...(Object.keys(filters).length?{filters}:{})};
+ const target=action==='browse'?selectedPage(data):action==='prev'||action==='next'?Math.max(1,Math.min(10000,Number(page)||1)):1;
+ if(target===null)return null;
+ return {cmd,name,action,game,page:target,...(Object.keys(filters).length?{filters}:{})};
 }
 export function withGuideControls(payload,cmd,name,game,owner,origin,filters={}){
- const {editionOptions,selectedEdition,encounterOptions,encounterMethod,...message}=payload;
+ const {editionOptions,selectedEdition,encounterOptions,encounterMethod,encounterRows=[],...message}=payload;
  const embed=message.embeds[0],match=embed.description?.match(/(?:Map|Guide page|Battle|Page)\s+(\d+)\s*(?:of|\/)\s*(\d+)/i),page=Number(match?.[1]||1),total=Number(match?.[2]||1);
  embed.url=stateUrl(origin,cmd,name,game,page,embed.url,{...filters,edition:selectedEdition??filters.edition,method:encounterMethod});
  if(cmd==='map'){
@@ -146,7 +150,7 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
   const components=total>1?mapControlRows(mapsForGame(location,game),page,owner,location,game):[];
   return {...payload,content:null,components};
  }
- const buttons=total>1?[btn('⬅️',cid(cmd,owner,'prev',page-1),page<=1),btn('➡️',cid(cmd,owner,'next',page+1),page>=total)]:[];
+ const pageRows=pageMenuRows(page,total,kind=>cid(cmd,owner,'browse',kind==='range'?0:1),cmd==='trainer'?'Battle':'Page');
  const components=[];
  if(editionOptions?.length>1)components.push({type:1,components:[{
   type:3,custom_id:cid(cmd,owner,'edition'),min_values:1,max_values:1,placeholder:'Choose an edition',
@@ -158,9 +162,21 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
    options:encounterOptions.slice(start,start+25),
   }]});
  }
+ if(cmd==='encounters'){
+  const [selection,method]=embed.description.split('\n');
+  const caption=encounterMethod?'-# '+selection+' · '+method:'-# '+selection+'\n'+method;
+  const children=[display('## ['+embed.title+']('+embed.url+')\n'+caption)];
+  if(encounterRows.length){
+   children.push(separator());
+   for(const {name,details,sprite} of encounterRows){
+    const row=display('**'+name+'**\n'+details);
+    children.push(sprite?{type:9,components:[row],accessory:{type:11,media:{url:sprite},description:name+' sprite'}}:row);
+   }
+  }
+  children.push(separator(),display('-# '+embed.footer.text+(total>1?' · Page '+page+' of '+total:'')),...components,...pageRows);
+  return {flags:32768,content:null,embeds:null,components:[{type:17,accent_color:embed.color,components:children}],allowed_mentions:payload.allowed_mentions};
+ }
  if(cmd==='trainer'){
-  const display=content=>({type:10,content});
-  const separator=()=>({type:14,divider:true,spacing:1});
   const [location,battle,...metadata]=embed.description.split('\n');
   // Avoid repeating the area when it already appears in the location heading.
   const numbered=battle?.match(/^\*\*(Battle \d+) — (.+)\*\*$/);
@@ -181,10 +197,10 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
    children.push(mon.thumbnail?.url?{type:9,components:[text],accessory:{type:11,media:{url:mon.thumbnail.url}}}:text);
   }
   children.push(separator(),display('-# '+(embed.footer?.text||'RotoDex • Trainer battles')+(total>1?' · Battle '+page+' of '+total:'')));
-  if(buttons.length)children.push({type:1,components:buttons});
+  children.push(...pageRows);
   return {flags:32768,content:null,embeds:null,components:[{type:17,accent_color:embed.color,components:children}],allowed_mentions:payload.allowed_mentions};
  }
- if(buttons.length)components.push({type:1,components:buttons});
+ components.push(...pageRows);
  return {...message,content:null,components};
 }
 export async function guideResult(api,cmd,name,game,origin,page=1,filters={}){

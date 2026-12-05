@@ -81,12 +81,16 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
 
  const encounters=await interact(2,{name:'encounters',options:[mapGame,{name:'name',value:'kanto-route-1-area'}]});
  assert.deepEqual(encounters,{type:5});
- assert.match(responseMessage.embeds[1].thumbnail.url,/16\.png$/);
- const [methods]=responseMessage.components[0].components;
+ assert.equal(responseMessage.embeds,null);
+ const [encounterCard]=responseMessage.components;
+ assert.equal(encounterCard.type,17);
+ assert.match(encounterCard.components.find(component=>component.type===9).accessory.media.url,/16\.png$/);
+ const [methods]=encounterCard.components.find(component=>component.type===1).components;
  assert.deepEqual(methods.options.map(option=>option.label),['Regular','Old Rod']);
  assert.deepEqual(await interact(3,{custom_id:methods.custom_id,values:['old-rod']},{message:responseMessage}),{type:6});
- assert.match(responseMessage.embeds[0].description,/Old Rod/);
- assert.match(responseMessage.embeds[1].description,/Red \/ Blue/);
+ const updated=responseMessage.components[0].components;
+ assert.match(updated[0].content,/Old Rod/);
+ assert.match(updated.find(component=>component.type===9).components[0].content,/Red \/ Blue/);
 
  const place=await interact(2,{name:'place',options:[mapGame,{name:'category',value:'landmarks'},{name:'name',value:'silph-co'}]});
  assert.deepEqual(place,{type:5});
@@ -105,8 +109,8 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  const location=await interact(2,{name:'location',options:[{name:'pokemon',value:'pikachu'},mapGame]});
  assert.deepEqual(location,{type:5});
  assert.match(responseMessage.embeds[0].description,/Page 1 of 2/);
- const next=responseMessage.components[0].components[1];
- assert.deepEqual(await interact(3,{custom_id:next.custom_id},{message:responseMessage}),{type:6});
+ const [locationPages]=responseMessage.components[0].components;
+ assert.deepEqual(await interact(3,{custom_id:locationPages.custom_id,values:['2']},{message:responseMessage}),{type:6});
  assert.match(responseMessage.embeds[0].description,/Page 2 of 2/);
  assert.match(responseMessage.embeds[0].fields[0].name,/^Red •/);
 
@@ -119,8 +123,8 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.equal(responseMessage.flags,32768);
  const [container]=responseMessage.components;
  assert.equal(container.type,17);
- const trainerNext=container.components.at(-1).components[1];
- assert.deepEqual(await interact(3,{custom_id:trainerNext.custom_id},{message:responseMessage}),{type:6});
+ const [trainerPages]=container.components.at(-1).components;
+ assert.deepEqual(await interact(3,{custom_id:trainerPages.custom_id,values:['2']},{message:responseMessage}),{type:6});
  assert.equal(responseMessage.components[0].type,17);
  assert.ok(responseMessage.components[0].components.some(component=>component.content?.includes('Battle 2 of')));
 });

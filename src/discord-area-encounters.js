@@ -24,7 +24,7 @@ const conditionLabels={
 };
 const conditionLabel=condition=>conditionLabels[condition]??(condition.startsWith('slot2-')?label(condition.slice(6))+' in the GBA slot':label(condition));
 
-function encounterCards(rows,game,method){
+function buildEncounterRows(rows,game,method){
  const species=new Map();
  const versions=selectionVersions(game);
  const baseEdition=version=>mapExpansions[version]?.[0]??version;
@@ -41,7 +41,7 @@ function encounterCards(rows,game,method){
   const {counts}=variants.get(signature);
   counts.set(row.game,(counts.get(row.game)??0)+1);
  }
- const cards=[];
+ const entries=[];
  for(const mon of [...species.values()].sort((a,b)=>a.name.localeCompare(b.name))){
   let lines=[];
   let length=0;
@@ -69,7 +69,7 @@ function encounterCards(rows,game,method){
     const rawLine=[editions?'**'+editions+'**':'',levels,chance,...conditions].filter(Boolean).join(' · ');
     const line=rawLine.length>960?rawLine.slice(0,959)+'…':rawLine;
     if(length+line.length+1>1000&&lines.length){
-     cards.push(encounterCard(mon.name,lines,url));
+     entries.push(encounterRow(mon.name,lines,url));
      lines=[];
      length=0;
     }
@@ -77,13 +77,13 @@ function encounterCards(rows,game,method){
     length+=line.length+1;
    }
   }
-  if(lines.length)cards.push(encounterCard(mon.name,lines,url));
+  if(lines.length)entries.push(encounterRow(mon.name,lines,url));
  }
- return cards;
+ return entries;
 }
 
-function encounterCard(name,lines,sprite){
- return {title:label(name).slice(0,100),description:lines.join('\n'),color:ROTOM_ORANGE,...(sprite?{thumbnail:{url:sprite}}:{})};
+function encounterRow(name,lines,sprite){
+ return {name:label(name).slice(0,100),details:lines.join('\n'),sprite};
 }
 
 export function encounterMessage(entry,game,origin,page=1,selectedMethod){
@@ -98,21 +98,37 @@ export function encounterMessage(entry,game,origin,page=1,selectedMethod){
  const options=[...Object.keys(methods).filter(method=>groups.has(method)),
   ...[...groups.keys()].filter(method=>!Object.hasOwn(methods,method)).sort()];
  const method=groups.has(selectedMethod)?selectedMethod:options[0];
- const cards=encounterCards(groups.get(method)??[],game,method);
- const size=5,total=Math.max(1,Math.ceil(cards.length/size));
+ const rows=buildEncounterRows(groups.get(method)??[],game,method);
+ // Reserve room for the title, link, and footer within Discord's 4,000 text characters.
+ // Eight sprite rows also leave room for the dropdowns under the component limit.
+ const pages=[];
+ let current=[],length=0;
+ for(const row of rows){
+  const size=row.name.length+row.details.length+5;
+  if(current.length&&(current.length>=8||length+size>3200)){
+   pages.push(current);
+   current=[];
+   length=0;
+  }
+  current.push(row);
+  length+=size;
+ }
+ if(current.length)pages.push(current);
+ const total=Math.max(1,pages.length);
  const index=Math.min(total,Math.max(1,Math.floor(Number(page)||1)));
  const summary=[
   game?selectionName(game):'All recorded games',
-  method?methodLabel(method)+' · Recorded editions appear beside each encounter.':'No recorded encounters for this selection.',
-  cards.length?'Page '+index+' of '+total:'',
+  method?methodLabel(method):'No recorded encounters for this selection.',
+  rows.length?'Page '+index+' of '+total:'',
  ].filter(Boolean).join('\n');
  return {
   embeds:[{
    title:(entry.name+' — Encounters').slice(0,256),description:summary,color:ROTOM_ORANGE,
    url:origin+'/?'+new URLSearchParams({category:'location-area',key:entry.key}),
    footer:{text:'RotoDex • PokéAPI encounter records · Coverage varies by edition'},
-  },...cards.slice((index-1)*size,index*size)],
+  }],
   allowed_mentions:{parse:[]},
+  encounterRows:pages[index-1]??[],
   encounterOptions:options.map(value=>({value,label:methodLabel(value),default:value===method})),
   encounterMethod:method,
  };
