@@ -41,7 +41,6 @@ export function modernArchiveTitle(name,game){
 const common={23:['First Battle','Iki Town'],90:['First Battle','Ruins of Life'],154:['First Battle','Malie City']};
 const sm={...common,155:['First Battle','Vast Poni Canyon'],359:['Title Defense','Pokémon League'],403:['Rematch','Seafolk Village'],149:['First Battle','Pokémon League'],152:['First Battle','Pokémon League'],153:['First Battle','Pokémon League'],349:['Rematch','Pokémon League'],350:['Rematch','Pokémon League'],351:['Rematch','Pokémon League']};
 const us={...common,497:['First Battle','Exeggutor Island'],359:['Title Defense','Pokémon League'],650:['Rematch','Iki Town'],149:['First Battle','Pokémon League'],153:['First Battle','Pokémon League'],350:['Rematch','Pokémon League'],351:['Rematch','Pokémon League']};
-const kahunaSource='https://bulbapedia.bulbagarden.net/wiki/';
 // ORAS story encounter locations, matched by ROM slot and party against
 // https://www.serebii.net/omegarubyalphasapphire/aquamagma.shtml
 // and the respective Bulbapedia character battle tables. Multi-battle rows
@@ -58,7 +57,40 @@ const oras={
   688:['Double Battle with Team Aqua Grunt','Meteor Falls'],689:['Rematch','Mt. Chimney'],690:['Rematch','Weather Institute']
  }
 };
+// Encounter labels use exact ROM slots, not trainer name or level heuristics.
+const first=(area)=>['First Battle',area],rematch=(area)=>['Rematch',area];
+const gym=(area)=>['Gym Battle',area], league=(area)=>['Pokémon League Battle',area];
+const tournament=(kind,area)=>[kind,area];
+const xy={
+ 6:gym('Santalune Gym'),76:gym('Cyllage Gym'),21:gym('Shalour Gym'),22:gym('Coumarine Gym'),23:gym('Lumiose Gym'),24:gym('Laverre Gym'),25:gym('Anistar Gym'),26:gym('Snowbelle Gym'),
+ 613:first('Geosenge Town'),187:league('Pokémon League'),269:league('Pokémon League'),270:league('Pokémon League'),271:league('Pokémon League'),276:league('Pokémon League')
+};
+const hoenn={
+ 561:gym('Rustboro Gym'),563:gym('Dewford Gym'),567:gym('Mauville Gym'),569:gym('Lavaridge Gym'),570:gym('Petalburg Gym'),571:gym('Fortree Gym'),572:gym('Sootopolis Gym'),
+ 553:league('Ever Grande City — Pokémon League'),554:league('Ever Grande City — Pokémon League'),555:league('Ever Grande City — Pokémon League'),556:league('Ever Grande City — Pokémon League'),557:league('Ever Grande City — Pokémon League'),
+ 909:rematch('Ever Grande City — Pokémon League'),910:rematch('Ever Grande City — Pokémon League'),911:rematch('Ever Grande City — Pokémon League'),912:rematch('Ever Grande City — Pokémon League'),913:rematch('Ever Grande City — Pokémon League')
+};
+const galar={
+ 32:gym('Turffield Stadium'),36:gym('Hulbury Stadium'),37:gym('Motostoke Stadium'),77:gym('Stow-on-Side Stadium'),78:gym('Stow-on-Side Stadium'),107:gym('Spikemuth'),108:gym('Ballonlea Stadium'),135:gym('Circhester Stadium'),136:gym('Circhester Stadium'),144:['Double Battle — Gym Battle','Hammerlocke Stadium'],
+ 134:tournament('Champion Cup — Finals','Wyndon Stadium'),149:tournament('Championship Battle','Wyndon Stadium'),189:tournament('Championship Battle','Wyndon Stadium'),190:tournament('Championship Battle','Wyndon Stadium'),210:tournament('Champion Cup — Finals','Wyndon Stadium'),211:tournament('Champion Cup — Finals','Wyndon Stadium'),212:tournament('Champion Cup — Finals','Wyndon Stadium'),213:tournament('Champion Cup — Finals','Wyndon Stadium'),
+ 231:rematch('Ballonlea Stadium')
+};
+for(const id of [258,259,260,261,262,264,265,267,268,269,289,387,388,389,390,391,392,393,395,396,397,413])galar[id]=tournament('Champion Cup Rematch','Wyndon Stadium');
+for(const id of [341,342,344,345,347,348,349,357,358,359,360,363,365])galar[id]=tournament('Galarian Star Tournament — Multi Battle','Wyndon Stadium');
+const paldea={359:league('Pokémon League'),360:tournament('Academy Ace Tournament','Mesagoza — Academy'),361:tournament('Academy Ace Tournament','Mesagoza — Academy')};
+for(const [id,area] of [[395,'Levincia Gym'],[399,'Alfornada Gym'],[404,'Montenevera Gym'],[406,'Glaseado Gym'],[408,'Artazon Gym'],[411,'Cascarrafa Gym'],[416,'Cortondo Gym'],[421,'Medali Gym']]){
+ paldea[id]=gym(area);paldea[id+1]=rematch(area);
+}
+const alolaLeague={156:league('Pokémon League'),352:rematch('Pokémon League')};
+const ultraLeague={...alolaLeague,489:league('Pokémon League'),490:rematch('Pokémon League')};
+function encounterSources(game,name){
+ const root=game==='x'||game==='y'?'xy':game==='omega-ruby'||game==='alpha-sapphire'?'omegarubyalphasapphire':game.startsWith('ultra')?'ultrasunultramoon':game==='sun'||game==='moon'?'sunmoon':game==='sword'||game==='shield'?'swordshield':'scarletviolet';
+ const pages=root==='swordshield'?['gyms','championcup','championcuprematch','galarianstartournament']:root==='scarletviolet'?['gyms','gymrematches','elitefour','academyacetournament']:root==='omegarubyalphasapphire'?['gyms','elitefour','team']:root==='xy'?['gyms','elitefour']:['grandtrials','elitefour'];
+ return ['https://bulbapedia.bulbagarden.net/wiki/'+encodeURIComponent(name.replaceAll(' ','_')),...pages.map(p=>'https://www.serebii.net/'+root+'/'+p+'.shtml')];
+}
 function knownEncounter(game,id,name,role){
+ const map=game==='x'||game==='y'?xy:game==='omega-ruby'||game==='alpha-sapphire'?hoenn:game==='sword'||game==='shield'?galar:game==='scarlet'||game==='violet'?paldea:game.startsWith('ultra')?ultraLeague:alolaLeague;
+ if(map[id])return map[id];
  if(oras[game]?.[id])return oras[game][id];
  const ultra=game==='ultra-sun'||game==='ultra-moon',alola=ultra||game==='sun'||game==='moon';
  if(!alola)return null;
@@ -77,12 +109,12 @@ export function modernArchivedBattles(name,game){
   if(verified===false)continue;
   const area=verified?.[1]||location||'Location unverified';
   const team=party.map(([name,level,ability,heldItem,moves,id,types,possibleAbilities,learnset,form])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),types,possibleAbilities,learnset:!!learnset,form,...(id?{id}:{})}));
-  const signature=JSON.stringify([name,role,area,team]);
+  const signature=JSON.stringify([name,role,area,verified?.[0]||format||'Battle',team]);
   if(seen.has(signature))continue;seen.add(signature);
   const levels=team.map(p=>p.level),range=Math.min(...levels)===Math.max(...levels)?'Lv. '+levels[0]:'Lv. '+Math.min(...levels)+'–'+Math.max(...levels);
   const kind=verified?.[0]||format||'Battle';
   const label=kind+' — '+area;
-  const t={name:role?name:display,role,team,source,archive:true,condition:[verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(verified?{extraSources:[kahunaSource+name,oras[game]?'https://www.serebii.net/omegarubyalphasapphire/aquamagma.shtml':'https://www.serebii.net/'+(game.startsWith('ultra')?'ultrasunultramoon':'sunmoon')+'/grandtrials.shtml']}: {})};
+  const t={name:role?name:display,role,team,source,archive:true,condition:[verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(verified?{extraSources:encounterSources(game,name)}: {})};
   results.push({key:slug(area),v:{key:game,name:game},t,battle:'modern:'+game+':'+id,battleLabel:label,choiceLabel:verified?label:kind+' ('+range+') — '+area,verified:!!verified,priority:kind==='First Battle'?0:kind==='Rematch'?1:kind==='Title Defense'?2:3});
  }
  return results.sort((a,b)=>a.priority-b.priority);
