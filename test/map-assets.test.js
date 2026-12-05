@@ -1,5 +1,7 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {mapsFor,mapAssets} from '../public/map-assets.js';test('maps respect game labels and preserve provenance',()=>{assert.equal(mapsFor('mauville-city','rse').length,2);assert.ok(mapsFor('mauville-city','rse').every(x=>x.game==='Emerald'));assert.equal(mapsFor('mauville-city','oras').length,1);assert.equal(mapsFor('other','oras').length,0);assert.ok(mapAssets.every(x=>x.source&&x.contributor&&x.basis));});
-test('registry works across regions',()=>{assert.equal(mapsFor('pallet-town','frlg').length,1);assert.equal(mapsFor('goldenrod-city','hgss').length,1);assert.equal(mapsFor('hoenn-route-110','rse').length,2);assert.equal(mapsFor('pallet-town','oras').length,0);});
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import test from 'node:test';import assert from 'node:assert/strict';import {mapsFor,mapAssets} from '../public/map-assets.js';test('maps respect game labels and preserve provenance',()=>{assert.ok(mapsFor('mauville-city','emerald').some(x=>x.id==='mauville-emerald'));assert.ok(!mapsFor('mauville-city','ruby').some(x=>x.id==='mauville-emerald'));assert.ok(mapsFor('mauville-city','oras').some(a=>a.id==='mauville-oras-inside'));assert.equal(mapsFor('other','oras').length,0);assert.ok(mapAssets.every(x=>x.source&&x.contributor&&x.basis));});
+test('registry works across regions',()=>{assert.equal(mapsFor('pallet-town','frlg').length,1);assert.ok(mapsFor('goldenrod-city','hgss').some(a=>a.id==='goldenrod-hgss'));assert.equal(mapsFor('hoenn-route-110','rse').length,2);assert.equal(mapsFor('pallet-town','oras').length,0);});
 import {mapSupportsGame,mapMessage} from '../src/discord-guides.js';
 import {namesFor} from '../src/discord-autocomplete.js';
 import {worldDirectory} from '../public/world-directory.js';
@@ -48,4 +50,126 @@ test('classic map expansion preserves exact version membership and distinct floo
  assert.equal(mapsFor('cerulean-cave','leafgreen').length,3);
  assert.ok(!namesFor('map','gold').includes('navel-rock'));
  assert.ok(namesFor('map','firered').includes('navel-rock'));
+});
+
+test('Sinnoh maps preserve release variants, interiors and special area floors',()=>{
+ for(const game of ['diamond','pearl','platinum'])for(let n=201;n<=230;n++){
+  if(n===224&&game==='platinum')continue; // Exact Platinum layout is unresolved.
+  const key='sinnoh-'+([220,223,226,230].includes(n)?'sea-':'')+'route-'+n;
+  assert.ok(namesFor('map',game).includes(key),game+' '+key);
+ }
+ assert.match(mapsFor('sinnoh-route-202','diamond')[0].file,/_DP\.png$/);
+ assert.match(mapsFor('sinnoh-route-202','platinum')[0].file,/_Pt\.png$/);
+ assert.equal(mapsFor('canalave-city','pearl').filter(a=>a.title.startsWith('Canalave Gym')).length,4);
+ assert.equal(mapsFor('distortion-world','diamond').length,0);
+ assert.ok(mapsFor('distortion-world','platinum').some(a=>a.title==='Distortion World B4F lower'));
+ assert.ok(mapsFor('distortion-world','platinum').some(a=>a.title==='Distortion World B4F upper'));
+ assert.equal(mapsFor('sinnoh-route-224','diamond').some(a=>a.title.includes('Oaks Letter')),false);
+});
+
+test('Sinnoh landmark maps distinguish Spear Pillar releases and tunnel progression',()=>{
+ for(const [game,code] of [['diamond','D'],['pearl','P'],['platinum','Pt']]){
+  assert.deepEqual(mapsFor('spear-pillar',game).map(a=>a.file),['Spear_Pillar_'+code+'.png']);
+  assert.equal(mapsFor('snowpoint-temple',game).length,6);
+  assert.deepEqual(mapsFor('maniac-tunnel',game).map(a=>a.title),['Maniac Tunnel 26-28']);
+  assert.deepEqual(mapsFor('ruin-maniac-cave',game).map(a=>a.title),['Maniac Tunnel 0-9','Maniac Tunnel 10-25']);
+ }
+});
+
+test('HeartGold and SoulSilver map filters preserve numbered routes and conditional chambers',()=>{
+ for(const game of ['heartgold','soulsilver']){
+  for(let n=29;n<=48;n++){
+   const key='johto-'+([40,41].includes(n)?'sea-':'')+'route-'+n;
+   assert.ok(namesFor('map',game).includes(key),game+' '+key);
+  }
+  for(let n=1;n<=28;n++){
+   if(n===23)continue;
+   const key='kanto-'+([19,20,21].includes(n)?'sea-':'')+'route-'+n;
+   assert.ok(namesFor('map',game).includes(key),game+' '+key);
+  }
+  assert.equal(mapsFor('johto-safari-zone',game).length,12);
+  assert.equal(mapsFor('lake-of-rage',game).length,2);
+  assert.equal(mapsFor('slowpoke-well',game).filter(a=>a.title.includes('B')).length,2);
+ }
+ assert.deepEqual(mapsFor('embedded-tower','heartgold').map(a=>a.title),[
+  'Embedded Tower Kyogre','Embedded Tower Rayquaza',
+ ]);
+ assert.deepEqual(mapsFor('embedded-tower','soulsilver').map(a=>a.title),[
+  'Embedded Tower Groudon','Embedded Tower Rayquaza',
+ ]);
+ assert.ok(!mapsFor('embedded-tower','crystal').length);
+});
+
+test('Unova map lookups distinguish sequel variants, floors and seasonal layouts',()=>{
+ for(const game of ['black','white']){
+  const choices=namesFor('map',game);
+  for(let n=1;n<=18;n++)assert.ok(choices.includes('unova-route-'+n),game+' '+n);
+  assert.ok(!choices.includes('unova-route-19'));
+  assert.ok(!choices.includes('unova-victory-road-2'));
+ }
+ for(const [game,suffix] of [['black-2','B2'],['white-2','W2']]){
+  assert.deepEqual(mapsFor('unova-route-4',game).map(a=>a.file),['Unova_Route_4_'+suffix+'.png']);
+  assert.equal(mapsFor('reversal-mountain',game).filter(a=>a.file.endsWith('_'+suffix+'.png')).length,2);
+  assert.ok(namesFor('map',game).includes('unova-victory-road-2'));
+  assert.equal(mapsFor('unova-victory-road',game).length,0);
+ }
+ assert.equal(mapsFor('white-forest','black').length,0);
+ assert.ok(mapsFor('white-forest','white-2').length);
+ assert.ok(mapsFor('dragonspiral-tower','black').some(a=>a.title==='Dragonspiral Tower 7F'));
+ assert.ok(mapsFor('unova-route-1','white').some(a=>a.title==='Unova Route 1 Winter'));
+});
+
+test('later-region maps keep edition filters, tide states and modern location links',()=>{
+ assert.equal(mapsFor('team-aqua-hideout','omega-ruby').length,0);
+ assert.ok(mapsFor('team-aqua-hideout','alpha-sapphire').some(a=>a.title.includes('B1F')));
+ assert.ok(mapsFor('shoal-cave','omega-ruby').some(a=>a.title.includes('high tide')));
+ assert.ok(mapsFor('shoal-cave','omega-ruby').some(a=>a.title.includes('low tide')));
+ for(const game of ['x','y'])for(let n=1;n<=22;n++){
+  assert.ok(namesFor('map',game).includes('kalos-route-'+n));
+ }
+ assert.equal(mapsFor('team-rockets-castle','sun').length,0);
+ assert.ok(mapsFor('team-rockets-castle','ultra-moon').some(a=>a.title.includes('Lysandre')));
+ assert.deepEqual(mapsFor('galar','shield').map(a=>a.file),['Galar_Sh.png']);
+ assert.deepEqual(mapsFor('galar','sword').map(a=>a.file),['Galar_Sw_DLC.png']);
+ assert.deepEqual(mapsFor('legends-za-wild-zone-1','legends-za').map(a=>a.kind),['locator']);
+});
+
+test('Game Boy layouts retain Japanese Cerulean Cave variants and Advance version distinctions',()=>{
+ for(const release of ['red-japan','green-japan','blue-japan','yellow']){
+  const cave=mapsFor('cerulean-cave',release);
+  const suffix={ 'red-japan':'RG', 'green-japan':'RG', 'blue-japan':'RB', yellow:'Y' }[release];
+  assert.equal(cave.length,3);
+  assert.ok(cave.every(a=>a.file.endsWith('_'+suffix+'.png')));
+ }
+ assert.ok(namesFor('map','blue-japan').includes('kanto-sea-route-19'));
+ assert.equal(mapsFor('team-magma-hideout','sapphire').length,0);
+ assert.ok(mapsFor('team-magma-hideout','ruby').length);
+ assert.ok(mapsFor('magma-hideout','emerald').length);
+ assert.equal(mapsFor('seafoam-islands','firered').filter(a=>a.file.includes('_FRLG.')).length,5);
+});
+
+test('DLC locators render inline and stay tied to the documented release',()=>{
+ const game='the-isle-of-armor-sword';
+ const key='soothing-wetlands';
+ const entry={name:'Soothing Wetlands',key,data:{name:key}};
+ const assets=mapsFor(key,game);
+ assert.equal(assets.length,1);
+ assert.equal(assets[0].kind,'locator');
+ assert.equal(mapsFor(key,'sword').length,0);
+ const map=mapMessage(entry,game,'https://example.com').embeds[0];
+ assert.match(map.title,/Location on the region map/);
+ assert.match(map.description,/Detailed layouts are pending/);
+ assert.equal(map.image.url,assets[0].src);
+});
+
+test('the map audit counts locator views separately from layouts',()=>{
+ const script=fileURLToPath(new URL('../scripts/audit-map-coverage.mjs',import.meta.url));
+ const report=JSON.parse(execFileSync(process.execPath,[script,'--json'],{encoding:'utf8'}));
+ const sword=report.find(r=>r.game==='the-isle-of-armor-sword');
+ assert.ok(sword.locatorOnly.includes('soothing-wetlands'));
+ assert.ok(sword.missing.includes('soothing-wetlands'));
+ assert.ok(!sword.empty.includes('soothing-wetlands'));
+ const red=report.find(r=>r.game==='red');
+ assert.ok(!red.missing.includes('cerulean-cave'));
+ assert.equal(red.inventoryComplete,false);
 });

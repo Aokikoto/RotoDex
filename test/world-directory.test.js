@@ -24,3 +24,16 @@ test('localized aliases do not create duplicate location identities',()=>{
  const record=Object.entries(worldDirectory).find(([key,r])=>placesFor('red').includes(key)&&r.names['ja-hrkt']);
  if(record){const [key,r]=record;const result=nativeChoices('place',[{name:'game',value:'red'},{name:'name',focused:true,value:r.names['ja-hrkt']}]);assert.ok(result.some(c=>c.value===key));}
 });
+
+test('expanded location inventories keep newer regions and DLC in the documented release',()=>{
+ assert.ok(placesFor('legends-arceus',{includeMaps:false}).includes('obsidian-fieldlands'));
+ assert.ok(placesFor('scarlet',{includeMaps:false}).includes('naranja-academy'));
+ assert.ok(!placesFor('violet',{includeMaps:false}).includes('naranja-academy'));
+ assert.ok(placesFor('the-teal-mask-violet',{includeMaps:false}).includes('mossui-town'));
+ assert.ok(!placesFor('the-indigo-disk-violet',{includeMaps:false}).includes('mossui-town'));
+ assert.ok(placesFor('the-indigo-disk-violet',{includeMaps:false}).includes('area-zero-underdepths'));
+ assert.ok(placesFor('legends-za',{includeMaps:false}).includes('legends-za-wild-zone-20'));
+ assert.ok(!placesFor('x',{includeMaps:false}).includes('legends-za-wild-zone-20'));
+ assert.ok(placesFor('mega-dimension',{includeMaps:false}).includes('hyperspace-lumiose'));
+ assert.ok(!placesFor('legends-za',{includeMaps:false}).includes('hyperspace-lumiose'));
+});

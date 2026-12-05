@@ -11,7 +11,8 @@ test('native game-first Route 4 suggestions use exact game evidence',()=>{
 });
 test('curated maps and trainers do not offer unsupported games',()=>{
  assert.ok(namesFor('map','emerald').includes('mauville-city'));
- assert.ok(!namesFor('map','ruby').includes('mauville-city'));
+ assert.ok(namesFor('map','ruby').includes('mauville-city'));
+ assert.ok(!namesFor('map','platinum').includes('mauville-city'));
  assert.ok(namesFor('trainer','omega-ruby').includes('wattson'));
  assert.ok(!namesFor('trainer','black').includes('wattson'));
 });

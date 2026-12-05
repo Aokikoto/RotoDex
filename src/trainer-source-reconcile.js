@@ -13,7 +13,8 @@ export function reconcileInventory(inventory,game,candidates){
   if(!encounter.trainer||!encounter.location||!encounter.kind||!Array.isArray(encounter.party)||!encounter.party.length||encounter.party.some(p=>!Array.isArray(p)||!p[0]||!Number.isInteger(p[1])||p[1]<1||p[1]>100)||!Array.isArray(encounter.sources)||!encounter.sources.length||!encounter.sources.every(validSource)){
    issues.push({reason:'invalid-source-record',encounter});continue;
   }
-  const hits=lookup.get(key(encounter.trainer,encounter.party))||[];
+  const hits=(lookup.get(key(encounter.trainer,encounter.party))||[])
+   .filter(candidate=>!encounter.format||candidate.format===encounter.format);
   if(hits.length!==1){issues.push({reason:hits.length?'ambiguous-match':'missing-archive-team',encounter,candidateIds:hits.map(x=>x.id)});continue;}
   const id=String(hits[0].id);
   if(blocked.has(id))continue;

@@ -45,5 +45,5 @@ test('route picker excludes versions without matching geographic records',async(
 });
 test('maps list only versions with matching map assets',async()=>{
  const dex={lookup:async(c,k)=>({key:k,data:{version_groups:[{name:'ruby-sapphire'},{name:'emerald'},{name:'omega-ruby-alpha-sapphire'}]}})};
- assert.deepEqual(await availableGuideGames({dex},'map','mauville-city'),['emerald','omega-ruby','alpha-sapphire']);
+ assert.deepEqual(await availableGuideGames({dex},'map','mauville-city'),['ruby','sapphire','emerald','omega-ruby','alpha-sapphire']);
 });

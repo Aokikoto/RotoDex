@@ -20,10 +20,10 @@ function choices(values,query,label=pretty){
  const q=clean(query);
  return unique(values).map(value=>({name:label(value).slice(0,100),value})).filter(c=>c.value.length<=100&&(clean(c.name).includes(q)||clean(c.value).includes(q)||Object.values(worldDirectory[c.value]?.names||{}).some(n=>clean(n).includes(q)))).sort((a,b)=>Number(clean(b.name).startsWith(q))-Number(clean(a.name).startsWith(q))||a.name.localeCompare(b.name,undefined,{numeric:true})).slice(0,25);
 }
-export function placesFor(game){
+export function placesFor(game,{includeMaps=true}={}){
  const result=new Set([...index(game,'places'),...extraPlaces(game)].filter(key=>!excludedPlace(game,key)));
  for(const [key,guide] of Object.entries(guides))if(guide.games?.some(name=>{try{return encounterGame(name)===game;}catch{return false;}}))result.add(key);
- for(const a of mapAssets)if(mapSupportsGame(a,game))result.add(a.location);
+ if(includeMaps)for(const a of mapAssets)if(mapSupportsGame(a,game))result.add(a.location);
  return [...result];
 }
 function trainersFor(game){

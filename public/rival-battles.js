@@ -64,6 +64,7 @@ for(const rival of ['May','Brendan']){
 for(const [player,opponent] of strong(['Turtwig','Chimchar','Piplup'])){
  add('diamond pearl','sinnoh-route-203','Route 203','Barry',1,900,'Barry_(game)/Diamond_and_Pearl',[m('Starly',7,'Keen Eye','Quick Attack|Growl'),starter(opponent,9)],player);
  add('platinum','sinnoh-route-201','Route 201','Barry',1,500,'Barry_(game)/Platinum',[starter(opponent,5)],player);
+ add('platinum','sinnoh-route-203','Route 203','Barry',2,900,'Sinnoh_Route_203#Trainers',[m('Starly',7,'Keen Eye','Quick Attack|Growl'),starter(opponent,9)],player);
 }
 const unovaStarter=name=>m(name,5,abilities[name],name==='Snivy'?'Tackle|Leer':name==='Tepig'?'Tackle|Tail Whip':'Tackle|Tail Whip');
 for(const [player,opponent] of strong(['Snivy','Tepig','Oshawott'])){
@@ -81,6 +82,100 @@ add('lets-go-pikachu','pallet-town','Professor Oak’s Laboratory','Trace',1,120
 add('lets-go-eevee','pallet-town','Professor Oak’s Laboratory','Trace',1,120,'Trace_(game)',[m('Pikachu',6)]);
 for(const [player,opponent] of weak(['Grookey','Scorbunny','Sobble']))add('sword shield','postwick','Hop’s house','Hop',1,400,'Hop/Sword_and_Shield',[m('Wooloo',3,'Run Away','Tackle'),starter(opponent,5)],player);
 for(const [player,opponent] of weak(['Sprigatito','Fuecoco','Quaxly']))add('scarlet violet','cabo-poco','Beach battle court','Nemona',1,300,'Nemona',[starter(opponent,5)],player);
+// Isle of Armor story and daily rematches. Parties scale at the Darkest Day.
+const armorRivals = [
+  ["Klara", "sword", [
+    [[1440, 7200], [
+      ["Venipede", [10, 58], "Poison Point", "Poison Tail"],
+      ["Galarian Slowpoke", [12, 60], "Gluttony", "Confusion|Acid", 10164],
+    ]],
+    [[2280, 7560], [
+      ["Galarian Slowpoke", [18, 62], "Gluttony", "Confusion|Acid", 10164],
+      ["Koffing", [18, 62], "Levitate", "Clear Smog|Assurance"],
+      ["Whirlipede", [19, 63], "Poison Point", "Poison Tail|Bug Bite"],
+    ]],
+    [[3000, 8040], [
+      ["Skorupi", [23, 65], "Battle Armor", "Bite|Poison Fang"],
+      ["Galarian Weezing", [24, 66], "Levitate", "Clear Smog|Assurance", 10167],
+      ["Whirlipede", [24, 66], "Poison Point", "Poison Tail|Bug Bite"],
+      ["Galarian Slowbro", [25, 67], "Quick Draw", "Water Pulse|Shell Side Arm|Confusion", 10165],
+    ]],
+    [[8040], [
+      ["Drapion", [65], "Battle Armor", "X-Scissor|Poison Fang|Crunch|Ice Fang"],
+      ["Galarian Weezing", [66], "Levitate", "Toxic|Heat Wave|Protect|Strange Steam", 10167],
+      ["Scolipede", [66], "Poison Point", "Smart Strike|Poison Jab|Megahorn|Protect"],
+      ["Galarian Slowbro", [67], "Quick Draw", "Scald|Shell Side Arm|Focus Blast|Psychic", 10165],
+    ]],
+    [[11200], [
+      ["Galarian Slowking", [68], "Curious Medicine", "Scald|Eerie Spell|Power Gem|Blizzard", 10172],
+      ["Galarian Weezing", [68], "Levitate", "Toxic|Heat Wave|Protect|Strange Steam", 10167],
+      ["Drapion", [68], "Battle Armor", "X-Scissor|Poison Fang|Crunch|Ice Fang"],
+      ["Scolipede", [69], "Poison Point", "Smart Strike|Poison Jab|Megahorn|Protect"],
+      ["Galarian Slowbro", [70], "Quick Draw", "Scald|Shell Side Arm|Focus Blast|Psychic", 10165],
+    ]],
+  ]],
+  ["Avery", "shield", [
+    [[1440, 7200], [
+      ["Abra", [10, 58], "Synchronize", "Confusion"],
+      ["Galarian Slowpoke", [12, 60], "Gluttony", "Confusion|Acid", 10164],
+    ]],
+    [[2280, 7560], [
+      ["Galarian Slowpoke", [18, 62], "Gluttony", "Acid|Confusion", 10164],
+      ["Woobat", [18, 62], "Unaware", "Confusion|Air Cutter"],
+      ["Kadabra", [19, 63], "Synchronize", "Psybeam|Swift"],
+    ]],
+    [[3000, 8040], [
+      ["Galarian Ponyta", [23, 65], "Run Away", "Psybeam|Fairy Wind", 10162],
+      ["Swoobat", [24, 66], "Unaware", "Confusion|Air Cutter"],
+      ["Kadabra", [24, 66], "Synchronize", "Psybeam|Swift"],
+      ["Galarian Slowbro", [25, 67], "Quick Draw", "Water Pulse|Shell Side Arm|Confusion", 10165],
+    ]],
+    [[8040], [
+      ["Galarian Rapidash", [65], "Run Away", "Psychic|Mystical Fire|Quick Attack|Dazzling Gleam", 10163],
+      ["Swoobat", [66], "Unaware", "Psychic|Air Slash|Energy Ball|Future Sight"],
+      ["Alakazam", [66], "Synchronize", "Psychic|Shadow Ball|Tri Attack|Reflect"],
+      ["Galarian Slowbro", [67], "Quick Draw", "Scald|Shell Side Arm|Focus Blast|Psychic", 10165],
+    ]],
+    [[11200], [
+      ["Galarian Slowbro", [68], "Quick Draw", "Scald|Shell Side Arm|Focus Blast|Psychic", 10165],
+      ["Galarian Rapidash", [68], "Run Away", "Psychic|Mystical Fire|Quick Attack|Dazzling Gleam", 10163],
+      ["Swoobat", [68], "Unaware", "Psychic|Air Slash|Energy Ball|Future Sight"],
+      ["Alakazam", [69], "Synchronize", "Psychic|Shadow Ball|Tri Attack|Reflect"],
+      ["Galarian Slowking", [70], "Curious Medicine", "Scald|Eerie Spell|Power Gem|Blizzard", 10172],
+    ]],
+  ]],
+];
+
+const armorStages = [
+  ['fields-of-honor', 'Fields of Honor', 'First_battle'],
+  ['warm-up-tunnel', 'Warm-Up Tunnel', 'Second_battle'],
+  ['master-dojo', 'Battle Court', 'Third_battle'],
+  ['master-dojo', 'Battle Court rematch', 'Rematches'],
+  ['master-dojo', 'Battle Court rematch', 'After_completing_the_Galarian_Star_Tournament'],
+];
+for (const [trainer, game, battles] of armorRivals) {
+  for (const [i, [rewards, party]] of battles.entries()) {
+    const [location, area, anchor] = armorStages[i];
+    for (const [variant, reward] of rewards.entries()) {
+      const team = party.map(([name, levels, ability, moves, id]) => ({
+        ...m(name, levels[variant], ability, moves),
+        ...(id ? {id} : {}),
+      }));
+      const conditions = rewards.length === 2
+        ? [variant === 0 ? 'Before the Darkest Day' : 'After the Darkest Day']
+        : [i === 3 ? 'Daily rematch after obtaining the rare League Card' : 'Daily rematch after completing the Galarian Star Tournament'];
+      if (i === 2) conditions.push(game === 'sword' ? 'Two layers of Toxic Spikes on the player’s side' : 'Psychic Terrain at battle start');
+      if (i === 2 || i === 3) conditions.push('Dynamax: Galarian Slowbro');
+      if (i === 4 && game === 'shield') conditions.push('Dynamax: Galarian Slowking');
+      add('the-isle-of-armor-' + game, location, area, trainer, i + 1, reward, trainer + '#' + anchor,
+        team, null, conditions.join(' • '), {
+          role: i === 4 ? 'Gym Leader' : 'Rival',
+          extraSources: ['https://www.serebii.net/swordshield/klaraavery.shtml'],
+        });
+    }
+  }
+}
+
 export const rivalBattles=Object.freeze(records);
 export const rivalsAt=(location,game)=>records.filter(r=>(r.location===location||r.alternateLocations?.includes(location))&&r.games.includes(game));
 export const rivalGamesAt=location=>[...new Set(records.filter(r=>r.location===location||r.alternateLocations?.includes(location)).flatMap(r=>r.games))];

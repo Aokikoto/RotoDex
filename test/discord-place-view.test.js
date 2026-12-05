@@ -19,13 +19,18 @@ test('location renderer has actual separate visual pages instead of mixed field 
  assert.ok(battle.embeds.some(e=>e.title.includes('Leavanny')));
  const item=all.find(p=>p.embeds[0].description.includes('Obtainable items'));
  assert.ok(item.embeds.some(e=>e.title.includes('Fresh Water')&&e.thumbnail.url.includes('fresh-water')));
- assert.ok(!all.some(p=>p.embeds[0].description.includes('Map:')));
+ const maps=all.filter(p=>p.embeds[0].description.includes('Map:'));
+ assert.ok(maps.length>0);
+ assert.ok(maps.every(p=>p.embeds.length===1&&p.embeds[0].image?.url.endsWith('_BW.png')));
+ assert.ok(!item.embeds[0].image);
+ assert.ok(!battle.embeds[0].image);
 });
 test('maps are separate, version-specific, and no unsupported data sections are produced',()=>{
  const mauville=entry('mauville-city','Mauville City','hoenn');
  const emerald=pages(mauville,'emerald'),ruby=pages(mauville,'ruby');
  assert.ok(emerald.some(p=>p.embeds[0].image?.url.includes('Mauville')));
- assert.ok(!ruby.some(p=>p.embeds[0].image));
+ assert.ok(ruby.some(p=>p.embeds[0].image?.url.endsWith('Mauville_City_RS.png')));
+ assert.ok(!ruby.some(p=>p.embeds[0].image?.url.endsWith('Mauville_City_E.png')));
  const unknown=render(entry('unrecorded-location','Unrecorded','unova'),'black');
  assert.equal(unknown.embeds.length,1);
  assert.match(unknown.embeds[0].description,/Page 1 of 1/);

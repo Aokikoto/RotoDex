@@ -1,11 +1,12 @@
 // Explicit file names catalogued in Bulbagarden Archives' RBY and RSE game-map categories.
 // Hash prefixes follow MediaWiki's MD5 file storage convention. Keep source file pages.
 // These are game illustrations, not freely licensed art; review usage before distribution.
-const games={E:['Emerald','rse',['emerald']],RS:['Ruby / Sapphire','rse',['ruby','sapphire']],RSE:['Ruby / Sapphire / Emerald','rse',['ruby','sapphire','emerald']],RBY:['Red / Blue / Yellow','rby',['red','blue','yellow']],RB:['Red / Blue','rby',['red','blue']],Y:['Yellow','rby',['yellow']]};
+const games={E:['Emerald','rse',['emerald']],RS:['Ruby / Sapphire','rse',['ruby','sapphire']],RSE:['Ruby / Sapphire / Emerald','rse',['ruby','sapphire','emerald']],RBY:['Red / Blue / Yellow / Blue (Japan)','rby',['red','blue','yellow','blue-japan']],RB:['Red / Blue / Blue (Japan)','rby',['red','blue','blue-japan']],Y:['Yellow','rby',['yellow']]};
+const blueJapanSource='https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Blue_Version_(Japanese)#Changes_from_Red_and_Green';
 const result=[];
 function add(location,filename,hash,code,title){
  const [game,version,versions]=games[code],file=filename.replaceAll(' ','_')+'.png';
- result.push({id:'archive-'+file.toLowerCase().replace(/[^a-z0-9]+/g,'-'),location,version,versions,file,game,title,src:'https://archives.bulbagarden.net/media/upload/'+hash[0]+'/'+hash+'/'+encodeURIComponent(file),source:'https://archives.bulbagarden.net/wiki/File:'+encodeURIComponent(file),note:'Game-specific map; source file history contains original attribution.',contributor:'See source file history',rights:'Pokémon / respective rights holders',basis:'Contextual game-guide illustration; fair-use assessment, not a license'});
+ result.push({id:'archive-'+file.toLowerCase().replace(/[^a-z0-9]+/g,'-'),location,version,versions,file,game,title,src:'https://archives.bulbagarden.net/media/upload/'+hash[0]+'/'+hash+'/'+encodeURIComponent(file),source:'https://archives.bulbagarden.net/wiki/File:'+encodeURIComponent(file),note:'Game-specific map; source file history contains original attribution.',contributor:'See source file history',rights:'Pokémon / respective rights holders',basis:'Contextual game-guide illustration; fair-use assessment, not a license',...(versions.includes('blue-japan')?{versionSource:blueJapanSource}:{})});
 }
 const routeSets=[
  ['Hoenn','E','101:8d,102:03,103:c0,104:a4,105:8c,106:b3,107:4e,108:8a,109:a3,111:7f,112:04,113:cf,114:41,115:f6,116:3c,117:fc,118:6b,119:83,120:51,121:2c,123:ca,124:bc,125:90,127:ad,134:fa'],

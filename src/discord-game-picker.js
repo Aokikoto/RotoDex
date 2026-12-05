@@ -117,7 +117,7 @@ const versionGroups={
 const sortedGames=found=>gameVersions.filter(v=>found.has(v));
 function placeVersions(entry){
  const found=new Set((entry.data.version_groups||[]).flatMap(v=>versionGroups[v.name]||[]));
- for(const [game,data] of Object.entries(encounterIndex))if((data.places.includes(entry.key)||extraPlaces(game).includes(entry.key))&&!excludedPlace(game,entry.key))found.add(game);
+ for(const game of gameVersions)if((encounterIndex[game]?.places.includes(entry.key)||extraPlaces(game).includes(entry.key))&&!excludedPlace(game,entry.key))found.add(game);
  for(const name of guideFor(entry.key)?.games||[]){try{const v=encounterGame(name);if(v)found.add(v);}catch{}}
  for(const v of gameVersions)if(mapsFor(entry.key).some(a=>mapSupportsGame(a,v)))found.add(v);
  for(const game of found)if(excludedPlace(game,entry.key))found.delete(game);

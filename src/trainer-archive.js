@@ -19,6 +19,9 @@ import black2_white2 from './trainer-archive/black2_white2.js';
 import black2_white2_pwt from './trainer-archive/black2_white2_pwt.js';
 import black2_white2_challenge from './trainer-archive/black2_white2_challenge.js';
 const datasets=[["red_blue",["red","blue"],red_blue],["yellow",["yellow"],yellow],["gold_silver",["gold","silver"],gold_silver],["crystal",["crystal"],crystal],["ruby",["ruby"],ruby],["sapphire",["sapphire"],sapphire],["emerald",["emerald"],emerald],["firered_leafgreen",["firered","leafgreen"],firered_leafgreen],["diamond_pearl",["diamond","pearl"],diamond_pearl],["platinum",["platinum"],platinum],["heartgold_soulsilver",["heartgold","soulsilver"],heartgold_soulsilver],["black_white",["black","white"],black_white],["black2_white2",["black-2","white-2"],black2_white2],["black2_white2_pwt",["black-2","white-2"],black2_white2_pwt],["black2_white2_challenge",["black-2","white-2"],black2_white2_challenge]];
+import {reconcileInventory} from './trainer-source-reconcile.js';
+import {unovaTrainerInventory} from './unova-trainer-inventory.js';
+import {sinnohTrainerInventory} from './sinnoh-trainer-inventory.js';
 import {archiveRole,titledTrainer} from './trainer-roles.js';
 const slug=s=>String(s??'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const index=new Map();
@@ -26,8 +29,49 @@ for(const [file,games,rows] of datasets)for(const game of games){
  const names=index.get(game)||new Map();index.set(game,names);
  for(const row of rows){const key=row[0],list=names.get(key)||[];list.push({file,row});names.set(key,list);}
 }
-export function archiveNames(game){return [...(index.get(game)?.keys()||[])];}
-export function archiveTrainerTitle(name,game){const records=index.get(game)?.get(slug(name))||[];const first=records.find(({file,row})=>archiveRole(file,row))||records[0];return first?titledTrainer(first.row[1],archiveRole(first.file,first.row)):null;}
+const legacySources = new Map();
+const exclusiveEncounters = new Map();
+for (const [file, games, rows] of datasets) {
+ const sinnoh = ['diamond_pearl','platinum'].includes(file);
+ const unova = ['black_white','black2_white2'].includes(file);
+ if (!sinnoh && !unova) continue;
+ const candidates = rows.map(row => ({
+  trainer: unova ? row[3]+' '+row[1] : row[0],
+  party: row[6],
+  id: row[7],
+  format: row[8],
+ }));
+ for (const game of games) {
+  const result = reconcileInventory(unova ? unovaTrainerInventory : sinnohTrainerInventory, game, candidates);
+  legacySources.set(game, {file, ...result});
+  for (const [id, encounter] of result.matches) {
+   if (!encounter.exclusive) continue;
+   const key = file+':'+id;
+   const versions = exclusiveEncounters.get(key) ?? new Set();
+   versions.add(game);
+   exclusiveEncounters.set(key, versions);
+  }
+ }
+}
+
+export const legacySourceCoverage = game => {
+ const result = legacySources.get(game);
+ return {matched:result?.matches.size ?? 0, issues:result?.issues ?? []};
+};
+function supportsVersion({file,row},game) {
+ const exclusive=exclusiveEncounters.get(file+':'+row[7]);
+ return !exclusive||exclusive.has(game);
+}
+export function archiveNames(game){
+ const records=index.get(game);
+ if(!records)return [];
+ return [...records.keys()].filter(name=>records.get(name).some(record=>supportsVersion(record,game)));
+}
+export function archiveTrainerTitle(name,game){
+ const records=(index.get(game)?.get(slug(name))||[]).filter(record=>supportsVersion(record,game));
+ const first=records.find(({file,row})=>archiveRole(file,row))||records[0];
+ return first?titledTrainer(first.row[1],archiveRole(first.file,first.row)):null;
+}
 // Verified encounter labels; ROM IDs are internal lookup keys only.
 // Sources: https://bulbapedia.bulbagarden.net/wiki/Lance_(game)
 // https://www.serebii.net/heartgoldsoulsilver/gym-rematch.shtml
@@ -50,6 +94,9 @@ export function archiveEncounterLabel(file,row,ordinal,count,game){
  const known=file==='heartgold_soulsilver'?hgss[id]:file==='black2_white2'?unova[id]:file==='emerald'&&String(id)==='804'?['Special Battle','Meteor Falls']:null;
  if(known)return {kind:known[0],area:known[1],verified:true};
  const pwt=file.endsWith('_pwt'),challenge=file.endsWith('_challenge');
+ const inventory=legacySources.get(game);
+ const sourceMatch=inventory?.file===file?inventory.matches.get(String(id)):null;
+ if(sourceMatch)return {kind:sourceMatch.kind,area:sourceMatch.location,key:sourceMatch.locationKey,condition:sourceMatch.condition,verified:true,sources:sourceMatch.sources};
  const area=location||'Location unverified';
  const rematch=rawName.match(/\brematch\s*(\d+)?/i);
  const namedPair=display.includes(' & ')?display.split(' & ').slice(1).join(' & '):null;
@@ -61,6 +108,7 @@ export function archiveEncounterLabel(file,row,ordinal,count,game){
 
 export function archivedBattles(name,game){
  const results=(index.get(game)?.get(slug(name))||[]).filter(({file,row})=>{
+  if(!supportsVersion({file,row},game))return false;
   // Both facilities can be accessed via exchanged Unova Link keys.
   // BW's low-level placeholders are not the Battle Subway boss encounters.
   if(file==='black_white'&&['ingo','emmet'].includes(row[0])&&row[6].length===1&&row[6][0][1]===10)return false;
@@ -74,7 +122,7 @@ export function archivedBattles(name,game){
   const tag=pwt?'PWT roster (tentative name match)':challenge?'Challenge Mode':'ROM archive';
   const source='https://github.com/Scotts-Thoughts/pokemon-data/blob/96107bb60fc031b699602483ce67fe201443af1d/trainers/'+file+'.js';
   const crossBenga=file==='black2_white2'&&row[0]==='benga'&&String(id)!==(game==='black-2'?'202':'201');
-  const t={name:display,role:archiveRole(file,row),reward,team:party.slice(0,6).map(([name,level,ability,heldItem,moves,id])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),...(id?{id}:{})})),condition:[tag+' • '+(trainerClass||rawName),crossBenga?'Requires exchanged facility key; first Area 10 visit before clearing the native facility':null,rawName!==display?rawName:null,battleType&&battleType!=='single'?'Format: '+battleType:null,pwt?'Pool, not a fixed party; trainer attribution provisional':null,!pwt&&!encounter.verified&&['red_blue','gold_silver','firered_leafgreen','diamond_pearl','heartgold_soulsilver','black_white','black2_white2','black2_white2_challenge'].includes(file)?'Combined-version data; individual version availability not confirmed':null,!pwt&&!location&&!encounter.verified?'Exact encounter location / availability not confirmed':null].filter(Boolean).join(' • '),source,archive:true,...(encounter.verified&&file==='black2_white2'?{extraSources:[row[0]==='benga'?(String(id)==='201'?'https://bulbapedia.bulbagarden.net/wiki/White_Treehollow':'https://bulbapedia.bulbagarden.net/wiki/Black_Tower'):'https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City',row[0]==='benga'?'https://www.serebii.net/black2white2/bswth/':'https://bulbapedia.bulbagarden.net/wiki/Battle_Subway']}: {})};
-  return {key:slug(area)||'unknown',v:{key:game,name:game},t,battle:'archive:'+file+':'+id,battleLabel:encounter.kind+' — '+area,verified:encounter.verified};
+  const t={name:display,role:archiveRole(file,row),reward,team:party.slice(0,6).map(([name,level,ability,heldItem,moves,id])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),...(id?{id}:{})})),condition:[tag+' • '+(trainerClass||rawName),encounter.condition,crossBenga?'Requires exchanged facility key; first Area 10 visit before clearing the native facility':null,rawName!==display?rawName:null,battleType&&battleType!=='single'?'Format: '+battleType:null,pwt?'Pool, not a fixed party; trainer attribution provisional':null,!pwt&&!encounter.verified&&['red_blue','gold_silver','firered_leafgreen','diamond_pearl','heartgold_soulsilver','black_white','black2_white2','black2_white2_challenge'].includes(file)?'Combined-version data; individual version availability not confirmed':null,!pwt&&!location&&!encounter.verified?'Exact encounter location / availability not confirmed':null].filter(Boolean).join(' • '),source,archive:true,...(encounter.sources?{extraSources:encounter.sources}:{}),...(encounter.verified&&file==='black2_white2'?{extraSources:[row[0]==='benga'?(String(id)==='201'?'https://bulbapedia.bulbagarden.net/wiki/White_Treehollow':'https://bulbapedia.bulbagarden.net/wiki/Black_Tower'):'https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City',row[0]==='benga'?'https://www.serebii.net/black2white2/bswth/':'https://bulbapedia.bulbagarden.net/wiki/Battle_Subway']}: {})};
+  return {key:encounter.key||slug(area)||'unknown',v:{key:game,name:game},t,battle:'archive:'+file+':'+id,battleLabel:encounter.kind+' — '+area,verified:encounter.verified};
  });
 }

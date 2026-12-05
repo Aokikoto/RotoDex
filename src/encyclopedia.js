@@ -1,5 +1,6 @@
 import {categories,unnamed,aliases,label,resourceRef} from '../public/catalog.js';
 import {characters} from './characters.js';
+import {supplementalPlaces} from '../public/location-supplement.js';
 import {normalize,LookupError} from './pokeapi.js';
 const all=[...categories,'character'];
 export function categoryOf(value){const c=aliases[value]||value;if(!all.includes(c))throw new LookupError('Choose a supported resource category.',400);return c;}
@@ -13,6 +14,9 @@ export function createEncyclopedia(get){
  const data=await get(c+'/?limit='+limit+'&offset='+offset);return {category:c,count:data.count,results:data.results.map(r=>row(c,r)).filter(r=>r.key),offset,limit,source:'PokéAPI'};}
  async function lookup(category,key){const c=categoryOf(category),q=queryOf(key);
  if(c==='character'){const d=characters.find(x=>x.name===q);if(!d)throw new LookupError('Character not in the curated directory yet.',404);return {category:c,key:q,name:label(d.name),data:d,source:d.source,coverage:'Starter directory; not exhaustive.'};}
+ if(c==='location'&&Object.hasOwn(supplementalPlaces,q)){
+ const place=supplementalPlaces[q];
+ return {category:c,key:q,name:place.names.en,data:{name:q,region:{name:place.region},areas:[]},source:place.source,coverage:'Documented location. Maps and encounter records may be incomplete.'};}
  if(unnamed.has(c)&&!/^\d+$/.test(q))throw new LookupError('This resource uses a numeric ID. Browse its category to find entries.',400);
  let d;try{d=await get(c+'/'+q+'/');}catch(e){if(e.status===404&&c!=='pokemon')throw new LookupError('No matching '+label(c).toLowerCase()+' found.',404);throw e;}
  let machineDetails;
@@ -25,10 +29,15 @@ export function createEncyclopedia(get){
  return {category:c,key:d.name||String(d.id??q),name:d.name?label(d.name):label(c)+' #'+(d.id??q),data:d,machineDetails,source:'https://pokeapi.co/api/v2/'+c+'/'+q+'/',coverage:'Data may vary by game; fields reflect the upstream resource.'};}
  async function search(value,category=null){const q=queryOf(value);const selected=category?[categoryOf(category)]:all.filter(c=>!unnamed.has(c));const matches=[],unavailable=[];let incomplete=false;
  if(/^\d+$/.test(q)){if(!category){return {results:[{category:'pokemon',key:q,name:'Pokémon #'+q}],unavailable:[],incomplete:false};}try{const e=await lookup(selected[0],q);return {results:[{category:e.category,key:e.key,name:e.name}],unavailable:[],incomplete:false};}catch(e){if(e.status===404)return {results:[],unavailable:[],incomplete:false};throw e;}}
+ if(selected.includes('location'))for(const [key,place] of Object.entries(supplementalPlaces)){
+  const name=place.names.en;
+  const rank=Math.min(score(normalize(name),q),score(key,q));
+  if(rank<99)matches.push({category:'location',key,name,rank});
+ }
  // Keep concurrent upstream connections under the Worker limit. Each list is edge-cached.
  for(let i=0;i<selected.length;i+=5)await Promise.all(selected.slice(i,i+5).map(async c=>{
   try{if(unnamed.has(c))return;const d=c==='character'?{results:characters,count:characters.length}:await get(c+'/?limit=10000&offset=0',3000);if(d.count>d.results.length)incomplete=true;
-   for(const r of d.results){if(!r.name)continue;const rank=score(r.name,q);if(rank<99)matches.push({...row(c,r),rank});}
+   for(const r of d.results){if(!r.name||(c==='location'&&Object.hasOwn(supplementalPlaces,r.name)))continue;const rank=score(r.name,q);if(rank<99)matches.push({...row(c,r),rank});}
   }catch{unavailable.push(c);}
  }));
  matches.sort((a,b)=>a.rank-b.rank||a.name.localeCompare(b.name)||a.category.localeCompare(b.category));

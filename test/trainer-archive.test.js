@@ -65,3 +65,62 @@ test('Unova facility bosses and story multi battles retain precise version-speci
  }
  assert.equal(archivedBattles('steven','emerald')[0].battleLabel,'Special Battle — Meteor Falls');
 });
+
+test('Route 202 archive battles use source-verified locations and release-specific parties',()=>{
+ for(const game of ['diamond','pearl','platinum']){
+  const tristan=trainerRecords('youngster-tristan',game);
+  assert.deepEqual(tristan.map(r=>r.battleLabel),[
+   'First Battle — Route 202','Rematch 1 — Route 202','Rematch 2 — Route 202','Rematch 3 — Route 202',
+  ]);
+  assert.ok(tristan.every(r=>r.verified&&r.key==='sinnoh-route-202'&&r.t.extraSources[0].includes('Sinnoh_Route_202')));
+  const logan=archivedBattles('youngster-logan',game)[0];
+  assert.equal(logan.verified,true);
+  assert.equal(logan.t.team[0].name,game==='platinum'?'Burmy':'Shinx');
+  assert.equal(archivedBattles('lass-natalie',game)[0].t.team.length,game==='platinum'?1:2);
+ }
+});
+
+test('Route 203 source matches retain distinct rematches and Platinum teams',()=>{
+ const diamond=archivedBattles('youngster-dallas','diamond');
+ const platinum=archivedBattles('youngster-dallas','platinum');
+ for(const battles of [diamond,platinum]){
+  assert.equal(battles.length,4);
+  assert.ok(battles.every(r=>r.verified&&r.key==='sinnoh-route-203'));
+ }
+ assert.deepEqual(diamond[3].t.team.map(p=>p.name),['Kricketune']);
+ assert.deepEqual(platinum[3].t.team.map(p=>p.name),['Luxray','Bibarel','Golem','Staraptor']);
+ const barry=trainerRecords('barry','platinum').filter(r=>r.key==='sinnoh-route-203');
+ assert.equal(barry.length,3);
+ assert.equal(new Set(barry.map(r=>r.battle)).size,1);
+ assert.ok(barry.every(r=>r.t.reward===900&&r.t.team[0].name==='Starly'));
+});
+
+test('Sinnoh route segments and disputed rematch parties remain tied to the exact release',()=>{
+ const trainer='hiker-theodore';
+ const dp=trainerRecords(trainer,'diamond');
+ const pt=trainerRecords(trainer,'platinum');
+ assert.ok([...dp,...pt].every(r=>r.verified&&r.key==='sinnoh-route-206'));
+ assert.match(dp[0].battleLabel,/Route 206 · Under the bridge \(requires Cut\)/);
+ assert.equal(dp[3].t.team.length,2);
+ assert.equal(pt[3].t.team[0].name,'Camerupt');
+
+ const helen=trainerRecords('battle-girl-helen','pearl').find(r=>r.battleLabel.startsWith('Rematch 1'));
+ assert.equal(helen.verified,true);
+ assert.deepEqual(helen.t.team.map(p=>[p.name,p.level]),[['Meditite',31],['Machop',33]]);
+ assert.match(helen.t.condition,/Bulbapedia gives Lv\. 32/);
+});
+
+test('Unova route battles respect split versions and battle formats',()=>{
+ const black=trainerRecords('elmer','black');
+ const white=trainerRecords('elmer','white');
+ assert.deepEqual(black.map(r=>r.battleLabel),['Rotation Battle — Route 7']);
+ assert.deepEqual(white.map(r=>r.battleLabel),['Triple Battle — Route 7']);
+ assert.ok([...black,...white].every(r=>r.verified&&r.key==='unova-route-7'));
+ assert.notEqual(black[0].battle,white[0].battle);
+ assert.ok(namesFor('trainer','black-2').includes('braven'));
+ assert.ok(!namesFor('trainer','white-2').includes('braven'));
+ assert.equal(trainerRecords('braven','black-2')[0].key,'unova-route-4');
+ assert.deepEqual(trainerRecords('braven','white-2'),[]);
+ const brenda=trainerRecords('brenda','black').find(r=>r.key==='unova-route-1');
+ assert.match(brenda.t.condition,/Requires Surf/);
+});
