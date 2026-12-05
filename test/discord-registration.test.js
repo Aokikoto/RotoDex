@@ -31,7 +31,12 @@ test('registration retains guild settings and upserts and verifies only global c
   if(method==='GET'){
    if(path==='/applications/@me')return Response.json(application);
    assert.equal(path,commandPath);
-   return Response.json(registered);
+   return Response.json(registered.map(entry=>({
+    ...entry,
+    ...(entry.contexts?{contexts:[...entry.contexts].reverse()}:{}),
+    ...(entry.integration_types?{integration_types:[...entry.integration_types].reverse()}:{}),
+    ...(entry.options?.length?{options:entry.options.map(({required,...option})=>required?{...option,required}:option)}:{}),
+   })));
   }
   const body=JSON.parse(request.body);
   writes.push({method,path});

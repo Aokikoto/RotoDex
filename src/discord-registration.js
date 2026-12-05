@@ -8,7 +8,15 @@ function hasFields(actual,expected){
   return Array.isArray(actual)&&actual.length===expected.length&&expected.every((value,index)=>hasFields(actual[index],value));
  }
  if(expected&&typeof expected==='object'){
-  return actual!=null&&Object.entries(expected).every(([key,value])=>hasFields(actual[key],value));
+  return actual!=null&&Object.entries(expected).every(([key,value])=>{
+   const field=actual[key];
+   if(key==='contexts'||key==='integration_types'){
+    return Array.isArray(field)&&hasFields([...field].sort(),[...value].sort());
+   }
+   // Discord can omit false flags on optional command options.
+   if(key==='required'||key==='autocomplete')return hasFields(field??false,value);
+   return hasFields(field,value);
+  });
  }
  return actual===expected;
 }
@@ -30,12 +38,7 @@ export async function registerDiscordCommands(token,{applicationId,verifyKey,fet
     const code=Number.isInteger(data.code)?' (Discord code '+data.code+')':'';
     throw new Error(method+' '+path+' failed with HTTP '+response.status+code+'.');
    }
-   const data=await response.json();
-   const reset=Number(response.headers.get('X-RateLimit-Reset-After'));
-   if(response.headers.get('X-RateLimit-Remaining')==='0'&&Number.isFinite(reset)&&reset>0){
-    await new Promise(resolve=>setTimeout(resolve,Math.ceil(reset*1000)+250));
-   }
-   return data;
+   return response.json();
   }
  }
 
@@ -75,8 +78,16 @@ export async function registerDiscordCommands(token,{applicationId,verifyKey,fet
  }
 
  const registered=await request(path);
- if(!commands.every(command=>registered.some(entry=>hasFields({...entry,options:entry.options??[]},{...command,options:command.options??[]})))){
-  throw new Error('Discord did not return the expected global command configuration.');
+ const differences=commands.flatMap(command=>{
+  const entry=registered.find(record=>record.type===command.type&&record.name===command.name);
+  if(!entry)return ['/'+command.name+' missing'];
+  const actual={...entry,options:entry.options??[]};
+  const fields=Object.entries({...command,options:command.options??[]})
+   .filter(([key,value])=>!hasFields(actual,{[key]:value})).map(([key])=>key);
+  return fields.length?['/'+command.name+' ('+fields.join(', ')+')']:[];
+ });
+ if(differences.length){
+  throw new Error('Discord returned different global settings for '+differences.join(', ')+'.');
  }
  return {applicationId:id,commandCount:commands.length};
 }
