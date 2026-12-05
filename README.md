@@ -48,3 +48,6 @@ Encounter records retain the PokéAPI location-area ID for future joins to game-
 
 ## Universal encyclopedia
 The category catalog covers named and ID-based PokéAPI resources; cross-category search matches upstream slugs (English names/partial names), with ID-only resources browsable by category. /api/search?q=thunder, /api/browse?category=machine, /api/resource?category=move&key=earthquake. Discord /search and /lookup cover all supported categories; shortcut commands cover common resources. /tm and /evolution take upstream numeric resource IDs, not TM numbers or species names. The initial character directory is curated from official sources, not PokéAPI and not complete. Search reports unavailable upstream lists. Full resource fields are expandable, and related resources link to their records. No PokeMMO, TCG, or comprehensive trainer/quest dataset yet. Register commands after deployment.
+
+## Encyclopedia presentation
+Readable entry summaries replace the default raw API tree; full technical data is optional. Mauville City is the first curated guide, with a schematic of connecting routes and source link to reference screenshots and detailed maps. Other locations have upstream information only until curated. No third-party map images are bundled yet.
