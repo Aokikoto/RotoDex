@@ -7,3 +7,6 @@ Use an asset registry with source, rights holder, license or permission basis, a
 Team planner stores one team locally; no accounts, legality checking, historical type calculations or cloud sync. Full atlas, map artwork, trainers, and complete game guides are not yet built.
 
 Selected game imagery may be displayed for contextual explanation under an individually considered fair-use rationale; public availability is not a license. Preserve source provenance, attribution, original markings and limits. No bulk mirroring. First gallery uses remote image references; no third-party binaries committed. External image hosting may fail or change.
+
+## Two first-class interfaces
+RotoDex is both a Discord application and a website. Shared game datasets and feature models are the source of truth; new features should include a bot surface wherever meaningful. Discord embeds may paginate and link to first-party RotoDex for complex interaction. No third-party gameplay redirects. Keep HTTP slash commands independent of the user's PC.

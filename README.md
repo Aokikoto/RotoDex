@@ -69,3 +69,6 @@ Mauville City now includes two Emerald maps and one ORAS ground-floor map, with 
 
 ## Universal location rendering
 Location/area pages use the same live encounter component across the PokéAPI catalog, with area/game/method filters, rates, levels, conditions and sprites. The map registry accepts arbitrary location keys, with verified archive image references for Pallet Town, Goldenrod City and Hoenn Route 110 added. Empty data sections and unintegrated map galleries are not rendered; failed image cards are hidden. Guide data is indexed by location slug. Additional maps, trainer, shop and item records still require sourcing. World atlas opens the region directory, not a geographic map.
+
+## Shared Discord experience
+Commands /map, /place, /encounters, /trainer and /team use the same registry and encounter data as the website. Maps render inline; trainer teams include recorded moves, abilities and items; encounter pages show methods, levels and rates. /team opens the first-party team builder (editing is web-only for now). Optional page arguments handle long result sets. Register the new slash commands after deployment. A persistent green online status needs a Gateway connection; the current HTTP architecture can answer commands without it. No third-party gameplay navigation in bot responses.
