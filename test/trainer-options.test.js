@@ -42,19 +42,40 @@ test('arrows preserve selected battle when browsing starter alternatives',async(
  const raw=await guideResult({},'trainer','may','emerald',origin,1,filters);
  assert.match(raw.embeds[0].description,/Battle 1 of 3/);
  const payload=withGuideControls(raw,'trainer','may','emerald',owner,origin,filters);
- const ctrl=readGuideControl(payload.components[0].components[1],owner,payload,origin);
+ const ctrl=readGuideControl(payload.components[0].components.at(-1).components[1],owner,payload,origin);
  assert.deepEqual(ctrl.filters,filters);
  const next=await guideResult({},ctrl.cmd,ctrl.name,ctrl.game,origin,ctrl.page,ctrl.filters);
  assert.match(next.embeds[0].description,/Hoenn Route 110/);
  assert.match(next.embeds[0].description,/Battle 2 of 3/);
- assert.deepEqual(readGuideControl(payload.components[0].components[1],'1',payload,origin),{forbidden:true});
+ assert.deepEqual(readGuideControl(payload.components[0].components.at(-1).components[1],'1',payload,origin),{forbidden:true});
 });
 test('starter alone preserves the selection across locations',async()=>{
  const filters={starter:'treecko'};
  const raw=await guideResult({},'trainer','may','emerald',origin,1,filters);
  const payload=withGuideControls(raw,'trainer','may','emerald',owner,origin,filters);
- const ctrl=readGuideControl(payload.components[0].components[1],owner,payload,origin);
+ const ctrl=readGuideControl(payload.components[0].components.at(-1).components[1],owner,payload,origin);
  assert.deepEqual(ctrl.filters,filters);
  const next=await guideResult({},ctrl.cmd,ctrl.name,ctrl.game,origin,ctrl.page,ctrl.filters);
  assert.match(next.embeds[0].description,/Player chose Treecko/);
+});
+
+test('trainer delivers one Components V2 card with compact moves and individual sprites',async()=>{
+ const filters={battle:'hoenn-route-110:3:route-110',starter:'mudkip'};
+ const raw=await guideResult({},'trainer','brendan','emerald',origin,1,filters);
+ const payload=withGuideControls(raw,'trainer','brendan','emerald',owner,origin,filters);
+ assert.equal(payload.flags,32768);
+ assert.equal(payload.embeds,null);
+ assert.equal(payload.content,null);
+ assert.equal(payload.components.length,1);
+ const card=payload.components[0];
+ assert.equal(card.type,17);
+ assert.equal(card.accent_color,0xF08030);
+ assert.match(card.components[0].content,/Brendan/);
+ assert.match(card.components[0].content,/Player chose Mudkip/);
+ const sections=card.components.filter(c=>c.type===9);
+ assert.equal(sections.length,3);
+ assert.deepEqual(sections.map(s=>s.components[0].content.match(/^\*\*([^*]+)\*\*/)[1]),['Slugma • Lv. 18','Wingull • Lv. 18','Grovyle • Lv. 20']);
+ assert.ok(sections.every(s=>s.accessory.type===11&&s.accessory.media.url.endsWith('.png')));
+ assert.match(sections[0].components[0].content,/\*\*Moves:\*\* Yawn · Smog · Ember · Rock Throw/);
+ assert.ok(!card.components.some(c=>c.type===1));
 });

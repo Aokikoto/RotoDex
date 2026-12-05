@@ -68,7 +68,7 @@ export async function handleDiscord(request,env,ctx,api) {
     else if(cmd==='team')payload={embeds:[{title:'RotoDex Team Builder',description:'Plan six Pokémon, their moves, abilities, items and natures.',url:origin+'/team.html',color:0x27C7E8}],allowed_mentions:{parse:[]}};
     else if(cmd==='search')payload=searchMessage(await api.dex.search(name),name,origin);
     else {const category=cmd==='lookup'?i.data.options.find(o=>o.name==='category')?.value:shortcuts[cmd];payload=resourceMessage(await api.dex.lookup(category,name),origin);} }
-    catch(e){ const message=e instanceof LookupError?e.message:'Unable to retrieve that entry right now.'; if(control?.cmd){payload={content:message,allowed_mentions:{parse:[]}};}else payload={content:message,allowed_mentions:{parse:[]}}; }
+    catch(e){ const message=e instanceof LookupError?e.message:'Unable to retrieve that entry right now.'; if(control?.cmd&&(i.message?.flags&32768)){payload={flags:32768,content:null,embeds:null,components:[{type:17,accent_color:0xF08030,components:[{type:10,content:message}]}],allowed_mentions:{parse:[]}};}else payload={content:message,allowed_mentions:{parse:[]}}; }
     try {
       const r=await fetch('https://discord.com/api/v10/webhooks/'+encodeURIComponent(i.application_id)+'/'+encodeURIComponent(i.token)+'/messages/@original',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(6000)});
       if(!r.ok) console.error('Discord response failed:',r.status);

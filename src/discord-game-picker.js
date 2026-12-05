@@ -37,7 +37,7 @@ export async function resolvePlace(dex,category,name,game){
  }
  throw new LookupError('No matching '+(category==='location-area'?'encounter area':'location')+' found for '+pretty(q)+(game?' in '+gameName(game):'')+'.',404);
 }
-// Keep the query in the bot-authored embed URL, leaving custom IDs below Discord's 100-character limit.
+// Keep query state in a bot-authored title link (legacy embed or trainer container), leaving custom IDs below Discord's 100-character limit.
 function stateUrl(origin,cmd,name,game,page,base,filters={}){
  const u=new URL(base||origin+'/',origin);
  if(cmd==='trainer'){for(const [key,value] of [['rdbattle',filters.battle],['rdstarter',filters.starter]]){if(value)u.searchParams.set(key,value);else u.searchParams.delete(key);}}
@@ -58,7 +58,10 @@ export function readGuideControl(data,owner,message,origin){
  const [,cmd,expectedOwner,action,page]=parts;
  if(!guideCommands.includes(cmd)||!/^\d{1,22}$/.test(expectedOwner)||!/^(menu|prev|next|pick\d+)$/.test(action))return null;
  if(owner!==expectedOwner)return {forbidden:true};
- const url=new URL(message?.embeds?.[0]?.url||'/',origin);
+ const container=message?.components?.find(c=>c.type===17);
+ const heading=container?.components?.[0]?.content||'';
+ const containerUrl=heading.match(/^## \[[^\n]*?\]\((https?:\/\/[^\s)]+)\)/)?.[1];
+ const url=new URL(message?.embeds?.[0]?.url||containerUrl||'/',origin);
  if(url.origin!==origin||url.searchParams.get('rdcmd')!==cmd)return null;
  const name=normalize(url.searchParams.get('rdname'));
  const game=encounterGame(action.startsWith('pick')?data.values?.[0]:url.searchParams.get('rdgame'));
@@ -70,6 +73,18 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
  const embed=payload.embeds[0],match=embed.description?.match(/(?:Map|Guide page|Battle|Page)\s+(\d+)\s*(?:of|\/)\s*(\d+)/i),page=Number(match?.[1]||1),total=Number(match?.[2]||1);
  embed.url=stateUrl(origin,cmd,name,game,page,embed.url,filters);
  const buttons=total>1?[btn('⬅️',cid(cmd,owner,'prev',page-1),page<=1),btn('➡️',cid(cmd,owner,'next',page+1),page>=total)]:[];
+ if(cmd==='trainer'){
+  const display=content=>({type:10,content});
+  const children=[display('## ['+embed.title+']('+embed.url+')\n'+embed.description)];
+  for(const mon of payload.embeds.slice(1)){
+   const details=(mon.description||'').replace(/\*\*Moves\*\*\n((?:• [^\n]+\n?)+)/g,(_,moves)=>'**Moves:** '+moves.trim().split('\n').map(line=>line.replace(/^• /,'')).join(' · '));
+   const text=display('**'+mon.title+'**'+(details?'\n'+details:''));
+   children.push(mon.thumbnail?.url?{type:9,components:[text],accessory:{type:11,media:{url:mon.thumbnail.url}}}:text);
+  }
+  children.push(display('-# '+(embed.footer?.text||'RotoDex • Trainer battles')));
+  if(buttons.length)children.push({type:1,components:buttons});
+  return {flags:32768,content:null,embeds:null,components:[{type:17,accent_color:embed.color,components:children}],allowed_mentions:payload.allowed_mentions};
+ }
  return {...payload,content:null,components:buttons.length?[{type:1,components:buttons}]:[]};
 }
 export async function guideResult(api,cmd,name,game,origin,page=1,filters={}){
