@@ -14,7 +14,15 @@ export function createEncyclopedia(get){
  async function lookup(category,key){const c=categoryOf(category),q=queryOf(key);
  if(c==='character'){const d=characters.find(x=>x.name===q);if(!d)throw new LookupError('Character not in the curated directory yet.',404);return {category:c,key:q,name:label(d.name),data:d,source:d.source,coverage:'Starter directory; not exhaustive.'};}
  if(unnamed.has(c)&&!/^\d+$/.test(q))throw new LookupError('This resource uses a numeric ID. Browse its category to find entries.',400);
- const d=await get(c+'/'+q+'/');return {category:c,key:d.name||String(d.id??q),name:d.name?label(d.name):label(c)+' #'+(d.id??q),data:d,source:'https://pokeapi.co/api/v2/'+c+'/'+q+'/',coverage:'Data may vary by game; fields reflect the upstream resource.'};}
+ const d=await get(c+'/'+q+'/');
+ let machineDetails;
+ if(c==='machine'||(c==='item'&&d.machines?.length)){
+ const rows=c==='machine'?[d]:[];
+ if(c==='item')for(let i=0;i<Math.min(d.machines.length,20);i+=4)rows.push(...await Promise.all(d.machines.slice(i,i+4).map(async x=>{try{return await get(x.machine.url);}catch{return null;}})));
+ const moves=new Map();machineDetails=[];const valid=rows.filter(Boolean);
+ for(let i=0;i<valid.length;i+=4)machineDetails.push(...await Promise.all(valid.slice(i,i+4).map(async x=>{let type=null;try{if(!moves.has(x.move.url))moves.set(x.move.url,get(x.move.url));type=(await moves.get(x.move.url)).type?.name??null;}catch{}return {id:x.id,item:x.item?.name,move:x.move?.name,game:x.version_group?.name,type};})));
+ }
+ return {category:c,key:d.name||String(d.id??q),name:d.name?label(d.name):label(c)+' #'+(d.id??q),data:d,machineDetails,source:'https://pokeapi.co/api/v2/'+c+'/'+q+'/',coverage:'Data may vary by game; fields reflect the upstream resource.'};}
  async function search(value,category=null){const q=queryOf(value);const selected=category?[categoryOf(category)]:all.filter(c=>!unnamed.has(c));const matches=[],unavailable=[];let incomplete=false;
  if(/^\d+$/.test(q)){if(!category){return {results:[{category:'pokemon',key:q,name:'Pokémon #'+q}],unavailable:[],incomplete:false};}try{const e=await lookup(selected[0],q);return {results:[{category:e.category,key:e.key,name:e.name}],unavailable:[],incomplete:false};}catch(e){if(e.status===404)return {results:[],unavailable:[],incomplete:false};throw e;}}
  // Keep concurrent upstream connections under the Worker limit. Each list is edge-cached.

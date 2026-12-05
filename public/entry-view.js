@@ -1,4 +1,5 @@
 // Human-readable encyclopedia summaries; no invented fields for missing upstream data.
+import {mauvilleGuide} from './location-guides.js';
 const en=a=>Array.isArray(a)?a.filter(x=>x.language?.name==='en'):[];
 const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
 const guide={
@@ -9,7 +10,7 @@ const guide={
  remake:['Mauville Gym','Rydel’s Cycles','Mauville Food Court','Mauville Hills'],
  items:[['Rock Smash (HM06)','Ruby / Sapphire / Emerald — from a resident'],['Shock Wave (TM34)','Ruby / Sapphire / Emerald — reward for defeating Wattson']],
  routes:[['North','Route 111'],['East','Route 118'],['South','Route 110'],['West','Route 117']],
- source:'https://bulbapedia.bulbagarden.net/wiki/Mauville_City'
+ ...mauvilleGuide
 };
 export function entryView(entry){
  const d=entry.data??{},c=entry.category;
@@ -29,8 +30,9 @@ export function entryView(entry){
  add('Type',d.type);add('Damage class',d.damage_class);add('Power',d.power??'—');add('Accuracy',d.accuracy==null?'—':d.accuracy+'%');add('PP',d.pp);add('Priority',d.priority);add('Generation introduced',d.generation);list('Pokémon that learn this move',d.learned_by_pokemon);break;
  case 'ability':
  add('Generation introduced',d.generation);list('Pokémon with this ability',(d.pokemon??[]).map(x=>({ref:x.pokemon,detail:x.is_hidden?'Hidden ability':'Standard ability'})));break;
+ case 'machine':add('Item',d.item);add('Move',d.move);add('Game version group',d.version_group);m.machineDetails=entry.machineDetails;break;
  case 'item':
- add('Category',d.category);add('Purchase price',d.cost);add('Fling power',d.fling_power);list('Attributes',d.attributes);list('Pokémon holding this item',(d.held_by_pokemon??[]).map(x=>({ref:x.pokemon})));break;
+ m.machineDetails=entry.machineDetails;add('Category',d.category);add('Purchase price',d.cost);add('Fling power',d.fling_power);list('Attributes',d.attributes);list('Pokémon holding this item',(d.held_by_pokemon??[]).map(x=>({ref:x.pokemon})));break;
  case 'region':
  add('Generation introduced',d.main_generation);list('Locations',d.locations);list('Pokédexes',d.pokedexes);list('Game version groups',d.version_groups);break;
  case 'type':

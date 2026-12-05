@@ -51,3 +51,6 @@ The category catalog covers named and ID-based PokéAPI resources; cross-categor
 
 ## Encyclopedia presentation
 Readable entry summaries replace the default raw API tree; full technical data is optional. Mauville City is the first curated guide, with a schematic of connecting routes and source link to reference screenshots and detailed maps. Other locations have upstream information only until curated. No third-party map images are bundled yet.
+
+## Location guide and item presentation
+Mauville City now has selected, original game-specific highlights, floor navigation, item and shop lists, and example trainer teams with PokéAPI sprites. Sources: Serebii Pokéarth and Bulbapedia (linked in guide). Third-party map images remain external links pending rights clearance. TM/HM/TR discs are original CSS icons colored by the move type in each game; unknown types are gray. Machine records are limited to 20 per item. No comprehensive location coverage claimed.
