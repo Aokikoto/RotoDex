@@ -36,3 +36,17 @@ test('Lance HGSS battle labels expose verified locations and no ROM IDs',()=>{
  assert.ok(archivedBattles('falkner','heartgold').some(r=>r.battleLabel==='Rematch — Fighting Dojo, Saffron City'));
  assert.ok(archivedBattles('red','heartgold').some(r=>r.battleLabel==='First Battle — Mt. Silver'));
 });
+
+test('encounter-specific trainer titles are visible without changing lookup values or battle labels',()=>{
+ const cases=[['emerald','roxanne','Gym Leader Roxanne'],['heartgold','lance','Champion Lance'],['platinum','cynthia','Champion Cynthia'],['black','ghetsis','Team Plasma Boss Ghetsis'],['emerald','archie','Team Aqua Boss Archie'],['emerald','team-aqua-grunt','Team Aqua Grunt'],['emerald','salon-maiden-anabel','Salon Maiden Anabel'],['heartgold','executive-ariana','Team Rocket Executive Ariana'],['scarlet','katy','Gym Leader Katy']];
+ for(const [game,name,title] of cases){
+  assert.equal(trainerMessage(name,game,origin).embeds[0].title,title,game+' '+name);
+  const suggestions=nativeChoices('trainer',[{name:'game',value:game},{name:'name',value:title,focused:true}]);
+  assert.ok(suggestions.some(c=>c.value===name&&c.name===title),title);
+ }
+ const larry=trainerRecords('larry','scarlet');
+ assert.deepEqual(larry.map(r=>r.t.role),['Gym Leader','Elite Four']);
+ assert.equal(trainerMessage('larry','scarlet',origin,2).embeds[0].title,'Elite Four Larry');
+ assert.equal(trainerMessage('steven','emerald',origin).embeds[0].title,'Pokémon Trainer Steven');
+ assert.equal(trainerRecords('lance','heartgold')[0].battleLabel,'First Battle — Indigo Plateau');
+});

@@ -19,6 +19,7 @@ import black2_white2 from './trainer-archive/black2_white2.js';
 import black2_white2_pwt from './trainer-archive/black2_white2_pwt.js';
 import black2_white2_challenge from './trainer-archive/black2_white2_challenge.js';
 const datasets=[["red_blue",["red","blue"],red_blue],["yellow",["yellow"],yellow],["gold_silver",["gold","silver"],gold_silver],["crystal",["crystal"],crystal],["ruby",["ruby"],ruby],["sapphire",["sapphire"],sapphire],["emerald",["emerald"],emerald],["firered_leafgreen",["firered","leafgreen"],firered_leafgreen],["diamond_pearl",["diamond","pearl"],diamond_pearl],["platinum",["platinum"],platinum],["heartgold_soulsilver",["heartgold","soulsilver"],heartgold_soulsilver],["black_white",["black","white"],black_white],["black2_white2",["black-2","white-2"],black2_white2],["black2_white2_pwt",["black-2","white-2"],black2_white2_pwt],["black2_white2_challenge",["black-2","white-2"],black2_white2_challenge]];
+import {archiveRole,titledTrainer} from './trainer-roles.js';
 const slug=s=>String(s??'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const index=new Map();
 for(const [file,games,rows] of datasets)for(const game of games){
@@ -26,6 +27,7 @@ for(const [file,games,rows] of datasets)for(const game of games){
  for(const row of rows){const key=row[0],list=names.get(key)||[];list.push({file,row});names.set(key,list);}
 }
 export function archiveNames(game){return [...(index.get(game)?.keys()||[])];}
+export function archiveTrainerTitle(name,game){const records=index.get(game)?.get(slug(name))||[];const first=records.find(({file,row})=>archiveRole(file,row))||records[0];return first?titledTrainer(first.row[1],archiveRole(first.file,first.row)):null;}
 // Verified encounter labels; ROM IDs are internal lookup keys only.
 // Sources: https://bulbapedia.bulbagarden.net/wiki/Lance_(game)
 // https://www.serebii.net/heartgoldsoulsilver/gym-rematch.shtml
@@ -65,7 +67,7 @@ export function archivedBattles(name,game){
   const area=encounter.area;
   const tag=pwt?'PWT roster (tentative name match)':challenge?'Challenge Mode':'ROM archive';
   const source='https://github.com/Scotts-Thoughts/pokemon-data/blob/96107bb60fc031b699602483ce67fe201443af1d/trainers/'+file+'.js';
-  const t={name:display,reward,team:party.slice(0,6).map(([name,level,ability,heldItem,moves,id])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),...(id?{id}:{})})),condition:[tag+' • '+(trainerClass||rawName),rawName!==display?rawName:null,battleType&&battleType!=='single'?'Format: '+battleType:null,pwt?'Pool, not a fixed party; trainer attribution provisional':null,!pwt&&['red_blue','gold_silver','firered_leafgreen','diamond_pearl','heartgold_soulsilver','black_white','black2_white2','black2_white2_challenge'].includes(file)?'Combined-version data; individual version availability not confirmed':null,!pwt&&!location&&!encounter.verified?'Exact encounter location / availability not confirmed':null].filter(Boolean).join(' • '),source,archive:true};
+  const t={name:display,role:archiveRole(file,row),reward,team:party.slice(0,6).map(([name,level,ability,heldItem,moves,id])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),...(id?{id}:{})})),condition:[tag+' • '+(trainerClass||rawName),rawName!==display?rawName:null,battleType&&battleType!=='single'?'Format: '+battleType:null,pwt?'Pool, not a fixed party; trainer attribution provisional':null,!pwt&&['red_blue','gold_silver','firered_leafgreen','diamond_pearl','heartgold_soulsilver','black_white','black2_white2','black2_white2_challenge'].includes(file)?'Combined-version data; individual version availability not confirmed':null,!pwt&&!location&&!encounter.verified?'Exact encounter location / availability not confirmed':null].filter(Boolean).join(' • '),source,archive:true};
   return {key:slug(area)||'unknown',v:{key:game,name:game},t,battle:'archive:'+file+':'+id,battleLabel:encounter.kind+' — '+area};
  });
 }

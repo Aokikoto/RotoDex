@@ -7,7 +7,8 @@ import {eventsFor,eventPokemon} from './events.js';
 import {pretty,normalize} from './pokeapi.js';
 import {extraPlaces,excludedPlace,placeCategory} from './place-catalog.js';
 import {worldDirectory} from '../public/world-directory.js';
-import {archiveNames} from './trainer-archive.js';
+import {archiveNames,archiveTrainerTitle} from './trainer-archive.js';
+import {curatedRole,titledTrainer} from './trainer-roles.js';
 const geography=['place','map','encounters','trainer'];
 export const nativeCommands=[...geography,'game','location','events'];
 const index=(game,kind)=>encounterIndex[game]?.[kind]||[];
@@ -74,6 +75,21 @@ export function nativeChoices(command,options=[]){
  if(focused.name==='name'&&geography.includes(command)){
   let game;try{game=encounterGame(value('game'));}catch{return [];}
   const category=value('category');
+  if(command==='trainer'&&game){
+   const labels=new Map();
+   for(const guide of Object.values(guides))for(const v of guide.versions)if(group(game)===v.key||game===v.key)for(const a of v.areas)for(const t of a.trainers||[]){
+    const key=normalize(t.name),role=curatedRole(t,a.name,game);
+    if(!labels.has(key))labels.set(key,{name:t.name,roles:new Set()});
+    if(role)labels.get(key).roles.add(role);
+   }
+   const trainerLabel=key=>{
+    const entry=labels.get(key);
+    if(entry?.roles.size>1)return entry.name+' — '+[...entry.roles].join(' / ');
+    if(entry?.roles.size)return titledTrainer(entry.name,[...entry.roles][0]);
+    return archiveTrainerTitle(key,game)||entry?.name||placeName(key);
+   };
+   return choices(namesFor(command,game),focused.value,trainerLabel);
+  }
   return game?choices(namesFor(command,game).filter(key=>command!=='place'||!category||placeCategory(key)===category),focused.value,placeName):[];
  }
  return [];

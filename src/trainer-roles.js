@@ -1,0 +1,53 @@
+// Roles describe the encounter, not a character's permanent occupation.
+const frontier=['Factory Head','Arena Tycoon','Dome Ace','Palace Maven','Pike Queen','Pyramid King','Salon Maiden','Tower Tycoon','Arcade Star','Castle Valet','Hall Matron'];
+const gen1Gyms=new Set(['brock','misty','lt.surge','erika','koga','sabrina','blaine']);
+const gen1Elite=new Set(['lorelei','bruno','agatha','lance']);
+export function archiveRole(file,row){
+ const [,name,raw,trainerClass,location]=row;
+ const n=name.toLowerCase(),c=trainerClass.toLowerCase(),r=raw.toLowerCase();
+ if(file.endsWith('_pwt'))return 'PWT Trainer';
+ if(n==='steven'&&file==='emerald'&&/meteor falls/i.test(location))return 'Pokémon Trainer';
+ if(n==='giovanni'&&/viridian gym/i.test(location))return 'Gym Leader';
+ if(n==='giovanni'||/^rocket boss\b/.test(c))return 'Team Rocket Boss';
+ if(/^executive/.test(c))return 'Team Rocket Executive';
+ if(/^commander\b/.test(c)||/^galactic commander\b/.test(c))return 'Team Galactic Commander';
+ if(/^galactic boss\b/.test(c))return 'Team Galactic Boss';
+ if(n==='ghetsis'&&c==='team plasma')return 'Team Plasma Boss';
+ if(n==='n'&&c==='team plasma')return 'Team Plasma King';
+ if(n==='colress'&&c==='team plasma')return 'Team Plasma Boss';
+ const faction=c.match(/^(?:team )?(rocket|aqua|magma|galactic|plasma|flare|skull|yell|star)\b/);
+ if(faction){
+  const team='Team '+faction[1][0].toUpperCase()+faction[1].slice(1);
+  if(/\b(?:leader|boss)\b/.test(c))return team+' Boss';
+  if(/\badmin\b/.test(c))return team+' Admin';
+  if(/grunt/.test(r)||/grunt/.test(c)||c==='rocket')return team+' Grunt';
+  return team+' Member';
+ }
+ if(/^grunt[fm]$/.test(c))return 'Team Rocket Grunt';
+ if(/^leader\b/.test(c)||gen1Gyms.has(c))return 'Gym Leader';
+ if(/^elite four\b/.test(c)||gen1Elite.has(c))return 'Elite Four';
+ if(/^champion\b/.test(c)||c==='rival3')return 'Champion';
+ const f=frontier.find(role=>c===role.toLowerCase()||c.startsWith(role.toLowerCase()+' '));if(f)return f;
+ if(/^subway boss\b/.test(c))return 'Subway Boss';
+ if(/^boss trainer\b/.test(c))return 'Boss Trainer';
+ if(/^rival/.test(c))return 'Rival';
+ if(n==='red'&&/^(?:pokemon|pokémon|pkmn) ?trainer/.test(c))return 'Pokémon Trainer';
+ return null;
+}
+export function curatedRole(t,area,game){
+ if(t.role)return t.role;
+ if(t.kind==='rival')return 'Rival';
+ if(/^champion(?:\b|$)/i.test(area))return 'Champion';
+ if(/^elite four\b/i.test(area))return 'Elite Four';
+ if(/\bgym\b/i.test(area))return 'Gym Leader';
+ if(t.name==='Volo'&&game==='legends-arceus')return 'Pokémon Wielder';
+ if(t.name==='Wally')return 'Rival';
+ return null;
+}
+const prefix=/^(?:gym leader|elite four|champion|leader|rival|pok[eé]mon trainer|pkmntrainer|pok[eé]mon wielder|(?:team )?(?:rocket|aqua|magma|galactic|plasma|flare|skull|yell|star) (?:grunt|admin|boss|leader|executive|commander|king|member)|executive|commander|factory head|arena tycoon|dome ace|palace maven|pike queen|pyramid king|salon maiden|tower tycoon|arcade star|castle valet|hall matron|subway boss|boss trainer|pwt trainer)\s+/i;
+export function titledTrainer(name,role){
+ if(!role)return name;
+ if(name.toLowerCase()===role.toLowerCase())return role;
+ if(/^(?:team )?(?:rocket|aqua|magma|galactic|plasma|flare|skull|yell|star) grunt$/i.test(name)&&role.endsWith('Grunt'))return role;
+ return role+' '+name.replace(prefix,'');
+}
