@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readdirSync} from 'node:fs';
+import {readdirSync,readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 
@@ -29,19 +29,27 @@ test('website initializes categories and submits encyclopedia search',async()=>{
   globalThis.document={querySelector:s=>nodes[s],createElement:t=>new Element(t)};
   globalThis.location={href:'https://example.com/',search:''};
   globalThis.history={replaceState(){}};
-  globalThis.fetch=async url=>{requests.push(url);return Response.json({results:[{category:'move',key:'thunderbolt',name:'Thunderbolt'}],incomplete:false});};
+  globalThis.fetch=async url=>{requests.push(url);return Response.json({results:[{category:'location',key:'mauville-city',name:'Mauville City'}],incomplete:false});};
   await import('../public/app.js');
   assert.ok(category.children.length>=50);
   assert.ok(category.children.some(x=>x.value==='item'));
   assert.ok(category.children.some(x=>x.value==='character'));
   assert.equal(typeof form.events.submit,'function');
   assert.equal(typeof browse.events.click,'function');
-  input.value='Thunder';form.events.submit({preventDefault(){}});
+  input.value='Mauville City';form.events.submit({preventDefault(){}});
   await new Promise(resolve=>setImmediate(resolve));
-  assert.match(requests[0],/\/api\/search\?q=Thunder/);
+  assert.match(requests[0],/\/api\/search\?q=Mauville\+City/);
   assert.equal(status.textContent,'');
   assert.equal(result.hidden,false);
   assert.equal(result.children[0].textContent,'Search results');
   assert.equal(button.disabled,false);
  }finally{for(const [k,v] of Object.entries(original)){if(v===undefined)delete globalThis[k];else globalThis[k]=v;}}
+});
+
+test('native form fallback uses universal search and selected category',()=>{
+ const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ assert.match(html,/<form id="search" action="\/" method="get">/);
+ assert.match(html,/<input id="name" name="q"/);
+ assert.match(html,/<select id="category" name="category" form="search">/);
+ assert.doesNotMatch(html,/<input[^>]*name="pokemon"/);
 });

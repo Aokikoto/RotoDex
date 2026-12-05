@@ -20,5 +20,5 @@ export function installEncyclopedia({form,input,status,result,button,el,pokemonS
  form.addEventListener('submit',e=>{e.preventDefault();const q=input.value.trim(),c=category.value;if(c&&/^\d+$/.test(q))detail(c,q);else if(!c&&/^\d+$/.test(q))pokemonSearch(q);else search(q,c);});
  browse.addEventListener('click',()=>page(category.value));
  const p=new URLSearchParams(location.search),c=p.get('category'),q=p.get('q'),k=p.get('key'),pokemon=p.get('pokemon');if(c&&[...categories,'character'].includes(c))category.value=c;
- if(pokemon){input.value=pokemon;category.value='pokemon';pokemonSearch(pokemon);}else if(c&&k){input.value=k;detail(c,k);}else if(q){input.value=q;search(q,c);}else if(c)page(c,Math.max(0,Number(p.get('offset'))||0));
+ if(c&&k){input.value=k;detail(c,k);}else if(q){input.value=q;search(q,c);}else if(pokemon){input.value=pokemon;category.value='pokemon';pokemonSearch(pokemon);}else if(c)page(c,Math.max(0,Number(p.get('offset'))||0));
 }
