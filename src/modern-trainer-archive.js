@@ -21,6 +21,11 @@ const index=new Map(),canonical=new Map();
 for(const [game,rows] of Object.entries(datasets)){
  const map=new Map(),names=new Set();index.set(game,map);canonical.set(game,names);
  for(const row of rows){
+  // Both ROMs retain opponent slots for the opposite version's exclusive gyms.
+  if(game==='sword'&&['allister','melony'].includes(row[0]))continue;
+  if(game==='shield'&&['bea','gordie'].includes(row[0]))continue;
+  if(game==='omega-ruby'&&['archie','shelly','matt'].includes(row[0])&&/^Team Aqua/.test(row[4]||''))continue;
+  if(game==='alpha-sapphire'&&['maxie','tabitha','courtney'].includes(row[0])&&/^Team Magma/.test(row[4]||''))continue;
   const key=row[4]?row[0]:slug(row[2]);
   names.add(key);
   for(const alias of new Set([key,row[0]])){if(!alias||alias.length>79)continue;const list=map.get(alias)||[];list.push(row);map.set(alias,list);}
