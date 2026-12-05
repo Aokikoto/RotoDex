@@ -48,14 +48,27 @@ function stateUrl(origin,cmd,name,game,page,base,filters={}){
 }
 const cid=(cmd,owner,action,page=1)=>['rdguide',cmd,owner,action,page].join(':');
 const btn=(emoji,custom_id,disabled=false)=>({type:2,style:2,emoji:{name:emoji},custom_id,disabled});
-function mapControlRows(maps,page,buttons,owner){
+function mapControlRows(maps,page,owner){
  // Discord allows 25 options per select and five action rows per message.
- const menuSize=25,visibleMaps=menuSize*4;
+ const menuSize=25,needsRangePicker=maps.length>menuSize*5;
+ const visibleMaps=needsRangePicker?menuSize*4:menuSize*5;
  const start=Math.floor((page-1)/visibleMaps)*visibleMaps;
  const end=Math.min(start+visibleMaps,maps.length);
- if(start>0)buttons.push({type:2,style:2,label:'Earlier map choices',custom_id:cid('map',owner,'prev',start)});
- if(end<maps.length)buttons.push({type:2,style:2,label:'More map choices',custom_id:cid('map',owner,'next',end+1)});
- const rows=[{type:1,components:buttons}];
+ const rows=[];
+ if(needsRangePicker){
+  const rangeCount=Math.ceil(maps.length/visibleMaps);
+  const firstRange=Math.max(0,Math.min(start/visibleMaps-Math.floor(menuSize/2),rangeCount-menuSize));
+  const options=Array.from({length:Math.min(menuSize,rangeCount)},(_,index)=>{
+   const offset=(firstRange+index)*visibleMaps;
+   return {
+    label:'Maps '+(offset+1)+'–'+Math.min(offset+visibleMaps,maps.length),
+    value:maps[offset].id,default:offset===start,
+   };
+  });
+  rows.push({type:1,components:[{
+   type:3,custom_id:cid('map',owner,'map',0),min_values:1,max_values:1,options,placeholder:'Choose a map range',
+  }]});
+ }
  const clipOption=value=>value.length>100?value.slice(0,99)+'…':value;
  for(let offset=start;offset<end;offset+=menuSize){
   const last=Math.min(offset+menuSize,end);
@@ -101,6 +114,10 @@ export function readGuideControl(data,owner,message,origin){
 export function withGuideControls(payload,cmd,name,game,owner,origin,filters={}){
  const embed=payload.embeds[0],match=embed.description?.match(/(?:Map|Guide page|Battle|Page)\s+(\d+)\s*(?:of|\/)\s*(\d+)/i),page=Number(match?.[1]||1),total=Number(match?.[2]||1);
  embed.url=stateUrl(origin,cmd,name,game,page,embed.url,filters);
+ if(cmd==='map'){
+  const components=total>1?mapControlRows(mapsForGame(new URL(embed.url).searchParams.get('key'),game),page,owner):[];
+  return {...payload,content:null,components};
+ }
  const buttons=total>1?[btn('⬅️',cid(cmd,owner,'prev',page-1),page<=1),btn('➡️',cid(cmd,owner,'next',page+1),page>=total)]:[];
  if(cmd==='trainer'){
   const display=content=>({type:10,content});
@@ -128,8 +145,7 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
   if(buttons.length)children.push({type:1,components:buttons});
   return {flags:32768,content:null,embeds:null,components:[{type:17,accent_color:embed.color,components:children}],allowed_mentions:payload.allowed_mentions};
  }
- const components=buttons.length?(cmd==='map'?mapControlRows(mapsForGame(new URL(embed.url).searchParams.get('key'),game),page,buttons,owner):[{type:1,components:buttons}]):[];
- return {...payload,content:null,components};
+ return {...payload,content:null,components:buttons.length?[{type:1,components:buttons}]:[]};
 }
 export async function guideResult(api,cmd,name,game,origin,page=1,filters={}){
  if(cmd==='trainer')return trainerMessage(name,game,origin,page,filters);

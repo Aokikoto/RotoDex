@@ -66,7 +66,7 @@ Gameplay and map information must be shown on-site. Removed external guide, map,
 
 ## In-game map gallery
 
-In Discord, `/map` results with multiple images include a **Choose a map** menu. Select a title to open that image, or use the arrows to move one map at a time. Large galleries group their choices into several menus.
+In Discord, `/map` results with multiple images include a **Choose a map** menu. Select a floor or map title to open that image. Large galleries group their choices into several menus.
 
 Mauville City now includes two Emerald maps and one ORAS ground-floor map, with version labels, inline viewing, zoom, and non-clickable credits. Selected assets are referenced remotely from Bulbagarden Archives and are not licensed by the archive's fair-use claim. See public/map-assets.js for provenance. Additional maps remain incomplete.
 

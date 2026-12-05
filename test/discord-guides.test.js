@@ -3,18 +3,20 @@ import assert from 'node:assert/strict';
 import {mapMessage,guideMessage,encounterMessage,trainerMessage,mapsForGame} from '../src/discord-guides.js';
 import {commands,resourceMessage,locationMessage} from '../src/discord.js';
 import {guideResult,readGuideControl,withGuideControls} from '../src/discord-game-picker.js';
+import {mapAssets} from '../public/map-assets.js';
 const origin='https://example.com',entry={name:'Mauville City',category:'location',key:'mauville-city',data:{name:'mauville-city'}};
 test('shared maps and trainer moves in Discord',()=>{assert.match(mapMessage(entry,'emerald',origin).embeds[0].image.url,/Mauville/);assert.match(mapMessage(entry,'ruby',origin).embeds[0].image.url,/Mauville_City_RS\.png$/);const rendered=Array.from({length:15},(_,i)=>guideMessage(entry,'oras',origin,i+1)).flatMap(x=>x.embeds);assert.ok(rendered.some(e=>e.title.includes('TM58')));const t=trainerMessage('wattson','oras',origin).embeds;assert.equal(t.length,4);assert.match(t[1].description,/Volt Switch/);assert.match(t[0].url,/mauville-city/);assert.ok(t.slice(1).every(e=>e.thumbnail?.url));});
 test('commands and encounter rows',()=>{for(const n of ['map','place','encounters','trainer','team'])assert.ok(commands.some(c=>c.name===n));const e={name:'Route',key:'route',data:{pokemon_encounters:[{pokemon:{name:'pikachu'},version_details:[{version:{name:'emerald'},encounter_details:[{method:{name:'walk'},min_level:5,max_level:6,chance:20}]}]}]}};assert.match(encounterMessage(e,'emerald',origin).embeds[0].description,/20%/);});
 test('no third-party source navigation',()=>{const r=resourceMessage({name:'Potion',category:'item',key:'potion',data:{},source:'https://other.example'},origin);assert.doesNotMatch(r.embeds[0].description,/other\.example/);const e=locationMessage({displayName:'Mew',name:'mew',events:[{games:['scarlet'],title:'Gift',status:'Ended',location:'Menu',details:'Gift',source:'https://other.example'}]},origin,true);assert.doesNotMatch(e.embeds[0].description,/other\.example/);});
 
-test('map menus jump by title across Discord option limits and preserve arrows and game',async()=>{
+test('map menus jump by title across Discord option limits and preserve the game',async()=>{
  const name='secret-base',game='omega-ruby',owner='123456789012345678';
  const location={name:'Secret Base',key:name,data:{name}};
  const api={dex:{lookup:async()=>location}};
  const assets=mapsForGame(name,game);
  const first=withGuideControls(await guideResult(api,'map',name,game,origin),'map',name,game,owner,origin);
- const menus=first.components.slice(1).map(row=>row.components[0]);
+ assert.ok(first.components.every(row=>row.type===1&&row.components.length===1));
+ const menus=first.components.map(row=>row.components[0]);
  assert.deepEqual(menus.map(menu=>menu.options.length),[25,25,1]);
  assert.ok(menus.every(menu=>menu.type===3));
  assert.deepEqual(menus.flatMap(menu=>menu.options.map(option=>option.value)),assets.map(asset=>asset.id));
@@ -32,13 +34,31 @@ test('map menus jump by title across Discord option limits and preserve arrows a
  assert.match(selected.embeds[0].description,/Map 51 of 51/);
 
  const final=withGuideControls(selected,'map',name,game,owner,origin);
- assert.equal(final.components[3].components[0].options[0].default,true);
- const [previous,next]=final.components[0].components;
- assert.equal(next.disabled,true);
- const back=readGuideControl(previous,owner,final,origin);
- assert.equal(back.page,50);
- assert.equal(back.game,game);
+ assert.equal(final.components[2].components[0].options[0].default,true);
+ assert.ok(final.components.every(row=>row.components.every(component=>component.type===3)));
  await assert.rejects(guideResult(api,'map',name,game,origin,1,{mapId:'removed-map'}),{status:404});
+});
+
+test('large map galleries use a range picker to reach every floor within Discord row limits',t=>{
+ const name='test-floor-picker',game='firered',owner='123456789012345678';
+ const location={name:'Test Floors',key:name,data:{name}};
+ const floors=Array.from({length:126},(_,index)=>({
+  id:'test-floor-'+(index+1),location:name,version:'firered',game:'FireRed',
+  title:'Floor '+(index+1),src:origin+'/floor-'+(index+1)+'.png',note:'Floor layout',contributor:'Test',
+ }));
+ const fixtureStart=mapAssets.length;
+ mapAssets.push(...floors);
+ t.after(()=>mapAssets.splice(fixtureStart,floors.length));
+
+ const first=withGuideControls(mapMessage(location,game,origin),'map',name,game,owner,origin);
+ assert.equal(first.components.length,5);
+ assert.ok(first.components.every(row=>row.components.every(component=>component.type===3)));
+ const range=first.components[0].components[0];
+ assert.deepEqual(range.options.map(option=>option.label),['Maps 1–100','Maps 101–126']);
+ const control=readGuideControl({custom_id:range.custom_id,values:[range.options[1].value]},owner,first,origin);
+ const next=withGuideControls(mapMessage(location,game,origin,control.page,control.filters.mapId),'map',name,game,owner,origin);
+ assert.equal(next.embeds[0].title,'Floor 101');
+ assert.deepEqual(next.components.slice(1).flatMap(row=>row.components[0].options.map(option=>option.value)),floors.slice(100).map(floor=>floor.id));
 });
 
 test('a single map keeps its existing embed with no navigation rows',()=>{

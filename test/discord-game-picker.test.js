@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {commands} from '../src/discord.js';
 import {guidePicker,readGuideControl,resolvePlace,withGuideControls,availableGuideGames} from '../src/discord-game-picker.js';
+import {mapMessage} from '../src/discord-guides.js';
 import {LookupError} from '../src/pokeapi.js';
 const origin='https://example.com',owner='123456789012345678';
 test('every game-dependent slash command has native game suggestions and no page option',()=>{
@@ -29,12 +30,14 @@ test('route lookup uses selected game region and does not silently choose a diff
  await assert.rejects(resolvePlace(dex,'location','Route 4',null),/specific game/);
  await assert.rejects(resolvePlace(dex,'location','Route 4','emerald'),/No matching location/);
 });
-test('guide controls keep the original query across navigation',()=>{
- const result=withGuideControls({embeds:[{description:'Map 1 of 3',url:origin+'/?category=location&key=unova-route-4'}]},'map','route-4','black',owner,origin);
- const next=result.components[0].components[1];
- assert.equal(readGuideControl(next,owner,result,origin).page,2);
- assert.equal(readGuideControl(next,owner,result,origin).name,'route-4');
- assert.equal(readGuideControl(next,owner,result,origin).game,'black');
+test('map selections keep the original query and selected game',()=>{
+ const location={name:'Unova Route 1',key:'unova-route-1',data:{name:'unova-route-1'}};
+ const result=withGuideControls(mapMessage(location,'black',origin),'map','route-1','black',owner,origin);
+ const [menu]=result.components[0].components;
+ const id=menu.options[1].value;
+ assert.deepEqual(readGuideControl({custom_id:menu.custom_id,values:[id]},owner,result,origin),{
+  cmd:'map',name:'route-1',action:'map',game:'black',page:1,filters:{mapId:id},
+ });
 });
 
 test('route picker excludes versions without matching geographic records',async()=>{
