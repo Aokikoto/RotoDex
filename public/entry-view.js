@@ -1,5 +1,5 @@
 // Human-readable encyclopedia summaries; no invented fields for missing upstream data.
-import {mauvilleGuide} from './location-guides.js';
+import {mauvilleGuide} from './location-guides.js?v=3.0.5';
 const en=a=>Array.isArray(a)?a.filter(x=>x.language?.name==='en'):[];
 const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
 const guide={

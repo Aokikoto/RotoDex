@@ -54,3 +54,6 @@ Readable entry summaries replace the default raw API tree; full technical data i
 
 ## Location guide and item presentation
 Mauville City now has selected, original game-specific highlights, floor navigation, item and shop lists, and example trainer teams with PokéAPI sprites. Sources: Serebii Pokéarth and Bulbapedia (linked in guide). Third-party map images remain external links pending rights clearance. TM/HM/TR discs are original CSS icons colored by the move type in each game; unknown types are gray. Machine records are limited to 20 per item. No comprehensive location coverage claimed.
+
+## Battle records and machine sprites
+Selected Mauville ORAS Wattson and Wally and RSE Wally records include moves, abilities, items, types, levels and rewards in the website. References remain credited below the relevant content. TM sprites and available HM sprites use PokéAPI's actual type-specific images; unsupported machine images use an explicitly colored or neutral fallback. Historical types may differ in generic API machine results. Scope is video games only; no anime or manga. Embedded map images still need asset rights clearance. Other location guides and trainer records remain incomplete.
