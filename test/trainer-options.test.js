@@ -107,3 +107,17 @@ test('trainer card without an available portrait keeps working navigation',()=>{
  const next=card.components.at(-1).components[1];
  assert.equal(readGuideControl(next,owner,payload,origin).page,2);
 });
+
+test('held items appear only when recorded, including in the unified trainer card',()=>{
+ const raw=trainerMessage('roxanne','emerald',origin);
+ assert.equal(raw.embeds.length,4);
+ assert.ok(raw.embeds.slice(1,3).every(e=>!e.description.includes('Held item')));
+ assert.match(raw.embeds[3].description,/\*\*Held item:\*\* Oran Berry/);
+ const payload=withGuideControls(raw,'trainer','roxanne','emerald',owner,origin);
+ const rows=payload.components[0].components.slice(1).filter(c=>c.type===9);
+ assert.equal(rows.length,3);
+ assert.ok(rows.slice(0,2).every(c=>!c.components[0].content.includes('Held item')));
+ assert.match(rows[2].components[0].content,/\*\*Held item:\*\* Oran Berry/);
+ const unknown=trainerMessage('brendan','emerald',origin);
+ assert.ok(unknown.embeds.slice(1).every(e=>!e.description?.includes('Held item')));
+});

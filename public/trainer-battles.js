@@ -1,8 +1,13 @@
 // Selected game-specific battle records; independently structured factual data.
 const move=(name,type,damage)=>({name,type,damage});
-const mon=(name,id,level,types,ability,moves)=>({name,id,level,types,ability,moves,heldItem:null});
+const mon=(name,id,level,types,ability,moves,heldItem=null)=>({name,id,level,types,ability,moves,heldItem});
 const volt=move('volt-switch','electric','special');
+const geodudeMoves=['tackle','defense-curl','rock-throw','rock-tomb'].map(name=>({name}));
 export const battles={
+ roxanneEmerald:{name:'Roxanne',games:['emerald'],location:'rustboro-city',area:'Rustboro Gym',reward:1500,source:'https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pokémon_Emerald/Part_2',team:[
+ mon('Geodude',74,12,['rock','ground'],'rock-head',geodudeMoves),
+ mon('Geodude',74,12,['rock','ground'],'rock-head',geodudeMoves),
+ mon('Nosepass',299,15,['rock'],'sturdy',['block','harden','tackle','rock-tomb'].map(name=>({name})),'oran-berry')]},
  wattsonOras:{name:'Wattson',reward:2520,source:'https://bulbapedia.bulbagarden.net/wiki/Mauville_Gym',team:[
  mon('Magnemite',81,19,['electric','steel'],'sturdy',[move('thunder-wave','electric','status'),move('tackle','normal','physical'),volt]),
  mon('Voltorb',100,19,['electric'],'soundproof',[move('rollout','rock','physical'),move('charge','electric','status'),volt]),
