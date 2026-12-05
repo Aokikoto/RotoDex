@@ -1,3 +1,4 @@
+import {eventsFor} from './events.js';
 const BASE = 'https://pokeapi.co/api/v2/';
 export class LookupError extends Error {
   constructor(message, status = 502) { super(message); this.status = status; }
@@ -33,6 +34,12 @@ export function createPokeAPI(fetcher=globalThis.fetch) {
     return response.json();
   }
   return {
+    async locations(query,game=null) {
+      const name=normalize(query), version=game?normalize(game):null;
+      const p=await get('pokemon/'+name+'/');
+      const encounters=await get(p.location_area_encounters||'pokemon/'+p.id+'/encounters');
+      return {name:p.name,displayName:pretty(p.name),game:version,locations:flattenEncounters(encounters).filter(r=>!version||r.game===version),events:eventsFor(p.name,version),coverage:'Partial PokéAPI coverage; missing records do not mean unavailable. Historical event archive is incomplete.',source:'PokéAPI and cited official announcements'};
+    },
     async pokemon(query) {
       const p=await get('pokemon/'+normalize(query)+'/');
       const s=await get(p.species.url);
@@ -43,4 +50,10 @@ export function createPokeAPI(fetcher=globalThis.fetch) {
       return {id:p.id,speciesId:s.id,name:p.name,displayName:pretty(p.name),genus:s.genera?.find(g=>g.language.name==='en')?.genus??'',types:p.types.map(x=>x.type.name),abilities:p.abilities.map(x=>({name:x.ability.name,hidden:x.is_hidden})),heightM:p.height/10,weightKg:p.weight/10,stats,baseStatTotal:stats.reduce((sum,x)=>sum+x.value,0),description:entry?.flavor_text.replace(/\s+/g,' ').trim()??'',descriptionVersion:entry?.version?.name??null,artwork:p.sprites?.other?.['official-artwork']?.front_default??p.sprites?.front_default??null,shiny:p.sprites?.other?.['official-artwork']?.front_shiny??p.sprites?.front_shiny??null,evolution:chain?evolutionTree(chain.chain):null,source:'PokéAPI',gameScope:'Main series; values may vary by game'};
     }
   };
+}
+
+const special=new Set(['gift','gift-egg','trade','in-game-trade','static','stationary','event','fossil','starter','roaming','only-one']);
+const wild=new Set(['walk','old-rod','good-rod','super-rod','surf','rock-smash','headbutt','dark-grass','grass-spots','cave-spots','bridge-spots','super-rod-spots','surf-spots','yellow-flowers','purple-flowers','red-flowers','rough-terrain','sos-battle','horde','safari','bug-catching-contest','poke-radar','dexnav','sand-spots','seaweed']);
+export function flattenEncounters(areas){
+ return areas.flatMap(a=>(a.version_details??[]).flatMap(v=>(v.encounter_details??[]).map(d=>({location:a.location_area.name,locationId:a.location_area.url?.match(/location-area\/(\d+)\/?$/)?.[1]??null,game:v.version.name,method:d.method.name,category:special.has(d.method.name)?'special':wild.has(d.method.name)?'wild':'other',minLevel:d.min_level,maxLevel:d.max_level,chance:d.chance,conditions:(d.condition_values??[]).map(c=>c.name)}))));
 }

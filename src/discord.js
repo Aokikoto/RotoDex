@@ -1,5 +1,5 @@
 import { pretty, evolutionLines, LookupError } from './pokeapi.js';
-export const commands=[{name:'pokemon',description:'Look up a main-series Pokémon by name or National Dex ID',type:1,options:[{name:'name',description:'Pokémon name or ID',type:3,required:true}]}];
+export const commands=[{name:'pokemon',description:'Look up a main-series Pokémon by name or National Dex ID',type:1,options:[{name:'name',description:'Pokémon name or ID',type:3,required:true}]},...['location','events'].map(name=>({name,description:name==='location'?'Find documented Pokémon encounters':'Find curated historical Pokémon events',type:1,options:[{name:'pokemon',description:'Pokémon name or ID',type:3,required:true},{name:'game',description:'Game version, e.g. black-2 or scarlet',type:3,required:false}]}))];
 const encoder=new TextEncoder();
 function hex(s,n) {
   if(typeof s!=='string'||s.length!==n*2||!/^[0-9a-f]+$/i.test(s)) throw new Error('Invalid hex');
@@ -34,11 +34,12 @@ export async function handleDiscord(request,env,ctx,api) {
   let i;
   try { i=JSON.parse(raw); } catch { return new Response('Invalid JSON',{status:400}); }
   if(i.type===1) return Response.json({type:1});
-  if(i.type!==2 || i.data?.name!=='pokemon') return Response.json({type:4,data:{content:'Unknown command.',flags:64}});
-  const name=i.data.options?.find(o=>o.name==='name')?.value;
+  if(i.type!==2 || !commands.some(c=>c.name===i.data?.name)) return Response.json({type:4,data:{content:'Unknown command.',flags:64}});
+  const name=i.data.options?.find(o=>o.name==='name'||o.name==='pokemon')?.value;
+  const game=i.data.options?.find(o=>o.name==='game')?.value;
   ctx.waitUntil((async()=>{
     let payload;
-    try { payload=pokemonMessage(await api.pokemon(name),new URL(request.url).origin); }
+    try { const origin=new URL(request.url).origin; payload=i.data.name==='pokemon'?pokemonMessage(await api.pokemon(name),origin):locationMessage(await api.locations(name,game),origin,i.data.name==='events'); }
     catch(e){ payload={content:e instanceof LookupError?e.message:'Unable to look up that Pokémon right now.',allowed_mentions:{parse:[]}}; }
     try {
       const r=await fetch('https://discord.com/api/v10/webhooks/'+encodeURIComponent(i.application_id)+'/'+encodeURIComponent(i.token)+'/messages/@original',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(6000)});
@@ -46,4 +47,11 @@ export async function handleDiscord(request,env,ctx,api) {
     } catch { console.error('Discord response could not be delivered'); }
   })());
   return Response.json({type:5});
+}
+
+export function locationMessage(p,origin,eventOnly=false){
+ const lines=eventOnly?p.events.map(e=>e.games.map(pretty).join(' / ')+' — '+e.title+' ('+e.status+')\n'+e.location+' • '+e.details+'\n[Source]('+e.source+')'):p.locations.map(r=>pretty(r.game)+' • '+pretty(r.location)+' — '+pretty(r.method)+'; Lv. '+r.minLevel+'–'+r.maxLevel+'; '+r.chance+'%'+(r.conditions.length?' • '+r.conditions.map(pretty).join(', '):''));
+ const q=new URLSearchParams({pokemon:p.name,tab:eventOnly?'events':'all'});if(p.game)q.set('game',p.game);
+ const shown=[];let length=0;for(const line of lines){if(length+line.length+2>3200)break;shown.push(line);length+=line.length+2;}
+ return {embeds:[{title:p.displayName+' — '+(eventOnly?'Events':'Locations'),url:origin+'/?'+q,description:(shown.join('\n\n')||'No records in the selected data.')+(shown.length<lines.length?'\n\nMore results on the website.':''),color:0x27C7E8,footer:{text:'Partial coverage • Missing records do not mean unavailable.'}}],allowed_mentions:{parse:[]}};
 }
