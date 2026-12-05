@@ -54,10 +54,12 @@ test('encounter-specific trainer titles are visible without changing lookup valu
 test('Unova facility bosses and story multi battles retain precise version-specific locations',()=>{
  for(const [game,area,legend] of [['black-2','Black Tower','Latios'],['white-2','White Treehollow','Latias']]){
   const b=archivedBattles('benga',game);
-  assert.equal(b.length,1);
-  assert.equal(b[0].battleLabel,'Facility Boss Battle — '+area+' — Area 10');
-  assert.ok(b[0].t.team.some(p=>p.name===legend));
-  assert.equal(b[0].verified,true);
+  assert.equal(b.length,2);
+  const native=b.find(r=>r.battleLabel==='Facility Boss Battle — '+area+' — Area 10');
+  assert.ok(native);
+  assert.ok(native.t.team.some(p=>p.name===legend));
+  assert.equal(native.verified,true);
+  assert.match(b.find(r=>r!==native).t.condition,/exchanged facility key/);
   assert.ok(archivedBattles('ingo',game).some(r=>r.battleLabel==='Multi Battle with Emmet — Nimbasa City — Gear Station'));
   assert.ok(archivedBattles('emmet',game).some(r=>r.battleLabel==='Multi Battle with Ingo — Nimbasa City — Gear Station'));
  }
