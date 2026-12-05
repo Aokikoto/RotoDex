@@ -14,7 +14,7 @@ const groups={oras:['oras','omega-ruby','alpha-sapphire','omega-ruby-alpha-sapph
 export const group=g=>Object.keys(groups).find(k=>groups[k].includes(g))||g;
 const field=(name,value)=>({name:clip(name,256),value:clip(value,800)});
 function response(title,description,fields=[],extra={}){return {embeds:[{title:clip(title,256),description:clip(description,2000),color:ROTOM_ORANGE,fields:fields.slice(0,4),footer:{text:'RotoDex • Main-series video games'},...extra}],allowed_mentions:{parse:[]}};}
-export function mapSupportsGame(a,g){return a.game.split(' / ').map(normalize).includes(g)||g===a.version&&['oras','hgss','frlg','rse'].includes(g);}
+export function mapSupportsGame(a,g){if(a.versions)return a.versions.includes(g)||g===a.version;return a.game.split(' / ').map(normalize).includes(g)||g===a.version&&['oras','hgss','frlg','rse'].includes(g);}
 export function mapMessage(entry,game,origin,page=1){const key=entry.data.name||entry.key;const g=game?normalize(game):'';const maps=mapsFor(key).filter(a=>!g||mapSupportsGame(a,g));
  if(!maps.length)return response(entry.name+' — Maps','No map matches this selection.',[],{url:href(origin,'location',key)});
  const i=Math.max(0,Math.min(maps.length-1,Math.floor(Number(page)||1)-1)),a=maps[i];return response(a.title,a.game+' • '+a.note+'\nMap '+(i+1)+' of '+maps.length+'.',[],{image:{url:a.src},url:href(origin,'location',key),footer:{text:'Game imagery © respective rights holders • Bulbagarden Archives / '+a.contributor}});}
