@@ -2,7 +2,7 @@
 
 ## Sinnoh archive reconciliation
 
-Diamond, Pearl and Platinum each have 88 source-matched archive encounters on Routes 202–208. Each match checks the trainer, party species and levels against the release-specific tables, including rematches. Platinum also has Barry’s second encounter on Route 203, with three starter-dependent teams. Other Sinnoh trainer locations remain incomplete. The source inventory records discrepancies for Helen’s first Diamond/Pearl rematch, John’s first Diamond/Pearl rematch and Joseph’s second Platinum rematch. In each case the recorded party matches the game archive and one reference.
+Diamond, Pearl and Platinum each have 233 source-matched archive encounters on Routes 202–215. Each match checks the trainer, party species and levels against the release-specific tables, including rematches. Platinum also has Barry’s second encounter on Route 203, with three starter-dependent teams. Other Sinnoh trainer locations remain incomplete. The source inventory records discrepancies for Helen’s first Diamond/Pearl rematch, John’s first Diamond/Pearl rematch and Joseph’s second Platinum rematch, and Maya’s second Diamond/Pearl rematch. In each case the recorded party matches the game archive and one reference.
 
 The trainer audit lists all supported game and DLC IDs. Its curated guide row count is separate from the ROM archive count and includes distinct starter alternatives. The strict audit stays incomplete until an independent encounter inventory can be reconciled.
 

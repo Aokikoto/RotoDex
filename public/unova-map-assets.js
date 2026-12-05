@@ -519,6 +519,7 @@ export const unovaMapAssets = rows.map(([location, title, file, hash, release]) 
   return {
     id: 'unova-' + file.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
     location,
+    ...(title==='Mistralton Cave 3F' ? {alternateLocations:['guidance-chamber']} : {}),
     game,
     version,
     versions,

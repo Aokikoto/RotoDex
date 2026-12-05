@@ -1,7 +1,7 @@
 import {encounterIndex} from './encounter-index.js';
 import {gameVersions,gameName,encounterGame} from './discord-locations.js';
 import {guides} from '../public/guide-registry.js';
-import {mapAssets} from '../public/map-assets.js';
+import {mapAssets,mapLocationKeys} from '../public/map-assets.js';
 import {mapSupportsGame,group,trainerRecords,selectedTrainerRecords} from './discord-guides.js';
 import {eventsFor,eventPokemon} from './events.js';
 import {pretty,normalize} from './pokeapi.js';
@@ -23,7 +23,7 @@ function choices(values,query,label=pretty){
 export function placesFor(game,{includeMaps=true}={}){
  const result=new Set([...index(game,'places'),...extraPlaces(game)].filter(key=>!excludedPlace(game,key)));
  for(const [key,guide] of Object.entries(guides))if(guide.games?.some(name=>{try{return encounterGame(name)===game;}catch{return false;}}))result.add(key);
- if(includeMaps)for(const a of mapAssets)if(mapSupportsGame(a,game))result.add(a.location);
+ if(includeMaps)for(const a of mapAssets)if(mapSupportsGame(a,game))for(const key of mapLocationKeys(a))result.add(key);
  return [...result];
 }
 function trainersFor(game){
@@ -32,7 +32,7 @@ function trainersFor(game){
 }
 export function namesFor(command,game){
  if(command==='place')return placesFor(game);
- if(command==='map')return unique(mapAssets.filter(a=>mapSupportsGame(a,game)).map(a=>a.location));
+ if(command==='map')return unique(mapAssets.filter(a=>mapSupportsGame(a,game)).flatMap(mapLocationKeys));
  if(command==='encounters')return index(game,'areas');
  if(command==='trainer')return trainersFor(game);
  return [];

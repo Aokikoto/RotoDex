@@ -182,3 +182,43 @@ test('Alola locators fill version gaps alongside existing layouts',()=>{
  assert.ok(mapsFor('alola-route-14','ultra-moon').some(a=>a.kind==='locator'));
  assert.equal(mapsFor('lake-of-the-sunne','ultra-moon').length,0);
 });
+
+test('shared layouts resolve under both the location and the documented subarea',()=>{
+ const chamber=mapsFor('guidance-chamber','white-2');
+ assert.deepEqual(chamber.map(a=>a.file),['Mistralton_Cave_3F_B2W2.png']);
+ assert.ok(mapsFor('mistralton-cave','white-2').includes(chamber[0]));
+ assert.ok(namesFor('map','black').includes('guidance-chamber'));
+ const route14=mapsFor('kanto-route-14','red-japan');
+ assert.deepEqual(route14.map(a=>a.file),['RG_Route_14_15_Map.png']);
+ assert.ok(mapsFor('kanto-route-15','red-japan').includes(route14[0]));
+ assert.ok(!mapsFor('kanto-route-15','blue-japan').includes(route14[0]));
+});
+
+test('Johto floors and Platinum event layouts retain their release filters',()=>{
+ assert.equal(mapsFor('whirl-islands','crystal').length,9);
+ assert.equal(mapsFor('kanto-victory-road-1','gold').length,3);
+ assert.deepEqual(mapsFor('violet-city','gold').filter(a=>a.title==='Violet City').map(a=>a.file),['Violet_City_GS.png']);
+ assert.deepEqual(mapsFor('violet-city','crystal').filter(a=>a.title==='Violet City').map(a=>a.file),['Violet_City_C.png']);
+ assert.ok(mapsFor('newmoon-island','platinum').every(a=>a.note.includes('Member Card')));
+ assert.equal(mapsFor('newmoon-island','pearl').length,0);
+});
+
+test('regional audit counts each documented pair and keeps outstanding regions visible',()=>{
+ const script=fileURLToPath(new URL('../scripts/audit-map-coverage.mjs',import.meta.url));
+ const read=(args)=>JSON.parse(execFileSync(process.execPath,[script,'--json',...args],{encoding:'utf8'}));
+ const releases=read([]);
+ const regions=read(['--regions']);
+ for(const field of ['knownLocations','mappedLocations','locatorOnlyCount','emptyCount']){
+  const total=rows=>rows.reduce((sum,r)=>sum+r[field],0);
+  assert.equal(total(regions),total(releases),field);
+ }
+ const byRegion=Object.fromEntries(regions.map(row=>[row.region,row]));
+ assert.ok(byRegion.kanto.games.includes('heartgold'));
+ assert.ok(byRegion.johto.games.includes('heartgold'));
+ assert.ok(byRegion['sevii-islands'].games.includes('firered'));
+ assert.ok(byRegion.kitakami.games.includes('the-teal-mask-scarlet'));
+ assert.ok(byRegion['blueberry-academy'].games.includes('the-indigo-disk-violet'));
+ assert.ok(byRegion['hyperspace-lumiose'].games.includes('mega-dimension'));
+ assert.equal(byRegion.orre.catalogued,false);
+ assert.equal(byRegion.orre.inventoryComplete,false);
+});

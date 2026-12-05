@@ -21,4 +21,5 @@ export const mapAssets=[
  ,...expandedMapAssets,...classicMapAssets,...sinnohMapAssets,...hgssMapAssets,...unovaMapAssets,...regionalMapAssets,...gameBoyMapAssets,...locationMapAssets
 ];
 export const mapGameIds=a=>a.versions||a.game.split(' / ').map(g=>g.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''));
-export function mapsFor(location,version=null){return mapAssets.filter(a=>a.location===location&&(!version||a.version===version||mapGameIds(a).includes(version)));}
+export const mapLocationKeys=a=>[a.location,...(a.alternateLocations??[])];
+export function mapsFor(location,version=null){return mapAssets.filter(a=>(a.location===location||a.alternateLocations?.includes(location))&&(!version||a.version===version||mapGameIds(a).includes(version)));}

@@ -281,6 +281,10 @@ const rows = [
   ["DP", "wayward-cave", "Wayward Cave 1F", "da"],
   ["Pt", "wayward-cave", "Wayward Cave 1F", "53"],
   ["DPPt", "wayward-cave", "Wayward Cave B1F", "b4"],
+  ["Pt", "flower-paradise", "Flower Paradise Shaymin", "cb"],
+  ["Pt", "newmoon-island", "Newmoon Island Darkrai", "70"],
+  ["Pt", "newmoon-island", "Newmoon Island", "5b"],
+  ["Pt", "sinnoh-pokemart", "Poké Mart interior", "42"],
 ];
 
 const releases = {
@@ -289,6 +293,11 @@ const releases = {
   DP: ['Diamond / Pearl', ['diamond', 'pearl']],
   Pt: ['Platinum', ['platinum']],
   DPPt: ['Diamond / Pearl / Platinum', ['diamond', 'pearl', 'platinum']],
+};
+
+const eventNotes = {
+  'flower-paradise': 'Requires the Oak’s Letter event in Platinum.',
+  'newmoon-island': 'Requires the Member Card event in Platinum.',
 };
 
 export const sinnohMapAssets = rows.map(([code, location, title, hash]) => {
@@ -305,7 +314,7 @@ export const sinnohMapAssets = rows.map(([code, location, title, hash]) => {
     title,
     src: 'https://archives.bulbagarden.net/media/upload/' + hash[0] + '/' + hash + '/' + image,
     source: 'https://archives.bulbagarden.net/wiki/File:' + image,
-    note: 'Game-specific map. See the source file history for attribution.',
+    note: eventNotes[location] ?? 'Game-specific map. See the source file history for attribution.',
     contributor: 'See source file history',
     rights: 'Pokémon / respective rights holders',
     basis: 'Contextual game-guide illustration; fair-use assessment, not a license',

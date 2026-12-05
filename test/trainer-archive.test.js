@@ -135,3 +135,13 @@ test('Unova route matches handle named swimmer classes and Team Plasma titles',(
  assert.deepEqual(grunt.t.team.map(p=>[p.name,p.level]),[['Purrloin',14]]);
  assert.match(grunt.t.condition,/After defeating Team Plasma in Virbank City/);
 });
+
+test('Sinnoh Route 214 and 215 reconciliations preserve forms and source discrepancies',()=>{
+ const devon=trainerRecords('beauty-devon','platinum').find(r=>r.key==='sinnoh-route-214');
+ assert.equal(devon.verified,true);
+ assert.deepEqual(devon.t.team.map(p=>p.name),['Wormadam','Wormadam (Sandy)','Wormadam (Trash)']);
+ const maya=trainerRecords('ace-trainer-maya','diamond').find(r=>r.battleLabel.startsWith('Rematch 2 — Route 215'));
+ assert.equal(maya.verified,true);
+ assert.ok(maya.t.team.some(p=>p.name==='Alakazam'&&p.level===60));
+ assert.match(maya.t.condition,/Bulbapedia lists Kadabra/);
+});
