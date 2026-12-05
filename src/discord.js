@@ -1,11 +1,10 @@
-import {mapMessage,guideMessage,encounterMessage,trainerMessage} from './discord-guides.js';
 import { pretty, evolutionLines, LookupError } from './pokeapi.js';
 import {summary} from './encyclopedia.js';
 import {label} from '../public/catalog.js';
-import {gameChoices,encounterGame,locationMessage,locationPicker,readLocationControl} from './discord-locations.js';
+import {locationMessage,locationPicker,readLocationControl} from './discord-locations.js';
 import {guideCommands,readGuideControl,withGuideControls,guideResult,filteredGuidePicker} from './discord-game-picker.js';
 import {nativeCommands,nativeOptions,nativeChoices} from './discord-autocomplete.js';
-import {mapGameSelection} from './map-game-bundles.js';
+import {mapBundleFor,mapGameSelection,releaseName} from './map-game-bundles.js';
 export {locationMessage};
 const shortcuts={move:'move',ability:'ability',item:'item',berry:'berry',area:'location-area',region:'region',game:'version',nature:'nature',type:'type',character:'character',species:'pokemon-species',form:'pokemon-form',breeding:'egg-group',tm:'machine',evolution:'evolution-chain'};
 export const commands=[{name:'pokemon',description:'Look up a main-series Pokémon by name or National Dex ID',type:1,options:[{name:'name',description:'Pokémon name or ID',type:3,required:true}]},...['location','events'].map(name=>({name,description:name==='location'?'Find Pokémon encounters by game':'Find historical Pokémon events by game',type:1,options:[{name:'pokemon',description:'Pokémon name or ID',type:3,required:true}]}))];
@@ -65,11 +64,11 @@ export async function handleDiscord(request,env,ctx,api) {
   ctx.waitUntil((async()=>{
     let payload;
     try { const origin=new URL(request.url).origin; const cmd=i.data.name;
-    if(control?.cmd){if(control.action==='menu')payload=await filteredGuidePicker(api,control.cmd,control.name,owner,origin);else {const result=control.cmd==='game'?resourceMessage(await api.dex.lookup('version',control.game),origin):await guideResult(api,control.cmd,control.name,control.game,origin,control.page,control.filters);payload=withGuideControls(result,control.cmd,control.name,control.game,owner,origin,control.filters);}}
-    else if(control){const p=await api.locations(control.id,control.action==='menu'?null:control.game);payload=control.action==='menu'?locationPicker(p,control.eventOnly,owner):{content:null,...locationMessage(p,origin,control.eventOnly,control.page,owner)};}
+    if(control?.cmd){if(control.action==='menu')payload=await filteredGuidePicker(api,control.cmd,control.name,owner,origin);else {const result=control.cmd==='game'?await gameResult(api,control.game,origin,control.filters?.edition):await guideResult(api,control.cmd,control.name,control.game,origin,control.page,control.filters);payload=withGuideControls(result,control.cmd,control.name,control.game,owner,origin,control.filters);}}
+    else if(control){const p=await locationsForSelection(api,control.id,control.action==='menu'?null:control.game);payload=control.action==='menu'?locationPicker(p,control.eventOnly,owner):{content:null,...locationMessage(p,origin,control.eventOnly,control.page,owner)};}
     else if(cmd==='pokemon')payload=pokemonMessage(await api.pokemon(name),origin);
-    else if(cmd==='location'||cmd==='events'){const p=await api.locations(name,encounterGame(game));payload=locationMessage(p,origin,cmd==='events',page,owner);}
-    else if(guideCommands.includes(cmd)){const q=cmd==='game'?'game':name;const selected=(cmd==='map'?mapGameSelection:encounterGame)(cmd==='game'?(game||name):game);if(!selected)throw new LookupError('Select a game in the slash command. Refresh Discord if the game field is missing.',400);const result=cmd==='game'?resourceMessage(await api.dex.lookup('version',selected),origin):await guideResult(api,cmd,q,selected,origin,page,filters);payload=withGuideControls(result,cmd,q,selected,owner,origin,filters);}
+    else if(cmd==='location'||cmd==='events'){const p=await locationsForSelection(api,name,mapGameSelection(game));payload=locationMessage(p,origin,cmd==='events',page,owner);}
+    else if(guideCommands.includes(cmd)){const q=cmd==='game'?'game':name;const selected=mapGameSelection(cmd==='game'?(game||name):game);if(!selected)throw new LookupError('Choose a game bundle in the slash command.',400);const result=cmd==='game'?await gameResult(api,selected,origin):await guideResult(api,cmd,q,selected,origin,page,filters);payload=withGuideControls(result,cmd,q,selected,owner,origin,filters);}
     else if(cmd==='team')payload={embeds:[{title:'RotoDex Team Builder',description:'Plan six Pokémon, their moves, abilities, items and natures.',url:origin+'/team.html',color:0x27C7E8}],allowed_mentions:{parse:[]}};
     else if(cmd==='search')payload=searchMessage(await api.dex.search(name),name,origin);
     else {const category=cmd==='lookup'?i.data.options.find(o=>o.name==='category')?.value:shortcuts[cmd];payload=resourceMessage(await api.dex.lookup(category,name),origin);} }
@@ -80,6 +79,31 @@ export async function handleDiscord(request,env,ctx,api) {
     } catch { console.error('Discord response could not be delivered'); }
   })());
   return Response.json({type:control?6:5});
+}
+
+async function locationsForSelection(api,name,game){
+ const bundle=mapBundleFor(game);
+ if(!bundle)return api.locations(name,game);
+ const pokemon=await api.locations(name);
+ const versions=new Set(bundle.versions);
+ return {
+  ...pokemon,game,
+  locations:pokemon.locations.filter(encounter=>versions.has(encounter.game)),
+  events:pokemon.events.map(event=>({...event,games:event.games.filter(version=>versions.has(version))})).filter(event=>event.games.length),
+ };
+}
+
+async function gameResult(api,game,origin,edition){
+ const bundle=mapBundleFor(game);
+ if(!bundle)return resourceMessage(await api.dex.lookup('version',game),origin);
+ const selectedEdition=edition??(bundle.versions.length===1?bundle.versions[0]:undefined);
+ if(selectedEdition){
+  const payload=resourceMessage(await api.dex.lookup('version',selectedEdition),origin);
+  payload.embeds[0].title=bundle.name+' — '+releaseName(selectedEdition);
+  return {...payload,editionOptions:bundle.versions,selectedEdition};
+ }
+ const description=bundle.versions.map(version=>'- ['+releaseName(version)+']('+origin+'/?'+new URLSearchParams({category:'version',key:version})+')').join('\n');
+ return {embeds:[{title:bundle.name,description,color:0x27C7E8}],allowed_mentions:{parse:[]},editionOptions:bundle.versions};
 }
 
 export function resourceMessage(entry,origin){

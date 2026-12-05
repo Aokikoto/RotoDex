@@ -36,18 +36,18 @@ test('page option reaches all location groups and includes artwork',()=>{
  assert.ok(a.fields.every(f=>f.value.length<=1024));
 });
 
-test('game picker exposes only recorded games without typing',()=>{
+test('game picker exposes only bundles with recorded games without typing',()=>{
  const owner='123456789012345678',p={id:280,displayName:'Ralts',locations:[row,{...row,game:'ruby'}],events:[]};
  const result=locationPicker(p,false,owner),menus=result.components.flatMap(r=>r.components);
  assert.ok(menus.length<=5);
  assert.ok(menus.every(m=>m.type===3&&m.options.length<=25&&m.custom_id.length<=100));
  const options=menus.flatMap(m=>m.options);
  assert.equal(options.length,3);
- assert.ok(options.some(o=>o.value==='emerald'));
- assert.ok(!options.some(o=>o.value==='legends-za'));
- const menu=menus.find(m=>m.options.some(o=>o.value==='emerald'));
- assert.deepEqual(readLocationControl({custom_id:menu.custom_id,values:['emerald']},owner),{action:menu.custom_id.split(':')[1],eventOnly:false,id:'280',game:'emerald',page:1});
- assert.deepEqual(readLocationControl({custom_id:menu.custom_id,values:['emerald']},'1'),{forbidden:true});
+ assert.ok(options.some(o=>o.value==='bundle-emerald'));
+ assert.ok(!options.some(o=>o.value==='bundle-za'));
+ const menu=menus.find(m=>m.options.some(o=>o.value==='bundle-emerald'));
+ assert.deepEqual(readLocationControl({custom_id:menu.custom_id,values:['bundle-emerald']},owner),{action:menu.custom_id.split(':')[1],eventOnly:false,id:'280',game:'bundle-emerald',page:1});
+ assert.deepEqual(readLocationControl({custom_id:menu.custom_id,values:['bundle-emerald']},'1'),{forbidden:true});
 });
 test('results have working arrow-only next and previous controls',()=>{
  const owner='123456789012345678',p={id:280,name:'ralts',displayName:'Ralts',game:'emerald',locations:Array.from({length:12},(_,i)=>({...row,location:'route-'+i})),events:[]};

@@ -3,7 +3,7 @@ import {gameVersions,gameName,encounterGame} from './discord-locations.js';
 import {guides} from '../public/guide-registry.js';
 import {mapAssets,mapLocationKeys} from '../public/map-assets.js';
 import {mapMatchesSelection,mapSupportsGame,group,trainerRecords,selectedTrainerRecords} from './discord-guides.js';
-import {mapGameBundles,mapGameSelection,mapLocationEditionLabel} from './map-game-bundles.js';
+import {mapGameBundles,mapGameSelection,mapLocationEditionLabel,selectionVersions} from './map-game-bundles.js';
 import {eventsFor,eventPokemon} from './events.js';
 import {pretty,normalize} from './pokeapi.js';
 import {extraPlaces,excludedPlace,placeCategory} from './place-catalog.js';
@@ -32,10 +32,11 @@ function trainersFor(game){
  return unique([...out,...archiveNames(game).filter(n=>n.length<=79),...modernArchiveNames(game)]);
 }
 export function namesFor(command,game){
- if(command==='place')return placesFor(game);
  if(command==='map')return unique(mapAssets.filter(a=>mapMatchesSelection(a,game)).flatMap(mapLocationKeys));
- if(command==='encounters')return index(game,'areas');
- if(command==='trainer')return trainersFor(game);
+ const versions=selectionVersions(game);
+ if(command==='place')return unique(versions.flatMap(version=>placesFor(version)));
+ if(command==='encounters')return unique(versions.flatMap(version=>index(version,'areas')));
+ if(command==='trainer')return unique(versions.flatMap(trainersFor));
  return [];
 }
 export function gamesForPokemon(name,events=false){
@@ -58,17 +59,18 @@ export function nativeChoices(command,options=[]){
  const pokemon=value('pokemon');
  if(focused.name==='pokemon'&&['location','events'].includes(command))return choices(command==='events'?eventPokemon():allPokemon,focused.value);
  if(focused.name==='game'){
-  if(command==='map'){
-   const query=clean(focused.value);
-   return mapGameBundles.filter(bundle=>[bundle.name,bundle.key,...bundle.editions.map(gameName)].some(name=>clean(name).includes(query)))
-    .map(({id,name})=>({name,value:id}));
-  }
-  const games=command==='game'?gameVersions:geography.includes(command)?gameVersions.filter(game=>namesFor(command,game).length):gamesForPokemon(pokemon,command==='events');
-  const values=['location','events'].includes(command)&&games.length?['all',...games]:games;
-  return choices(values,focused.value,v=>v==='all'?'All recorded games':'Pokémon '+gameName(v));
+  const query=clean(focused.value);
+  const pokemonLookup=['location','events'].includes(command);
+  const recorded=pokemonLookup&&pokemon?new Set(gamesForPokemon(pokemon,command==='events')):null;
+  const bundles=mapGameBundles
+   .filter(bundle=>!recorded||bundle.versions.some(version=>recorded.has(version)))
+   .filter(bundle=>[bundle.name,bundle.key,...bundle.editions.map(gameName)].some(name=>clean(name).includes(query)))
+   .map(({id,name})=>({name,value:id}));
+  return pokemonLookup&&(!recorded||recorded.size)&&clean('All recorded games').includes(query)
+   ?[{name:'All recorded games',value:'all'},...bundles]:bundles;
  }
  if(command==='trainer'&&['battle','starter'].includes(focused.name)){
-  let game;try{game=encounterGame(value('game'));}catch{return [];}
+  let game;try{game=mapGameSelection(value('game'));}catch{return [];}
   if(!game||!value('name'))return [];
   let records;try{records=focused.name==='battle'?trainerRecords(value('name'),game):selectedTrainerRecords(value('name'),game,value('battle'));}catch{return [];}
   if(focused.name==='battle'){
@@ -80,12 +82,13 @@ export function nativeChoices(command,options=[]){
   return choices(starters,focused.value);
  }
  if(focused.name==='name'&&geography.includes(command)){
-  let game;try{game=(command==='map'?mapGameSelection:encounterGame)(value('game'));}catch{return [];}
+  let game;try{game=mapGameSelection(value('game'));}catch{return [];}
   const category=value('category');
   if(command==='trainer'&&game){
+   const versions=selectionVersions(game);
    const labels=new Map();
-   for(const guide of Object.values(guides))for(const v of guide.versions)if(group(game)===v.key||game===v.key)for(const a of v.areas)for(const t of a.trainers||[]){
-    const key=normalize(t.name),role=curatedRole(t,a.name,game);
+   for(const guide of Object.values(guides))for(const v of guide.versions)for(const version of versions.filter(version=>group(version)===v.key||version===v.key))for(const a of v.areas)for(const t of a.trainers||[]){
+    const key=normalize(t.name),role=curatedRole(t,a.name,version);
     if(!labels.has(key))labels.set(key,{name:t.name,roles:new Set()});
     if(role)labels.get(key).roles.add(role);
    }
@@ -93,7 +96,7 @@ export function nativeChoices(command,options=[]){
     const entry=labels.get(key);
     if(entry?.roles.size>1)return entry.name+' — '+[...entry.roles].join(' / ');
     if(entry?.roles.size)return titledTrainer(entry.name,[...entry.roles][0]);
-    return archiveTrainerTitle(key,game)||modernArchiveTitle(key,game)||entry?.name||placeName(key);
+    return versions.map(version=>archiveTrainerTitle(key,version)||modernArchiveTitle(key,version)).find(Boolean)||entry?.name||placeName(key);
    };
    return choices(namesFor(command,game),focused.value,trainerLabel);
   }

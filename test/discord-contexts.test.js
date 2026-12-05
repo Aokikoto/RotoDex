@@ -20,9 +20,21 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  const hex=value=>Buffer.from(value).toString('hex');
  const publicKey=hex(await crypto.subtle.exportKey('raw',keys.publicKey));
  const api={
-  dex:createEncyclopedia(async()=>assert.fail('Silph Co. uses the local location directory')),
+  dex:createEncyclopedia(async path=>{
+   if(path==='version/blue/')return {name:'blue',version_group:{name:'red-blue'}};
+   if(path==='location-area/kanto-route-1-area/')return {
+    name:'kanto-route-1-area',pokemon_encounters:[{
+     pokemon:{name:'pidgey',url:'https://pokeapi.co/api/v2/pokemon/16/'},
+     version_details:['red','blue'].map(name=>({
+      version:{name},encounter_details:['walk','old-rod'].map(method=>({method:{name:method},min_level:2,max_level:3,chance:25})),
+     })),
+    }],
+   };
+   assert.fail('Unexpected PokéAPI request '+path);
+  }),
   locations:async()=>({
-   id:25,name:'pikachu',displayName:'Pikachu',game:'red',events:[],
+   id:25,name:'pikachu',displayName:'Pikachu',game:'red',
+   events:[{games:['scarlet','violet'],title:'Fixture gift',status:'Ended',location:'Mystery Gift',details:'Fixture'}],
    locations:Array.from({length:7},(_,index)=>({
     game:'red',location:'kanto-route-'+index,method:'walk',chance:5,minLevel:3,maxLevel:3,conditions:[],
    })),
@@ -67,14 +79,42 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.deepEqual(await interact(3,floor,{message:responseMessage}),{type:6});
  assert.match(responseMessage.embeds[0].image.url,/Silph_Co_11F_RBY\.png$/);
 
- const location=await interact(2,{name:'location',options:[{name:'pokemon',value:'pikachu'},{name:'game',value:'red'}]});
+ const encounters=await interact(2,{name:'encounters',options:[mapGame,{name:'name',value:'kanto-route-1-area'}]});
+ assert.deepEqual(encounters,{type:5});
+ assert.match(responseMessage.embeds[1].thumbnail.url,/16\.png$/);
+ const [methods]=responseMessage.components[0].components;
+ assert.deepEqual(methods.options.map(option=>option.label),['Regular','Old Rod']);
+ assert.deepEqual(await interact(3,{custom_id:methods.custom_id,values:['old-rod']},{message:responseMessage}),{type:6});
+ assert.match(responseMessage.embeds[0].description,/Old Rod/);
+ assert.match(responseMessage.embeds[1].description,/Red \/ Blue/);
+
+ const place=await interact(2,{name:'place',options:[mapGame,{name:'category',value:'landmarks'},{name:'name',value:'silph-co'}]});
+ assert.deepEqual(place,{type:5});
+ const [editions]=responseMessage.components[0].components;
+ assert.deepEqual(editions.options.map(option=>option.value),['red','blue','yellow']);
+ assert.deepEqual(await interact(3,{custom_id:editions.custom_id,values:['yellow']},{message:responseMessage}),{type:6});
+ assert.match(responseMessage.embeds[0].description,/Pokémon Yellow/);
+
+ const game=await interact(2,{name:'game',options:[mapGame]});
+ assert.deepEqual(game,{type:5});
+ assert.equal(responseMessage.embeds[0].title,'Pokémon Red/Blue/Yellow');
+ const [versions]=responseMessage.components[0].components;
+ assert.deepEqual(await interact(3,{custom_id:versions.custom_id,values:['blue']},{message:responseMessage}),{type:6});
+ assert.match(responseMessage.embeds[0].title,/— Blue$/);
+
+ const location=await interact(2,{name:'location',options:[{name:'pokemon',value:'pikachu'},mapGame]});
  assert.deepEqual(location,{type:5});
  assert.match(responseMessage.embeds[0].description,/Page 1 of 2/);
  const next=responseMessage.components[0].components[1];
  assert.deepEqual(await interact(3,{custom_id:next.custom_id},{message:responseMessage}),{type:6});
  assert.match(responseMessage.embeds[0].description,/Page 2 of 2/);
+ assert.match(responseMessage.embeds[0].fields[0].name,/^Red •/);
 
- const trainer=await interact(2,{name:'trainer',options:[{name:'name',value:'may'},{name:'game',value:'emerald'}]});
+ const events=await interact(2,{name:'events',options:[{name:'pokemon',value:'pikachu'},{name:'game',value:'bundle-sv'}]});
+ assert.deepEqual(events,{type:5});
+ assert.match(responseMessage.embeds[0].fields[0].name,/Scarlet \/ Violet/);
+
+ const trainer=await interact(2,{name:'trainer',options:[{name:'name',value:'may'},{name:'game',value:'bundle-emerald'}]});
  assert.deepEqual(trainer,{type:5});
  assert.equal(responseMessage.flags,32768);
  const [container]=responseMessage.components;

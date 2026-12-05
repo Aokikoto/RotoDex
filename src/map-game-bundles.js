@@ -1,4 +1,4 @@
-import {encounterGame,gameName} from './discord-locations.js';
+import {encounterGame,gameName} from './game-versions.js';
 
 export const mapExpansions = {
  'the-isle-of-armor-sword':['sword','The Isle of Armor'],
@@ -44,6 +44,10 @@ const bundlesById=new Map(mapGameBundles.map(bundle=>[bundle.id,bundle]));
 export const mapBundleFor=id=>bundlesById.get(id);
 export const mapGameSelection=value=>mapBundleFor(value)?.id??encounterGame(value);
 export const mapEditionName=version=>gameName(mapExpansions[version]?.[0]??version).replace(/ \(Japan\)$/,'');
+export const selectionVersions=game=>mapBundleFor(game)?.versions??(game?[game]:[]);
+export const releaseName=version=>mapExpansions[version]&&version!=='mega-dimension'
+ ?gameName(mapExpansions[version][0])+' · '+mapExpansions[version][1]:gameName(version);
+export const selectionName=game=>mapBundleFor(game)?.name??releaseName(game);
 
 // Location availability is documented independently of which layouts are in the archive.
 const exclusiveLocations={

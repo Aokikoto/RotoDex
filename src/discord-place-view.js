@@ -9,7 +9,7 @@ export const ROTOM_ORANGE=0xF08030;
 const clip=(value,max)=>String(value??'').length>max?String(value).slice(0,max-1)+'…':String(value??'');
 const field=(name,value,inline=false)=>({name:clip(name,256),value:clip(value,1024),inline});
 const chunks=(array,size)=>Array.from({length:Math.ceil(array.length/size)},(_,i)=>array.slice(i*size,(i+1)*size));
-const sprite=(name,id)=>{const n=Number(id||spriteIds[String(name).toLowerCase().replace(/\s+/g,'-')]);return Number.isInteger(n)&&n>0?'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+n+'.png':null;};
+export const pokemonSprite=(name,id)=>{const n=Number(id||spriteIds[String(name).toLowerCase().replace(/\s+/g,'-')]);return Number.isInteger(n)&&n>0?'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+n+'.png':null;};
 const mini=(title,description,thumbnail)=>({title:clip(title,256),description:clip(description,600),color:ROTOM_ORANGE,...(thumbnail?{thumbnail:{url:thumbnail}}:{})});
 const page=(section,description,embeds=[],fields=[],image=null)=>({section,description,embeds,fields,...(image?{image}: {})});
 const monDetails=p=>[
@@ -19,7 +19,7 @@ const monDetails=p=>[
  p.teraType?'**Tera type:** '+label(p.teraType):'',
  p.moves?.length?'**Moves**\n'+p.moves.map(m=>'• '+label(m.name)+(m.type?' · '+label(m.type):'')).join('\n'):''
 ].filter(Boolean).join('\n');
-export function trainerTeamEmbeds(team){return team.slice(0,6).map(p=>mini(p.name+' • Lv. '+p.level,monDetails(p),sprite(p.name,p.id))).map(e=>{if(!e.description)delete e.description;return e;});}
+export function trainerTeamEmbeds(team){return team.slice(0,6).map(p=>mini(p.name+' • Lv. '+p.level,monDetails(p),pokemonSprite(p.name,p.id))).map(e=>{if(!e.description)delete e.description;return e;});}
 export function buildPlacePages(entry,game,guide,version,maps=[]){
  const key=entry.data.name||entry.key,record=worldDirectory[key],regions=entry.data.region?.name||record?.region;
  const areas=version?.areas||[],known=new Set(encounterIndex[game]?.areas||[]),encAreas=(entry.data.areas||[]).filter(a=>!game||known.has(a.name));
@@ -46,7 +46,7 @@ export function buildPlacePages(entry,game,guide,version,maps=[]){
   }
  }
  for(const group of chunks(encounters,6)){
-  pages.push(page('Pokémon encounters','Observed level ranges across recorded methods and areas. Use /encounters for rates and conditions.',group.map(([name,[lo,hi]])=>mini(label(name),'**Level:** '+lo+(lo===hi?'':'–'+hi),sprite(name)))));
+  pages.push(page('Pokémon encounters','Observed level ranges across recorded methods and areas. Use /encounters for rates and conditions.',group.map(([name,[lo,hi]])=>mini(label(name),'**Level:** '+lo+(lo===hi?'':'–'+hi),pokemonSprite(name)))));
  }
  for(const group of chunks(items,5)){
   pages.push(page('Obtainable items','Recorded item locations and acquisition methods.',group.map(i=>mini(i.name,'**'+i.area+'**\n'+i.detail,i.key?iconSpec(i.key,i.type).url:null))));

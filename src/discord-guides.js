@@ -1,6 +1,6 @@
 import {guideFor,guides} from '../public/guide-registry.js';
 import {mapsFor} from '../public/map-assets.js';
-import {areaRows,filterRows} from '../public/encounter-view.js';
+export {encounterMessage} from './discord-area-encounters.js';
 import {label} from '../public/catalog.js';
 import {renderPlace,ROTOM_ORANGE,trainerTeamEmbeds} from './discord-place-view.js';
 import {normalize,LookupError} from './pokeapi.js';
@@ -8,7 +8,7 @@ import {trainerSprite} from './trainer-sprites.js';
 import {archivedBattles} from './trainer-archive.js';
 import {modernArchivedBattles} from './modern-trainer-archive.js';
 import {curatedRole,titledTrainer} from './trainer-roles.js';
-import {mapBundleFor,mapEditionName,mapExpansions} from './map-game-bundles.js';
+import {mapBundleFor,mapEditionName,mapExpansions,releaseName} from './map-game-bundles.js';
 const clip=(s,n)=>String(s).length>n?String(s).slice(0,n-1)+'…':String(s);
 const href=(origin,c,k)=>origin+'/?'+new URLSearchParams({category:c,key:k});
 const groups={oras:['oras','omega-ruby','alpha-sapphire','omega-ruby-alpha-sapphire'],rse:['rse','ruby','sapphire','emerald','ruby-sapphire'],hgss:['hgss','heartgold','soulsilver','heartgold-soulsilver'],frlg:['frlg','firered','leafgreen','firered-leafgreen']};
@@ -42,9 +42,18 @@ export function mapMessage(entry,game,origin,page=1,mapId){
  return response(a.title,caption+' • '+a.note+'\nMap '+(i+1)+' of '+maps.length+'.',[],{image:{url:a.src},url:href(origin,'location',key),footer:{text:'Game imagery © respective rights holders • Bulbagarden Archives / '+a.contributor}});
 }
 export function guideMessage(entry,game,origin,page=1){const key=entry.data.name||entry.key,g=guideFor(key),v=g?.versions.find(v=>v.key===game)||g?.versions.find(v=>v.key===group(game?normalize(game):''))||(!game?g?.versions[0]:null);const maps=mapsFor(key).filter(a=>!game||mapSupportsGame(a,game));return renderPlace(entry,game,origin,page,g,v,maps);}
-export function encounterMessage(entry,game,origin,page=1){const rows=filterRows(areaRows(entry.data),{game:game?normalize(game):''}),size=12,total=Math.max(1,Math.ceil(rows.length/size)),p=Math.min(total,Math.max(1,Math.floor(Number(page)||1)));const lines=rows.slice((p-1)*size,p*size).map(r=>'**'+label(r.pokemon)+'** • '+label(r.game)+' • '+label(r.method)+' • Lv. '+r.min+(r.min===r.max?'':'–'+r.max)+' • '+r.chance+'%'+(r.conditions.length?' • '+r.conditions.map(label).join(', '):''));return response(entry.name+' — Encounters',lines.length?lines.join('\n')+'\n\nPage '+p+'/'+total:'No recorded matches for this selection.',[],{url:href(origin,'location-area',entry.key)});}
 // Keep battle identity separate from team alternatives and pagination.
 export function trainerRecords(name,game){
+ const bundle=mapBundleFor(game);
+ if(bundle){
+  const records=new Map();
+  for(const edition of bundle.versions)for(const record of trainerRecords(name,edition)){
+   const identity=JSON.stringify([record.battle,record.key,record.battleLabel,record.choiceLabel,record.t,trainerSprite(record.t.name,edition)]);
+   if(!records.has(identity))records.set(identity,{...record,editions:[]});
+   records.get(identity).editions.push(edition);
+  }
+  return [...records.values()];
+ }
  const q=normalize(name),g=game?group(normalize(game)):'',matches=[];
  for(const [key,guide] of Object.entries(guides))for(const v of guide.versions)if(!g||g===v.key||game===v.key)for(const a of v.areas)for(const t of a.trainers??[]){
   if(normalize(t.name)!==q||(t.location&&t.location!==key))continue;
@@ -79,10 +88,11 @@ export function selectedTrainerRecords(name,game,battle,starter){
 export function trainerMessage(name,game,origin,page=1,filters={}){
  const matches=selectedTrainerRecords(name,game,filters.battle,filters.starter);
  if(!matches.length)throw new LookupError('No recorded trainer battle matches this selection. Choose a battle and starter from the suggestions, or leave them blank.',404);
- const index=Math.min(matches.length-1,Math.max(0,Math.floor(Number(page)||1)-1)),{key,v,t,battleLabel}=matches[index];
- const description=[label(game||v.name)+' • '+(t.encounterLocation|| (t.archive?(battleLabel.split(' — ').slice(1).join(' — ')||'Archive record'):label(key))),'**'+(t.encounterLocation?matches[index].choiceLabel:battleLabel)+'**',t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition,'Battle '+(index+1)+' of '+matches.length].filter(Boolean).join('\n');
+ const index=Math.min(matches.length-1,Math.max(0,Math.floor(Number(page)||1)-1)),{key,v,t,battleLabel,editions}=matches[index];
+ const gameLabel=editions?.map(releaseName).join(' / ')||label(game||v.name);
+ const description=[gameLabel+' • '+(t.encounterLocation|| (t.archive?(battleLabel.split(' — ').slice(1).join(' — ')||'Archive record'):label(key))),'**'+(t.encounterLocation?matches[index].choiceLabel:battleLabel)+'**',t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition,'Battle '+(index+1)+' of '+matches.length].filter(Boolean).join('\n');
  const result=response(titledTrainer(t.name,t.role),description,[],{url:href(origin,'location',key),footer:{text:'RotoDex • Trainer battles'+(t.archive?' • ROM archive':'')}});
- const portrait=trainerSprite(t.name,game||v.key);
+ const portrait=trainerSprite(t.name,editions?.[0]||game||v.key);
  if(portrait)result.embeds[0].thumbnail={url:portrait};
  delete result.embeds[0].fields;
  result.embeds.push(...trainerTeamEmbeds(t.team));

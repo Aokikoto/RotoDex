@@ -52,8 +52,18 @@ test('native game suggestions only include documented Pokemon encounters or even
  assert.ok(!gamesForPokemon('ralts').includes('red'));
  assert.deepEqual(gamesForPokemon('mew',true),['scarlet','violet']);
  const c=nativeChoices('events',[{name:'pokemon',value:'mew'},{name:'game',value:'',focused:true}]);
- assert.deepEqual(new Set(c.map(x=>x.value)),new Set(['all','scarlet','violet']));
+ assert.deepEqual(new Set(c.map(x=>x.value)),new Set(['all','bundle-sv']));
  assert.ok(nativeChoices('game',[{name:'game',value:'',focused:true}]).length<=25);
+});
+
+test('all game arguments suggest bundles instead of individual release values',()=>{
+ const expected=mapGameBundles.map(bundle=>bundle.id);
+ for(const command of ['map','place','encounters','trainer','game','location','events']){
+  const values=nativeChoices(command,[{name:'game',value:'',focused:true}]).map(choice=>choice.value);
+  assert.deepEqual(values,['location','events'].includes(command)?['all',...expected]:expected,command);
+ }
+ const filter=[{name:'game',value:'bundle-hgss'},{name:'name',value:'route 31',focused:true}];
+ assert.ok(nativeChoices('encounters',filter).some(choice=>choice.value==='johto-route-31-area'));
 });
 test('signed Discord autocomplete receives native type 8 response',async()=>{
  const pair=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']),hex=x=>Buffer.from(x).toString('hex'),key=hex(await crypto.subtle.exportKey('raw',pair.publicKey)),stamp=String(Math.floor(Date.now()/1000));

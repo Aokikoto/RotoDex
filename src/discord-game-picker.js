@@ -1,7 +1,7 @@
 import {gameVersions,gameName,encounterGame} from './discord-locations.js';
 import {normalize,LookupError,pretty} from './pokeapi.js';
 import {mapMessage,guideMessage,encounterMessage,trainerMessage,mapsForGame,mapAssetEditionLabel,mapSupportsGame,group} from './discord-guides.js';
-import {mapBundleFor,mapGameBundles,mapGameSelection,mapLocationEditionLabel} from './map-game-bundles.js';
+import {mapBundleFor,mapGameBundles,mapGameSelection,mapLocationEditionLabel,releaseName,selectionName,selectionVersions} from './map-game-bundles.js';
 import {guideFor,guides} from '../public/guide-registry.js';
 import {archiveNames} from './trainer-archive.js';
 import {modernArchiveNames} from './modern-trainer-archive.js';
@@ -30,7 +30,7 @@ export async function resolvePlace(dex,category,name,game){
  const q=normalize(name),region=regionForGame(game),numbered=/^route-\d+(?:-[a-z0-9-]+)?$/.test(q);
  if(numbered&&!region)throw new LookupError('Choose a specific game to identify which region this route belongs to.',400);
  const route=numbered?region+'-'+q:q;
- const keys=category==='location-area'?[route,route+'-area']:numbered?[route]:[q,...(region?[region+'-'+q]:[])];
+ const keys=category==='location-area'?(route.endsWith('-area')?[route]:[route,route+'-area']):numbered?[route]:[q,...(region?[region+'-'+q]:[])];
  for(const key of [...new Set(keys)]){
   try{return await dex.lookup(category,key);}catch(e){if(e.status!==404)throw e;}
  }
@@ -41,12 +41,14 @@ export async function resolvePlace(dex,category,name,game){
    if(areas.length>1)throw new LookupError('Multiple encounter areas: '+areas.map(a=>pretty(a.name)).join(', ')+'. Enter an area name in /encounters.',400);
   }catch(e){if(e.status!==404)throw e;}
  }
- throw new LookupError('No matching '+(category==='location-area'?'encounter area':'location')+' found for '+pretty(q)+(game?' in '+gameName(game):'')+'.',404);
+ throw new LookupError('No matching '+(category==='location-area'?'encounter area':'location')+' found for '+pretty(q)+(game?' in '+selectionName(game):'')+'.',404);
 }
 // Keep query state in a bot-authored title link (legacy embed or trainer container), leaving custom IDs below Discord's 100-character limit.
 function stateUrl(origin,cmd,name,game,page,base,filters={}){
  const u=new URL(base||origin+'/',origin);
  if(cmd==='trainer'){for(const [key,value] of [['rdbattle',filters.battle],['rdstarter',filters.starter]]){if(value)u.searchParams.set(key,value);else u.searchParams.delete(key);}}
+ if(filters.edition)u.searchParams.set('rdedition',filters.edition);
+ if(filters.method)u.searchParams.set('rdmethod',filters.method);
  u.searchParams.set('rdcmd',cmd);u.searchParams.set('rdname',name);u.searchParams.set('rdgame',game||'all');u.searchParams.set('rdpage',String(page));
  return u.href;
 }
@@ -102,7 +104,8 @@ export function readGuideControl(data,owner,message,origin){
  const parts=String(data?.custom_id||'').split(':');
  if(parts.length!==5||parts[0]!=='rdguide')return null;
  const [,cmd,expectedOwner,action,page]=parts;
- if(!guideCommands.includes(cmd)||!/^\d{1,22}$/.test(expectedOwner)||!(/^(menu|prev|next|pick\d+)$/.test(action)||cmd==='map'&&action==='map'))return null;
+ if(!guideCommands.includes(cmd)||!/^\d{1,22}$/.test(expectedOwner))return null;
+ if(!(/^(menu|prev|next|pick\d+)$/.test(action)||cmd==='map'&&action==='map'||cmd==='encounters'&&action==='method'||['place','game'].includes(cmd)&&action==='edition'))return null;
  if(owner!==expectedOwner)return {forbidden:true};
  const container=message?.components?.find(c=>c.type===17);
  const header=container?.components?.[0];
@@ -111,7 +114,7 @@ export function readGuideControl(data,owner,message,origin){
  const url=new URL(message?.embeds?.[0]?.url||containerUrl||'/',origin);
  if(url.origin!==origin||url.searchParams.get('rdcmd')!==cmd)return null;
  const name=normalize(url.searchParams.get('rdname'));
- const game=(cmd==='map'?mapGameSelection:encounterGame)(action.startsWith('pick')?data.values?.[0]:url.searchParams.get('rdgame'));
+ const game=mapGameSelection(action.startsWith('pick')?data.values?.[0]:url.searchParams.get('rdgame'));
  if(action.startsWith('pick')&&!data.values?.[0])return null;
  const filters={};if(cmd==='trainer'){const battle=url.searchParams.get('rdbattle'),starter=url.searchParams.get('rdstarter');if(battle)filters.battle=battle;if(starter)filters.starter=starter;}
  if(action==='map'){
@@ -119,17 +122,42 @@ export function readGuideControl(data,owner,message,origin){
   if(data.values?.length!==1||typeof mapId!=='string'||mapId.length===0||mapId.length>100)return null;
   filters.mapId=mapId;
  }
+ if(cmd==='encounters'){
+  const method=action==='method'?data.values?.[0]:url.searchParams.get('rdmethod');
+  if(action==='method'&&(data.values?.length!==1||!/^[a-z0-9-]{1,80}$/.test(method??'')))return null;
+  if(method)filters.method=method;
+ }
+ if(cmd==='place'||cmd==='game'){
+  const edition=action==='edition'?data.values?.[0]:url.searchParams.get('rdedition');
+  if(action==='edition'&&(data.values?.length!==1||!edition))return null;
+  if(edition){
+   if(!mapBundleFor(game)?.versions.includes(edition))return null;
+   filters.edition=edition;
+  }
+ }
  return {cmd,name,action,game,page:action==='prev'||action==='next'?Math.max(1,Math.min(10000,Number(page)||1)):1,...(Object.keys(filters).length?{filters}:{})};
 }
 export function withGuideControls(payload,cmd,name,game,owner,origin,filters={}){
- const embed=payload.embeds[0],match=embed.description?.match(/(?:Map|Guide page|Battle|Page)\s+(\d+)\s*(?:of|\/)\s*(\d+)/i),page=Number(match?.[1]||1),total=Number(match?.[2]||1);
- embed.url=stateUrl(origin,cmd,name,game,page,embed.url,filters);
+ const {editionOptions,selectedEdition,encounterOptions,encounterMethod,...message}=payload;
+ const embed=message.embeds[0],match=embed.description?.match(/(?:Map|Guide page|Battle|Page)\s+(\d+)\s*(?:of|\/)\s*(\d+)/i),page=Number(match?.[1]||1),total=Number(match?.[2]||1);
+ embed.url=stateUrl(origin,cmd,name,game,page,embed.url,{...filters,edition:selectedEdition??filters.edition,method:encounterMethod});
  if(cmd==='map'){
   const location=new URL(embed.url).searchParams.get('key');
   const components=total>1?mapControlRows(mapsForGame(location,game),page,owner,location,game):[];
   return {...payload,content:null,components};
  }
  const buttons=total>1?[btn('⬅️',cid(cmd,owner,'prev',page-1),page<=1),btn('➡️',cid(cmd,owner,'next',page+1),page>=total)]:[];
+ const components=[];
+ if(editionOptions?.length>1)components.push({type:1,components:[{
+  type:3,custom_id:cid(cmd,owner,'edition'),min_values:1,max_values:1,placeholder:'Choose an edition',
+  options:editionOptions.map(value=>({value,label:releaseName(value),default:value===selectedEdition})),
+ }]});
+ for(let start=0;start<(encounterOptions?.length??0);start+=25){
+  components.push({type:1,components:[{
+   type:3,custom_id:cid(cmd,owner,'method',start),min_values:1,max_values:1,placeholder:'Choose an encounter type',
+   options:encounterOptions.slice(start,start+25),
+  }]});
+ }
  if(cmd==='trainer'){
   const display=content=>({type:10,content});
   const separator=()=>({type:14,divider:true,spacing:1});
@@ -156,7 +184,8 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
   if(buttons.length)children.push({type:1,components:buttons});
   return {flags:32768,content:null,embeds:null,components:[{type:17,accent_color:embed.color,components:children}],allowed_mentions:payload.allowed_mentions};
  }
- return {...payload,content:null,components:buttons.length?[{type:1,components:buttons}]:[]};
+ if(buttons.length)components.push({type:1,components:buttons});
+ return {...message,content:null,components};
 }
 export async function guideResult(api,cmd,name,game,origin,page=1,filters={}){
  if(cmd==='trainer')return trainerMessage(name,game,origin,page,filters);
@@ -164,7 +193,12 @@ export async function guideResult(api,cmd,name,game,origin,page=1,filters={}){
  let entry;
  if(game){
   const entries=await matchingEntries(api,cmd,name);
-  const matches=entries.filter(e=>cmd==='map'?mapsForGame(e.key,game).length>0:entryGames(e,cmd).has(game));
+  const versions=selectionVersions(game);
+  const matches=entries.filter(e=>{
+   if(cmd==='map')return mapsForGame(e.key,game).length>0;
+   const documented=entryGames(e,cmd);
+   return versions.some(version=>documented.has(version));
+  });
   if(matches.length>1){
    entry=matches.find(e=>e.key.startsWith(regionForGame(game)+'-'));
    if(!entry)throw new LookupError('Multiple matching locations. Include the region in the name.',400);
@@ -172,7 +206,13 @@ export async function guideResult(api,cmd,name,game,origin,page=1,filters={}){
   if(!entry)throw new LookupError('No matching documented data for this game.',404);
  }else entry=await resolvePlace(api.dex,category,name,game);
  if(cmd==='map')return mapMessage(entry,game,origin,page,filters.mapId);
- return (cmd==='place'?guideMessage:encounterMessage)(entry,game,origin,page);
+ if(cmd==='encounters')return encounterMessage(entry,game,origin,page,filters.method);
+ const bundle=mapBundleFor(game);
+ if(!bundle)return guideMessage(entry,game,origin,page);
+ const documented=entryGames(entry,cmd);
+ const editionOptions=bundle.versions.filter(version=>documented.has(version));
+ const selectedEdition=editionOptions.includes(filters.edition)?filters.edition:editionOptions[0];
+ return {...guideMessage(entry,selectedEdition,origin,page),editionOptions,selectedEdition};
 }
 
 const versionGroups={
@@ -190,7 +230,7 @@ function placeVersions(entry){
 async function candidates(dex,category,name){
  const q=normalize(name),numbered=/^route-\d+(?:-[a-z0-9-]+)?$/.test(q);
  let keys=numbered?regions.map(([r])=>r+'-'+q):[q];
- if(category==='location-area')keys=keys.flatMap(k=>[k,k+'-area']);
+ if(category==='location-area')keys=keys.flatMap(k=>k.endsWith('-area')?[k]:[k,k+'-area']);
  const result=[];
  for(let i=0;i<keys.length;i+=5)await Promise.all(keys.slice(i,i+5).map(async k=>{try{result.push(await dex.lookup(category,k));}catch(e){if(e.status!==404)throw e;}}));
  return result;
@@ -221,6 +261,6 @@ export async function availableGuideGames(api,cmd,name){
 }
 export async function filteredGuidePicker(api,cmd,name,owner,origin){
  const games=await availableGuideGames(api,cmd,name);
- const values=cmd==='map'?mapGameBundles.filter(bundle=>bundle.versions.some(version=>games.includes(version))).map(bundle=>bundle.id):games;
+ const values=mapGameBundles.filter(bundle=>bundle.versions.some(version=>games.includes(version))).map(bundle=>bundle.id);
  return guidePicker(cmd,name,owner,origin,values);
 }
