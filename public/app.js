@@ -1,6 +1,6 @@
 import { pretty, conditionText } from './format.js';
 import {categories,label,resourceRef} from './catalog.js';
-import {installEncyclopedia} from './encyclopedia-ui.js?v=3.0.5';
+import {installEncyclopedia} from './encyclopedia-ui.js?v=3.0.6';
 const form=document.querySelector('#search'), input=document.querySelector('#name'), status=document.querySelector('#status'), result=document.querySelector('#result'), button=form.querySelector('button');
 function el(tag,text,cls){const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;}
 function tree(node){const li=el('li',pretty(node.name)+(node.conditions.length?' — '+node.conditions.map(conditionText).join(' OR '):''));if(node.children.length){const ul=el('ul');node.children.forEach(c=>ul.append(tree(c)));li.append(ul);}return li;}
@@ -27,7 +27,7 @@ async function loadLocations(p){
  if(t!=='events')for(const x of data.locations.filter(x=>(!g||x.game===g)&&(t==='all'||x.category===t))){
  const item=el('article',null,'encounter');item.append(el('strong',pretty(x.location)),el('p',pretty(x.game)+' · '+pretty(x.method)+' · Lv. '+x.minLevel+'–'+x.maxLevel+' · '+x.chance+'% encounter chance'));if(x.conditions.length)item.append(el('p',x.conditions.map(pretty).join(' · ')));list.append(item);count++;}
  if(t==='events')for(const x of data.events.filter(x=>!g||x.games.includes(g))){
- const item=el('article',null,'encounter'),a=el('a','Official source');a.href=x.source;a.target='_blank';a.rel='noopener noreferrer';item.append(el('strong',x.title+' — '+x.status),el('p',x.games.map(pretty).join(' / ')+' · '+x.method+' · '+x.location),el('p',x.details),el('p','Ended: '+x.endsAt.slice(0,10)),a);list.append(item);count++;}
+ const item=el('article',null,'encounter');item.append(el('strong',x.title+' — '+x.status),el('p',x.games.map(pretty).join(' / ')+' · '+x.method+' · '+x.location),el('p',x.details),el('p','Ended: '+x.endsAt.slice(0,10)),el('small','Data credit: official Pokémon announcement.'));list.append(item);count++;}
  if(!count)list.append(el('p','No records for this selection. Coverage may be incomplete.'));
  const url=new URL(location.href);if(g)url.searchParams.set('game',g);else url.searchParams.delete('game');if(t!=='all')url.searchParams.set('tab',t);else url.searchParams.delete('tab');history.replaceState(null,'',url);
  }

@@ -60,3 +60,6 @@ Selected Mauville ORAS Wattson and Wally and RSE Wally records include moves, ab
 
 ## Product scope and team builder
 See [product requirements](docs/product-scope.md). The on-site `/team.html` planner supports six slots, Pokémon art, game-version learnset filtering, abilities, held item/nature text, levels, type distribution and local persistence with text export. It is not a legality checker. Map/image asset reuse must be reviewed individually; no external redirect is required for supported data.
+
+## No outbound encyclopedia navigation
+Gameplay and map information must be shown on-site. Removed external guide, map, battle, event and raw-source navigation from the website; non-clickable credits remain. Provenance URLs are preserved in source records for verification. In-game map artwork remains unavailable until appropriately sourced. See product requirements for licensing constraints.
