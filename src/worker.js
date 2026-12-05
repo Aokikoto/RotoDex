@@ -2,6 +2,10 @@ import { createPokeAPI, LookupError } from './pokeapi.js';
 import { handleDiscord } from './discord.js';
 import {createEncyclopedia} from './encyclopedia.js';
 export {DiscordPresence} from './discord-presence.js';
+import {worldDirectory} from '../public/world-directory.js';
+import {placesFor} from './discord-autocomplete.js';
+import {encounterGame,gameVersions} from './discord-locations.js';
+import {worldEncounters} from './world-encounters.js';
 const api=createPokeAPI();
 api.dex=createEncyclopedia(api.get);
 export default {
@@ -10,6 +14,13 @@ export default {
     const url=new URL(request.url);
     if(url.pathname==='/discord/interactions') return handleDiscord(request,env,ctx,api);
     if(url.pathname==='/api/presence'){if(!env.DISCORD_BOT_TOKEN||!env.PRESENCE)return Response.json({configured:false,connected:false},{headers:{'Cache-Control':'no-store'}});try{const r=await env.PRESENCE.get(env.PRESENCE.idFromName('rotodex-gateway')).fetch('https://presence.internal/status');return Response.json(await r.json(),{headers:{'Cache-Control':'no-store'}});}catch{return Response.json({configured:true,connected:false,phase:'durable-object-error'},{status:503,headers:{'Cache-Control':'no-store'}});}}
+    if(url.pathname==='/api/world'){
+      if(request.method!=='GET')return new Response('Method not allowed',{status:405});
+      try{const query=url.searchParams,game=encounterGame(query.get('game')),keys=game?placesFor(game):Object.keys(worldDirectory),q=(query.get('q')||'').toLowerCase().trim(),offset=Math.max(0,Math.floor(Number(query.get('offset'))||0)),limit=Math.max(1,Math.min(100,Math.floor(Number(query.get('limit'))||50)));
+        const matches=keys.filter(k=>worldDirectory[k]&&(!q||[k,...Object.values(worldDirectory[k].names)].some(n=>n.toLowerCase().includes(q))));
+        return Response.json({game,total:matches.length,offset,limit,coverage:game?'Documented game membership; not exhaustive.':'Canonical source directory; generation indices do not establish game membership.',results:matches.slice(offset,offset+limit).map(key=>({key,...worldDirectory[key],...(game?{recordedPokemon:Object.keys(worldEncounters[game]?.[key]||{}).length}:{})}))},{headers:{'Cache-Control':'public,max-age=300'}});
+      }catch(e){return Response.json({error:e instanceof LookupError?e.message:'Unable to retrieve directory.'},{status:e instanceof LookupError?e.status:502});}
+    }
     if(url.pathname==='/api/health') return Response.json({status:'ok',version:'3.0.0',discordConfigured:!!env.DISCORD_PUBLIC_KEY});
     if(['/api/search','/api/resource','/api/browse'].includes(url.pathname)){
       if(request.method!=='GET')return new Response('Method not allowed',{status:405});

@@ -3,7 +3,7 @@ import {pretty,LookupError} from './pokeapi.js';
 // Core game version identifiers from the PokéAPI versions catalog; DLC and Japanese releases included.
 const ids='red blue yellow gold silver crystal ruby sapphire emerald firered leafgreen diamond pearl platinum heartgold soulsilver black white black-2 white-2 x y omega-ruby alpha-sapphire sun moon ultra-sun ultra-moon lets-go-pikachu lets-go-eevee sword shield the-isle-of-armor-sword the-isle-of-armor-shield the-crown-tundra-sword the-crown-tundra-shield brilliant-diamond shining-pearl legends-arceus scarlet violet the-teal-mask-scarlet the-teal-mask-violet the-indigo-disk-scarlet the-indigo-disk-violet red-japan green-japan blue-japan legends-za mega-dimension'.split(' ');
 export const gameVersions=Object.freeze([...ids]);
-const names={firered:'FireRed',leafgreen:'LeafGreen',heartgold:'HeartGold',soulsilver:'SoulSilver','lets-go-pikachu':"Let's Go, Pikachu!",'lets-go-eevee':"Let's Go, Eevee!",'legends-arceus':'Legends: Arceus','legends-za':'Legends: Z-A','mega-dimension':'Mega Dimension (Legends: Z-A)'};
+const names={'red-japan':'Red (Japan)','green-japan':'Green (Japan)','blue-japan':'Blue (Japan)',firered:'FireRed',leafgreen:'LeafGreen',heartgold:'HeartGold',soulsilver:'SoulSilver','lets-go-pikachu':"Let's Go, Pikachu!",'lets-go-eevee':"Let's Go, Eevee!",'legends-arceus':'Legends: Arceus','legends-za':'Legends: Z-A','mega-dimension':'Mega Dimension (Legends: Z-A)'};
 export const gameName=id=>names[id]||pretty(id);
 const searchKey=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
 export function gameChoices(query=''){

@@ -6,15 +6,16 @@ import {mapSupportsGame,group} from './discord-guides.js';
 import {eventsFor,eventPokemon} from './events.js';
 import {pretty,normalize} from './pokeapi.js';
 import {extraPlaces,excludedPlace,placeCategory} from './place-catalog.js';
+import {worldDirectory} from '../public/world-directory.js';
 const geography=['place','map','encounters','trainer'];
 export const nativeCommands=[...geography,'game','location','events'];
 const index=(game,kind)=>encounterIndex[game]?.[kind]||[];
 const unique=values=>[...new Set(values)];
-const clean=value=>String(value??'').toLowerCase().replace(/[^a-z0-9]/g,'');
-const placeName=key=>pretty(key).replace(/ Mt /g,' Mt. ');
+const clean=value=>String(value??'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+const placeName=key=>{const record=worldDirectory[key],english=record?.names.en;if(!english)return pretty(key);return /(?:^|-)route-\d+/.test(key)&&record.region?pretty(record.region)+' '+english:english;};
 function choices(values,query,label=pretty){
  const q=clean(query);
- return unique(values).map(value=>({name:label(value).slice(0,100),value})).filter(c=>c.value.length<=100&&(clean(c.name).includes(q)||clean(c.value).includes(q))).sort((a,b)=>Number(clean(b.name).startsWith(q))-Number(clean(a.name).startsWith(q))||a.name.localeCompare(b.name,undefined,{numeric:true})).slice(0,25);
+ return unique(values).map(value=>({name:label(value).slice(0,100),value})).filter(c=>c.value.length<=100&&(clean(c.name).includes(q)||clean(c.value).includes(q)||Object.values(worldDirectory[c.value]?.names||{}).some(n=>clean(n).includes(q)))).sort((a,b)=>Number(clean(b.name).startsWith(q))-Number(clean(a.name).startsWith(q))||a.name.localeCompare(b.name,undefined,{numeric:true})).slice(0,25);
 }
 export function placesFor(game){
  const result=new Set([...index(game,'places'),...extraPlaces(game)].filter(key=>!excludedPlace(game,key)));

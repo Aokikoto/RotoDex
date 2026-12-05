@@ -1,0 +1,5 @@
+# Geographic coverage
+
+The canonical directory contains 1,086 source locations (excluding Orre) and stores English/Japanese names on the same ID. The original Kanto releases share a verified core geography list, not encounter tables. The encounter summary covers 2,291 game/place pairs across 39 versions, derived from 117,398 rows. It gives observed min/max levels, not encounter probabilities. Missing records do not mean a Pokémon or location is absent. Generation-level game indices are retained as evidence for future research, never automatically treated as exact version presence. 
+
+`/api/world` provides the shared directory; game filtering uses documented membership. Additional version membership, complete location lists, trainers, items, shops, maps, story guides, and special encounters remain incomplete. No third-party unlicensed guide archive was imported. Source: PokéAPI revision 5787c890a4d0650e4c624bf1d17e5e7286b4500c; license notice in docs/licenses/PokeAPI.md. Pokémon names, game assets and trademarks retain their respective rights.

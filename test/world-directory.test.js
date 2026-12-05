@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {worldDirectory} from '../public/world-directory.js';
+import {worldEncounters} from '../src/world-encounters.js';
+import {placesFor,nativeChoices} from '../src/discord-autocomplete.js';
+import {guideMessage} from '../src/discord-guides.js';
+test('canonical location directory has stable identities independent of language',()=>{
+ assert.ok(Object.keys(worldDirectory).length>=1000);
+ assert.ok(worldDirectory['cerulean-cave'].id);
+ for(const game of ['red','blue','red-japan','green-japan','blue-japan'])assert.ok(placesFor(game).includes('cerulean-cave'));
+ assert.ok(!placesFor('emerald').includes('cerulean-cave'));
+});
+test('encounter summaries remain exact-version records',()=>{
+ assert.ok(worldEncounters.black['unova-route-4']);
+ assert.ok(!worldEncounters.emerald['unova-route-4']);
+ assert.ok(Object.keys(worldEncounters).length>=30);
+ const e={key:'unova-route-4',name:'Route 4',data:{name:'unova-route-4',region:{name:'unova'},areas:[]}};
+ const result=guideMessage(e,'black','https://example.com').embeds[0];
+ assert.ok(result.fields.some(f=>f.name.includes('Recorded Pokémon')));
+ assert.match(result.description,/documented encounters/);
+});
+test('localized aliases do not create duplicate location identities',()=>{
+ const record=Object.entries(worldDirectory).find(([key,r])=>placesFor('red').includes(key)&&r.names['ja-hrkt']);
+ if(record){const [key,r]=record;const result=nativeChoices('place',[{name:'game',value:'red'},{name:'name',focused:true,value:r.names['ja-hrkt']}]);assert.ok(result.some(c=>c.value===key));}
+});
