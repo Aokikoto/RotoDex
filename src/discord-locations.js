@@ -1,26 +1,42 @@
 import {pretty} from './pokeapi.js';
 import {gameVersions,gameName} from './game-versions.js';
-import {mapGameBundles,mapBundleFor,mapGameSelection,selectionName} from './map-game-bundles.js';
-import {pageMenuRows,selectedPage} from './discord-page-menu.js';
+import {mapGameBundles,mapBundleFor,mapGameSelection,releaseName,selectionName} from './map-game-bundles.js';
+import {fieldPage,pageMenuRows,selectedPage} from './discord-page-menu.js';
+import {addEncounterSlot,encounterSlotText,newSlotTotal} from './encounter-slots.js';
+import {gameSquare,gameTags} from './discord-game-tags.js';
 export {gameVersions,gameName,gameChoices,encounterGame} from './game-versions.js';
 
 const levelText=r=>String(r.minLevel)+(r.minLevel===r.maxLevel?'':'–'+r.maxLevel);
 const locationName=s=>pretty(s).replace(/ Area$/,'');
 const methodName=s=>({walk:'Walking','poke-radar':'Poké Radar','old-rod':'Old Rod','good-rod':'Good Rod','super-rod':'Super Rod'}[s]||pretty(s));
-export function groupedEncounterFields(rows,selectedGame){
+export function groupedEncounterFields(rows,selectedGame,{combined=false}={}){
  const groups=new Map();
  for(const r of rows){
   const key=JSON.stringify([r.game,r.location]);
   if(!groups.has(key))groups.set(key,{game:r.game,location:r.location,records:new Map()});
-  const g=groups.get(key),conditions=[...r.conditions].sort(),rk=JSON.stringify([r.method,r.chance,conditions]);
-  if(!g.records.has(rk))g.records.set(rk,{method:r.method,chance:r.chance,conditions,levels:new Map()});
-  const record=g.records.get(rk),level=levelText(r);record.levels.set(level,(record.levels.get(level)||0)+1);
+  const conditions=[...new Set(r.conditions)].sort();
+  const recordKey=JSON.stringify([r.method,conditions,combined?null:r.chance]);
+  const {records}=groups.get(key);
+  if(!records.has(recordKey))records.set(recordKey,{method:r.method,chance:r.chance,conditions,levels:new Map(),total:combined?newSlotTotal():null});
+  const record=records.get(recordKey);
+  if(combined)addEncounterSlot(record.total,r.minLevel,r.maxLevel,r.chance);
+  else{
+   const level=levelText(r);
+   record.levels.set(level,(record.levels.get(level)||0)+1);
+  }
  }
  const fields=[];
  for(const g of groups.values()){
-  const name=(selectedGame&&!mapBundleFor(selectedGame)?'':selectionName(g.game)+' • ')+locationName(g.location);
+  const area=locationName(g.location);
+  const edition=releaseName(g.game);
+  const name=combined?[gameSquare(g.game),edition,'·',area].filter(Boolean).join(' '):
+   [(selectedGame&&!mapBundleFor(selectedGame)?'':edition+' • ')+area,gameTags([g.game])].filter(Boolean).join(' ');
   let lines=[];
   for(const r of g.records.values()){
+   if(combined){
+    lines.push([methodName(r.method),encounterSlotText(r.total),...r.conditions.map(pretty)].join(' · '));
+    continue;
+   }
    // Keep per-slot chances and conditions intact; duplicate slots are counted, not added.
    const prefix=methodName(r.method)+' • '+r.chance+'% per slot'+(r.conditions.length?' • '+r.conditions.map(pretty).join(', '):'');
    let levels=[];
@@ -40,24 +56,23 @@ export function groupedEncounterFields(rows,selectedGame){
  }
  return fields;
 }
-export function locationMessage(p,origin,eventOnly=false,page=1,owner=null){
+export function locationEmbed(p,origin,eventOnly=false,page=1,options){
  const q=new URLSearchParams({pokemon:p.name,tab:eventOnly?'events':'all'});if(p.game&&!mapBundleFor(p.game))q.set('game',p.game);
- const fields=eventOnly?p.events.flatMap(e=>{
-  const title=(e.games.map(gameName).join(' / ')+' — '+e.title).slice(0,256);
+ const records=eventOnly?p.events.flatMap(e=>{
+  const editions=[e.games.map(releaseName).join(' / '),gameTags(e.games)].filter(Boolean).join(' ');
+  const title=(editions+' — '+e.title).slice(0,256);
   const body=e.status+' • '+e.location+'\n'+e.details;
   const out=[];for(let i=0;i<body.length;i+=900)out.push({name:title,value:body.slice(i,i+900)});return out;
- }):groupedEncounterFields(p.locations,p.game);
- const pages=[];let current=[],length=0;
- for(const field of fields){
-  const size=field.name.length+field.value.length;
-  if(current.length&&(current.length>=5||length+size>4300)){pages.push(current);current=[];length=0;}
-  current.push(field);length+=size;
- }
- if(current.length)pages.push(current);
- const total=Math.max(1,pages.length),index=Math.max(1,Math.min(total,Math.floor(Number(page)||1)));
- const description=(p.game?selectionName(p.game):'All games')+' • '+(eventOnly?p.events.length+' recorded events':new Set(p.locations.map(r=>JSON.stringify([r.game,r.location]))).size+' game/location combinations')+(fields.length?'\nPage '+index+' of '+total:'\nNo records in the selected data.');
- const embed={title:p.displayName+' — '+(eventOnly?'Events':'Locations'),url:origin+'/?'+q,description,color:0x27C7E8,fields:pages[index-1]||[],footer:{text:'RotoDex • Partial coverage; missing records do not mean unavailable.'}};
+ }):groupedEncounterFields(p.locations,p.game,options);
+ const {fields,index,total}=fieldPage(records,page,5);
+ const description=(p.game?selectionName(p.game):'All games')+' • '+(eventOnly?p.events.length+' recorded events':new Set(p.locations.map(r=>JSON.stringify([r.game,r.location]))).size+' game/location combinations')+(records.length?'\nPage '+index+' of '+total:'\nNo records in the selected data.');
+ const embed={title:p.displayName+' — '+(eventOnly?'Events':'Locations'),url:origin+'/?'+q,description,color:0x27C7E8,fields,footer:{text:'RotoDex • Partial coverage; missing records do not mean unavailable.'}};
  if(p.artwork)embed.thumbnail={url:p.artwork};
+ return {embed,index,total};
+}
+
+export function locationMessage(p,origin,eventOnly=false,page=1,owner=null){
+ const {embed,index,total}=locationEmbed(p,origin,eventOnly,page);
  return {embeds:[embed],allowed_mentions:{parse:[]},...(owner&&p.id?{components:gameControls(p,eventOnly,owner,index,total)}:{})};
 }
 

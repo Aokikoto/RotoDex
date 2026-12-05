@@ -1,11 +1,14 @@
-import { pretty, evolutionLines, LookupError } from './pokeapi.js';
+import { LookupError } from './pokeapi.js';
 import {summary} from './encyclopedia.js';
 import {label} from '../public/catalog.js';
 import {locationMessage,locationPicker,readLocationControl} from './discord-locations.js';
 import {guideCommands,readGuideControl,withGuideControls,guideResult,filteredGuidePicker} from './discord-game-picker.js';
 import {nativeCommands,nativeOptions,nativeChoices} from './discord-autocomplete.js';
 import {mapBundleFor,mapGameSelection,releaseName} from './map-game-bundles.js';
+import {pokemonResult,readPokemonControl} from './discord-pokemon.js';
+import {gameTag} from './discord-game-tags.js';
 export {locationMessage};
+export {pokemonMessage} from './discord-pokemon.js';
 const shortcuts={move:'move',ability:'ability',item:'item',berry:'berry',area:'location-area',region:'region',game:'version',nature:'nature',type:'type',character:'character',species:'pokemon-species',form:'pokemon-form',breeding:'egg-group',tm:'machine',evolution:'evolution-chain'};
 export const commands=[{name:'pokemon',description:'Look up a main-series Pokémon by name or National Dex ID',type:1,options:[{name:'name',description:'Pokémon name or ID',type:3,required:true}]},...['location','events'].map(name=>({name,description:name==='location'?'Find Pokémon encounters by game':'Find historical Pokémon events by game',type:1,options:[{name:'pokemon',description:'Pokémon name or ID',type:3,required:true}]}))];
 commands.push({name:'search',description:'Search Pokémon encyclopedia names across categories',type:1,options:[{name:'query',description:'Name or partial name',type:3,required:true}]},{name:'lookup',description:'Look up any supported resource by category and name or ID',type:1,options:[{name:'category',description:'Resource category, e.g. item or evolution-chain',type:3,required:true},{name:'name',description:'Name or numeric ID',type:3,required:true}]},...Object.keys(shortcuts).filter(name=>name!=='game').map(name=>({name,description:'Look up '+label(shortcuts[name])+' data by name or ID',type:1,options:[{name:'name',description:'Name or numeric ID',type:3,required:true}]})));
@@ -29,18 +32,6 @@ export async function verify(request,body,key) {
   } catch { return false; }
 }
 const clip=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
-export function pokemonMessage(p,origin) {
-  const fields=[
-    {name:'Types',value:p.types.map(pretty).join(' / '),inline:true},
-    {name:'Abilities',value:p.abilities.map(a=>pretty(a.name)+(a.hidden?' (Hidden)':'')).join(', ')||'Unknown',inline:true},
-    {name:'Size',value:p.heightM+' m • '+p.weightKg+' kg',inline:true},
-    {name:'Base stats • '+p.baseStatTotal,value:p.stats.map(s=>pretty(s.name)+': '+s.value).join('\n')},
-    {name:'Evolution tree',value:clip(p.evolution?evolutionLines(p.evolution).join('\n'):'Not available',1024)}
-  ];
-  const embed={title:'#'+String(p.speciesId).padStart(4,'0')+' — '+p.displayName,url:origin+'/?pokemon='+encodeURIComponent(p.name),description:clip([p.genus,p.description,p.descriptionVersion?'Entry: '+pretty(p.descriptionVersion):''].filter(Boolean).join('\n\n'),4096)||'Main-series Pokémon',color:0x27C7E8,fields,footer:{text:'RotoDex • PokéAPI • Main series; data may vary by game'}};
-  if(p.artwork) embed.thumbnail={url:p.artwork};
-  return {embeds:[embed],allowed_mentions:{parse:[]}};
-}
 export async function handleDiscord(request,env,ctx,api) {
   if(request.method!=='POST') return new Response('Method not allowed',{status:405});
   if(!env.DISCORD_PUBLIC_KEY) return new Response('Not configured',{status:503});
@@ -53,7 +44,7 @@ export async function handleDiscord(request,env,ctx,api) {
   const owner=i.member?.user?.id??i.user?.id;
   let control=null;
   if(i.type===3){
-    try {control=readLocationControl(i.data,owner)||readGuideControl(i.data,owner,i.message,new URL(request.url).origin);}catch{return Response.json({type:4,data:{content:'Invalid game selection.',flags:64}});}
+    try {control=readPokemonControl(i.data,owner)||readLocationControl(i.data,owner)||readGuideControl(i.data,owner,i.message,new URL(request.url).origin);}catch{return Response.json({type:4,data:{content:'Invalid game selection.',flags:64}});}
     if(control?.forbidden)return Response.json({type:4,data:{content:'Run your own command to browse.',flags:64}});
     if(!control)return Response.json({type:4,data:{content:'Unknown control.',flags:64}});
   }else if(i.type!==2 || !commands.some(c=>c.name===i.data?.name)) return Response.json({type:4,data:{content:'Unknown command.',flags:64}});
@@ -64,9 +55,10 @@ export async function handleDiscord(request,env,ctx,api) {
   ctx.waitUntil((async()=>{
     let payload;
     try { const origin=new URL(request.url).origin; const cmd=i.data.name;
-    if(control?.cmd){if(control.action==='menu')payload=await filteredGuidePicker(api,control.cmd,control.name,owner,origin);else {const result=control.cmd==='game'?await gameResult(api,control.game,origin,control.filters?.edition):await guideResult(api,control.cmd,control.name,control.game,origin,control.page,control.filters);payload=withGuideControls(result,control.cmd,control.name,control.game,owner,origin,control.filters);}}
+    if(control?.view)payload=await pokemonResult(api,control.id,origin,owner,control);
+    else if(control?.cmd){if(control.action==='menu')payload=await filteredGuidePicker(api,control.cmd,control.name,owner,origin);else {const result=control.cmd==='game'?await gameResult(api,control.game,origin,control.filters?.edition):await guideResult(api,control.cmd,control.name,control.game,origin,control.page,control.filters);payload=withGuideControls(result,control.cmd,control.name,control.game,owner,origin,control.filters);}}
     else if(control){const p=await locationsForSelection(api,control.id,control.action==='menu'?null:control.game);payload=control.action==='menu'?locationPicker(p,control.eventOnly,owner):{content:null,...locationMessage(p,origin,control.eventOnly,control.page,owner)};}
-    else if(cmd==='pokemon')payload=pokemonMessage(await api.pokemon(name),origin);
+    else if(cmd==='pokemon')payload=await pokemonResult(api,name,origin,owner);
     else if(cmd==='location'||cmd==='events'){const p=await locationsForSelection(api,name,mapGameSelection(game));payload=locationMessage(p,origin,cmd==='events',page,owner);}
     else if(guideCommands.includes(cmd)){const q=cmd==='game'?'game':name;const selected=mapGameSelection(cmd==='game'?(game||name):game);if(!selected)throw new LookupError('Choose a game bundle in the slash command.',400);const result=cmd==='game'?await gameResult(api,selected,origin):await guideResult(api,cmd,q,selected,origin,page,filters);payload=withGuideControls(result,cmd,q,selected,owner,origin,filters);}
     else if(cmd==='team')payload={embeds:[{title:'RotoDex Team Builder',description:'Plan six Pokémon, their moves, abilities, items and natures.',url:origin+'/team.html',color:0x27C7E8}],allowed_mentions:{parse:[]}};
@@ -100,9 +92,10 @@ async function gameResult(api,game,origin,edition){
  if(selectedEdition){
   const payload=resourceMessage(await api.dex.lookup('version',selectedEdition),origin);
   payload.embeds[0].title=bundle.name+' — '+releaseName(selectedEdition);
+  payload.embeds[0].description=gameTag(selectedEdition)+'\n'+payload.embeds[0].description;
   return {...payload,editionOptions:bundle.versions,selectedEdition};
  }
- const description=bundle.versions.map(version=>'- ['+releaseName(version)+']('+origin+'/?'+new URLSearchParams({category:'version',key:version})+')').join('\n');
+ const description=bundle.versions.map(version=>'- '+gameTag(version)+' ['+releaseName(version)+']('+origin+'/?'+new URLSearchParams({category:'version',key:version})+')').join('\n');
  return {embeds:[{title:bundle.name,description,color:0x27C7E8}],allowed_mentions:{parse:[]},editionOptions:bundle.versions};
 }
 

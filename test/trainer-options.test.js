@@ -78,7 +78,7 @@ test('trainer delivers one Components V2 card with compact moves and individual 
  assert.equal(card.accent_color,0xF08030);
  assert.match(card.components[0].components[0].content,/Brendan/);
  assert.match(card.components[0].components[0].content,/Player chose Mudkip/);
- assert.match(card.components[0].components[0].content,/-# Emerald • Hoenn Route 110/);
+ assert.match(card.components[0].components[0].content,/-# Emerald 🟩 \*\*E\*\* • Hoenn Route 110/);
  assert.match(card.components[0].components[0].content,/\*\*Battle 3\*\* · \*\*Prize:\*\* ₽1,200/);
  assert.doesNotMatch(card.components[0].components[0].content,/Battle 1 of 1|Battle 3 — Route 110/);
  assert.equal(card.components.filter(c=>c.type===14).length,4);

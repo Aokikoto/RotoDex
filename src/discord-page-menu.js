@@ -31,3 +31,22 @@ export function selectedPage(data){
  const value=data.values?.[0];
  return data.values?.length===1&&typeof value==='string'&&/^[1-9]\d{0,5}$/.test(value)?Number(value):null;
 }
+
+export function fieldPage(fields,page,perPage){
+ const pages=[];
+ let current=[],length=0;
+ for(const field of fields){
+  const size=field.name.length+field.value.length;
+  if(current.length&&(current.length>=perPage||length+size>4300)){
+   pages.push(current);
+   current=[];
+   length=0;
+  }
+  current.push(field);
+  length+=size;
+ }
+ if(current.length)pages.push(current);
+ const total=Math.max(1,pages.length);
+ const index=Math.max(1,Math.min(total,Math.floor(Number(page)||1)));
+ return {fields:pages[index-1]??[],index,total};
+}

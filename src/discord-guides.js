@@ -9,6 +9,7 @@ import {archivedBattles} from './trainer-archive.js';
 import {modernArchivedBattles} from './modern-trainer-archive.js';
 import {curatedRole,titledTrainer} from './trainer-roles.js';
 import {mapBundleFor,mapEditionName,mapExpansions,releaseName} from './map-game-bundles.js';
+import {gameTags} from './discord-game-tags.js';
 const clip=(s,n)=>String(s).length>n?String(s).slice(0,n-1)+'…':String(s);
 const href=(origin,c,k)=>origin+'/?'+new URLSearchParams({category:c,key:k});
 const groups={oras:['oras','omega-ruby','alpha-sapphire','omega-ruby-alpha-sapphire'],rse:['rse','ruby','sapphire','emerald','ruby-sapphire'],hgss:['hgss','heartgold','soulsilver','heartgold-soulsilver'],frlg:['frlg','firered','leafgreen','firered-leafgreen']};
@@ -24,11 +25,11 @@ export function mapsForGame(location,game){
  const g=game?normalize(game):'';
  return mapsFor(location).filter(asset=>!g||mapMatchesSelection(asset,g));
 }
-export function mapAssetEditionLabel(asset,game){
+export function mapAssetEditions(asset,game){
  const bundle=mapBundleFor(game);
- if(!bundle)return '';
+ if(!bundle)return [];
  const supported=new Set(bundle.versions.filter(version=>mapSupportsGame(asset,version)).map(version=>mapExpansions[version]?.[0]??version));
- return supported.size<bundle.editions.length?bundle.editions.filter(edition=>supported.has(edition)).map(mapEditionName).join(' / '):'';
+ return supported.size<bundle.editions.length?bundle.editions.filter(edition=>supported.has(edition)):[];
 }
 export function mapMessage(entry,game,origin,page=1,mapId){
  const key=entry.data.name||entry.key,maps=mapsForGame(key,game);
@@ -38,7 +39,9 @@ export function mapMessage(entry,game,origin,page=1,mapId){
  const a=maps[i];
  const bundle=mapBundleFor(game);
  const expansions=bundle?.versions.filter(version=>mapExpansions[version]&&mapSupportsGame(a,version)).map(version=>mapExpansions[version][1]);
- const caption=bundle?[bundle.name,mapAssetEditionLabel(a,game),...new Set(expansions)].filter(Boolean).join(' • '):a.game;
+ const editions=mapAssetEditions(a,game);
+ const editionLabel=[editions.map(mapEditionName).join(' / '),gameTags(editions)].filter(Boolean).join(' ');
+ const caption=bundle?[bundle.name,editionLabel,...new Set(expansions)].filter(Boolean).join(' • '):a.game;
  return response(a.title,caption+' • '+a.note+'\nMap '+(i+1)+' of '+maps.length+'.',[],{image:{url:a.src},url:href(origin,'location',key),footer:{text:'Game imagery © respective rights holders • Bulbagarden Archives / '+a.contributor}});
 }
 export function guideMessage(entry,game,origin,page=1){const key=entry.data.name||entry.key,g=guideFor(key),v=g?.versions.find(v=>v.key===game)||g?.versions.find(v=>v.key===group(game?normalize(game):''))||(!game?g?.versions[0]:null);const maps=mapsFor(key).filter(a=>!game||mapSupportsGame(a,game));return renderPlace(entry,game,origin,page,g,v,maps);}
@@ -89,7 +92,7 @@ export function trainerMessage(name,game,origin,page=1,filters={}){
  const matches=selectedTrainerRecords(name,game,filters.battle,filters.starter);
  if(!matches.length)throw new LookupError('No recorded trainer battle matches this selection. Choose a battle and starter from the suggestions, or leave them blank.',404);
  const index=Math.min(matches.length-1,Math.max(0,Math.floor(Number(page)||1)-1)),{key,v,t,battleLabel,editions}=matches[index];
- const gameLabel=editions?.map(releaseName).join(' / ')||label(game||v.name);
+ const gameLabel=[editions?.map(releaseName).join(' / ')||label(game||v.name),gameTags(editions??[game])].filter(Boolean).join(' ');
  const description=[gameLabel+' • '+(t.encounterLocation|| (t.archive?(battleLabel.split(' — ').slice(1).join(' — ')||'Archive record'):label(key))),'**'+(t.encounterLocation?matches[index].choiceLabel:battleLabel)+'**',t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition,'Battle '+(index+1)+' of '+matches.length].filter(Boolean).join('\n');
  const result=response(titledTrainer(t.name,t.role),description,[],{url:href(origin,'location',key),footer:{text:'RotoDex • Trainer battles'+(t.archive?' • ROM archive':'')}});
  const portrait=trainerSprite(t.name,editions?.[0]||game||v.key);

@@ -37,6 +37,8 @@ test('the method picker separates radio conditions, fishing rods, and surf from 
  assert.equal(caterpie.accessory.media.url,'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10.png');
  assert.match(caterpie.components[0].content,/Recorded only in HeartGold for this method/);
  assert.match(weedle.components[0].content,/Recorded only in SoulSilver for this method/);
+ assert.match(caterpie.components[0].content,/🟨 \*\*HG\*\*/);
+ assert.match(weedle.components[0].content,/⬜ \*\*SS\*\*/);
  assert.match(hoothoot.components[0].content,/\*\*HeartGold\*\*.*40% chance · Radio off/);
  assert.match(hoothoot.components[0].content,/\*\*SoulSilver\*\*.*20% chance · Radio off/);
 

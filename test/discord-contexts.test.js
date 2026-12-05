@@ -20,6 +20,10 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  const hex=value=>Buffer.from(value).toString('hex');
  const publicKey=hex(await crypto.subtle.exportKey('raw',keys.publicKey));
  const api={
+  pokemon:async()=>({id:25,speciesId:25,name:'pikachu',displayName:'Pikachu',types:['electric'],abilities:[],
+   stats:[],baseStatTotal:320,heightM:.4,weightKg:6,homeArtwork:'https://example.com/home/25.png',
+   evolution:{name:'pikachu',conditions:[],children:[{name:'raichu',conditions:[{trigger:'use-item',item:'thunder-stone'}],children:[]}]},
+  }),
   dex:createEncyclopedia(async path=>{
    if(path==='version/blue/')return {name:'blue',version_group:{name:'red-blue'}};
    if(path==='location-area/kanto-route-1-area/')return {
@@ -127,4 +131,21 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.deepEqual(await interact(3,{custom_id:trainerPages.custom_id,values:['2']},{message:responseMessage}),{type:6});
  assert.equal(responseMessage.components[0].type,17);
  assert.ok(responseMessage.components[0].components.some(component=>component.content?.includes('Battle 2 of')));
+
+ const pokemon=await interact(2,{name:'pokemon',options:[{name:'name',value:'pikachu'}]});
+ assert.deepEqual(pokemon,{type:5});
+ assert.equal(responseMessage.embeds[0].thumbnail.url,'https://example.com/home/25.png');
+ const [views]=responseMessage.components[0].components;
+ const locations={custom_id:views.custom_id,values:['locations']};
+ assert.equal((await interact(3,locations,{userId:otherUser,message:responseMessage})).data.flags,64);
+ assert.deepEqual(await interact(3,locations,{message:responseMessage}),{type:6});
+ assert.match(responseMessage.embeds[0].fields[0].name,/^🟥 Red ·/);
+ const [games]=responseMessage.components[1].components;
+ assert.deepEqual(await interact(3,{custom_id:games.custom_id,values:['bundle-rby']},{message:responseMessage}),{type:6});
+ const [locationPagesAgain]=responseMessage.components.at(-1).components;
+ assert.deepEqual(await interact(3,{custom_id:locationPagesAgain.custom_id,values:['2']},{message:responseMessage}),{type:6});
+ assert.match(responseMessage.embeds[0].description,/Page 2 of 2/);
+ const [locationViews]=responseMessage.components[0].components;
+ assert.deepEqual(await interact(3,{custom_id:locationViews.custom_id,values:['evolutions']},{message:responseMessage}),{type:6});
+ assert.deepEqual(responseMessage.embeds[0].fields,[{name:'Raichu',value:'Use Thunder Stone'}]);
 });

@@ -1,7 +1,7 @@
 import {gameVersions,gameName,encounterGame} from './discord-locations.js';
 import {normalize,LookupError,pretty} from './pokeapi.js';
-import {mapMessage,guideMessage,encounterMessage,trainerMessage,mapsForGame,mapAssetEditionLabel,mapSupportsGame,group} from './discord-guides.js';
-import {mapBundleFor,mapGameBundles,mapGameSelection,mapLocationEditionLabel,releaseName,selectionName,selectionVersions} from './map-game-bundles.js';
+import {mapMessage,guideMessage,encounterMessage,trainerMessage,mapsForGame,mapAssetEditions,mapSupportsGame,group} from './discord-guides.js';
+import {mapBundleFor,mapEditionName,mapGameBundles,mapGameSelection,mapLocationEditionLabel,releaseName,selectionName,selectionVersions} from './map-game-bundles.js';
 import {guideFor,guides} from '../public/guide-registry.js';
 import {archiveNames} from './trainer-archive.js';
 import {modernArchiveNames} from './modern-trainer-archive.js';
@@ -10,6 +10,7 @@ import {areaRows} from '../public/encounter-view.js';
 import {encounterIndex} from './encounter-index.js';
 import {extraPlaces,excludedPlace} from './place-catalog.js';
 import {pageMenuRows,selectedPage} from './discord-page-menu.js';
+import {gameOptionEmoji} from './discord-game-tags.js';
 export const guideCommands=['map','place','encounters','trainer','game'];
 const regions=[
  ['kanto','red blue yellow red-japan green-japan blue-japan firered leafgreen lets-go-pikachu lets-go-eevee'],
@@ -82,11 +83,13 @@ function mapControlRows(maps,page,owner,location,game){
  for(let offset=start;offset<end;offset+=menuSize){
   const last=Math.min(offset+menuSize,end);
   const options=maps.slice(offset,last).map((asset,index)=>{
-   const edition=exclusiveLocation?'':mapAssetEditionLabel(asset,game);
+   const editions=exclusiveLocation?[]:mapAssetEditions(asset,game);
+   const edition=editions.map(mapEditionName).join(' / ');
    return {
     label:clipOption(asset.title.replace(/ with Expansion Pass$/i,' — expanded region')),
     value:asset.id,default:offset+index+1===page,
     ...(edition?{description:clipOption(edition)}:{}),
+    ...(editions.length===1?gameOptionEmoji(editions[0]):{}),
    };
   });
   rows.push({type:1,components:[{
@@ -154,7 +157,7 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
  const components=[];
  if(editionOptions?.length>1)components.push({type:1,components:[{
   type:3,custom_id:cid(cmd,owner,'edition'),min_values:1,max_values:1,placeholder:'Choose an edition',
-  options:editionOptions.map(value=>({value,label:releaseName(value),default:value===selectedEdition})),
+  options:editionOptions.map(value=>({value,label:releaseName(value),default:value===selectedEdition,...gameOptionEmoji(value)})),
  }]});
  for(let start=0;start<(encounterOptions?.length??0);start+=25){
   components.push({type:1,components:[{

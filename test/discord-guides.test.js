@@ -141,7 +141,7 @@ test('floor names stay intact for exclusive locations and expansions are named i
  const options=aqua.components[0].components[0].options;
  assert.deepEqual(options.map(option=>option.label),['Aqua Hideout 1F','Aqua Hideout B1F','Aqua Hideout B2F']);
  assert.ok(options.every(option=>!option.description));
- assert.match(aqua.embeds[0].description,/Ruby\/Sapphire • Sapphire/);
+ assert.match(aqua.embeds[0].description,/Ruby\/Sapphire • Sapphire 🟦 \*\*S\*\*/);
  for(const [key,game,expansion] of [
   ['brawlers-cave','bundle-swsh','The Isle of Armor'],
   ['apple-hills','bundle-sv','The Teal Mask'],

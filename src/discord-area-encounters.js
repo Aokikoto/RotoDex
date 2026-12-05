@@ -2,6 +2,8 @@ import {areaRows} from '../public/encounter-view.js';
 import {label} from '../public/catalog.js';
 import {pokemonSprite,ROTOM_ORANGE} from './discord-place-view.js';
 import {mapBundleFor,mapExpansions,releaseName,selectionName,selectionVersions} from './map-game-bundles.js';
+import {addEncounterSlot,encounterSlotText,newSlotTotal} from './encounter-slots.js';
+import {gameTags} from './discord-game-tags.js';
 
 const methods={
  walk:'Regular',surf:'Surf','old-rod':'Old Rod','good-rod':'Good Rod','super-rod':'Super Rod',
@@ -24,23 +26,6 @@ const conditionLabels={
 };
 const conditionLabel=condition=>conditionLabels[condition]??(condition.startsWith('slot2-')?label(condition.slice(6))+' in the GBA slot':label(condition));
 
-function encounterLevels(ranges){
- const merged=[];
- for(const [min,max] of ranges.sort(([a],[b])=>a-b)){
-  const previous=merged.at(-1);
-  if(previous&&min<=previous[1]+1)previous[1]=Math.max(previous[1],max);
-  else merged.push([min,max]);
- }
- if(!merged.length)return '';
- return 'Lv. '+merged.map(([min,max])=>min===max?String(min):`${min}–${max}`).join(', ');
-}
-
-function encounterRate({chance,missingRate}){
- if(chance===null||chance>100)return 'Rate unavailable';
- const percent=chance.toLocaleString('en-US',{maximumFractionDigits:6})+'%';
- return missingRate?percent+' recorded · rate incomplete':percent+' chance';
-}
-
 function buildEncounterRows(rows,game,method){
  const species=new Map();
  const versions=selectionVersions(game);
@@ -56,12 +41,8 @@ function buildEncounterRows(rows,game,method){
   const signature=JSON.stringify([row.method,conditions]);
   if(!variants.has(signature))variants.set(signature,{conditions,editions:new Map()});
   const {editions}=variants.get(signature);
-  if(!editions.has(row.game))editions.set(row.game,{chance:null,missingRate:false,ranges:[]});
-  const edition=editions.get(row.game);
-  if(Number.isFinite(row.chance)&&row.chance>=0)edition.chance=(edition.chance??0)+row.chance;
-  else edition.missingRate=true;
-  const max=row.max??row.min;
-  if(Number.isInteger(row.min)&&Number.isInteger(max)&&max>=row.min)edition.ranges.push([row.min,max]);
+  if(!editions.has(row.game))editions.set(row.game,newSlotTotal());
+  addEncounterSlot(editions.get(row.game),row.min,row.max,row.chance);
  }
  const entries=[];
  for(const mon of [...species.values()].sort((a,b)=>a.name.localeCompare(b.name))){
@@ -80,14 +61,16 @@ function buildEncounterRows(rows,game,method){
    const bySummary=new Map();
    const conditions=record.conditions.filter(condition=>exclusiveConditions[condition]!==method).map(conditionLabel);
    for(const [version,edition] of record.editions){
-    const summary=[encounterLevels(edition.ranges),encounterRate(edition),...conditions].filter(Boolean).join(' · ');
+    const summary=[encounterSlotText(edition),...conditions].join(' · ');
     if(!bySummary.has(summary))bySummary.set(summary,[]);
     bySummary.get(summary).push(version);
    }
    for(const [summary,matchingVersions] of bySummary){
     const ordered=game?versions.filter(version=>matchingVersions.includes(version)):matchingVersions;
     const editions=ordered.map(releaseName).join(' / ');
-    const rawLine=`**${editions}** · ${summary}`;
+    const specificEditions=!game||canCompare&&new Set(ordered.map(baseEdition)).size<bundle.editions.length;
+    const tags=specificEditions?gameTags(ordered):'';
+    const rawLine=[`**${editions}**`,tags].filter(Boolean).join(' ')+' · '+summary;
     const line=rawLine.length>960?rawLine.slice(0,959)+'…':rawLine;
     if(length+line.length+1>1000&&lines.length){
      entries.push(encounterRow(mon.name,lines,url));
