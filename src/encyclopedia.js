@@ -14,7 +14,7 @@ export function createEncyclopedia(get){
  async function lookup(category,key){const c=categoryOf(category),q=queryOf(key);
  if(c==='character'){const d=characters.find(x=>x.name===q);if(!d)throw new LookupError('Character not in the curated directory yet.',404);return {category:c,key:q,name:label(d.name),data:d,source:d.source,coverage:'Starter directory; not exhaustive.'};}
  if(unnamed.has(c)&&!/^\d+$/.test(q))throw new LookupError('This resource uses a numeric ID. Browse its category to find entries.',400);
- const d=await get(c+'/'+q+'/');
+ let d;try{d=await get(c+'/'+q+'/');}catch(e){if(e.status===404&&c!=='pokemon')throw new LookupError('No matching '+label(c).toLowerCase()+' found.',404);throw e;}
  let machineDetails;
  if(c==='machine'||(c==='item'&&d.machines?.length)){
  const rows=c==='machine'?[d]:[];

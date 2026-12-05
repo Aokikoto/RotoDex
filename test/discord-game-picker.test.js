@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {commands} from '../src/discord.js';
+import {guidePicker,readGuideControl,resolvePlace,withGuideControls} from '../src/discord-game-picker.js';
+import {LookupError} from '../src/pokeapi.js';
+const origin='https://example.com',owner='123456789012345678';
+test('every game-dependent slash command removes free text game option',()=>{
+ for(const name of ['map','place','encounters','trainer','location','events','game']){
+  const c=commands.find(c=>c.name===name);
+  assert.ok(c);
+  assert.ok(!(c.options||[]).some(o=>o.name==='game'));
+ }
+ assert.deepEqual(commands.find(c=>c.name==='game').options||[],[]);
+});
+test('game dropdowns preserve query and reject other users',()=>{
+ const name='Route 4',p=guidePicker('place',name,owner,origin);
+ const m=p.components.flatMap(r=>r.components).find(m=>m.options.some(o=>o.value==='black'));
+ assert.ok(m);assert.ok(p.components.every(r=>r.components[0].options.length<=25));
+ const data={custom_id:m.custom_id,values:['black']};
+ assert.deepEqual(readGuideControl(data,owner,p,origin),{cmd:'place',name:'route-4',action:m.custom_id.split(':')[3],game:'black',page:1});
+ assert.deepEqual(readGuideControl(data,'1',p,origin),{forbidden:true});
+});
+test('route lookup uses selected game region and does not silently choose a different region',async()=>{
+ const seen=[],dex={lookup:async(c,k)=>{seen.push(k);if(k==='unova-route-4')return {key:k,data:{}};throw new LookupError('not found',404);}};
+ assert.equal((await resolvePlace(dex,'location','Route 4','black')).key,'unova-route-4');
+ assert.deepEqual(seen,['unova-route-4']);
+ await assert.rejects(resolvePlace(dex,'location','Route 4',null),/specific game/);
+ await assert.rejects(resolvePlace(dex,'location','Route 4','emerald'),/No matching location/);
+});
+test('guide controls keep the original query across navigation',()=>{
+ const result=withGuideControls({embeds:[{description:'Map 1 of 3',url:origin+'/?category=location&key=unova-route-4'}]},'map','route-4','black',owner,origin);
+ const next=result.components[0].components[1];
+ assert.equal(readGuideControl(next,owner,result,origin).page,2);
+ assert.equal(readGuideControl(next,owner,result,origin).name,'route-4');
+ assert.equal(readGuideControl(next,owner,result,origin).game,'black');
+});
