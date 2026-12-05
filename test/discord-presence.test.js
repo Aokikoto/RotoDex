@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DiscordPresence,identifyPayload,resumeURL} from '../src/discord-presence.js';
+test('presence requests minimal intents and online status',()=>{
+ const p=identifyPayload('test-secret');assert.equal(p.op,2);assert.equal(p.d.intents,0);assert.equal(p.d.presence.status,'online');assert.equal(p.d.presence.activities[0].name,'Pokémon | /pokemon');
+});
+test('resume URL is restricted to Discord gateway',()=>{
+ assert.equal(resumeURL('wss://gateway-us-east1-b.discord.gg'),'https://gateway-us-east1-b.discord.gg/?v=10&encoding=json');
+ assert.equal(resumeURL('wss://example.com'),'https://gateway.discord.gg/?v=10&encoding=json');
+});
+test('presence remains disabled without a secret',async()=>{
+ const d=new DiscordPresence({},{});const r=await d.fetch(new Request('https://presence.internal/ensure',{method:'POST'}));assert.deepEqual(await r.json(),{configured:false,connected:false});
+});
+test('gateway handles READY and heartbeat acknowledgements',()=>{
+ const d=new DiscordPresence({},{DISCORD_BOT_TOKEN:'test'}),sent=[],ws={readyState:1,send:s=>sent.push(JSON.parse(s)),close:()=>{}};d.socket=ws;
+ d.message(ws,JSON.stringify({op:0,t:'READY',s:1,d:{session_id:'abc',resume_gateway_url:'wss://gateway.discord.gg'}}));
+ assert.equal(d.ready,true);d.heartbeat(ws);assert.deepEqual(sent[0],{op:1,d:1});assert.equal(d.ack,false);d.message(ws,'{"op":11}');assert.equal(d.ack,true);d.disconnected(ws,1006);assert.equal(d.ready,false);assert.equal(d.session,'abc');
+});
