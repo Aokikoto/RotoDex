@@ -1,0 +1,3 @@
+export function areaRows(area){return (area.pokemon_encounters??[]).flatMap(p=>(p.version_details??[]).flatMap(v=>(v.encounter_details??[]).map(e=>({pokemon:p.pokemon.name,pokemonId:p.pokemon.url?.match(/pokemon\/(\d+)\/?$/)?.[1]??null,game:v.version.name,method:e.method.name,min:e.min_level,max:e.max_level,chance:e.chance,conditions:(e.condition_values??[]).map(x=>x.name)}))));}
+export function filterRows(rows,{game='',method='',query=''}={}){const q=query.trim().toLowerCase().replace(/\s+/g,'-');return rows.filter(r=>(!game||r.game===game)&&(!method||r.method===method)&&(!q||r.pokemon.includes(q)));}
+export const distinct=(rows,key)=>[...new Set(rows.map(r=>r[key]))].sort();

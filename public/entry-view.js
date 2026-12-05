@@ -1,17 +1,7 @@
 // Human-readable encyclopedia summaries; no invented fields for missing upstream data.
-import {mauvilleGuide} from './location-guides.js?v=3.0.5';
+import {guideFor} from './guide-registry.js';
 const en=a=>Array.isArray(a)?a.filter(x=>x.language?.name==='en'):[];
 const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
-const guide={
- description:'A central city in Hoenn where four major routes meet. The city was rebuilt as a large indoor complex in Omega Ruby and Alpha Sapphire.',
- facts:[['Gym leader','Wattson'],['Gym specialty','Electric'],['Badge','Dynamo Badge']],
- games:['Ruby','Sapphire','Emerald','Omega Ruby','Alpha Sapphire'],
- classic:['Mauville Gym','Rydel’s Cycles','Mauville Game Corner'],
- remake:['Mauville Gym','Rydel’s Cycles','Mauville Food Court','Mauville Hills'],
- items:[['Rock Smash (HM06)','Ruby / Sapphire / Emerald — from a resident'],['Shock Wave (TM34)','Ruby / Sapphire / Emerald — reward for defeating Wattson']],
- routes:[['North','Route 111'],['East','Route 118'],['South','Route 110'],['West','Route 117']],
- ...mauvilleGuide
-};
 export function entryView(entry){
  const d=entry.data??{},c=entry.category;
  const effect=en(d.effect_entries)[0],flavor=en(d.flavor_text_entries).at(-1);
@@ -21,7 +11,7 @@ export function entryView(entry){
  switch(c){
  case 'location':
  add('Region',d.region);
- if(d.name==='mauville-city'||entry.key==='mauville-city'){m.guide=guide;m.description=guide.description;m.facts.push(...guide.facts);}
+ m.guide=guideFor(d.name||entry.key);if(m.guide){m.description=m.guide.description;m.facts.push(...m.guide.facts);}
  else list('Recorded generations',(d.game_indices??[]).map(x=>x.generation).filter(Boolean));
  list('Encounter areas',d.areas,'No encounter areas are recorded in PokéAPI. This does not mean the location has no encounters.');break;
  case 'location-area':

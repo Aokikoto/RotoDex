@@ -2,10 +2,13 @@
 // The source archive labels these fair-use game screenshots, not freely licensed images.
 // RotoDex's proposed fair-use basis is separate from the archive's own claim.
 const source='https://archives.bulbagarden.net/wiki/File:';
-const asset=(id,file,path,title,game,note,contributor)=>({id,file,src:'https://archives.bulbagarden.net/media/upload/'+path+'/'+file,source:source+file,title,game,note,contributor,rights:'Pokémon / respective rights holders',basis:'Contextual game-guide illustration; fair-use assessment, not a license'});
+const asset=(id,file,path,title,game,note,contributor,location='mauville-city',version=game==='Emerald'?'rse':'oras')=>({id,location,version,file,src:'https://archives.bulbagarden.net/media/upload/'+path+'/'+file,source:source+file,title,game,note,contributor,rights:'Pokémon / respective rights holders',basis:'Contextual game-guide illustration; fair-use assessment, not a license'});
 export const mapAssets=[
  asset('mauville-emerald','Mauville_City_E.png','4/4d','Mauville City — town map','Emerald','Use to locate the Gym, Pokémon Center, Game Corner and Poké Mart.', 'Pokeant'),
  asset('mauville-gym-emerald','Mauville_Gym_E.png','b/be','Mauville Gym — interior','Emerald','Shows the electric barrier puzzle and Gym layout.', 'Eridanus'),
- asset('mauville-oras-inside','Mauville_City_1F_inside_ORAS.png','3/3b','Mauville City — ground floor interior','Omega Ruby / Alpha Sapphire','Source map retains its original German labels and numbered markers. The marker legend has not been integrated.', 'SnorlaxMonster')
+ asset('mauville-oras-inside','Mauville_City_1F_inside_ORAS.png','3/3b','Mauville City — ground floor interior','Omega Ruby / Alpha Sapphire','Source map retains its original German labels and numbered markers. The marker legend has not been integrated.', 'SnorlaxMonster'),
+ asset('goldenrod-hgss','Goldenrod_City_HGSS.png','6/65','Goldenrod City — city layout','HeartGold / SoulSilver','City layout for navigating the town.','Gabo 2oo','goldenrod-city','hgss'),
+ asset('route110-e','Hoenn_Route_110_E.png','4/42','Hoenn Route 110 — route layout','Emerald','Route layout between Slateport and Mauville.','Pokeant','hoenn-route-110','rse'),
+ asset('pallet-frlg','Pallet_Town_FRLG.png','7/77','Pallet Town — town layout','FireRed / LeafGreen','Town layout showing the houses and laboratory.','Amiosi','pallet-town','frlg')
 ];
-export function mapsFor(location,version){return location==='mauville-city'?mapAssets.filter(a=>version==='rse'?a.game==='Emerald':version==='oras'?a.game==='Omega Ruby / Alpha Sapphire':false):[];}
+export function mapsFor(location,version=null){return mapAssets.filter(a=>a.location===location&&(!version||a.version===version));}

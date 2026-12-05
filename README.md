@@ -66,3 +66,6 @@ Gameplay and map information must be shown on-site. Removed external guide, map,
 
 ## In-game map gallery
 Mauville City now includes two Emerald maps and one ORAS ground-floor map, with version labels, inline viewing, zoom, and non-clickable credits. Selected assets are referenced remotely from Bulbagarden Archives and are not licensed by the archive's fair-use claim. See public/map-assets.js for provenance. Additional maps remain incomplete.
+
+## Universal location rendering
+Location/area pages use the same live encounter component across the PokéAPI catalog, with area/game/method filters, rates, levels, conditions and sprites. The map registry accepts arbitrary location keys, with verified archive image references for Pallet Town, Goldenrod City and Hoenn Route 110 added. Empty data sections and unintegrated map galleries are not rendered; failed image cards are hidden. Guide data is indexed by location slug. Additional maps, trainer, shop and item records still require sourcing. World atlas opens the region directory, not a geographic map.

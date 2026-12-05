@@ -1,6 +1,6 @@
 import { pretty, conditionText } from './format.js';
 import {categories,label,resourceRef} from './catalog.js';
-import {installEncyclopedia} from './encyclopedia-ui.js?v=3.0.7';
+import {installEncyclopedia} from './encyclopedia-ui.js?v=3.0.8';
 const form=document.querySelector('#search'), input=document.querySelector('#name'), status=document.querySelector('#status'), result=document.querySelector('#result'), button=form.querySelector('button');
 function el(tag,text,cls){const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x;}
 function tree(node){const li=el('li',pretty(node.name)+(node.conditions.length?' — '+node.conditions.map(conditionText).join(' OR '):''));if(node.children.length){const ul=el('ul');node.children.forEach(c=>ul.append(tree(c)));li.append(ul);}return li;}
@@ -12,7 +12,7 @@ async function loadLocations(p){
  const section=el('section',null,'locations');section.append(el('h3','Locations & Availability'));const note=el('p','Loading encounter records…');section.append(note);result.append(section);
  try{
  const r=await fetch('/api/locations?name='+encodeURIComponent(p.name));const data=await r.json();if(!r.ok)throw Error(data.error||'Encounter lookup failed.');
- if(!section.isConnected)return;note.textContent=data.coverage;
+ if(!section.isConnected)return;if(!data.locations.length&&!data.events.length){section.hidden=true;return;}note.textContent=data.coverage;
  const controls=el('div',null,'location-controls'),game=el('select'),tabs=el('select'),label=el('label','Game version'),typeLabel=el('label','Encounter type');
  const params=new URLSearchParams(location.search);
  const versions=[...new Set([...data.locations.map(x=>x.game),...data.events.flatMap(x=>x.games),...(params.get('game')?[params.get('game')]:[])])].sort();
@@ -25,7 +25,7 @@ async function loadLocations(p){
  function draw(){
  list.replaceChildren();const g=game.value,t=tabs.value;let count=0;
  if(t!=='events')for(const x of data.locations.filter(x=>(!g||x.game===g)&&(t==='all'||x.category===t))){
- const item=el('article',null,'encounter');item.append(el('strong',pretty(x.location)),el('p',pretty(x.game)+' · '+pretty(x.method)+' · Lv. '+x.minLevel+'–'+x.maxLevel+' · '+x.chance+'% encounter chance'));if(x.conditions.length)item.append(el('p',x.conditions.map(pretty).join(' · ')));list.append(item);count++;}
+ const item=el('article',null,'encounter');const locationLink=el('a',pretty(x.location));locationLink.href='/?category=location-area&key='+encodeURIComponent(x.locationId||x.location);item.append(locationLink,el('p',pretty(x.game)+' · '+pretty(x.method)+' · Lv. '+x.minLevel+'–'+x.maxLevel+' · '+x.chance+'% encounter chance'));if(x.conditions.length)item.append(el('p',x.conditions.map(pretty).join(' · ')));list.append(item);count++;}
  if(t==='events')for(const x of data.events.filter(x=>!g||x.games.includes(g))){
  const item=el('article',null,'encounter');item.append(el('strong',x.title+' — '+x.status),el('p',x.games.map(pretty).join(' / ')+' · '+x.method+' · '+x.location),el('p',x.details),el('p','Ended: '+x.endsAt.slice(0,10)),el('small','Data credit: official Pokémon announcement.'));list.append(item);count++;}
  if(!count)list.append(el('p','No records for this selection. Coverage may be incomplete.'));
