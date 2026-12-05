@@ -35,15 +35,15 @@ test('page option reaches all location groups and includes artwork',()=>{
  assert.ok(a.fields.every(f=>f.value.length<=1024));
 });
 
-test('game picker exposes every configured game without typing and respects Discord limits',()=>{
- const owner='123456789012345678',p={id:280,displayName:'Ralts'};
+test('game picker exposes only recorded games without typing',()=>{
+ const owner='123456789012345678',p={id:280,displayName:'Ralts',locations:[row,{...row,game:'ruby'}],events:[]};
  const result=locationPicker(p,false,owner),menus=result.components.flatMap(r=>r.components);
  assert.ok(menus.length<=5);
  assert.ok(menus.every(m=>m.type===3&&m.options.length<=25&&m.custom_id.length<=100));
  const options=menus.flatMap(m=>m.options);
- assert.ok(options.length>25);
+ assert.equal(options.length,3);
  assert.ok(options.some(o=>o.value==='emerald'));
- assert.ok(options.some(o=>o.value==='legends-za'));
+ assert.ok(!options.some(o=>o.value==='legends-za'));
  const menu=menus.find(m=>m.options.some(o=>o.value==='emerald'));
  assert.deepEqual(readLocationControl({custom_id:menu.custom_id,values:['emerald']},owner),{action:menu.custom_id.split(':')[1],eventOnly:false,id:'280',game:'emerald',page:1});
  assert.deepEqual(readLocationControl({custom_id:menu.custom_id,values:['emerald']},'1'),{forbidden:true});

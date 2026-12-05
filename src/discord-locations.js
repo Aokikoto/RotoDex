@@ -75,12 +75,13 @@ export function locationMessage(p,origin,eventOnly=false,page=1,owner=null){
  return {embeds:[embed],allowed_mentions:{parse:[]},...(owner&&p.id?{components:gameControls(p,eventOnly,owner,index,total)}:{})};
 }
 
+export function recordedGames(p,eventOnly=false){const found=new Set(eventOnly?(p.events||[]).flatMap(e=>e.games):(p.locations||[]).map(r=>r.game));return gameVersions.filter(v=>found.has(v));}
 const controlId=(action,eventOnly,id,owner,game='all',page=1)=>['rdloc',action,eventOnly?'e':'l',id,owner,game,page].join(':');
 const button=(label,custom_id,disabled=false)=>({type:2,style:2,label,custom_id,disabled});
 export function gameControls(p,eventOnly,owner,page=1,total=1,selecting=false){
  const rows=[];
  if(selecting){
-  const choices=[{label:'All games',value:'all'},...ids.map(value=>({label:gameName(value),value}))];
+  const games=recordedGames(p,eventOnly);if(!games.length)return [];const choices=[{label:'All recorded games',value:'all'},...games.map(value=>({label:gameName(value),value}))];
   for(let start=0;start<choices.length;start+=25){
    rows.push({type:1,components:[{type:3,custom_id:controlId('pick'+start,eventOnly,p.id,owner),placeholder:'Select a game ('+(Math.floor(start/25)+1)+'/'+Math.ceil(choices.length/25)+')',min_values:1,max_values:1,options:choices.slice(start,start+25)}]});
   }
@@ -95,7 +96,7 @@ export function gameControls(p,eventOnly,owner,page=1,total=1,selecting=false){
  return rows;
 }
 export function locationPicker(p,eventOnly,owner){
- const embed={title:p.displayName+' — '+(eventOnly?'Events':'Locations'),description:'Choose a game from the menus below, or select **All games**.',color:0x27C7E8};
+ const embed={title:p.displayName+' — '+(eventOnly?'Events':'Locations'),description:recordedGames(p,eventOnly).length?'Choose a game with documented '+(eventOnly?'events':'encounters')+', or select **All recorded games**.':'No matching '+(eventOnly?'event':'encounter')+' records are currently available. Missing records do not prove absence from a game.',color:0x27C7E8};
  if(p.artwork)embed.thumbnail={url:p.artwork};
  return {content:null,embeds:[embed],components:gameControls(p,eventOnly,owner,1,1,true),allowed_mentions:{parse:[]}};
 }

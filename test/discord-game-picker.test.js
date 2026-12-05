@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {commands} from '../src/discord.js';
-import {guidePicker,readGuideControl,resolvePlace,withGuideControls} from '../src/discord-game-picker.js';
+import {guidePicker,readGuideControl,resolvePlace,withGuideControls,availableGuideGames} from '../src/discord-game-picker.js';
 import {LookupError} from '../src/pokeapi.js';
 const origin='https://example.com',owner='123456789012345678';
 test('every game-dependent slash command removes free text game option',()=>{
@@ -13,7 +13,7 @@ test('every game-dependent slash command removes free text game option',()=>{
  assert.deepEqual(commands.find(c=>c.name==='game').options||[],[]);
 });
 test('game dropdowns preserve query and reject other users',()=>{
- const name='Route 4',p=guidePicker('place',name,owner,origin);
+ const name='Route 4',p=guidePicker('place',name,owner,origin,['black','white']);
  const m=p.components.flatMap(r=>r.components).find(m=>m.options.some(o=>o.value==='black'));
  assert.ok(m);assert.ok(p.components.every(r=>r.components[0].options.length<=25));
  const data={custom_id:m.custom_id,values:['black']};
@@ -33,4 +33,15 @@ test('guide controls keep the original query across navigation',()=>{
  assert.equal(readGuideControl(next,owner,result,origin).page,2);
  assert.equal(readGuideControl(next,owner,result,origin).name,'route-4');
  assert.equal(readGuideControl(next,owner,result,origin).game,'black');
+});
+
+test('route picker excludes versions without matching geographic records',async()=>{
+ const dex={lookup:async(c,k)=>{if(k==='unova-route-4')return {key:k,data:{version_groups:[{name:'black-white'},{name:'black-2-white-2'}]}};throw new LookupError('not found',404);}};
+ const games=await availableGuideGames({dex},'place','Route 4');
+ assert.deepEqual(games,['black','white','black-2','white-2']);
+ assert.ok(!games.includes('emerald')&&!games.includes('platinum'));
+});
+test('maps list only versions with matching map assets',async()=>{
+ const dex={lookup:async(c,k)=>({key:k,data:{version_groups:[{name:'ruby-sapphire'},{name:'emerald'},{name:'omega-ruby-alpha-sapphire'}]}})};
+ assert.deepEqual(await availableGuideGames({dex},'map','mauville-city'),['emerald','omega-ruby','alpha-sapphire']);
 });

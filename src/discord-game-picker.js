@@ -1,6 +1,9 @@
 import {gameVersions,gameName,encounterGame} from './discord-locations.js';
 import {normalize,LookupError,pretty} from './pokeapi.js';
-import {mapMessage,guideMessage,encounterMessage,trainerMessage} from './discord-guides.js';
+import {mapMessage,guideMessage,encounterMessage,trainerMessage,mapSupportsGame,group} from './discord-guides.js';
+import {guideFor,guides} from '../public/guide-registry.js';
+import {mapsFor} from '../public/map-assets.js';
+import {areaRows} from '../public/encounter-view.js';
 export const guideCommands=['map','place','encounters','trainer','game'];
 const regions=[
  ['kanto','red blue yellow red-japan green-japan blue-japan firered leafgreen lets-go-pikachu lets-go-eevee'],
@@ -40,11 +43,11 @@ function stateUrl(origin,cmd,name,game,page,base){
 }
 const cid=(cmd,owner,action,page=1)=>['rdguide',cmd,owner,action,page].join(':');
 const btn=(label,custom_id,disabled=false)=>({type:2,style:2,label,custom_id,disabled});
-export function guidePicker(cmd,name,owner,origin){
- const choices=[...(cmd==='game'?[]:[{label:'All games',value:'all'}]),...gameVersions.map(value=>({label:gameName(value),value}))];
+export function guidePicker(cmd,name,owner,origin,versions=[]){
+ const choices=versions.map(value=>({label:gameName(value),value}));
  const components=[];
  for(let start=0;start<choices.length;start+=25)components.push({type:1,components:[{type:3,custom_id:cid(cmd,owner,'pick'+start),placeholder:'Select a game ('+(Math.floor(start/25)+1)+'/'+Math.ceil(choices.length/25)+')',min_values:1,max_values:1,options:choices.slice(start,start+25)}]});
- return {content:null,embeds:[{title:cmd==='game'?'Game encyclopedia':pretty(name),description:'Choose a game from the dropdown menus.',url:stateUrl(origin,cmd,name,null,1),color:0x27C7E8}],components,allowed_mentions:{parse:[]}};
+ return {content:null,embeds:[{title:cmd==='game'?'Game encyclopedia':pretty(name),description:choices.length?'Choose a game with matching documented data.':'No matching game records are currently available. Missing data does not prove absence.',url:stateUrl(origin,cmd,name,null,1),color:0x27C7E8}],components,allowed_mentions:{parse:[]}};
 }
 export function readGuideControl(data,owner,message,origin){
  const parts=String(data?.custom_id||'').split(':');
@@ -68,6 +71,49 @@ export function withGuideControls(payload,cmd,name,game,owner,origin){
 export async function guideResult(api,cmd,name,game,origin,page=1){
  if(cmd==='trainer')return trainerMessage(name,game,origin,page);
  const category=cmd==='encounters'?'location-area':'location';
- const entry=await resolvePlace(api.dex,category,name,game);
+ let entry;if(game){const entries=await matchingEntries(api,cmd,name);const matches=entries.filter(e=>entryGames(e,cmd).has(game));if(matches.length>1){const preferred=matches.find(e=>e.key.startsWith(regionForGame(game)+'-'));if(!preferred)throw new LookupError('Multiple matching locations. Include the region in the name.',400);entry=preferred;}else entry=matches[0];if(!entry)throw new LookupError('No matching documented data for this game.',404);}else entry=await resolvePlace(api.dex,category,name,game);
  return (cmd==='map'?mapMessage:cmd==='place'?guideMessage:encounterMessage)(entry,game,origin,page);
 }
+
+const versionGroups={
+ 'red-blue':['red','blue'],yellow:['yellow'],'gold-silver':['gold','silver'],crystal:['crystal'],'ruby-sapphire':['ruby','sapphire'],emerald:['emerald'],'firered-leafgreen':['firered','leafgreen'],'diamond-pearl':['diamond','pearl'],platinum:['platinum'],'heartgold-soulsilver':['heartgold','soulsilver'],'black-white':['black','white'],'black-2-white-2':['black-2','white-2'],'x-y':['x','y'],'omega-ruby-alpha-sapphire':['omega-ruby','alpha-sapphire'],'sun-moon':['sun','moon'],'ultra-sun-ultra-moon':['ultra-sun','ultra-moon'],'lets-go-pikachu-lets-go-eevee':['lets-go-pikachu','lets-go-eevee'],'sword-shield':['sword','shield'],'the-isle-of-armor':['the-isle-of-armor-sword','the-isle-of-armor-shield'],'the-crown-tundra':['the-crown-tundra-sword','the-crown-tundra-shield'],'brilliant-diamond-shining-pearl':['brilliant-diamond','shining-pearl'],'legends-arceus':['legends-arceus'],'scarlet-violet':['scarlet','violet'],'the-teal-mask':['the-teal-mask-scarlet','the-teal-mask-violet'],'the-indigo-disk':['the-indigo-disk-scarlet','the-indigo-disk-violet'],'red-green':['red-japan','green-japan'],'blue':['blue-japan'],'legends-za':['legends-za'],'mega-dimension':['mega-dimension']
+};
+const sortedGames=found=>gameVersions.filter(v=>found.has(v));
+function placeVersions(entry){
+ const found=new Set((entry.data.version_groups||[]).flatMap(v=>versionGroups[v.name]||[]));
+ for(const name of guideFor(entry.key)?.games||[]){try{const v=encounterGame(name);if(v)found.add(v);}catch{}}
+ for(const v of gameVersions)if(mapsFor(entry.key).some(a=>mapSupportsGame(a,v)))found.add(v);
+ return found;
+}
+async function candidates(dex,category,name){
+ const q=normalize(name),numbered=/^route-\d+(?:-[a-z0-9-]+)?$/.test(q);
+ let keys=numbered?regions.map(([r])=>r+'-'+q):[q];
+ if(category==='location-area')keys=keys.flatMap(k=>[k,k+'-area']);
+ const result=[];
+ for(let i=0;i<keys.length;i+=5)await Promise.all(keys.slice(i,i+5).map(async k=>{try{result.push(await dex.lookup(category,k));}catch(e){if(e.status!==404)throw e;}}));
+ return result;
+}
+function entryGames(entry,cmd){
+ if(cmd==='encounters')return new Set(areaRows(entry.data).map(r=>r.game));
+ if(cmd==='map')return new Set(gameVersions.filter(game=>mapsFor(entry.key).some(a=>mapSupportsGame(a,game))));
+ return placeVersions(entry);
+}
+async function matchingEntries(api,cmd,name){
+ const entries=await candidates(api.dex,cmd==='encounters'?'location-area':'location',name);
+ if(cmd==='encounters'&&!entries.length){
+  const parents=await candidates(api.dex,'location',name);
+  for(const parent of parents){const areas=parent.data.areas||[];if(areas.length===1)entries.push(await api.dex.lookup('location-area',areas[0].name));}
+ }
+ return entries;
+}
+export async function availableGuideGames(api,cmd,name){
+ if(cmd==='game')return [...gameVersions];
+ const found=new Set(),q=normalize(name);
+ if(cmd==='trainer'){
+  for(const guide of Object.values(guides))for(const v of guide.versions)if(v.areas.some(a=>(a.trainers||[]).some(t=>normalize(t.name)===q)))for(const game of gameVersions)if(group(game)===v.key)found.add(game);
+  return sortedGames(found);
+ }
+ for(const entry of await matchingEntries(api,cmd,name))for(const game of entryGames(entry,cmd))found.add(game);
+ return sortedGames(found);
+}
+export async function filteredGuidePicker(api,cmd,name,owner,origin){return guidePicker(cmd,name,owner,origin,await availableGuideGames(api,cmd,name));}

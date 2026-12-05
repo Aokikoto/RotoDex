@@ -3,7 +3,7 @@ import { pretty, evolutionLines, LookupError } from './pokeapi.js';
 import {summary} from './encyclopedia.js';
 import {label} from '../public/catalog.js';
 import {gameChoices,encounterGame,locationMessage,locationPicker,readLocationControl} from './discord-locations.js';
-import {guideCommands,guidePicker,readGuideControl,withGuideControls,guideResult} from './discord-game-picker.js';
+import {guideCommands,readGuideControl,withGuideControls,guideResult,filteredGuidePicker} from './discord-game-picker.js';
 export {locationMessage};
 const shortcuts={move:'move',ability:'ability',item:'item',berry:'berry',area:'location-area',region:'region',game:'version',nature:'nature',type:'type',character:'character',species:'pokemon-species',form:'pokemon-form',breeding:'egg-group',tm:'machine',evolution:'evolution-chain'};
 export const commands=[{name:'pokemon',description:'Look up a main-series Pokémon by name or National Dex ID',type:1,options:[{name:'name',description:'Pokémon name or ID',type:3,required:true}]},...['location','events'].map(name=>({name,description:name==='location'?'Find Pokémon encounters with a clickable game picker':'Find historical Pokémon events with a clickable game picker',type:1,options:[{name:'pokemon',description:'Pokémon name or ID',type:3,required:true}]}))];
@@ -57,15 +57,15 @@ export async function handleDiscord(request,env,ctx,api) {
   ctx.waitUntil((async()=>{
     let payload;
     try { const origin=new URL(request.url).origin; const cmd=i.data.name;
-    if(control?.cmd){if(control.action==='menu')payload=guidePicker(control.cmd,control.name,owner,origin);else {const result=control.cmd==='game'?resourceMessage(await api.dex.lookup('version',control.game),origin):await guideResult(api,control.cmd,control.name,control.game,origin,control.page);payload=withGuideControls(result,control.cmd,control.name,control.game,owner,origin);}}
+    if(control?.cmd){if(control.action==='menu')payload=await filteredGuidePicker(api,control.cmd,control.name,owner,origin);else {const result=control.cmd==='game'?resourceMessage(await api.dex.lookup('version',control.game),origin):await guideResult(api,control.cmd,control.name,control.game,origin,control.page);payload=withGuideControls(result,control.cmd,control.name,control.game,owner,origin);}}
     else if(control){const p=await api.locations(control.id,control.action==='menu'?null:control.game);payload=control.action==='menu'?locationPicker(p,control.eventOnly,owner):{content:null,...locationMessage(p,origin,control.eventOnly,control.page,owner)};}
     else if(cmd==='pokemon')payload=pokemonMessage(await api.pokemon(name),origin);
     else if(cmd==='location'||cmd==='events'){const p=await api.locations(name,encounterGame(game));payload=game||page?locationMessage(p,origin,cmd==='events',page,owner):locationPicker(p,cmd==='events',owner);}
-    else if(guideCommands.includes(cmd)){const q=cmd==='game'?'game':name;if(game||page||(cmd==='game'&&name)){const selected=encounterGame(cmd==='game'?name:game);const result=cmd==='game'?resourceMessage(await api.dex.lookup('version',selected),origin):await guideResult(api,cmd,q,selected,origin,page);payload=withGuideControls(result,cmd,q,selected,owner,origin);}else payload=guidePicker(cmd,q,owner,origin);}
+    else if(guideCommands.includes(cmd)){const q=cmd==='game'?'game':name;if(game||page||(cmd==='game'&&name)){const selected=encounterGame(cmd==='game'?name:game);const result=cmd==='game'?resourceMessage(await api.dex.lookup('version',selected),origin):await guideResult(api,cmd,q,selected,origin,page);payload=withGuideControls(result,cmd,q,selected,owner,origin);}else payload=await filteredGuidePicker(api,cmd,q,owner,origin);}
     else if(cmd==='team')payload={embeds:[{title:'RotoDex Team Builder',description:'Plan six Pokémon, their moves, abilities, items and natures.',url:origin+'/team.html',color:0x27C7E8}],allowed_mentions:{parse:[]}};
     else if(cmd==='search')payload=searchMessage(await api.dex.search(name),name,origin);
     else {const category=cmd==='lookup'?i.data.options.find(o=>o.name==='category')?.value:shortcuts[cmd];payload=resourceMessage(await api.dex.lookup(category,name),origin);} }
-    catch(e){ const message=e instanceof LookupError?e.message:'Unable to retrieve that entry right now.'; if(control?.cmd){payload={...guidePicker(control.cmd,control.name,owner,new URL(request.url).origin),content:message};}else payload={content:message,allowed_mentions:{parse:[]}}; }
+    catch(e){ const message=e instanceof LookupError?e.message:'Unable to retrieve that entry right now.'; if(control?.cmd){payload={content:message,allowed_mentions:{parse:[]}};}else payload={content:message,allowed_mentions:{parse:[]}}; }
     try {
       const r=await fetch('https://discord.com/api/v10/webhooks/'+encodeURIComponent(i.application_id)+'/'+encodeURIComponent(i.token)+'/messages/@original',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(6000)});
       if(!r.ok) console.error('Discord response failed:',r.status);
