@@ -1,3 +1,4 @@
+import {classicMapAssets} from './classic-map-assets.js';
 import {expandedMapAssets} from './expanded-map-assets.js';
 // Individually selected game illustrations for contextual, noncommercial reference.
 // The source archive labels these fair-use game screenshots, not freely licensed images.
@@ -11,7 +12,7 @@ export const mapAssets=[
  asset('goldenrod-hgss','Goldenrod_City_HGSS.png','6/65','Goldenrod City — city layout','HeartGold / SoulSilver','City layout for navigating the town.','Gabo 2oo','goldenrod-city','hgss'),
  asset('route110-e','Hoenn_Route_110_E.png','4/42','Hoenn Route 110 — route layout','Emerald','Route layout between Slateport and Mauville.','Pokeant','hoenn-route-110','rse'),
  asset('pallet-frlg','Pallet_Town_FRLG.png','7/77','Pallet Town — town layout','FireRed / LeafGreen','Town layout showing the houses and laboratory.','Amiosi','pallet-town','frlg')
- ,...expandedMapAssets
+ ,...expandedMapAssets,...classicMapAssets
 ];
 export const mapGameIds=a=>a.versions||a.game.split(' / ').map(g=>g.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''));
 export function mapsFor(location,version=null){return mapAssets.filter(a=>a.location===location&&(!version||a.version===version||mapGameIds(a).includes(version)));}
