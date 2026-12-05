@@ -24,3 +24,31 @@ test('all four Kahunas expose game-specific verified Grand Trials, Hapu rematch 
  assert.ok(!modernArchivedBattles('nanu','ultra-sun').some(r=>r.battleLabel==='Rematch — Aether House'));
  assert.ok(modernArchivedBattles('nanu','ultra-moon').some(r=>r.battleLabel==='Rematch — Aether House'));
 });
+
+test('verified encounter types and locations survive version-specific archive lookup',()=>{
+ const check=(name,game,id,label)=>{
+  const b=modernArchivedBattles(name,game).find(r=>r.battle==='modern:'+game+':'+id);
+  assert.ok(b,game+' '+name+' '+id);
+  assert.equal(b.battleLabel,label);
+  assert.equal(b.verified,true);
+  assert.ok(b.t.extraSources.some(s=>s.includes('serebii.net')));
+ };
+ for(const game of ['x','y']){
+  check('korrina',game,'613','First Battle — Geosenge Town');
+  check('korrina',game,'21','Gym Battle — Shalour Gym');
+ }
+ for(const game of ['omega-ruby','alpha-sapphire']){
+  check('steven',game,'557','Pokémon League Battle — Ever Grande City — Pokémon League');
+  check('steven',game,'913','Rematch — Ever Grande City — Pokémon League');
+ }
+ check('courtney','omega-ruby','697','Rematch — Petalburg City');
+ check('matt','alpha-sapphire','686','Rematch — Petalburg City');
+ check('bea','sword','211','Champion Cup — Finals — Wyndon Stadium');
+ check('allister','shield','212','Champion Cup — Finals — Wyndon Stadium');
+ assert.ok(!modernArchivedBattles('bea','shield').length);
+ for(const game of ['scarlet','violet']){
+  check('iono',game,'395','Gym Battle — Levincia Gym');
+  check('iono',game,'396','Rematch — Levincia Gym');
+  check('geeta',game,'360','Academy Ace Tournament — Mesagoza — Academy');
+ }
+});
