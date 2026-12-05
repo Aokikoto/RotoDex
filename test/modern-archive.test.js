@@ -67,3 +67,25 @@ test('ORAS named route trainers expose source-linked first battles and rematches
   assert.ok(twins.some(r=>r.battleLabel==='Double Battle Rematch — Route 103'));
  }
 });
+
+test('Kalos routes 2–8 include standard, double, sky and story multi encounters',()=>{
+ for(const game of ['x','y']){
+  for(const [name,id,label] of [
+   ['austin','37','First Battle — Route 2'],
+   ['wheaton','70','First Battle — Route 4'],
+   ['grover','72','First Battle — Route 4'],
+   ['faith-joy','88','Double Battle — Route 5'],
+   ['jan-erin','69','Double Battle — Route 6'],
+   ['tierno','438','Multi Battle with Trevor — Route 7'],
+   ['trevor','439','Multi Battle with Tierno — Route 7'],
+   ['howe','20','Sky Battle — Route 8']
+  ]){
+   const battle=modernArchivedBattles(name,game).find(r=>r.battle==='modern:'+game+':'+id);
+   assert.ok(battle,game+' '+name);
+   assert.equal(battle.battleLabel,label);
+   assert.equal(battle.verified,true);
+   assert.ok(battle.t.extraSources.some(s=>s.includes('Kalos_Route_')));
+   assert.ok(battle.t.extraSources.some(s=>s.includes('pokearth/kalos/route')));
+  }
+ }
+});
