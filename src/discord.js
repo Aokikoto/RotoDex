@@ -2,10 +2,10 @@ import {mapMessage,guideMessage,encounterMessage,trainerMessage} from './discord
 import { pretty, evolutionLines, LookupError } from './pokeapi.js';
 import {summary} from './encyclopedia.js';
 import {label} from '../public/catalog.js';
-import {gameChoices,encounterGame,locationMessage} from './discord-locations.js';
+import {gameChoices,encounterGame,locationMessage,locationPicker,readLocationControl} from './discord-locations.js';
 export {locationMessage};
 const shortcuts={move:'move',ability:'ability',item:'item',berry:'berry',area:'location-area',region:'region',game:'version',nature:'nature',type:'type',character:'character',species:'pokemon-species',form:'pokemon-form',breeding:'egg-group',tm:'machine',evolution:'evolution-chain'};
-export const commands=[{name:'pokemon',description:'Look up a main-series Pokémon by name or National Dex ID',type:1,options:[{name:'name',description:'Pokémon name or ID',type:3,required:true}]},...['location','events'].map(name=>({name,description:name==='location'?'Find documented Pokémon encounters':'Find curated historical Pokémon events',type:1,options:[{name:'pokemon',description:'Pokémon name or ID',type:3,required:true},{name:'game',description:'Choose a game version (optional; defaults to all games)',type:3,required:false,autocomplete:true},{name:'page',description:'Result page number',type:4,required:false,min_value:1}]}))];
+export const commands=[{name:'pokemon',description:'Look up a main-series Pokémon by name or National Dex ID',type:1,options:[{name:'name',description:'Pokémon name or ID',type:3,required:true}]},...['location','events'].map(name=>({name,description:name==='location'?'Find Pokémon encounters with a clickable game picker':'Find historical Pokémon events with a clickable game picker',type:1,options:[{name:'pokemon',description:'Pokémon name or ID',type:3,required:true}]}))];
 commands.push({name:'search',description:'Search Pokémon encyclopedia names across categories',type:1,options:[{name:'query',description:'Name or partial name',type:3,required:true}]},{name:'lookup',description:'Look up any supported resource by category and name or ID',type:1,options:[{name:'category',description:'Resource category, e.g. item or evolution-chain',type:3,required:true},{name:'name',description:'Name or numeric ID',type:3,required:true}]},...Object.keys(shortcuts).map(name=>({name,description:'Look up '+label(shortcuts[name])+' data by name or ID',type:1,options:[{name:'name',description:'Name or numeric ID',type:3,required:true}]})));
 commands.push(...['map','place','encounters','trainer'].map(name=>({name,description:({map:'View an in-game map',place:'Read a game location guide',encounters:'View wild encounters in a location area',trainer:'Look up a documented trainer battle'})[name],type:1,options:[{name:'name',description:'Location, area or trainer name',type:3,required:true},{name:'game',description:'Game or version group',type:3,required:false},{name:'page',description:'Result page number',type:4,required:false,min_value:1}]})),{name:'team',description:'Open the RotoDex team builder',type:1});
 const encoder=new TextEncoder();
@@ -43,15 +43,22 @@ export async function handleDiscord(request,env,ctx,api) {
   try { i=JSON.parse(raw); } catch { return new Response('Invalid JSON',{status:400}); }
   if(i.type===1) return Response.json({type:1});
   if(i.type===4){const focused=i.data?.options?.find(o=>o.focused);return Response.json({type:8,data:{choices:focused?.name==='game'&&['location','events'].includes(i.data.name)?gameChoices(focused.value):[]}});}
-  if(i.type!==2 || !commands.some(c=>c.name===i.data?.name)) return Response.json({type:4,data:{content:'Unknown command.',flags:64}});
+  const owner=i.member?.user?.id??i.user?.id;
+  let control=null;
+  if(i.type===3){
+    try {control=readLocationControl(i.data,owner);}catch{return Response.json({type:4,data:{content:'Invalid game selection.',flags:64}});}
+    if(control?.forbidden)return Response.json({type:4,data:{content:'Use your own /location or /events command to browse.',flags:64}});
+    if(!control)return Response.json({type:4,data:{content:'Unknown control.',flags:64}});
+  }else if(i.type!==2 || !commands.some(c=>c.name===i.data?.name)) return Response.json({type:4,data:{content:'Unknown command.',flags:64}});
   const name=i.data.options?.find(o=>o.name==='name'||o.name==='pokemon'||o.name==='query')?.value;
   const game=i.data.options?.find(o=>o.name==='game')?.value;
   const page=i.data.options?.find(o=>o.name==='page')?.value;
   ctx.waitUntil((async()=>{
     let payload;
     try { const origin=new URL(request.url).origin; const cmd=i.data.name;
-    if(cmd==='pokemon')payload=pokemonMessage(await api.pokemon(name),origin);
-    else if(cmd==='location'||cmd==='events')payload=locationMessage(await api.locations(name,encounterGame(game)),origin,cmd==='events',page);
+    if(control){const p=await api.locations(control.id,control.action==='menu'?null:control.game);payload=control.action==='menu'?locationPicker(p,control.eventOnly,owner):{content:null,...locationMessage(p,origin,control.eventOnly,control.page,owner)};}
+    else if(cmd==='pokemon')payload=pokemonMessage(await api.pokemon(name),origin);
+    else if(cmd==='location'||cmd==='events'){const p=await api.locations(name,encounterGame(game));payload=game||page?locationMessage(p,origin,cmd==='events',page,owner):locationPicker(p,cmd==='events',owner);}
     else if(cmd==='map'||cmd==='place')payload=(cmd==='map'?mapMessage:guideMessage)(await api.dex.lookup('location',name),game,origin,page);
     else if(cmd==='encounters')payload=encounterMessage(await api.dex.lookup('location-area',name),game,origin,page);
     else if(cmd==='trainer')payload=trainerMessage(name,game,origin,page);
@@ -64,7 +71,7 @@ export async function handleDiscord(request,env,ctx,api) {
       if(!r.ok) console.error('Discord response failed:',r.status);
     } catch { console.error('Discord response could not be delivered'); }
   })());
-  return Response.json({type:5});
+  return Response.json({type:control?6:5});
 }
 
 export function resourceMessage(entry,origin){

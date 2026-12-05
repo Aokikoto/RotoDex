@@ -1,4 +1,4 @@
-import {pretty,normalize,LookupError} from './pokeapi.js';
+import {pretty,LookupError} from './pokeapi.js';
 
 // Core game version identifiers from the PokéAPI versions catalog; DLC and Japanese releases included.
 const ids='red blue yellow gold silver crystal ruby sapphire emerald firered leafgreen diamond pearl platinum heartgold soulsilver black white black-2 white-2 x y omega-ruby alpha-sapphire sun moon ultra-sun ultra-moon lets-go-pikachu lets-go-eevee sword shield the-isle-of-armor-sword the-isle-of-armor-shield the-crown-tundra-sword the-crown-tundra-shield brilliant-diamond shining-pearl legends-arceus scarlet violet the-teal-mask-scarlet the-teal-mask-violet the-indigo-disk-scarlet the-indigo-disk-violet red-japan green-japan blue-japan legends-za mega-dimension'.split(' ');
@@ -53,7 +53,7 @@ export function groupedEncounterFields(rows,selectedGame){
  }
  return fields;
 }
-export function locationMessage(p,origin,eventOnly=false,page=1){
+export function locationMessage(p,origin,eventOnly=false,page=1,owner=null){
  const q=new URLSearchParams({pokemon:p.name,tab:eventOnly?'events':'all'});if(p.game)q.set('game',p.game);
  const fields=eventOnly?p.events.flatMap(e=>{
   const title=(e.games.map(gameName).join(' / ')+' — '+e.title).slice(0,256);
@@ -68,8 +68,43 @@ export function locationMessage(p,origin,eventOnly=false,page=1){
  }
  if(current.length)pages.push(current);
  const total=Math.max(1,pages.length),index=Math.max(1,Math.min(total,Math.floor(Number(page)||1)));
- const description=(p.game?gameName(p.game):'All games')+' • '+(eventOnly?p.events.length+' recorded events':new Set(p.locations.map(r=>JSON.stringify([r.game,r.location]))).size+' game/location combinations')+(fields.length?'\nPage '+index+' of '+total+(total>1?' • Use the page option for more.':''):'\nNo records in the selected data.');
+ const description=(p.game?gameName(p.game):'All games')+' • '+(eventOnly?p.events.length+' recorded events':new Set(p.locations.map(r=>JSON.stringify([r.game,r.location]))).size+' game/location combinations')+(fields.length?'\nPage '+index+' of '+total+(total>1?(owner?' • Use the navigation buttons.':' • Use the page option for more.'):''):'\nNo records in the selected data.');
  const embed={title:p.displayName+' — '+(eventOnly?'Events':'Locations'),url:origin+'/?'+q,description,color:0x27C7E8,fields:pages[index-1]||[],footer:{text:'RotoDex • Partial coverage; missing records do not mean unavailable.'}};
  if(p.artwork)embed.thumbnail={url:p.artwork};
- return {embeds:[embed],allowed_mentions:{parse:[]}};
+ return {embeds:[embed],allowed_mentions:{parse:[]},...(owner&&p.id?{components:gameControls(p,eventOnly,owner,index,total)}:{})};
+}
+
+const controlId=(action,eventOnly,id,owner,game='all',page=1)=>['rdloc',action,eventOnly?'e':'l',id,owner,game,page].join(':');
+const button=(label,custom_id,disabled=false)=>({type:2,style:2,label,custom_id,disabled});
+export function gameControls(p,eventOnly,owner,page=1,total=1,selecting=false){
+ const rows=[];
+ if(selecting){
+  const choices=[{label:'All games',value:'all'},...ids.map(value=>({label:gameName(value),value}))];
+  for(let start=0;start<choices.length;start+=25){
+   rows.push({type:1,components:[{type:3,custom_id:controlId('pick'+start,eventOnly,p.id,owner),placeholder:'Select a game ('+(Math.floor(start/25)+1)+'/'+Math.ceil(choices.length/25)+')',min_values:1,max_values:1,options:choices.slice(start,start+25)}]});
+  }
+ }else{
+  const selected=p.game||'all';
+  rows.push({type:1,components:[
+   button('Previous',controlId('page',eventOnly,p.id,owner,selected,page-1),page<=1),
+   button('Next',controlId('page',eventOnly,p.id,owner,selected,page+1),page>=total),
+   button('Change game',controlId('menu',eventOnly,p.id,owner,selected,page))
+  ]});
+ }
+ return rows;
+}
+export function locationPicker(p,eventOnly,owner){
+ const embed={title:p.displayName+' — '+(eventOnly?'Events':'Locations'),description:'Choose a game from the menus below, or select **All games**.',color:0x27C7E8};
+ if(p.artwork)embed.thumbnail={url:p.artwork};
+ return {content:null,embeds:[embed],components:gameControls(p,eventOnly,owner,1,1,true),allowed_mentions:{parse:[]}};
+}
+export function readLocationControl(data,owner){
+ const parts=String(data?.custom_id||'').split(':');
+ if(parts.length!==7||parts[0]!=='rdloc')return null;
+ const [,action,mode,id,expectedOwner,version,page]=parts;
+ if(!/^(l|e)$/.test(mode)||!/^\d{1,10}$/.test(id)||!/^\d{1,22}$/.test(expectedOwner)||!(/^(menu|page|pick\d+)$/.test(action)))return null;
+ if(owner!==expectedOwner)return {forbidden:true};
+ const selected=action.startsWith('pick')?data.values?.[0]:version;
+ if(!selected)return null;
+ return {action, eventOnly:mode==='e',id,game:encounterGame(selected),page:action==='page'?Math.max(1,Math.min(10000,Number(page)||1)):1};
 }
