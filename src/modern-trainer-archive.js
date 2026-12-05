@@ -97,6 +97,15 @@ for(const [name,area,ids,double] of trainerEyeRows)ids.forEach((id,i)=>{
  trainerEye.set(String(id),{name,label:[double?(i?'Double Battle Rematch':'Double Battle'):(i?'Rematch':'First Battle'),area]});
 });
 const trainerEyeSources=['https://www.serebii.net/omegarubyalphasapphire/trainer/','https://bulbapedia.bulbagarden.net/wiki/List_of_Trainer%27s_Eye_Trainers'];
+// Route tables checked against both reference sites. Expected trainer slug guards against ID drift.
+const kalosRouteGroups=[[2,[[37,"austin"]]],[3,[[55,"oliver"],[57,"ella"],[52,"bridget"],[49,"brighton"]]],[4,[[70,"wheaton"],[71,"fabian"],[72,"grover"],[459,"roland"],[460,"calida"],[68,"agnes"],[56,"adrian"],[58,"mia"],[67,"gabe"]]],[5,[[573,"tierno","First Battle"],[88,"faith-joy","Double Battle"],[60,"hamish"],[164,"winnie"],[165,"florin"],[603,"tyson"],[85,"heike"],[41,"keita"],[42,"anthony"]]],[6,[[80,"hiroko"],[79,"eriko"],[86,"jerome"],[77,"takemi"],[78,"mari"],[43,"jacob"],[69,"jan-erin","Double Battle"],[89,"brigitte"],[44,"tyler"],[87,"roderick"]]],[7,[[91,"georgia"],[92,"mona-paolo","Double Battle"],[90,"pierre"],[438,"tierno","Multi Battle with Trevor"],[439,"trevor","Multi Battle with Tierno"]]],[8,[[481,"paulette"],[480,"rhys"],[104,"cadoc"],[20,"howe","Sky Battle"],[99,"genevieve"],[119,"aveza","Sky Battle"],[96,"wharton"],[97,"shad"],[100,"marissa"],[117,"colm","Sky Battle"],[102,"estaban"],[101,"ramses"]]]];
+const kalosRoutes=new Map();
+for(const [route,entries] of kalosRouteGroups)for(const [id,name,kind] of entries){
+ kalosRoutes.set(String(id),{name,label:[kind||'First Battle','Route '+route],sources:[
+ 'https://bulbapedia.bulbagarden.net/wiki/Kalos_Route_'+route,
+ 'https://www.serebii.net/pokearth/kalos/route'+route+'.shtml'
+ ]});
+}
 function knownEncounter(game,id,name,role){
  const map=game==='x'||game==='y'?xy:game==='omega-ruby'||game==='alpha-sapphire'?hoenn:game==='sword'||game==='shield'?galar:game==='scarlet'||game==='violet'?paldea:game.startsWith('ultra')?ultraLeague:alolaLeague;
  if(map[id])return map[id];
@@ -115,7 +124,8 @@ export function modernArchivedBattles(name,game){
  for(const r of rows){
   const [,name,display,cls,role,location,party,id,format]=r;
   const eye=(game==='omega-ruby'||game==='alpha-sapphire')&&trainerEye.get(id)?.name===r[0]?trainerEye.get(id):null;
-  const verified=eye?.label||knownEncounter(game,id,name,role);
+  const kalos=(game==='x'||game==='y')&&kalosRoutes.get(id)?.name===r[0]?kalosRoutes.get(id):null;
+  const verified=kalos?.label||eye?.label||knownEncounter(game,id,name,role);
   if(verified===false)continue;
   const area=verified?.[1]||location||'Location unverified';
   const team=party.map(([name,level,ability,heldItem,moves,id,types,possibleAbilities,learnset,form])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),types,possibleAbilities,learnset:!!learnset,form,...(id?{id}:{})}));
@@ -124,7 +134,7 @@ export function modernArchivedBattles(name,game){
   const levels=team.map(p=>p.level),range=Math.min(...levels)===Math.max(...levels)?'Lv. '+levels[0]:'Lv. '+Math.min(...levels)+'–'+Math.max(...levels);
   const kind=verified?.[0]||format||'Battle';
   const label=kind+' — '+area;
-  const t={name:role?name:display,role,team,source,archive:true,condition:[verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(verified?{extraSources:eye?trainerEyeSources:encounterSources(game,name)}: {})};
+  const t={name:role?name:display,role,team,source,archive:true,condition:[verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(verified?{extraSources:kalos?.sources||(eye?trainerEyeSources:encounterSources(game,name))}: {})};
   results.push({key:slug(area),v:{key:game,name:game},t,battle:'modern:'+game+':'+id,battleLabel:label,choiceLabel:verified?label:kind+' ('+range+') — '+area,verified:!!verified,priority:kind==='First Battle'||kind==='Double Battle'?0:kind==='Rematch'||kind==='Double Battle Rematch'?1:kind==='Title Defense'?2:3});
  }
  return results.sort((a,b)=>a.priority-b.priority);
