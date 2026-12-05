@@ -37,15 +37,3 @@ test('expanded location inventories keep newer regions and DLC in the documented
  assert.ok(placesFor('mega-dimension',{includeMaps:false}).includes('hyperspace-lumiose'));
  assert.ok(!placesFor('legends-za',{includeMaps:false}).includes('hyperspace-lumiose'));
 });
-
-
-test('Orre places retain common and edition-exclusive game membership',()=>{
- assert.ok(placesFor('colosseum',{includeMaps:false}).includes('outskirt-stand'));
- assert.ok(placesFor('xd',{includeMaps:false}).includes('outskirt-stand'));
- assert.ok(placesFor('colosseum',{includeMaps:false}).includes('the-under'));
- assert.ok(!placesFor('xd',{includeMaps:false}).includes('the-under'));
- assert.ok(placesFor('xd',{includeMaps:false}).includes('gateon-port'));
- assert.ok(!placesFor('colosseum',{includeMaps:false}).includes('gateon-port'));
- assert.equal(worldDirectory['phenac-city'].region,'orre');
- assert.equal(worldDirectory['phenac-city'].id,1096);
-});

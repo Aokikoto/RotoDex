@@ -8,7 +8,7 @@ import {regionForGame} from '../src/discord-game-picker.js';
 
 const regions=[
  'kanto','sevii-islands','johto','hoenn','sinnoh','unova','kalos','alola','ultra-space','galar',
- 'isle-of-armor','crown-tundra','hisui','paldea','kitakami','blueberry-academy','hyperspace-lumiose','orre',
+ 'isle-of-armor','crown-tundra','hisui','paldea','kitakami','blueberry-academy','hyperspace-lumiose',
 ];
 const seviiLocations=new Set((
  'one-island two-island three-island four-island five-island six-island seven-island kindle-road treasure-beach mt-ember cape-brink '+

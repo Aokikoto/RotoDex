@@ -28,15 +28,7 @@ const indigoDisk = ('blueberry-academy blueberry-cafeteria league-club-room tera
 
 const lumiose = ['lumiose-city', ...Array.from({length: 20}, (_, index) => 'legends-za-wild-zone-' + (index + 1))];
 
-const orreShared=('orre outskirt-stand phenac-city phenac-stadium pyrite-town agate-village relic-cave relic-stone '+
-  'mt-battle realgam-tower snagem-hideout orre-colosseum').split(' ');
-
 export const expandedPlaceInventory = {
-  // https://serebii.net/pokearth/orre/ and https://bulbapedia.bulbagarden.net/wiki/Orre
-  colosseum:[...orreShared,'shadow-pokemon-lab','pyrite-bldg','pyrite-cave','pyrite-colosseum',
-    'the-under','the-under-subway','under-colosseum','deep-colosseum'],
-  xd:[...orreShared,'pokemon-hq-lab','gateon-port','cipher-lab','pokespot','onbs','cipher-key-lair','citadark-isle',
-    'kaminkos-house','ss-libra','rock-poke-spot','oasis-poke-spot','cave-poke-spot','tower-colosseum'],
   // https://bulbapedia.bulbagarden.net/wiki/Hisui#Notable_locations
   'legends-arceus': hisui,
   // https://bulbapedia.bulbagarden.net/wiki/Paldea
