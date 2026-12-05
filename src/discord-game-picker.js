@@ -59,7 +59,8 @@ export function readGuideControl(data,owner,message,origin){
  if(!guideCommands.includes(cmd)||!/^\d{1,22}$/.test(expectedOwner)||!/^(menu|prev|next|pick\d+)$/.test(action))return null;
  if(owner!==expectedOwner)return {forbidden:true};
  const container=message?.components?.find(c=>c.type===17);
- const heading=container?.components?.[0]?.content||'';
+ const header=container?.components?.[0];
+ const heading=header?.type===9?header.components?.[0]?.content||'':header?.content||'';
  const containerUrl=heading.match(/^## \[[^\n]*?\]\((https?:\/\/[^\s)]+)\)/)?.[1];
  const url=new URL(message?.embeds?.[0]?.url||containerUrl||'/',origin);
  if(url.origin!==origin||url.searchParams.get('rdcmd')!==cmd)return null;
@@ -85,7 +86,8 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
   const reward=metadata.find(line=>line.startsWith('Prize money: '));
   const conditions=metadata.filter(line=>line!==reward&&!/^Battle \d+ of \d+$/.test(line));
   const summary=[shortBattle,reward?.replace('Prize money: ','**Prize:** ')].filter(Boolean).join(' · ');
-  const children=[display(['## ['+embed.title+']('+embed.url+')','-# '+location,summary,...conditions].filter(Boolean).join('\n'))];
+  const heading=display(['## ['+embed.title+']('+embed.url+')','-# '+location,summary,...conditions].filter(Boolean).join('\n'));
+  const children=[embed.thumbnail?.url?{type:9,components:[heading],accessory:{type:11,media:{url:embed.thumbnail.url},description:embed.title+' trainer sprite'}}:heading];
   const team=payload.embeds.slice(1);
   if(team.length)children.push(separator());
   for(const [index,mon] of team.entries()){
