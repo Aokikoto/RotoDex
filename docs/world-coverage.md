@@ -6,9 +6,10 @@ The canonical directory contains 1,086 source locations (excluding Orre) and sto
 
 ## Map coverage handoff
 
-The map registry now includes 168 assets: six previously curated maps plus 162 new catalogue entries. The original international Kanto numbered routes and the Ruby/Sapphire/Emerald Hoenn numbered routes are represented, with game-specific variants and selected floor, cave, and underwater layouts. This is not full location coverage. The underlying directory is also incomplete.
+The map registry now includes 515 catalogue assets: six previously curated maps, 162 initial expanded entries, and 347 classic-game entries (201 Gold/Silver/Crystal and 146 FireRed/LeafGreen). The latter include numbered routes, towns, individual floors, and version or story-state variants. The original international Kanto numbered routes and the Ruby/Sapphire/Emerald Hoenn numbered routes are represented, with game-specific variants and selected floor, cave, and underwater layouts. This is not full location coverage. The underlying directory is also incomplete.
 
 - `public/expanded-map-assets.js`: imported catalogue entries, explicit version membership, canonical location keys, source links, deterministic file paths.
+- `public/classic-map-assets.js`: additional GSC/FRLG maps from the corresponding paginated Archives categories; canonical keys and exact version membership checked, image HTTP availability pending.
 - `public/map-assets.js`: shared registry; individual game IDs or existing version groups may be queried.
 - `node scripts/audit-map-coverage.mjs --json`: lists known game/location pairs with missing maps. Strict mode fails until the independent location inventory is complete.
 - `node scripts/discover-map-catalogue.mjs`: paginates the Archives map categories and retrieves file metadata into a candidate JSON file for review. This discovery script has not been run successfully in the current network-restricted environment. Test it from an authorized network-enabled environment; respect site policies, do not bypass access limits.
