@@ -1,5 +1,6 @@
 import {mauvilleGuide} from './location-guides.js';
 import {casteliaGuide} from './castelia-guide.js';
+import {rivalBattles} from './rival-battles.js';
 const mauville={
  description:'A central city in Hoenn where four major routes meet. The city was rebuilt as a large indoor complex in Omega Ruby and Alpha Sapphire.',
  facts:[['Gym leader','Wattson'],['Gym specialty','Electric'],['Badge','Dynamo Badge']],
@@ -10,5 +11,7 @@ const mauville={
  routes:[['North','Route 111'],['East','Route 118'],['South','Route 110'],['West','Route 117']],
  ...mauvilleGuide
 };
-export const guides=Object.freeze({'mauville-city':mauville,'castelia-city':casteliaGuide});
+const allGuides={'mauville-city':mauville,'castelia-city':casteliaGuide};
+for(const r of rivalBattles){const guide=allGuides[r.location]??={games:[],versions:[]};for(const game of r.games){if(!guide.games.includes(game))guide.games.push(game);let v=guide.versions.find(v=>v.key===game);if(!v){v={key:game,name:game,areas:[]};guide.versions.push(v);}let a=v.areas.find(a=>a.name===r.area);if(!a){a={name:r.area,trainers:[]};v.areas.push(a);}a.trainers??=[];a.trainers.push(r);}}
+export const guides=Object.freeze(allGuides);
 export const guideFor=key=>Object.hasOwn(guides,key)?guides[key]:null;

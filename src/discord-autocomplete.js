@@ -24,7 +24,7 @@ export function placesFor(game){
  return [...result];
 }
 function trainersFor(game){
- const out=[];for(const guide of Object.values(guides))for(const v of guide.versions)if(group(game)===v.key)for(const a of v.areas)for(const t of a.trainers||[])out.push(normalize(t.name));
+ const out=[];for(const guide of Object.values(guides))for(const v of guide.versions)if(group(game)===v.key||game===v.key)for(const a of v.areas)for(const t of a.trainers||[])out.push(normalize(t.name));
  return unique(out);
 }
 export function namesFor(command,game){

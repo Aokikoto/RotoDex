@@ -114,7 +114,7 @@ export async function availableGuideGames(api,cmd,name){
  if(cmd==='game')return [...gameVersions];
  const found=new Set(),q=normalize(name);
  if(cmd==='trainer'){
-  for(const guide of Object.values(guides))for(const v of guide.versions)if(v.areas.some(a=>(a.trainers||[]).some(t=>normalize(t.name)===q)))for(const game of gameVersions)if(group(game)===v.key)found.add(game);
+  for(const guide of Object.values(guides))for(const v of guide.versions)if(v.areas.some(a=>(a.trainers||[]).some(t=>normalize(t.name)===q)))for(const game of gameVersions)if(group(game)===v.key||game===v.key)found.add(game);
   return sortedGames(found);
  }
  for(const entry of await matchingEntries(api,cmd,name))for(const game of entryGames(entry,cmd))found.add(game);
