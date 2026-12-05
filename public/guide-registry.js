@@ -1,4 +1,5 @@
 import {mauvilleGuide} from './location-guides.js';
+import {casteliaGuide} from './castelia-guide.js';
 const mauville={
  description:'A central city in Hoenn where four major routes meet. The city was rebuilt as a large indoor complex in Omega Ruby and Alpha Sapphire.',
  facts:[['Gym leader','Wattson'],['Gym specialty','Electric'],['Badge','Dynamo Badge']],
@@ -9,5 +10,5 @@ const mauville={
  routes:[['North','Route 111'],['East','Route 118'],['South','Route 110'],['West','Route 117']],
  ...mauvilleGuide
 };
-export const guides=Object.freeze({'mauville-city':mauville});
+export const guides=Object.freeze({'mauville-city':mauville,'castelia-city':casteliaGuide});
 export const guideFor=key=>Object.hasOwn(guides,key)?guides[key]:null;

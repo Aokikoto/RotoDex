@@ -5,6 +5,7 @@ import {guideFor,guides} from '../public/guide-registry.js';
 import {mapsFor} from '../public/map-assets.js';
 import {areaRows} from '../public/encounter-view.js';
 import {encounterIndex} from './encounter-index.js';
+import {extraPlaces,excludedPlace} from './place-catalog.js';
 export const guideCommands=['map','place','encounters','trainer','game'];
 const regions=[
  ['kanto','red blue yellow red-japan green-japan blue-japan firered leafgreen lets-go-pikachu lets-go-eevee'],
@@ -82,9 +83,10 @@ const versionGroups={
 const sortedGames=found=>gameVersions.filter(v=>found.has(v));
 function placeVersions(entry){
  const found=new Set((entry.data.version_groups||[]).flatMap(v=>versionGroups[v.name]||[]));
- for(const [game,data] of Object.entries(encounterIndex))if(data.places.includes(entry.key))found.add(game);
+ for(const [game,data] of Object.entries(encounterIndex))if((data.places.includes(entry.key)||extraPlaces(game).includes(entry.key))&&!excludedPlace(game,entry.key))found.add(game);
  for(const name of guideFor(entry.key)?.games||[]){try{const v=encounterGame(name);if(v)found.add(v);}catch{}}
  for(const v of gameVersions)if(mapsFor(entry.key).some(a=>mapSupportsGame(a,v)))found.add(v);
+ for(const game of found)if(excludedPlace(game,entry.key))found.delete(game);
  return found;
 }
 async function candidates(dex,category,name){

@@ -31,3 +31,13 @@ test('signed Discord autocomplete receives native type 8 response',async()=>{
  const response=await (await handleDiscord(req,{DISCORD_PUBLIC_KEY:key},{},{})).json();
  assert.equal(response.type,8);assert.ok(response.data.choices.some(c=>c.value==='unova-route-4'));
 });
+
+test('Black exposes all 18 routes and non-encounter cities through native categories',()=>{
+ const options=category=>[{name:'game',value:'black'},{name:'category',value:category},{name:'name',value:'',focused:true}];
+ const routes=nativeChoices('place',options('routes'));
+ assert.equal(routes.length,18);assert.ok(routes.some(c=>c.value==='unova-route-18'));
+ const towns=nativeChoices('place',options('towns'));
+ for(const city of ['nimbasa-city','mistralton-city','opelucid-city','accumula-town','black-city'])assert.ok(towns.some(c=>c.value===city),city);
+ assert.ok(!towns.some(c=>c.value==='white-forest'));assert.ok(!namesFor('place','black').includes('team-flare-secret-hq'));
+ assert.ok(!namesFor('place','white').includes('black-city'));
+});

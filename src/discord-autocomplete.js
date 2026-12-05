@@ -5,6 +5,7 @@ import {mapAssets} from '../public/map-assets.js';
 import {mapSupportsGame,group} from './discord-guides.js';
 import {eventsFor,eventPokemon} from './events.js';
 import {pretty,normalize} from './pokeapi.js';
+import {extraPlaces,excludedPlace,placeCategory} from './place-catalog.js';
 const geography=['place','map','encounters','trainer'];
 export const nativeCommands=[...geography,'game','location','events'];
 const index=(game,kind)=>encounterIndex[game]?.[kind]||[];
@@ -16,7 +17,7 @@ function choices(values,query,label=pretty){
  return unique(values).map(value=>({name:label(value).slice(0,100),value})).filter(c=>c.value.length<=100&&(clean(c.name).includes(q)||clean(c.value).includes(q))).sort((a,b)=>Number(clean(b.name).startsWith(q))-Number(clean(a.name).startsWith(q))||a.name.localeCompare(b.name,undefined,{numeric:true})).slice(0,25);
 }
 export function placesFor(game){
- const result=new Set(index(game,'places'));
+ const result=new Set([...index(game,'places'),...extraPlaces(game)].filter(key=>!excludedPlace(game,key)));
  for(const [key,guide] of Object.entries(guides))if(guide.games?.some(name=>{try{return encounterGame(name)===game;}catch{return false;}}))result.add(key);
  for(const a of mapAssets)if(mapSupportsGame(a,game))result.add(a.location);
  return [...result];
@@ -40,6 +41,7 @@ const allPokemon=unique(Object.values(encounterIndex).flatMap(data=>data.pokemon
 export function nativeOptions(command){
  const game={name:'game',description:'Select a Pokémon game',type:3,required:true,autocomplete:true};
  const name={name:'name',description:command==='trainer'?'Choose a trainer':'Choose a location in the selected game',type:3,required:true,autocomplete:true};
+ if(command==='place')return [game,{name:'category',description:'Choose the kind of location',type:3,required:true,choices:[{name:'Cities and towns',value:'towns'},{name:'Routes',value:'routes'},{name:'Landmarks and other locations',value:'landmarks'}]},name];
  if(geography.includes(command))return [game,name];
  if(command==='game')return [game];
  return [{name:'pokemon',description:'Choose a Pokémon',type:3,required:true,autocomplete:true},game];
@@ -56,7 +58,8 @@ export function nativeChoices(command,options=[]){
  }
  if(focused.name==='name'&&geography.includes(command)){
   let game;try{game=encounterGame(value('game'));}catch{return [];}
-  return game?choices(namesFor(command,game),focused.value,placeName):[];
+  const category=value('category');
+  return game?choices(namesFor(command,game).filter(key=>command!=='place'||!category||placeCategory(key)===category),focused.value,placeName):[];
  }
  return [];
 }
