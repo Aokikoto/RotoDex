@@ -89,3 +89,28 @@ test('Kalos routes 2–8 include standard, double, sky and story multi encounter
   }
  }
 });
+
+import {modernSourceCoverage} from '../src/modern-trainer-archive.js';
+import {reconcileInventory} from '../src/trainer-source-reconcile.js';
+test('independent source inventory matches all eighteen route 9–12 records per Kalos version',()=>{
+ for(const game of ['x','y']){
+  assert.deepEqual(modernSourceCoverage(game),{matched:18,issues:[]});
+  for(const [name,id,label] of [['orion','118','Sky Battle — Route 9'],['robert','484','First Battle — Route 10'],['grunt','129','First Battle — Route 10'],['frank-sly','114','Double Battle — Route 11'],['alessandro','152','First Battle — Route 12']]){
+   const row=modernArchivedBattles(name,game).find(r=>r.battle==='modern:'+game+':'+id);
+   assert.ok(row,game+' '+name);
+   assert.equal(row.battleLabel,label);
+   assert.equal(row.verified,true);
+   assert.equal(row.t.extraSources.length,2);
+  }
+  assert.match(modernArchivedBattles('alessandro',game).find(r=>r.battle.endsWith(':152')).t.condition,/Requires Surf/);
+ }
+});
+test('source reconciliation rejects ambiguous or conflicting records instead of guessing',()=>{
+ const e={game:'x',trainer:'test',party:[['Pikachu',5]],kind:'First Battle',location:'Route 1',sources:['https://www.serebii.net/pokearth/']};
+ const candidate={id:'1',trainer:'test',party:[['Pikachu',5]]};
+ assert.equal(reconcileInventory([e],'x',[candidate,{...candidate,id:'2'}]).issues[0].reason,'ambiguous-match');
+ const conflict=reconcileInventory([e,{...e,location:'Route 2'}],'x',[candidate]);
+ assert.equal(conflict.matches.size,0);
+ assert.equal(conflict.issues[0].reason,'conflicting-encounters');
+ assert.equal(reconcileInventory([e],'x',[]).issues[0].reason,'missing-archive-team');
+});
