@@ -2,7 +2,9 @@
 
 ## Sinnoh archive reconciliation
 
-Diamond, Pearl and Platinum each have 233 source-matched archive encounters on Routes 202–215. Each match checks the trainer, party species and levels against the release-specific tables, including rematches. Platinum also has Barry’s second encounter on Route 203, with three starter-dependent teams. Other Sinnoh trainer locations remain incomplete. The source inventory records discrepancies for Helen’s first Diamond/Pearl rematch, John’s first Diamond/Pearl rematch and Joseph’s second Platinum rematch, and Maya’s second Diamond/Pearl rematch. In each case the recorded party matches the game archive and one reference.
+Diamond, Pearl and Platinum each have 301 source-matched archive encounters on Routes 202–222. Each match checks the trainer, party species and levels against the release-specific tables, including rematches. Platinum also has Barry’s second encounter on Route 203, with three starter-dependent teams. The source inventory records discrepancies for Helen’s first Diamond/Pearl rematch, John’s first Diamond/Pearl rematch, Joseph’s second Platinum rematch, and Maya’s second Diamond/Pearl rematch. In each case the recorded party matches the game archive and one reference.
+
+Routes 216–222 contribute 68 matches per release. Four entries across the paired Diamond/Pearl tables and the Platinum tables still need corroboration. Those entries are Skier Andrea’s initial Platinum battle, Ace Trainer Olivia’s Diamond/Pearl rematch, Policeman Thomas’s initial Diamond/Pearl battle, and Fisherman Alec’s initial Platinum battle. Other Sinnoh trainer locations also remain open.
 
 The trainer audit lists all supported game and DLC IDs. Its curated guide row count is separate from the ROM archive count and includes distinct starter alternatives. The strict audit stays incomplete until an independent encounter inventory can be reconciled.
 
@@ -10,6 +12,7 @@ The trainer audit lists all supported game and DLC IDs. Its curated guide row co
 - [Bulbapedia Route 203](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_203#Trainers) and [Serebii Pokéarth Route 203](https://www.serebii.net/pokearth/sinnoh/4th/route203.shtml)
 
 - [Bulbapedia Route 204](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_204#Trainers) through [Route 208](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_208#Trainers), and [Serebii Pokéarth Route 204](https://www.serebii.net/pokearth/sinnoh/4th/route204.shtml) through [Route 208](https://www.serebii.net/pokearth/sinnoh/4th/route208.shtml)
+- [Bulbapedia Route 216](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_216#Trainers) through [Route 222](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_222#Trainers), and [Serebii Pokéarth Route 216](https://www.serebii.net/pokearth/sinnoh/4th/route216.shtml) through [Route 222](https://www.serebii.net/pokearth/sinnoh/4th/route222.shtml)
 
 Littleroot Dreams returned HTTP 403 from this environment. Its data was unavailable for reconciliation.
 

@@ -145,3 +145,21 @@ test('Sinnoh Route 214 and 215 reconciliations preserve forms and source discrep
  assert.ok(maya.t.team.some(p=>p.name==='Alakazam'&&p.level===60));
  assert.match(maya.t.condition,/Bulbapedia lists Kadabra/);
 });
+
+test('Sinnoh Routes 216–222 preserve rematch tiers, access conditions and unfinished matches',()=>{
+ for(const [game,levels] of [['diamond',[35,40,55]],['pearl',[35,40,55]],['platinum',[39,45,54]]]){
+  const edward=trainerRecords('skier-edward',game).filter(r=>r.key==='sinnoh-route-216');
+  assert.deepEqual(edward.map(r=>r.t.team[0].level),levels);
+  assert.deepEqual(edward.map(r=>r.battleLabel),['First Battle — Route 216','Rematch 1 — Route 216','Rematch 2 — Route 216']);
+  assert.ok(edward.every(r=>r.verified));
+  const mariel=trainerRecords('tuber-mariel',game).find(r=>r.key==='sinnoh-route-219');
+  assert.match(mariel.t.condition,/Requires Surf/);
+ }
+ const andrea=trainerRecords('skier-andrea','platinum');
+ assert.equal(andrea.filter(r=>r.verified).length,2);
+ assert.ok(andrea.filter(r=>r.verified).every(r=>/Requires Rock Climb/.test(r.t.condition)));
+ assert.equal(andrea.find(r=>r.t.team[0].name==='Snover').verified,false);
+ const thomas=trainerRecords('policeman-thomas','platinum').find(r=>r.key==='sinnoh-route-222');
+ assert.match(thomas.battleLabel,/Upper path/);
+ assert.match(thomas.t.condition,/Night only/);
+});
