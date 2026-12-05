@@ -2,7 +2,7 @@ import {guideFor,guides} from '../public/guide-registry.js';
 import {mapsFor} from '../public/map-assets.js';
 import {areaRows,filterRows} from '../public/encounter-view.js';
 import {label} from '../public/catalog.js';
-import {renderPlace,ROTOM_ORANGE} from './discord-place-view.js';
+import {renderPlace,ROTOM_ORANGE,trainerTeamEmbeds} from './discord-place-view.js';
 import {normalize,LookupError} from './pokeapi.js';
 const clip=(s,n)=>String(s).length>n?String(s).slice(0,n-1)+'…':String(s);
 const href=(origin,c,k)=>origin+'/?'+new URLSearchParams({category:c,key:k});
@@ -34,4 +34,13 @@ export function selectedTrainerRecords(name,game,battle,starter){
  if(starter&&starter!=='all')records=records.filter(r=>r.t.starter&&normalize(r.t.starter)===normalize(starter));
  return records;
 }
-export function trainerMessage(name,game,origin,page=1,filters={}){const matches=selectedTrainerRecords(name,game,filters.battle,filters.starter);if(!matches.length)throw new LookupError('No recorded trainer battle matches this selection. Choose a battle and starter from the suggestions, or leave them blank.',404);const index=Math.min(matches.length-1,Math.max(0,Math.floor(Number(page)||1)-1)),{key,v,t}=matches[index];const fields=t.team.slice(0,6).map(p=>field(p.name+' • Lv. '+p.level,[p.types?.map(label).join(' / '),p.ability?'Ability: '+label(p.ability):'',Object.hasOwn(p,'heldItem')?'Item: '+(p.heldItem?label(p.heldItem):'None'):'',p.moves?.length?'Moves: '+p.moves.map(m=>label(m.name)+(m.type?' ('+label(m.type)+')':'')).join(', '):''].filter(Boolean).join('\n')||'Level '+p.level));const result=response(t.name,label(game||v.name)+' • '+label(key)+(t.reward!=null?' • Prize ₽'+t.reward:'')+(t.condition?'\n'+t.condition:'')+'\nBattle '+(index+1)+' of '+matches.length,fields,{url:href(origin,'location',key)});result.embeds[0].fields=fields;return result;}
+export function trainerMessage(name,game,origin,page=1,filters={}){
+ const matches=selectedTrainerRecords(name,game,filters.battle,filters.starter);
+ if(!matches.length)throw new LookupError('No recorded trainer battle matches this selection. Choose a battle and starter from the suggestions, or leave them blank.',404);
+ const index=Math.min(matches.length-1,Math.max(0,Math.floor(Number(page)||1)-1)),{key,v,t,battleLabel}=matches[index];
+ const description=[label(game||v.name)+' • '+label(key),'**'+battleLabel+'**',t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition,'Battle '+(index+1)+' of '+matches.length].filter(Boolean).join('\n');
+ const result=response(t.name,description,[],{url:href(origin,'location',key),footer:{text:'RotoDex • Trainer battles'}});
+ delete result.embeds[0].fields;
+ result.embeds.push(...trainerTeamEmbeds(t.team));
+ return result;
+}

@@ -32,8 +32,8 @@ test('starter choices follow selected battle and direct result selects the corre
  assert.match(e.description,/Hoenn Route 110/);
  assert.match(e.description,/Player chose Torchic/);
  assert.match(e.description,/Battle 1 of 1/);
- assert.ok(e.fields.some(f=>f.name.includes('Marshtomp')));
- assert.ok(!e.fields.some(f=>f.name.includes('Combusken')));
+ assert.ok(result.embeds.some(f=>f.title.includes('Marshtomp')));
+ assert.ok(!result.embeds.some(f=>f.title.includes('Combusken')));
  assert.throws(()=>trainerMessage('may','emerald',origin,1,{battle,starter:'pikachu'}),/No recorded trainer battle/);
  assert.deepEqual(choices([{name:'game',value:'black'},{name:'name',value:'n'}],'starter'),[]);
 });

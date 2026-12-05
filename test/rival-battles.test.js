@@ -32,3 +32,16 @@ test('Emerald May and Brendan have all five story encounters, with alternate Rus
   assert.equal(records.find(r=>r.order===4&&r.starter==='Mudkip').team[1].name,rival==='May'?'Lombre':'Pelipper');
  }
 });
+
+test('trainer party sprites preserve team order and selected battle data',()=>{
+ const result=trainerMessage('brendan','emerald',origin,1,{battle:'hoenn-route-110:3:route-110',starter:'mudkip'});
+ const [header,...team]=result.embeds;
+ assert.match(header.description,/Battle 3 — Route 110/);
+ assert.match(header.description,/Player chose Mudkip/);
+ assert.deepEqual(team.map(e=>e.title),['Slugma • Lv. 18','Wingull • Lv. 18','Grovyle • Lv. 20']);
+ assert.deepEqual(team.map(e=>e.thumbnail.url.split('/').at(-1)),['218.png','278.png','253.png']);
+ assert.match(team[0].description,/Magma Armor/);
+ assert.match(team[2].description,/Leaf Blade|Absorb/);
+ assert.ok(result.embeds.length<=10);
+ assert.ok(result.embeds.reduce((n,e)=>n+(e.title||'').length+(e.description||'').length+(e.footer?.text||'').length,0)<=6000);
+});

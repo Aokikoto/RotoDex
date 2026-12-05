@@ -17,7 +17,8 @@ const monDetails=p=>[
  p.ability?'**Ability:** '+label(p.ability):'',
  Object.hasOwn(p,'heldItem')?'**Held item:** '+(p.heldItem?label(p.heldItem):'None'):'',
  p.moves?.length?'**Moves**\n'+p.moves.map(m=>'• '+label(m.name)+(m.type?' · '+label(m.type):'')).join('\n'):''
-].filter(Boolean).join('\n')||'Level recorded in the battle data.';
+].filter(Boolean).join('\n');
+export function trainerTeamEmbeds(team){return team.slice(0,6).map(p=>mini(p.name+' • Lv. '+p.level,monDetails(p),sprite(p.name,p.id))).map(e=>{if(!e.description)delete e.description;return e;});}
 export function buildPlacePages(entry,game,guide,version,maps=[]){
  const key=entry.data.name||entry.key,record=worldDirectory[key],regions=entry.data.region?.name||record?.region;
  const areas=version?.areas||[],known=new Set(encounterIndex[game]?.areas||[]),encAreas=(entry.data.areas||[]).filter(a=>!game||known.has(a.name));
@@ -39,7 +40,7 @@ export function buildPlacePages(entry,game,guide,version,maps=[]){
  const pages=[page('Overview',overview,[],summary)];
  for(const {area,trainer:t} of battles){
   for(const [i,team] of chunks(t.team,6).entries()){
-   const teamEmbeds=team.map(p=>mini(p.name+' • Lv. '+p.level,monDetails(p),sprite(p.name,p.id)));
+   const teamEmbeds=trainerTeamEmbeds(team);
    pages.push(page('Battle: '+t.name,[ '**'+area+'**',t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition||t.requirements||'',t.team.length>6?'Team part '+(i+1):''].filter(Boolean).join('\n'),teamEmbeds));
   }
  }
