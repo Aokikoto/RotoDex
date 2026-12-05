@@ -219,6 +219,15 @@ test('regional audit counts each documented pair and keeps outstanding regions v
  assert.ok(byRegion.kitakami.games.includes('the-teal-mask-scarlet'));
  assert.ok(byRegion['blueberry-academy'].games.includes('the-indigo-disk-violet'));
  assert.ok(byRegion['hyperspace-lumiose'].games.includes('mega-dimension'));
- assert.equal(byRegion.orre.catalogued,false);
+ assert.equal(byRegion.orre.catalogued,true);
+ assert.deepEqual(byRegion.orre.games,['colosseum','xd']);
  assert.equal(byRegion.orre.inventoryComplete,false);
+});
+
+
+test('Orre regional maps are available only in their documented game',()=>{
+ assert.deepEqual(mapsFor('orre','colosseum').map(a=>a.file),['Orre_Map.png']);
+ assert.deepEqual(mapsFor('orre','xd').map(a=>a.file),['Orre.png']);
+ assert.equal(mapsFor('orre','emerald').length,0);
+ assert.ok(namesFor('map','xd').includes('orre'));
 });

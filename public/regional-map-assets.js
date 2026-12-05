@@ -1,5 +1,7 @@
 // Release-specific layouts and region overview maps from Bulbagarden Archives.
 const rows = [
+  ["orre", "Orre regional map (Colosseum)", "Orre_Map.png", "41", "COLOSSEUM"],
+  ["orre", "Orre regional map (XD)", "Orre.png", "47", "XD"],
   ["galar", "Galar Town Map with Expansion Pass", "Galar_Sw_DLC.png", "9b", "SWG"],
   ["galar", "Galar Town Map", "Galar_Sh.png", "be", "SHG"],
   ["paldea", "Paldea regional overview", "Paldea_artwork.png", "fd", "SV"],
@@ -497,6 +499,8 @@ const rows = [
 ];
 
 const releases = {
+  COLOSSEUM: ['Colosseum', 'colosseum', ['colosseum']],
+  XD: ['XD: Gale of Darkness', 'xd', ['xd']],
   OR: ['Omega Ruby', 'oras', ['omega-ruby']],
   AS: ['Alpha Sapphire', 'oras', ['alpha-sapphire']],
   ORAS: ['Omega Ruby / Alpha Sapphire', 'oras', ['omega-ruby', 'alpha-sapphire']],
@@ -517,6 +521,8 @@ const releases = {
 };
 
 const notes = {
+  'Orre regional map (Colosseum)': 'In-game regional overview from Pokémon Colosseum.',
+  'Orre regional map (XD)': 'In-game regional overview from Pokémon XD: Gale of Darkness.',
   'Kanto Town Map': 'Regional overview from the in-game Town Map.',
   'Galar Town Map with Expansion Pass': 'Sword’s regional Town Map with the Isle of Armor and Crown Tundra visible.',
   'Galar Town Map': 'Shield’s regional Town Map from version 1.1.1 or earlier.',

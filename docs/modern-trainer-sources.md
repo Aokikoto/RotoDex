@@ -26,3 +26,8 @@ The route inventory has 119 source-matched standard-difficulty trainer encounter
 Klara in Sword and Avery in Shield each have three story battles with parties scaled before and after the Darkest Day, followed by two daily rematch teams. The Battle Court is grouped under the Master Dojo. Tournament teams, raid partners, and other Isle of Armor encounters remain separate work.
 
 - [Bulbapedia Klara](https://bulbapedia.bulbagarden.net/wiki/Klara#Pokémon_Sword), [Bulbapedia Avery](https://bulbapedia.bulbagarden.net/wiki/Avery#Pokémon_Shield), and [Serebii Klara and Avery](https://www.serebii.net/swordshield/klaraavery.shtml)
+
+
+## Orre
+
+Outskirt Stand includes Willie’s three Colosseum battles and his two XD battles, plus Miror B.’s first XD battle. Other encounters and facilities still require reconciliation. [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Outskirt_Stand#Trainers) · [Serebii Pokéarth](https://www.serebii.net/pokearth/orre/outskirtstand.shtml)
