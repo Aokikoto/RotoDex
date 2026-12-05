@@ -24,6 +24,23 @@ const conditionLabels={
 };
 const conditionLabel=condition=>conditionLabels[condition]??(condition.startsWith('slot2-')?label(condition.slice(6))+' in the GBA slot':label(condition));
 
+function encounterLevels(ranges){
+ const merged=[];
+ for(const [min,max] of ranges.sort(([a],[b])=>a-b)){
+  const previous=merged.at(-1);
+  if(previous&&min<=previous[1]+1)previous[1]=Math.max(previous[1],max);
+  else merged.push([min,max]);
+ }
+ if(!merged.length)return '';
+ return 'Lv. '+merged.map(([min,max])=>min===max?String(min):`${min}–${max}`).join(', ');
+}
+
+function encounterRate({chance,missingRate}){
+ if(chance===null||chance>100)return 'Rate unavailable';
+ const percent=chance.toLocaleString('en-US',{maximumFractionDigits:6})+'%';
+ return missingRate?percent+' recorded · rate incomplete':percent+' chance';
+}
+
 function buildEncounterRows(rows,game,method){
  const species=new Map();
  const versions=selectionVersions(game);
@@ -35,11 +52,16 @@ function buildEncounterRows(rows,game,method){
   const key=row.pokemonId??row.pokemon;
   if(!species.has(key))species.set(key,{name:row.pokemon,id:row.pokemonId,variants:new Map()});
   const {variants}=species.get(key);
-  const conditions=[...row.conditions].sort();
-  const signature=JSON.stringify([row.method,row.min,row.max,row.chance,conditions]);
-  if(!variants.has(signature))variants.set(signature,{...row,conditions,counts:new Map()});
-  const {counts}=variants.get(signature);
-  counts.set(row.game,(counts.get(row.game)??0)+1);
+  const conditions=[...new Set(row.conditions)].sort();
+  const signature=JSON.stringify([row.method,conditions]);
+  if(!variants.has(signature))variants.set(signature,{conditions,editions:new Map()});
+  const {editions}=variants.get(signature);
+  if(!editions.has(row.game))editions.set(row.game,{chance:null,missingRate:false,ranges:[]});
+  const edition=editions.get(row.game);
+  if(Number.isFinite(row.chance)&&row.chance>=0)edition.chance=(edition.chance??0)+row.chance;
+  else edition.missingRate=true;
+  const max=row.max??row.min;
+  if(Number.isInteger(row.min)&&Number.isInteger(max)&&max>=row.min)edition.ranges.push([row.min,max]);
  }
  const entries=[];
  for(const mon of [...species.values()].sort((a,b)=>a.name.localeCompare(b.name))){
@@ -47,7 +69,7 @@ function buildEncounterRows(rows,game,method){
   let length=0;
   const url=pokemonSprite(mon.name,mon.id);
   if(canCompare){
-   const editions=new Set([...mon.variants.values()].flatMap(record=>[...record.counts.keys()].map(baseEdition)));
+   const editions=new Set([...mon.variants.values()].flatMap(record=>[...record.editions.keys()].map(baseEdition)));
    if(editions.size===1){
     const note='Recorded only in '+releaseName([...editions][0])+' for this method.';
     lines.push(note);
@@ -55,18 +77,17 @@ function buildEncounterRows(rows,game,method){
    }
   }
   for(const record of mon.variants.values()){
-   const bySlots=new Map();
-   for(const [version,count] of record.counts){
-    if(!bySlots.has(count))bySlots.set(count,[]);
-    bySlots.get(count).push(version);
-   }
-   const levels=record.min==null?'':record.min===record.max?'Lv. '+record.min:'Lv. '+record.min+'–'+record.max;
+   const bySummary=new Map();
    const conditions=record.conditions.filter(condition=>exclusiveConditions[condition]!==method).map(conditionLabel);
-   for(const [slots,matchingVersions] of bySlots){
-    const ordered=versions.filter(version=>matchingVersions.includes(version));
-    const editions=(ordered.length?ordered:matchingVersions).map(releaseName).join(' / ');
-    const chance=record.chance==null?'':record.chance+'% per slot'+(slots>1?' (×'+slots+' slots)':'');
-    const rawLine=[editions?'**'+editions+'**':'',levels,chance,...conditions].filter(Boolean).join(' · ');
+   for(const [version,edition] of record.editions){
+    const summary=[encounterLevels(edition.ranges),encounterRate(edition),...conditions].filter(Boolean).join(' · ');
+    if(!bySummary.has(summary))bySummary.set(summary,[]);
+    bySummary.get(summary).push(version);
+   }
+   for(const [summary,matchingVersions] of bySummary){
+    const ordered=game?versions.filter(version=>matchingVersions.includes(version)):matchingVersions;
+    const editions=ordered.map(releaseName).join(' / ');
+    const rawLine=`**${editions}** · ${summary}`;
     const line=rawLine.length>960?rawLine.slice(0,959)+'…':rawLine;
     if(length+line.length+1>1000&&lines.length){
      entries.push(encounterRow(mon.name,lines,url));

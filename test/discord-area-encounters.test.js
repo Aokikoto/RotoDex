@@ -37,8 +37,8 @@ test('the method picker separates radio conditions, fishing rods, and surf from 
  assert.equal(caterpie.accessory.media.url,'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10.png');
  assert.match(caterpie.components[0].content,/Recorded only in HeartGold for this method/);
  assert.match(weedle.components[0].content,/Recorded only in SoulSilver for this method/);
- assert.match(hoothoot.components[0].content,/\*\*HeartGold\*\*.*20% per slot \(×2 slots\)/);
- assert.match(hoothoot.components[0].content,/\*\*SoulSilver\*\*.*20% per slot · Radio off/);
+ assert.match(hoothoot.components[0].content,/\*\*HeartGold\*\*.*40% chance · Radio off/);
+ assert.match(hoothoot.components[0].content,/\*\*SoulSilver\*\*.*20% chance · Radio off/);
 
  const data={custom_id:picker.custom_id,values:['radio-hoenn']};
  assert.deepEqual(readGuideControl(data,'2',result,origin),{forbidden:true});
@@ -46,7 +46,42 @@ test('the method picker separates radio conditions, fishing rods, and surf from 
  const radio=encounterMessage(area,selection.game,origin,selection.page,selection.filters.method);
  assert.match(radio.embeds[0].description,/Hoenn Sounds/);
  assert.equal(radio.encounterRows.length,1);
- assert.match(radio.encounterRows[0].details,/HeartGold \/ SoulSilver.*20% per slot/);
+ assert.match(radio.encounterRows[0].details,/HeartGold \/ SoulSilver.*20% chance/);
+});
+
+test('Route 110 combines each Pokémon’s regular slots across levels',()=>{
+ const entry={key:'hoenn-route-110-area',name:'Hoenn Route 110 Area',data:{pokemon_encounters:[
+  pokemon('electrike',309,{emerald:[
+   {...slot('walk',[],10),min_level:13,max_level:13},
+   {...slot('walk',[],20),min_level:12,max_level:12},
+  ]}),
+  pokemon('gulpin',316,{emerald:[
+   {...slot('walk',[],10),min_level:12,max_level:12},
+   {...slot('walk',[],5),min_level:13,max_level:13},
+  ]}),
+ ]}};
+ const result=encounterMessage(entry,'bundle-emerald',origin);
+ assert.deepEqual(result.encounterRows.map(row=>[row.name,row.details]),[
+  ['Electrike','**Emerald** · Lv. 12–13 · 30% chance'],
+  ['Gulpin','**Emerald** · Lv. 12–13 · 15% chance'],
+ ]);
+});
+
+test('combined totals preserve distinct conditions, gaps in levels, and missing rates',()=>{
+ const day=['time-day','radio-off'];
+ const entry={...area,data:{pokemon_encounters:[pokemon('hoothoot',163,{heartgold:[
+  {...slot('walk',day,10),min_level:8,max_level:8},
+  {...slot('walk',[...day].reverse(),15),min_level:10,max_level:11},
+  slot('walk',['time-night','radio-off'],10),
+  {...slot('walk',['time-night','radio-off'],null),min_level:12,max_level:14},
+  slot('walk',['time-morning','radio-off'],null),
+ ]})]}};
+ const result=encounterMessage(entry,'bundle-hgss',origin);
+ assert.deepEqual(result.encounterRows[0].details.split('\n'),[
+  '**HeartGold** · Lv. 8, 10–11 · 25% chance · Radio off · Day',
+  '**HeartGold** · Lv. 8–10, 12–14 · 10% recorded · rate incomplete · Radio off · Night',
+  '**HeartGold** · Lv. 8–10 · Rate unavailable · Radio off · Morning',
+ ]);
 });
 
 test('Poké Radar and GBA cartridge conditions remain distinct and method survives pagination',()=>{

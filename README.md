@@ -68,7 +68,7 @@ Gameplay and map information must be shown on-site. Removed external guide, map,
 
 In Discord, choose a game bundle and location in `/map`. Documented version-exclusive locations include the edition in the location choice, such as **Team Aqua Hideout (Sapphire)**. Select a floor or map from **Choose a map** when the location has multiple images. Shared layouts appear separately in every game bundle they support, and expansion names appear in the map embed.
 
-All Discord slash commands with a game option use the same bundles. In `/encounters`, select an area and use **Choose an encounter type** to browse the recorded methods. One encounter card lists the Pokémon with their sprites, editions, level ranges, slot rates, and conditions. Where the data includes each edition, the card identifies encounters recorded in just one edition for the selected method.
+All Discord slash commands with a game option use the same bundles. In `/encounters`, select an area and use **Choose an encounter type** to browse the recorded methods. One encounter card lists the Pokémon with their sprites, editions, levels, combined encounter rates, and conditions. Each rate combines the recorded slots for the same Pokémon, edition, method, and conditions. Where the data includes each edition, the card identifies encounters recorded in just one edition for the selected method.
 
 Mauville City now includes two Emerald maps and one ORAS ground-floor map, with version labels, inline viewing, zoom, and non-clickable credits. Selected assets are referenced remotely from Bulbagarden Archives and are not licensed by the archive's fair-use claim. See public/map-assets.js for provenance. Additional maps remain incomplete.
 
