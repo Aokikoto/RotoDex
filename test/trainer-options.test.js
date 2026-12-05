@@ -42,6 +42,7 @@ test('arrows preserve selected battle when browsing starter alternatives',async(
  const raw=await guideResult({},'trainer','may','emerald',origin,1,filters);
  assert.match(raw.embeds[0].description,/Battle 1 of 3/);
  const payload=withGuideControls(raw,'trainer','may','emerald',owner,origin,filters);
+ assert.match(payload.components[0].components.at(-2).content,/Battle 1 of 3/);
  const ctrl=readGuideControl(payload.components[0].components.at(-1).components[1],owner,payload,origin);
  assert.deepEqual(ctrl.filters,filters);
  const next=await guideResult({},ctrl.cmd,ctrl.name,ctrl.game,origin,ctrl.page,ctrl.filters);
@@ -72,6 +73,12 @@ test('trainer delivers one Components V2 card with compact moves and individual 
  assert.equal(card.accent_color,0xF08030);
  assert.match(card.components[0].content,/Brendan/);
  assert.match(card.components[0].content,/Player chose Mudkip/);
+ assert.match(card.components[0].content,/-# Emerald • Hoenn Route 110/);
+ assert.match(card.components[0].content,/\*\*Battle 3\*\* · \*\*Prize:\*\* ₽1,200/);
+ assert.doesNotMatch(card.components[0].content,/Battle 1 of 1|Battle 3 — Route 110/);
+ assert.equal(card.components.filter(c=>c.type===14).length,4);
+ assert.ok(card.components.filter(c=>c.type===14).every(c=>c.divider&&c.spacing===1));
+ assert.doesNotMatch(card.components.at(-1).content,/Battle 1 of 1/);
  const sections=card.components.filter(c=>c.type===9);
  assert.equal(sections.length,3);
  assert.deepEqual(sections.map(s=>s.components[0].content.match(/^\*\*([^*]+)\*\*/)[1]),['Slugma • Lv. 18','Wingull • Lv. 18','Grovyle • Lv. 20']);

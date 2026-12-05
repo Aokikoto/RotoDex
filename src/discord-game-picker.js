@@ -75,13 +75,26 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
  const buttons=total>1?[btn('⬅️',cid(cmd,owner,'prev',page-1),page<=1),btn('➡️',cid(cmd,owner,'next',page+1),page>=total)]:[];
  if(cmd==='trainer'){
   const display=content=>({type:10,content});
-  const children=[display('## ['+embed.title+']('+embed.url+')\n'+embed.description)];
-  for(const mon of payload.embeds.slice(1)){
+  const separator=()=>({type:14,divider:true,spacing:1});
+  const [location,battle,...metadata]=embed.description.split('\n');
+  // Avoid repeating the area when it already appears in the location heading.
+  const numbered=battle?.match(/^\*\*(Battle \d+) — (.+)\*\*$/);
+  const area=numbered?.[2];
+  const place=location.split(' • ').at(-1);
+  const shortBattle=area&&(place===area||place.endsWith(' '+area))?'**'+numbered[1]+'**':battle;
+  const reward=metadata.find(line=>line.startsWith('Prize money: '));
+  const conditions=metadata.filter(line=>line!==reward&&!/^Battle \d+ of \d+$/.test(line));
+  const summary=[shortBattle,reward?.replace('Prize money: ','**Prize:** ')].filter(Boolean).join(' · ');
+  const children=[display(['## ['+embed.title+']('+embed.url+')','-# '+location,summary,...conditions].filter(Boolean).join('\n'))];
+  const team=payload.embeds.slice(1);
+  if(team.length)children.push(separator());
+  for(const [index,mon] of team.entries()){
+   if(index>0)children.push(separator());
    const details=(mon.description||'').replace(/\*\*Moves\*\*\n((?:• [^\n]+\n?)+)/g,(_,moves)=>'**Moves:** '+moves.trim().split('\n').map(line=>line.replace(/^• /,'')).join(' · '));
    const text=display('**'+mon.title+'**'+(details?'\n'+details:''));
    children.push(mon.thumbnail?.url?{type:9,components:[text],accessory:{type:11,media:{url:mon.thumbnail.url}}}:text);
   }
-  children.push(display('-# '+(embed.footer?.text||'RotoDex • Trainer battles')));
+  children.push(separator(),display('-# '+(embed.footer?.text||'RotoDex • Trainer battles')+(total>1?' · Battle '+page+' of '+total:'')));
   if(buttons.length)children.push({type:1,components:buttons});
   return {flags:32768,content:null,embeds:null,components:[{type:17,accent_color:embed.color,components:children}],allowed_mentions:payload.allowed_mentions};
  }
