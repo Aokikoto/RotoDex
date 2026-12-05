@@ -3,6 +3,7 @@ import {casteliaGuide} from './castelia-guide.js';
 import {rivalBattles} from './rival-battles.js';
 import {battles} from './trainer-battles.js';
 import {modernBattles} from './modern-trainer-battles.js';
+import {additionalModernBattles} from './additional-modern-battles.js';
 const mauville={
  description:'A central city in Hoenn where four major routes meet. The city was rebuilt as a large indoor complex in Omega Ruby and Alpha Sapphire.',
  facts:[['Gym leader','Wattson'],['Gym specialty','Electric'],['Badge','Dynamo Badge']],
@@ -14,6 +15,6 @@ const mauville={
  ...mauvilleGuide
 };
 const allGuides={'mauville-city':mauville,'castelia-city':casteliaGuide};
-for(const r of [...rivalBattles,battles.roxanneEmerald,...modernBattles])for(const location of [r.location,...(r.alternateLocations||[])]){const guide=allGuides[location]??={games:[],versions:[],facts:[],routes:[]};for(const game of r.games){if(!guide.games.includes(game))guide.games.push(game);let v=guide.versions.find(v=>v.key===game);if(!v){v={key:game,name:game.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),areas:[]};guide.versions.push(v);}let a=v.areas.find(a=>a.name===r.area);if(!a){a={name:r.area,trainers:[]};v.areas.push(a);}a.trainers??=[];a.trainers.push(r);}}
+for(const r of [...rivalBattles,battles.roxanneEmerald,...modernBattles,...additionalModernBattles])for(const location of [r.location,...(r.alternateLocations||[])]){const guide=allGuides[location]??={games:[],versions:[],facts:[],routes:[]};for(const game of r.games){if(!guide.games.includes(game))guide.games.push(game);let v=guide.versions.find(v=>v.key===game);if(!v){v={key:game,name:game.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),areas:[]};guide.versions.push(v);}let a=v.areas.find(a=>a.name===r.area);if(!a){a={name:r.area,trainers:[]};v.areas.push(a);}a.trainers??=[];a.trainers.push(r);}}
 export const guides=Object.freeze(allGuides);
 export const guideFor=key=>Object.hasOwn(guides,key)?guides[key]:null;

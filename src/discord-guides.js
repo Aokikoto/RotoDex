@@ -27,10 +27,11 @@ export function trainerRecords(name,game){
   const areaSlug=String(a.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   const battle=[key,String(t.order??0),areaSlug].join(':');
   const battleLabel=(t.order!=null?'Battle '+t.order+' — ':'')+a.name+(areaSlug.startsWith(normalize(key))||areaSlug===normalize(label(key).replace(/^(Hoenn|Sinnoh|Unova|Kanto|Johto|Alola|Kalos|Galar|Paldea) /i,''))?'':' · '+label(key));
-  const loc=areaSlug===normalize(label(key).replace(/^(Hoenn|Sinnoh|Unova|Kanto|Johto|Alola|Kalos|Galar|Paldea) /i,''))?a.name:(a.name==='Gym battle'||a.name==='Gym'?label(key)+' Gym':a.name);
+  const loc=t.encounterLocation|| (areaSlug===normalize(label(key).replace(/^(Hoenn|Sinnoh|Unova|Kanto|Johto|Alola|Kalos|Galar|Paldea) /i,''))?a.name:(a.name==='Gym battle'||a.name==='Gym'?label(key)+' Gym':a.name));
   const phase=/phase\s*\d|Giratina/i.test(t.condition||'')||/Giratina/i.test(a.name);
   const kind=phase?'Special Battle':/double battle/i.test(t.condition||'')?'Double Battle':/rematch/i.test(a.name)?'Rematch':t.order===1||t.order==null?'First Battle':'Rematch';
-  const choiceLabel=kind+' — '+loc;
+  const partner=(t.condition||'').match(/double battle with (?:a )?([^;•]+)/i)?.[1];
+  const choiceLabel=(partner?'Double Battle with '+partner:kind)+' — '+loc;
   matches.push({key,v,t:{...t,role:curatedRole(t,a.name,game||v.key)},battle,battleLabel,choiceLabel});
  }
  const curated=matches.sort((a,b)=>(a.t.order??0)-(b.t.order??0)||a.key.localeCompare(b.key)||a.battle.localeCompare(b.battle));
@@ -55,7 +56,7 @@ export function trainerMessage(name,game,origin,page=1,filters={}){
  const matches=selectedTrainerRecords(name,game,filters.battle,filters.starter);
  if(!matches.length)throw new LookupError('No recorded trainer battle matches this selection. Choose a battle and starter from the suggestions, or leave them blank.',404);
  const index=Math.min(matches.length-1,Math.max(0,Math.floor(Number(page)||1)-1)),{key,v,t,battleLabel}=matches[index];
- const description=[label(game||v.name)+' • '+(t.archive?(battleLabel.split(' — ').slice(1).join(' — ')||'Archive record'):label(key)),'**'+battleLabel+'**',t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition,'Battle '+(index+1)+' of '+matches.length].filter(Boolean).join('\n');
+ const description=[label(game||v.name)+' • '+(t.encounterLocation|| (t.archive?(battleLabel.split(' — ').slice(1).join(' — ')||'Archive record'):label(key))),'**'+(t.encounterLocation?matches[index].choiceLabel:battleLabel)+'**',t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition,'Battle '+(index+1)+' of '+matches.length].filter(Boolean).join('\n');
  const result=response(titledTrainer(t.name,t.role),description,[],{url:href(origin,'location',key),footer:{text:'RotoDex • Trainer battles'+(t.archive?' • ROM archive':'')}});
  const portrait=trainerSprite(t.name,game||v.key);
  if(portrait)result.embeds[0].thumbnail={url:portrait};
