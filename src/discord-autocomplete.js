@@ -2,7 +2,7 @@ import {encounterIndex} from './encounter-index.js';
 import {gameVersions,gameName,encounterGame} from './discord-locations.js';
 import {guides} from '../public/guide-registry.js';
 import {mapAssets} from '../public/map-assets.js';
-import {mapSupportsGame,group} from './discord-guides.js';
+import {mapSupportsGame,group,trainerRecords,selectedTrainerRecords} from './discord-guides.js';
 import {eventsFor,eventPokemon} from './events.js';
 import {pretty,normalize} from './pokeapi.js';
 import {extraPlaces,excludedPlace,placeCategory} from './place-catalog.js';
@@ -43,6 +43,7 @@ export function nativeOptions(command){
  const game={name:'game',description:'Select a Pokémon game',type:3,required:true,autocomplete:true};
  const name={name:'name',description:command==='trainer'?'Choose a trainer':'Choose a location in the selected game',type:3,required:true,autocomplete:true};
  if(command==='place')return [game,{name:'category',description:'Choose the kind of location',type:3,required:true,choices:[{name:'Cities and towns',value:'towns'},{name:'Routes',value:'routes'},{name:'Landmarks and other locations',value:'landmarks'}]},name];
+ if(command==='trainer')return [game,name,{name:'battle',description:'Choose a specific documented battle (optional)',type:3,required:false,autocomplete:true},{name:'starter',description:'Choose your own starter Pokémon (optional)',type:3,required:false,autocomplete:true}];
  if(geography.includes(command))return [game,name];
  if(command==='game')return [game];
  return [{name:'pokemon',description:'Choose a Pokémon',type:3,required:true,autocomplete:true},game];
@@ -56,6 +57,18 @@ export function nativeChoices(command,options=[]){
   const games=command==='game'?gameVersions:geography.includes(command)?gameVersions.filter(game=>namesFor(command,game).length):gamesForPokemon(pokemon,command==='events');
   const values=['location','events'].includes(command)&&games.length?['all',...games]:games;
   return choices(values,focused.value,v=>v==='all'?'All recorded games':'Pokémon '+gameName(v));
+ }
+ if(command==='trainer'&&['battle','starter'].includes(focused.name)){
+  let game;try{game=encounterGame(value('game'));}catch{return [];}
+  if(!game||!value('name'))return [];
+  let records;try{records=focused.name==='battle'?trainerRecords(value('name'),game):selectedTrainerRecords(value('name'),game,value('battle'));}catch{return [];}
+  if(focused.name==='battle'){
+   const distinct=new Map(records.map(r=>[r.battle,r.battleLabel]));
+   const q=clean(focused.value);
+   return [...distinct].filter(([key,name])=>key.length<=100&&(!q||clean(name).includes(q)||clean(key).includes(q))).slice(0,25).map(([value,name])=>({name:name.slice(0,100),value}));
+  }
+  const starters=unique(records.filter(r=>r.t.starter).map(r=>normalize(r.t.starter)));
+  return choices(starters,focused.value);
  }
  if(focused.name==='name'&&geography.includes(command)){
   let game;try{game=encounterGame(value('game'));}catch{return [];}

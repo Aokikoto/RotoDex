@@ -56,14 +56,15 @@ export async function handleDiscord(request,env,ctx,api) {
   const name=i.data.options?.find(o=>o.name==='name'||o.name==='pokemon'||o.name==='query')?.value;
   const game=i.data.options?.find(o=>o.name==='game')?.value;
   const page=i.data.options?.find(o=>o.name==='page')?.value;
+  const filters={battle:i.data.options?.find(o=>o.name==='battle')?.value,starter:i.data.options?.find(o=>o.name==='starter')?.value};
   ctx.waitUntil((async()=>{
     let payload;
     try { const origin=new URL(request.url).origin; const cmd=i.data.name;
-    if(control?.cmd){if(control.action==='menu')payload=await filteredGuidePicker(api,control.cmd,control.name,owner,origin);else {const result=control.cmd==='game'?resourceMessage(await api.dex.lookup('version',control.game),origin):await guideResult(api,control.cmd,control.name,control.game,origin,control.page);payload=withGuideControls(result,control.cmd,control.name,control.game,owner,origin);}}
+    if(control?.cmd){if(control.action==='menu')payload=await filteredGuidePicker(api,control.cmd,control.name,owner,origin);else {const result=control.cmd==='game'?resourceMessage(await api.dex.lookup('version',control.game),origin):await guideResult(api,control.cmd,control.name,control.game,origin,control.page,control.filters);payload=withGuideControls(result,control.cmd,control.name,control.game,owner,origin,control.filters);}}
     else if(control){const p=await api.locations(control.id,control.action==='menu'?null:control.game);payload=control.action==='menu'?locationPicker(p,control.eventOnly,owner):{content:null,...locationMessage(p,origin,control.eventOnly,control.page,owner)};}
     else if(cmd==='pokemon')payload=pokemonMessage(await api.pokemon(name),origin);
     else if(cmd==='location'||cmd==='events'){const p=await api.locations(name,encounterGame(game));payload=locationMessage(p,origin,cmd==='events',page,owner);}
-    else if(guideCommands.includes(cmd)){const q=cmd==='game'?'game':name;const selected=encounterGame(cmd==='game'?(game||name):game);if(!selected)throw new LookupError('Select a game in the slash command. Refresh Discord if the game field is missing.',400);const result=cmd==='game'?resourceMessage(await api.dex.lookup('version',selected),origin):await guideResult(api,cmd,q,selected,origin,page);payload=withGuideControls(result,cmd,q,selected,owner,origin);}
+    else if(guideCommands.includes(cmd)){const q=cmd==='game'?'game':name;const selected=encounterGame(cmd==='game'?(game||name):game);if(!selected)throw new LookupError('Select a game in the slash command. Refresh Discord if the game field is missing.',400);const result=cmd==='game'?resourceMessage(await api.dex.lookup('version',selected),origin):await guideResult(api,cmd,q,selected,origin,page,filters);payload=withGuideControls(result,cmd,q,selected,owner,origin,filters);}
     else if(cmd==='team')payload={embeds:[{title:'RotoDex Team Builder',description:'Plan six Pokémon, their moves, abilities, items and natures.',url:origin+'/team.html',color:0x27C7E8}],allowed_mentions:{parse:[]}};
     else if(cmd==='search')payload=searchMessage(await api.dex.search(name),name,origin);
     else {const category=cmd==='lookup'?i.data.options.find(o=>o.name==='category')?.value:shortcuts[cmd];payload=resourceMessage(await api.dex.lookup(category,name),origin);} }

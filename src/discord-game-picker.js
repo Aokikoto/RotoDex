@@ -38,8 +38,9 @@ export async function resolvePlace(dex,category,name,game){
  throw new LookupError('No matching '+(category==='location-area'?'encounter area':'location')+' found for '+pretty(q)+(game?' in '+gameName(game):'')+'.',404);
 }
 // Keep the query in the bot-authored embed URL, leaving custom IDs below Discord's 100-character limit.
-function stateUrl(origin,cmd,name,game,page,base){
+function stateUrl(origin,cmd,name,game,page,base,filters={}){
  const u=new URL(base||origin+'/',origin);
+ if(cmd==='trainer'){for(const [key,value] of [['rdbattle',filters.battle],['rdstarter',filters.starter]]){if(value)u.searchParams.set(key,value);else u.searchParams.delete(key);}}
  u.searchParams.set('rdcmd',cmd);u.searchParams.set('rdname',name);u.searchParams.set('rdgame',game||'all');u.searchParams.set('rdpage',String(page));
  return u.href;
 }
@@ -62,16 +63,17 @@ export function readGuideControl(data,owner,message,origin){
  const name=normalize(url.searchParams.get('rdname'));
  const game=encounterGame(action.startsWith('pick')?data.values?.[0]:url.searchParams.get('rdgame'));
  if(action.startsWith('pick')&&!data.values?.[0])return null;
- return {cmd,name,action,game,page:action==='prev'||action==='next'?Math.max(1,Math.min(10000,Number(page)||1)):1};
+ const filters={};if(cmd==='trainer'){const battle=url.searchParams.get('rdbattle'),starter=url.searchParams.get('rdstarter');if(battle)filters.battle=battle;if(starter)filters.starter=starter;}
+ return {cmd,name,action,game,page:action==='prev'||action==='next'?Math.max(1,Math.min(10000,Number(page)||1)):1,...(Object.keys(filters).length?{filters}:{})};
 }
-export function withGuideControls(payload,cmd,name,game,owner,origin){
+export function withGuideControls(payload,cmd,name,game,owner,origin,filters={}){
  const embed=payload.embeds[0],match=embed.description?.match(/(?:Map|Guide page|Battle|Page)\s+(\d+)\s*(?:of|\/)\s*(\d+)/i),page=Number(match?.[1]||1),total=Number(match?.[2]||1);
- embed.url=stateUrl(origin,cmd,name,game,page,embed.url);
+ embed.url=stateUrl(origin,cmd,name,game,page,embed.url,filters);
  const buttons=total>1?[btn('⬅️',cid(cmd,owner,'prev',page-1),page<=1),btn('➡️',cid(cmd,owner,'next',page+1),page>=total)]:[];
  return {...payload,content:null,components:buttons.length?[{type:1,components:buttons}]:[]};
 }
-export async function guideResult(api,cmd,name,game,origin,page=1){
- if(cmd==='trainer')return trainerMessage(name,game,origin,page);
+export async function guideResult(api,cmd,name,game,origin,page=1,filters={}){
+ if(cmd==='trainer')return trainerMessage(name,game,origin,page,filters);
  const category=cmd==='encounters'?'location-area':'location';
  let entry;if(game){const entries=await matchingEntries(api,cmd,name);const matches=entries.filter(e=>entryGames(e,cmd).has(game));if(matches.length>1){const preferred=matches.find(e=>e.key.startsWith(regionForGame(game)+'-'));if(!preferred)throw new LookupError('Multiple matching locations. Include the region in the name.',400);entry=preferred;}else entry=matches[0];if(!entry)throw new LookupError('No matching documented data for this game.',404);}else entry=await resolvePlace(api.dex,category,name,game);
  return (cmd==='map'?mapMessage:cmd==='place'?guideMessage:encounterMessage)(entry,game,origin,page);
