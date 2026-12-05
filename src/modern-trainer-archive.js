@@ -88,6 +88,15 @@ function encounterSources(game,name){
  const pages=root==='swordshield'?['gyms','championcup','championcuprematch','galarianstartournament']:root==='scarletviolet'?['gyms','gymrematches','elitefour','academyacetournament']:root==='omegarubyalphasapphire'?['gyms','elitefour','team']:root==='xy'?['gyms','elitefour']:['grandtrials','elitefour'];
  return ['https://bulbapedia.bulbagarden.net/wiki/'+encodeURIComponent(name.replaceAll(' ','_')),...pages.map(p=>'https://www.serebii.net/'+root+'/'+p+'.shtml')];
 }
+// Trainer's Eye location cross-reference: Serebii AreaNav and Bulbapedia
+// List of Trainer's Eye Trainers. Ordered IDs are matched to the imported
+// named teams; paired opponents are double battles, not two independent NPCs.
+const trainerEyeRows=[["amy-liv","Route 103",[12,55,368,596,597],1],["anna-meg","Route 117",[585,623,624,625,626],1],["arzu","Route 124",[750,759,760]],["benjamin","Route 110",[274,377,378,379,380]],["bernie","Route 114",[366,405,406,407,408]],["brandon","Route 120",[125,441,442,443]],["brooke","Route 111",[311,393,394,395,396]],["calvin","Route 102",[7,195,196,197,198]],["cameron","Route 123",[321,445,446,447]],["catherine","Route 119",[110,433,434,435,436]],["cindy","Route 104",[640,655,656,657,559]],["cyndy","Route 115",[98,409,410,411,412]],["dalton","Route 118",[367,425,426,427,428]],["diana","Jagged Pass",[281,473,474,475,476]],["dusty","Route 111",[577,602,603,604,605]],["dylan","Route 117",[492,494,495,496,497]],["edwin","Route 110",[53,385,386,387,388]],["elliot","Route 106",[32,369,370,371,372]],["ernest","Route 125",[194,453,454]],["ethan","Jagged Pass",[280,469,470,471,472]],["gomez","Route 120",[791,794,795,796]],["graeme","Route 106",[720,725,726,727,728]],["haley","Route 104",[17,199,200,201,202]],["isaac","Route 117",[126,523,524,525,526]],["isabel","Route 110",[650,661,662,663,664]],["isaiah","Route 128",[165,484,485,486]],["jackson","Route 119",[109,429,430,431,432]],["jael-kael","Route 119",[731,733,734,735,736],1],["james","Petalburg Woods",[302,477,478,479,480]],["jenny","Route 124",[143,507,508]],["jerry","Route 116",[18,413,414,415,416]],["jessica","Route 121",[593,627,628,629]],["john-jay","Meteor Falls",[634,635],1],["jude-rory","Victory Road",[830,831],1],["karen","Route 116",[19,417,418,419,420]],["kylan","Route 124",[737,746,747]],["lao","Route 113",[591,914,915,916,917]],["lois-hal","Sea Mauville",[364,465,466,467,468],1],["lola","Route 109",[48,373,374,375,376]],["lydia","Route 117",[89,519,520,521,522]],["madeline","Route 113",[579,619,620,621,622]],["miguel","Route 103",[644,651,652,653,654]],["momo","Mt. Pyre",[768,770,771,772]],["neville","Route 108",[806,810,811,812,813]],["nicolas","Meteor Falls",[129,481]],["nob","Route 115",[97,203,204,205,643]],["portia","Route 109",[815,819,820,821,822]],["ricky","Route 109",[564,598,599,600,601]],["rita-sam","Route 124",[545,546,547,548],1],["robert","Route 120",[120,437,438,439]],["rose","Route 118",[100,421,422,423,424]],["scall-ion","Sea Mauville",[780,782,783,784,785],1],["sharlene","Route 120",[800,802,803,804]],["shelby","Jagged Pass",[365,457,458,459,460]],["steve","Route 114",[94,401,402,403,404]],["timothy","Route 115",[95,606,607,608,609]],["tony","Route 107",[37,511,512,513,514]],["trent","Route 112",[78,397,398,399,400]],["valerie","Mt. Pyre",[330,461,462,463]],["walter","Route 121",[327,444,610,611]],["wilton","Route 111",[310,389,390,391,392]],["winston","Route 104",[639,658,659,660,560]]];
+const trainerEye=new Map();
+for(const [name,area,ids,double] of trainerEyeRows)ids.forEach((id,i)=>{
+ trainerEye.set(String(id),{name,label:[double?(i?'Double Battle Rematch':'Double Battle'):(i?'Rematch':'First Battle'),area]});
+});
+const trainerEyeSources=['https://www.serebii.net/omegarubyalphasapphire/trainer/','https://bulbapedia.bulbagarden.net/wiki/List_of_Trainer%27s_Eye_Trainers'];
 function knownEncounter(game,id,name,role){
  const map=game==='x'||game==='y'?xy:game==='omega-ruby'||game==='alpha-sapphire'?hoenn:game==='sword'||game==='shield'?galar:game==='scarlet'||game==='violet'?paldea:game.startsWith('ultra')?ultraLeague:alolaLeague;
  if(map[id])return map[id];
@@ -105,7 +114,8 @@ export function modernArchivedBattles(name,game){
  const seen=new Set();
  for(const r of rows){
   const [,name,display,cls,role,location,party,id,format]=r;
-  const verified=knownEncounter(game,id,name,role);
+  const eye=(game==='omega-ruby'||game==='alpha-sapphire')&&trainerEye.get(id)?.name===r[0]?trainerEye.get(id):null;
+  const verified=eye?.label||knownEncounter(game,id,name,role);
   if(verified===false)continue;
   const area=verified?.[1]||location||'Location unverified';
   const team=party.map(([name,level,ability,heldItem,moves,id,types,possibleAbilities,learnset,form])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),types,possibleAbilities,learnset:!!learnset,form,...(id?{id}:{})}));
@@ -114,8 +124,8 @@ export function modernArchivedBattles(name,game){
   const levels=team.map(p=>p.level),range=Math.min(...levels)===Math.max(...levels)?'Lv. '+levels[0]:'Lv. '+Math.min(...levels)+'–'+Math.max(...levels);
   const kind=verified?.[0]||format||'Battle';
   const label=kind+' — '+area;
-  const t={name:role?name:display,role,team,source,archive:true,condition:[verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(verified?{extraSources:encounterSources(game,name)}: {})};
-  results.push({key:slug(area),v:{key:game,name:game},t,battle:'modern:'+game+':'+id,battleLabel:label,choiceLabel:verified?label:kind+' ('+range+') — '+area,verified:!!verified,priority:kind==='First Battle'?0:kind==='Rematch'?1:kind==='Title Defense'?2:3});
+  const t={name:role?name:display,role,team,source,archive:true,condition:[verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(verified?{extraSources:eye?trainerEyeSources:encounterSources(game,name)}: {})};
+  results.push({key:slug(area),v:{key:game,name:game},t,battle:'modern:'+game+':'+id,battleLabel:label,choiceLabel:verified?label:kind+' ('+range+') — '+area,verified:!!verified,priority:kind==='First Battle'||kind==='Double Battle'?0:kind==='Rematch'||kind==='Double Battle Rematch'?1:kind==='Title Defense'?2:3});
  }
  return results.sort((a,b)=>a.priority-b.priority);
 }
