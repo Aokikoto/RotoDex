@@ -16,3 +16,5 @@ test('gateway handles READY and heartbeat acknowledgements',()=>{
  d.message(ws,JSON.stringify({op:0,t:'READY',s:1,d:{session_id:'abc',resume_gateway_url:'wss://gateway.discord.gg'}}));
  assert.equal(d.ready,true);d.heartbeat(ws);assert.deepEqual(sent[0],{op:1,d:1});assert.equal(d.ack,false);d.message(ws,'{"op":11}');assert.equal(d.ack,true);d.disconnected(ws,1006);assert.equal(d.ready,false);assert.equal(d.session,'abc');
 });
+
+test('status startup is throttled and exposes only safe diagnostics',async()=>{const d=new DiscordPresence({},{DISCORD_BOT_TOKEN:'never-output-this'});let calls=0;d.open=async()=>{calls++;d.phase='upgrade-rejected';d.upgradeStatus=403;d.retryAt=Date.now()+60000;};const req=()=>new Request('https://presence.internal/status');const a=await (await d.fetch(req())).json();await d.fetch(req());assert.equal(calls,1);assert.equal(a.phase,'upgrade-rejected');assert.equal(a.upgradeStatus,403);assert.equal(a.connected,false);assert.ok(!JSON.stringify(a).includes('never-output-this'));});

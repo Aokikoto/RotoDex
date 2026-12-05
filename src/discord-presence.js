@@ -8,15 +8,16 @@ export function resumeURL(value){
  return DEFAULT_GATEWAY;
 }
 export class DiscordPresence {
- constructor(state,env){this.state=state;this.env=env;this.socket=null;this.connecting=null;this.seq=null;this.session=null;this.resume=DEFAULT_GATEWAY;this.ready=false;this.ack=true;this.timer=null;this.helloTimer=null;this.retryAt=0;this.failures=0;}
+ constructor(state,env){this.state=state;this.env=env;this.socket=null;this.connecting=null;this.seq=null;this.session=null;this.resume=DEFAULT_GATEWAY;this.ready=false;this.ack=true;this.timer=null;this.helloTimer=null;this.retryAt=0;this.failures=0;this.phase='idle';this.closeCode=null;this.upgradeStatus=null;}
  async fetch(request){
   const path=new URL(request.url).pathname;
-  if(path==='/status')return Response.json({configured:!!this.env.DISCORD_BOT_TOKEN,connected:this.ready&&this.socket?.readyState===1});
+  if(path==='/status'){if(this.env.DISCORD_BOT_TOKEN)await this.ensure();return Response.json(this.status());}
   if(path!=='/ensure'||request.method!=='POST')return new Response('Not found',{status:404});
   if(!this.env.DISCORD_BOT_TOKEN)return Response.json({configured:false,connected:false});
   await this.ensure();
-  return Response.json({configured:true,connected:this.ready&&this.socket?.readyState===1});
+  return Response.json(this.status());
  }
+ status(){return {configured:!!this.env.DISCORD_BOT_TOKEN,connected:!!(this.ready&&this.socket?.readyState===1),phase:this.phase,closeCode:this.closeCode,upgradeStatus:this.upgradeStatus,retryAt:this.retryAt?new Date(this.retryAt).toISOString():null};}
  async ensure(){
   if(this.socket?.readyState===1||Date.now()<this.retryAt)return;
   if(this.connecting)return this.connecting;
@@ -25,21 +26,24 @@ export class DiscordPresence {
  }
  async open(){
   try{
-   const r=await fetch(this.session?this.resume:DEFAULT_GATEWAY,{headers:{Upgrade:'websocket'},signal:AbortSignal.timeout(10000)});
-   if(!r.webSocket)throw Error('Gateway upgrade failed');
+   this.phase='connecting';this.upgradeStatus=null;this.closeCode=null;
+   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),10000);let r;
+   try{r=await fetch(this.session?this.resume:DEFAULT_GATEWAY,{headers:{Upgrade:'websocket'},signal:controller.signal});}finally{clearTimeout(timeout);}
+   this.upgradeStatus=r.status;
+   if(!r.webSocket){this.phase='upgrade-rejected';throw Error('Gateway upgrade failed');}
    const ws=r.webSocket;
    this.socket=ws;this.ready=false;this.ack=true;
    ws.addEventListener('message',event=>{if(this.socket===ws)this.message(ws,event.data);});
    ws.addEventListener('close',event=>{if(this.socket===ws)this.disconnected(ws,event.code);});
    ws.addEventListener('error',()=>{if(this.socket===ws)this.reconnect(ws);});
-   ws.accept();
-   this.helloTimer=setTimeout(()=>this.reconnect(ws),15000);
-  }catch{this.retryAt=Date.now()+Math.min(300000,60000*2**Math.min(this.failures++,3));}
+   this.phase='awaiting-hello';ws.accept();
+   this.helloTimer=setTimeout(()=>this.reconnect(ws,'hello-timeout'),15000);
+  }catch{if(this.phase!=='upgrade-rejected')this.phase='connection-error';if(this.socket){const ws=this.socket;this.socket=null;try{ws.close(4000,'Connection failed');}catch{}}this.retryAt=Date.now()+Math.min(300000,60000*2**Math.min(this.failures++,3));console.warn('Discord presence:',this.phase,this.upgradeStatus);}
  }
  send(ws,payload){try{ws.send(JSON.stringify(payload));return true;}catch{this.reconnect(ws);return false;}}
  heartbeat(ws){
   if(this.socket!==ws)return;
-  if(!this.ack){this.reconnect(ws);return;}
+  if(!this.ack){this.reconnect(ws,'heartbeat-timeout');return;}
   this.ack=false;this.send(ws,{op:1,d:this.seq});
  }
  message(ws,raw){
@@ -52,12 +56,12 @@ export class DiscordPresence {
     if(!Number.isFinite(interval)||interval<1000){this.reconnect(ws);return;}
     const tick=()=>{if(this.socket!==ws)return;this.heartbeat(ws);if(this.socket===ws)this.timer=setTimeout(tick,interval);};
     this.timer=setTimeout(tick,Math.random()*interval);
-    this.send(ws,this.session?{op:6,d:{token:this.env.DISCORD_BOT_TOKEN,session_id:this.session,seq:this.seq}}:identifyPayload(this.env.DISCORD_BOT_TOKEN));
+    this.phase=this.session?'resuming':'identifying';this.send(ws,this.session?{op:6,d:{token:this.env.DISCORD_BOT_TOKEN,session_id:this.session,seq:this.seq}}:identifyPayload(this.env.DISCORD_BOT_TOKEN));
     break;
    }
    case 0:
-    if(p.t==='READY'){this.session=p.d.session_id;this.resume=resumeURL(p.d.resume_gateway_url);this.ready=true;this.failures=0;this.retryAt=0;}
-    if(p.t==='RESUMED'){this.ready=true;this.failures=0;this.retryAt=0;}
+    if(p.t==='READY'){this.session=p.d.session_id;this.resume=resumeURL(p.d.resume_gateway_url);this.ready=true;this.phase='ready';this.closeCode=null;this.failures=0;this.retryAt=0;}
+    if(p.t==='RESUMED'){this.ready=true;this.phase='ready';this.closeCode=null;this.failures=0;this.retryAt=0;}
     break;
    case 1:this.send(ws,{op:1,d:this.seq});break;
    case 7:this.reconnect(ws);break;
@@ -67,9 +71,9 @@ export class DiscordPresence {
  }
  disconnected(ws,code){
   if(this.socket!==ws)return;
-  clearTimeout(this.timer);clearTimeout(this.helloTimer);this.socket=null;this.ready=false;
+  clearTimeout(this.timer);clearTimeout(this.helloTimer);this.socket=null;this.ready=false;this.phase='disconnected';this.closeCode=code??null;
   if(invalidSession.has(code)||fatal.has(code)){this.session=null;this.seq=null;this.resume=DEFAULT_GATEWAY;}
   this.retryAt=Date.now()+(fatal.has(code)?600000:Math.min(300000,1000*2**Math.min(this.failures++,8)));
  }
- reconnect(ws){if(this.socket!==ws)return;this.disconnected(ws,4000);try{ws.close(4000,'Reconnect');}catch{}}
+ reconnect(ws,phase='reconnecting'){if(this.socket!==ws)return;this.disconnected(ws,4000);this.phase=phase;try{ws.close(4000,'Reconnect');}catch{}}
 }

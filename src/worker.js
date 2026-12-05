@@ -9,7 +9,7 @@ export default {
   async fetch(request,env,ctx) {
     const url=new URL(request.url);
     if(url.pathname==='/discord/interactions') return handleDiscord(request,env,ctx,api);
-    if(url.pathname==='/api/presence'){if(!env.DISCORD_BOT_TOKEN||!env.PRESENCE)return Response.json({configured:false,connected:false},{headers:{'Cache-Control':'no-store'}});try{const r=await env.PRESENCE.get(env.PRESENCE.idFromName('rotodex-gateway')).fetch('https://presence.internal/status');return Response.json(await r.json(),{headers:{'Cache-Control':'no-store'}});}catch{return Response.json({configured:true,connected:false},{status:503,headers:{'Cache-Control':'no-store'}});}}
+    if(url.pathname==='/api/presence'){if(!env.DISCORD_BOT_TOKEN||!env.PRESENCE)return Response.json({configured:false,connected:false},{headers:{'Cache-Control':'no-store'}});try{const r=await env.PRESENCE.get(env.PRESENCE.idFromName('rotodex-gateway')).fetch('https://presence.internal/status');return Response.json(await r.json(),{headers:{'Cache-Control':'no-store'}});}catch{return Response.json({configured:true,connected:false,phase:'durable-object-error'},{status:503,headers:{'Cache-Control':'no-store'}});}}
     if(url.pathname==='/api/health') return Response.json({status:'ok',version:'3.0.0',discordConfigured:!!env.DISCORD_PUBLIC_KEY});
     if(['/api/search','/api/resource','/api/browse'].includes(url.pathname)){
       if(request.method!=='GET')return new Response('Method not allowed',{status:405});
