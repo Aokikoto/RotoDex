@@ -11,7 +11,11 @@ const shortcuts={move:'move',ability:'ability',item:'item',berry:'berry',area:'l
 export const commands=[{name:'pokemon',description:'Look up a main-series Pokémon by name or National Dex ID',type:1,options:[{name:'name',description:'Pokémon name or ID',type:3,required:true}]},...['location','events'].map(name=>({name,description:name==='location'?'Find Pokémon encounters by game':'Find historical Pokémon events by game',type:1,options:[{name:'pokemon',description:'Pokémon name or ID',type:3,required:true}]}))];
 commands.push({name:'search',description:'Search Pokémon encyclopedia names across categories',type:1,options:[{name:'query',description:'Name or partial name',type:3,required:true}]},{name:'lookup',description:'Look up any supported resource by category and name or ID',type:1,options:[{name:'category',description:'Resource category, e.g. item or evolution-chain',type:3,required:true},{name:'name',description:'Name or numeric ID',type:3,required:true}]},...Object.keys(shortcuts).filter(name=>name!=='game').map(name=>({name,description:'Look up '+label(shortcuts[name])+' data by name or ID',type:1,options:[{name:'name',description:'Name or numeric ID',type:3,required:true}]})));
 commands.push(...['map','place','encounters','trainer'].map(name=>({name,description:({map:'View an in-game map',place:'Read a game location guide',encounters:'View wild encounters in a location area',trainer:'Look up a documented trainer battle'})[name],type:1,options:[{name:'name',description:'Location, area or trainer name',type:3,required:true}]})),{name:'game',description:'Choose a game to view its encyclopedia record',type:1},{name:'team',description:'Open the RotoDex team builder',type:1});
-for(const command of commands)if(nativeCommands.includes(command.name))command.options=nativeOptions(command.name);
+for(const command of commands){
+  command.integration_types=[0,1];
+  command.contexts=[0,1,2];
+  if(nativeCommands.includes(command.name))command.options=nativeOptions(command.name);
+}
 const encoder=new TextEncoder();
 function hex(s,n) {
   if(typeof s!=='string'||s.length!==n*2||!/^[0-9a-f]+$/i.test(s)) throw new Error('Invalid hex');

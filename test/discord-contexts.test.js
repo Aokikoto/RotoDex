@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {handleDiscord} from '../src/discord.js';
+import {createEncyclopedia} from '../src/encyclopedia.js';
+
+const origin='https://example.com';
+const applicationId='123456789012345678';
+const owner='987654321012345678';
+const otherUser='987654321012345679';
+const guild='112233445566778899';
+const contexts=[
+ {name:'guild installation in a guild',context:0,guild_id:guild,authorizing_integration_owners:{0:guild}},
+ {name:'user installation in a guild',context:0,guild_id:guild,authorizing_integration_owners:{1:owner}},
+ {name:'bot DM',context:1,authorizing_integration_owners:{0:'0'}},
+ {name:'private channel from User Install',context:2,authorizing_integration_owners:{1:owner}},
+];
+
+for(const {name,...context} of contexts)test('Discord commands and controls work in '+name,async t=>{
+ const keys=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
+ const hex=value=>Buffer.from(value).toString('hex');
+ const publicKey=hex(await crypto.subtle.exportKey('raw',keys.publicKey));
+ const api={
+  dex:createEncyclopedia(async()=>assert.fail('Silph Co. uses the local location directory')),
+  locations:async()=>({
+   id:25,name:'pikachu',displayName:'Pikachu',game:'red',events:[],
+   locations:Array.from({length:7},(_,index)=>({
+    game:'red',location:'kanto-route-'+index,method:'walk',chance:5,minLevel:3,maxLevel:3,conditions:[],
+   })),
+  }),
+ };
+ let responseMessage;
+ const webhook=t.mock.method(globalThis,'fetch',async(url,request)=>{
+  assert.equal(url,'https://discord.com/api/v10/webhooks/'+applicationId+'/fixture-token/messages/@original');
+  assert.equal(request.method,'PATCH');
+  responseMessage=JSON.parse(request.body);
+  return new Response(null,{status:204});
+ });
+
+ async function interact(type,data,{userId=owner,message}={}){
+  const participant=context.context===0?{member:{user:{id:userId}}}:{user:{id:userId}};
+  const body=JSON.stringify({type,data,message,...context,...participant,application_id:applicationId,token:'fixture-token'});
+  const stamp=String(Math.floor(Date.now()/1000));
+  const signature=hex(await crypto.subtle.sign('Ed25519',keys.privateKey,new TextEncoder().encode(stamp+body)));
+  const request=new Request(origin+'/discord/interactions',{
+   method:'POST',body,headers:{'X-Signature-Ed25519':signature,'X-Signature-Timestamp':stamp},
+  });
+  const tasks=[];
+  const response=await handleDiscord(request,{DISCORD_PUBLIC_KEY:publicKey},{waitUntil:task=>tasks.push(task)},api);
+  await Promise.all(tasks);
+  return response.json();
+ }
+
+ const mapGame={name:'game',value:'bundle-rby'};
+ const completion=await interact(4,{name:'map',options:[mapGame,{name:'name',value:'Silph',focused:true}]});
+ assert.deepEqual(completion,{type:8,data:{choices:[{name:'Silph Co.',value:'silph-co'}]}});
+ assert.equal(webhook.mock.callCount(),0);
+ const map=await interact(2,{name:'map',options:[mapGame,{name:'name',value:'silph-co'}]});
+ assert.deepEqual(map,{type:5});
+ assert.match(responseMessage.embeds[0].image.url,/Silph_Co_1F_RBY\.png$/);
+ const [picker]=responseMessage.components[0].components;
+ const floor={custom_id:picker.custom_id,values:[picker.options.at(-1).value]};
+ const forbidden=await interact(3,floor,{userId:otherUser,message:responseMessage});
+ assert.equal(forbidden.type,4);
+ assert.equal(forbidden.data.flags,64);
+ assert.equal(webhook.mock.callCount(),1);
+
+ assert.deepEqual(await interact(3,floor,{message:responseMessage}),{type:6});
+ assert.match(responseMessage.embeds[0].image.url,/Silph_Co_11F_RBY\.png$/);
+
+ const location=await interact(2,{name:'location',options:[{name:'pokemon',value:'pikachu'},{name:'game',value:'red'}]});
+ assert.deepEqual(location,{type:5});
+ assert.match(responseMessage.embeds[0].description,/Page 1 of 2/);
+ const next=responseMessage.components[0].components[1];
+ assert.deepEqual(await interact(3,{custom_id:next.custom_id},{message:responseMessage}),{type:6});
+ assert.match(responseMessage.embeds[0].description,/Page 2 of 2/);
+
+ const trainer=await interact(2,{name:'trainer',options:[{name:'name',value:'may'},{name:'game',value:'emerald'}]});
+ assert.deepEqual(trainer,{type:5});
+ assert.equal(responseMessage.flags,32768);
+ const [container]=responseMessage.components;
+ assert.equal(container.type,17);
+ const trainerNext=container.components.at(-1).components[1];
+ assert.deepEqual(await interact(3,{custom_id:trainerNext.custom_id},{message:responseMessage}),{type:6});
+ assert.equal(responseMessage.components[0].type,17);
+ assert.ok(responseMessage.components[0].components.some(component=>component.content?.includes('Battle 2 of')));
+});
