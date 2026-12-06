@@ -17,6 +17,8 @@ const monDetails=p=>[
  p.types?.length?'**Type:** '+p.types.map(label).join(' / '):'',
  p.ability?'**Ability:** '+label(p.ability):p.possibleAbilities?.length?'**Possible abilities:** '+p.possibleAbilities.map(label).join(' / '):'',
  p.heldItem?'**Held item:** '+label(p.heldItem):'',
+ p.nature?'**Nature:** '+label(p.nature):'',
+ p.effortValues?.length?'**EVs:** '+p.effortValues.join(' · '):'',
  p.teraType?'**Tera type:** '+label(p.teraType):'',
  p.moves?.length?'**Moves**\n'+p.moves.map(m=>'• '+label(m.name)+(m.type?' · '+label(m.type):'')).join('\n'):''
 ].filter(Boolean).join('\n');

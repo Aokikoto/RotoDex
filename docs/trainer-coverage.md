@@ -16,6 +16,8 @@
 
 BDSP Battle Tower results label alternative Singles teams and Doubles lineups as possible teams. A two-Pokémon Doubles entry describes one opponent's contribution. Paired lineups can be found by either trainer's name.
 
+Trainer-specific Pokémon sets from the Battle Subway, Battle Tree, Battle Agency and Galar Battle Tower appear as paginated rosters. Each set keeps its documented moves, held item, nature, ability and EVs when the source supplies them. Battle Agency levels vary by grade. The coverage audit counts these rosters separately from fixed encounters. [Battle Subway](https://www.serebii.net/blackwhite/subway/) · [B2W2 Battle Subway](https://www.serebii.net/black2white2/subway/) · [Battle Tree](https://www.serebii.net/sunmoon/battletree/) · [USUM Battle Tree and Agency](https://www.serebii.net/ultrasunultramoon/battle/) · [Galar Battle Tower](https://www.serebii.net/swordshield/battletower/)
+
 The reference data stores each battle's provenance, party, levels and documented battle conditions. Where a reference identifies one earlier archive record, the command retains its battle ID and applies the verified encounter details. Existing curated and previously reconciled entries take precedence. The command exposes documented venue or mission information when a more precise location is unavailable.
 
 An edition can have records even while some battles are missing. Japanese Kanto uses explicitly grouped source tables. Older combined-version archive slots, remaining battle facility pools, exact story or rematch unlocks, source discrepancies and unmapped venue details still require reconciliation. The strict audit continues to fail while every edition's independent inventory is incomplete.
@@ -27,6 +29,8 @@ Run from the repository root in a Python environment with `lxml` installed. Use 
 ```sh
 python scripts/fetch-trainer-references.py /tmp/rotodex-trainer-references
 python scripts/import-trainer-references.py /tmp/rotodex-trainer-references
+python scripts/fetch-trainer-references.py --pools /tmp/rotodex-trainer-pools
+python scripts/import-trainer-references.py --pools /tmp/rotodex-trainer-pools
 node scripts/audit-trainer-coverage.mjs --json
 npm test
 ```

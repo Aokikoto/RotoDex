@@ -22,6 +22,11 @@ FACILITIES = (
 )
 WIKI = {'za-missions.html':'Mission_(Legends:_Z-A)/Trainers','bulba-blueberry.html':'League_Club_Room/Trainers'}
 BDSP_TOWER = '/brilliantdiamondshiningpearl/battletower/'
+POOL_CATALOGS = {
+    'bw':'/blackwhite/subway/', 'b2w2':'/black2white2/subway/',
+    'sm':'/sunmoon/battletree/', 'usum':'/ultrasunultramoon/battle/',
+    'swsh':'/swordshield/battletower/',
+}
 
 
 def save(url, destination):
@@ -45,6 +50,26 @@ def fetch_paths(cache, paths):
         return save(SEREBII+quote(path,safe="/%'-_"),cache/filename)
     with ThreadPoolExecutor(max_workers=7) as pool:
         return dict(zip(paths,pool.map(retrieve,paths),strict=True))
+
+
+def fetch_pools(cache):
+    cache.mkdir(parents=True,exist_ok=True)
+    catalogs = {}
+    for family,directory in POOL_CATALOGS.items():
+        document=parse(str(save(SEREBII+directory,cache/(family+'-index.html'))))
+        pages = {
+            option.get('value'):' '.join(option.text_content().split())
+            for option in document.xpath('//option[@value]')
+            if option.get('value').startswith(directory) and option.get('value').endswith('.shtml')
+        }
+        if not pages:
+            raise RuntimeError(f'No trainer profiles in {directory}')
+        catalogs[family]=pages
+        fetch_paths(cache,list(pages))
+        print(f'Saved {len(pages)} profiles from {directory}',flush=True)
+    (cache/'pool-catalogs.json').write_text(json.dumps(catalogs,ensure_ascii=False,indent=2),encoding='utf-8')
+    save('https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon.csv',cache/'pokemon.csv')
+    save(BULBA+'List_of_Battle_Tree_Trainers',cache/'tree-index.html')
 
 
 def main(cache):
@@ -83,6 +108,9 @@ def main(cache):
 
 
 if __name__=='__main__':
-    if len(sys.argv)!=2:
-        sys.exit('Usage: python scripts/fetch-trainer-references.py CACHE_DIRECTORY')
-    main(Path(sys.argv[1]))
+    if len(sys.argv)==2:
+        main(Path(sys.argv[1]))
+    elif len(sys.argv)==3 and sys.argv[1]=='--pools':
+        fetch_pools(Path(sys.argv[2]))
+    else:
+        sys.exit('Usage: python scripts/fetch-trainer-references.py [--pools] CACHE_DIRECTORY')

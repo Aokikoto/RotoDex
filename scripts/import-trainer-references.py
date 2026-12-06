@@ -11,7 +11,7 @@ from urllib.parse import unquote
 
 from lxml.html import parse
 
-ROOT = Path(sys.argv[1])
+ROOT = Path(sys.argv[-1])
 SEREBII = 'https://www.serebii.net'
 BULBA = 'https://bulbapedia.bulbagarden.net/wiki/'
 VERSIONS = {
@@ -524,21 +524,26 @@ def pack():
     print(len(archive),'distinct encounters;',len(paths),'source pages;',dict(issues))
 
 
-catalog = json.loads((ROOT/'catalog.json').read_text())
-for path, place in catalog.items():
-    if path.startswith('/pokearth/'):
-        import_area(path,place)
-import_facility('/legendsarceus/ingobattles.shtml',['legends-arceus'],'Jubilife Village — Training Grounds','Training Grounds Battle')
-import_facility('/legendsarceus/pathoftenacity.shtml',['legends-arceus'],'Jubilife Village — Training Grounds','Path of Tenacity')
-import_solitude()
-for path in json.loads((ROOT/'bdsp-battle-tower.json').read_text()):
-    import_tower(path)
-import_facility('/scarletviolet/academyacetournament.shtml',['scarlet','violet'],'Mesagoza — Academy','Academy Ace Tournament')
-import_facility('/swordshield/galarianstartournament.shtml',['the-crown-tundra-sword','the-crown-tundra-shield'],'Wyndon Stadium','Galarian Star Tournament')
-for rank in ('z','y','x','w','v','u','g','f','e','d','c','b','infinity'):
-    area = 'Lumiose City — Battle Zone' if rank!='infinity' else 'Lumiose City — Infinite Z-A Royale'
-    kind = 'Rank '+rank.upper()+' Battle' if rank!='infinity' else 'Infinite Z-A Royale Battle'
-    import_facility(f'/legendsz-a/z-aroyale/rank{rank}.shtml',['legends-za'],area,kind)
-import_za_missions()
-import_coaches()
-pack()
+if __name__ == '__main__':
+    if len(sys.argv) == 3 and sys.argv[1] == '--pools':
+        from trainer_facility_pools import write_pools
+        write_pools(ROOT,trainer,slug,mon_id,field)
+        sys.exit()
+    catalog = json.loads((ROOT/'catalog.json').read_text())
+    for path, place in catalog.items():
+        if path.startswith('/pokearth/'):
+            import_area(path,place)
+    import_facility('/legendsarceus/ingobattles.shtml',['legends-arceus'],'Jubilife Village — Training Grounds','Training Grounds Battle')
+    import_facility('/legendsarceus/pathoftenacity.shtml',['legends-arceus'],'Jubilife Village — Training Grounds','Path of Tenacity')
+    import_solitude()
+    for path in json.loads((ROOT/'bdsp-battle-tower.json').read_text()):
+        import_tower(path)
+    import_facility('/scarletviolet/academyacetournament.shtml',['scarlet','violet'],'Mesagoza — Academy','Academy Ace Tournament')
+    import_facility('/swordshield/galarianstartournament.shtml',['the-crown-tundra-sword','the-crown-tundra-shield'],'Wyndon Stadium','Galarian Star Tournament')
+    for rank in ('z','y','x','w','v','u','g','f','e','d','c','b','infinity'):
+        area = 'Lumiose City — Battle Zone' if rank!='infinity' else 'Lumiose City — Infinite Z-A Royale'
+        kind = 'Rank '+rank.upper()+' Battle' if rank!='infinity' else 'Infinite Z-A Royale Battle'
+        import_facility(f'/legendsz-a/z-aroyale/rank{rank}.shtml',['legends-za'],area,kind)
+    import_za_missions()
+    import_coaches()
+    pack()

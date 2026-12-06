@@ -6,6 +6,7 @@ import {guideFor,guides} from '../public/guide-registry.js';
 import {archiveNames} from './trainer-archive.js';
 import {modernArchiveNames} from './modern-trainer-archive.js';
 import {referenceTrainerBattles} from './trainer-references.js';
+import {hasFacilityTrainer} from './trainer-facilities.js';
 import {mapsFor} from '../public/map-assets.js';
 import {areaRows} from '../public/encounter-view.js';
 import {encounterIndex} from './encounter-index.js';
@@ -146,7 +147,7 @@ export function readGuideControl(data,owner,message,origin){
  return {cmd,name,action,game,page:target,...(Object.keys(filters).length?{filters}:{})};
 }
 export function withGuideControls(payload,cmd,name,game,owner,origin,filters={}){
- const {editionOptions,selectedEdition,encounterOptions,encounterMethod,encounterRows=[],...message}=payload;
+ const {editionOptions,selectedEdition,encounterOptions,encounterMethod,encounterRows=[],trainerRoster,...message}=payload;
  const embed=message.embeds[0],match=embed.description?.match(/(?:Map|Guide page|Battle|Page)\s+(\d+)\s*(?:of|\/)\s*(\d+)/i),page=Number(match?.[1]||1),total=Number(match?.[2]||1);
  embed.url=stateUrl(origin,cmd,name,game,page,embed.url,{...filters,edition:selectedEdition??filters.edition,method:encounterMethod});
  if(cmd==='map'){
@@ -154,7 +155,8 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
   const components=total>1?mapControlRows(mapsForGame(location,game),page,owner,location,game,filters.emojiIds):[];
   return {...payload,content:null,components};
  }
- const pageRows=pageMenuRows(page,total,kind=>cid(cmd,owner,'browse',kind==='range'?0:1),cmd==='trainer'?'Battle':'Page');
+ const pageUnit=cmd==='trainer'&&!trainerRoster?'Battle':'Page';
+ const pageRows=pageMenuRows(page,total,kind=>cid(cmd,owner,'browse',kind==='range'?0:1),pageUnit);
  const components=[];
  if(editionOptions?.length>1)components.push({type:1,components:[{
   type:3,custom_id:cid(cmd,owner,'edition'),min_values:1,max_values:1,placeholder:'Choose an edition',
@@ -188,7 +190,7 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
   const place=location.split(' • ').at(-1);
   const shortBattle=area&&(place===area||place.endsWith(' '+area))?'**'+numbered[1]+'**':battle;
   const reward=metadata.find(line=>line.startsWith('Prize money: '));
-  const conditions=metadata.filter(line=>line!==reward&&!/^Battle \d+ of \d+$/.test(line));
+  const conditions=metadata.filter(line=>line!==reward&&!/^(?:Battle|Page) \d+ of \d+$/.test(line));
   const summary=[shortBattle,reward?.replace('Prize money: ','**Prize:** ')].filter(Boolean).join(' · ');
   const heading=display(['## ['+embed.title+']('+embed.url+')','-# '+location,summary,...conditions].filter(Boolean).join('\n'));
   const children=[embed.thumbnail?.url?{type:9,components:[heading],accessory:{type:11,media:{url:embed.thumbnail.url},description:embed.title+' trainer sprite'}}:heading];
@@ -200,7 +202,7 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
    const text=display('**'+mon.title+'**'+(details?'\n'+details:''));
    children.push(mon.thumbnail?.url?{type:9,components:[text],accessory:{type:11,media:{url:mon.thumbnail.url}}}:text);
   }
-  children.push(separator(),display('-# '+(embed.footer?.text||'RotoDex • Trainer battles')+(total>1?' · Battle '+page+' of '+total:'')));
+  children.push(separator(),display('-# '+(embed.footer?.text||'RotoDex • Trainer battles')+(total>1?' · '+pageUnit+' '+page+' of '+total:'')));
   children.push(...pageRows);
   return {flags:32768,content:null,embeds:null,components:[{type:17,accent_color:embed.color,components:children}],allowed_mentions:payload.allowed_mentions};
  }
@@ -273,7 +275,7 @@ export async function availableGuideGames(api,cmd,name){
  const found=new Set(),q=normalize(name);
  if(cmd==='trainer'){
   for(const guide of Object.values(guides))for(const v of guide.versions)if(v.areas.some(a=>(a.trainers||[]).some(t=>normalize(t.name)===q)))for(const game of gameVersions)if(group(game)===v.key||game===v.key)found.add(game);
-  for(const game of gameVersions)if(archiveNames(game).includes(q)||modernArchiveNames(game).includes(q)||referenceTrainerBattles(q,game).length)found.add(game);
+  for(const game of gameVersions)if(archiveNames(game).includes(q)||modernArchiveNames(game).includes(q)||referenceTrainerBattles(q,game).length||hasFacilityTrainer(q,game))found.add(game);
   return sortedGames(found);
  }
  for(const entry of await matchingEntries(api,cmd,name))for(const game of entryGames(entry,cmd))found.add(game);
