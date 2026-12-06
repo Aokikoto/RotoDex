@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {pokemonMessage,readPokemonControl} from '../src/discord-pokemon.js';
 import {gameTag} from '../src/discord-game-tags.js';
+import {mapGameBundles} from '../src/map-game-bundles.js';
+import images from '../src/discord-game-badge-images.js';
 
 const origin='https://example.com',owner='123456789012345678';
 const mon={id:133,speciesId:133,name:'eevee',displayName:'Eevee',types:['normal'],abilities:[],
@@ -53,6 +55,19 @@ test('an outdated game choice reopens the first recorded bundle and empty record
  assert.deepEqual(empty.embeds[0].fields,[]);
  assert.equal(empty.embeds[0].description,'No recorded locations for this Pokémon.');
  assert.equal(menus(empty).length,1);
+});
+
+test('all location game choices carry a registered custom emoji or a fallback square',()=>{
+ const p={...mon,locations:mapGameBundles.map(bundle=>({...slot,game:bundle.editions.at(-1)}))};
+ const emojiIds=Object.fromEntries(Object.keys(images).map((game,index)=>[game,String(index+1000)]));
+ const options=menus(pokemonMessage(p,origin,owner,{view:'locations',emojiIds}))[1].options;
+ assert.equal(options.length,mapGameBundles.length);
+ for(const [index,bundle] of mapGameBundles.entries()){
+  const key=bundle.editions.length>1?bundle.id:bundle.editions[0];
+  assert.deepEqual(options[index].emoji,{id:emojiIds[key],name:'rd_'+key.replaceAll('-','_')});
+ }
+ const fallback=menus(pokemonMessage(p,origin,owner,{view:'locations'}))[1].options;
+ assert.ok(fallback.every(option=>option.emoji?.name));
 });
 
 test('Eevee has all eight evolutions in one view with readable alternatives',()=>{

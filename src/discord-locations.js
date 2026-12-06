@@ -3,7 +3,7 @@ import {gameVersions,gameName} from './game-versions.js';
 import {mapBundlesForVersions,mapBundleFor,mapGameSelection,releaseName,selectionName} from './map-game-bundles.js';
 import {fieldPage,pageMenuRows,selectedPage} from './discord-page-menu.js';
 import {combineEncounterRows,encounterConditionText,encounterSlotText} from '../public/encounter-slots.js';
-import {gameSquare,gameTags} from './discord-game-tags.js';
+import {gameOptionEmoji,gameSquare,gameTags} from './discord-game-tags.js';
 export {gameVersions,gameName,gameChoices,encounterGame} from './game-versions.js';
 
 const locationName=s=>pretty(s).replace(/ Area$/,'');
@@ -53,11 +53,11 @@ export function locationMessage(p,origin,eventOnly=false,page=1,owner=null,emoji
 
 export function recordedGames(p,eventOnly=false){const found=new Set(eventOnly?(p.events||[]).flatMap(e=>e.games):(p.locations||[]).map(r=>r.game));return gameVersions.filter(v=>found.has(v));}
 const controlId=(action,eventOnly,id,owner,game='all',page=1)=>['rdloc',action,eventOnly?'e':'l',id,owner,game,page].join(':');
-export function gameControls(p,eventOnly,owner,page=1,total=1,selecting=false){
+export function gameControls(p,eventOnly,owner,page=1,total=1,selecting=false,emojiIds){
  const rows=[];
  if(selecting){
   const bundles=mapBundlesForVersions(recordedGames(p,eventOnly));if(!bundles.length)return [];
-  const choices=bundles.map(bundle=>({label:bundle.name,value:bundle.id}));
+  const choices=bundles.map(bundle=>({label:bundle.name,value:bundle.id,...gameOptionEmoji(bundle.id,emojiIds)}));
   if(eventOnly)choices.unshift({label:'All recorded games',value:'all'});
   for(let start=0;start<choices.length;start+=25){
    rows.push({type:1,components:[{type:3,custom_id:controlId('pick'+start,eventOnly,p.id,owner),placeholder:'Select a game ('+(Math.floor(start/25)+1)+'/'+Math.ceil(choices.length/25)+')',min_values:1,max_values:1,options:choices.slice(start,start+25)}]});
@@ -68,10 +68,10 @@ export function gameControls(p,eventOnly,owner,page=1,total=1,selecting=false){
  }
  return rows;
 }
-export function locationPicker(p,eventOnly,owner){
+export function locationPicker(p,eventOnly,owner,emojiIds){
  const embed={title:p.displayName+' — '+(eventOnly?'Events':'Locations'),description:recordedGames(p,eventOnly).length?(eventOnly?'Choose a game with documented events, or select **All recorded games**.':'Choose a game bundle with documented encounters.'):'No matching '+(eventOnly?'event':'encounter')+' records are currently available. Missing records do not prove absence from a game.',color:0x27C7E8};
  if(p.artwork)embed.thumbnail={url:p.artwork};
- return {content:null,embeds:[embed],components:gameControls(p,eventOnly,owner,1,1,true),allowed_mentions:{parse:[]}};
+ return {content:null,embeds:[embed],components:gameControls(p,eventOnly,owner,1,1,true,emojiIds),allowed_mentions:{parse:[]}};
 }
 export function readLocationControl(data,owner){
  const parts=String(data?.custom_id||'').split(':');

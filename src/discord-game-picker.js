@@ -99,8 +99,8 @@ function mapControlRows(maps,page,owner,location,game,emojiIds){
  }
  return rows;
 }
-export function guidePicker(cmd,name,owner,origin,versions=[]){
- const choices=versions.map(value=>({label:mapBundleFor(value)?.name??gameName(value),value}));
+export function guidePicker(cmd,name,owner,origin,versions=[],emojiIds){
+ const choices=versions.map(value=>({label:mapBundleFor(value)?.name??gameName(value),value,...gameOptionEmoji(value,emojiIds)}));
  const components=[];
  for(let start=0;start<choices.length;start+=25)components.push({type:1,components:[{type:3,custom_id:cid(cmd,owner,'pick'+start),placeholder:'Select a game ('+(Math.floor(start/25)+1)+'/'+Math.ceil(choices.length/25)+')',min_values:1,max_values:1,options:choices.slice(start,start+25)}]});
  return {content:null,embeds:[{title:cmd==='game'?'Game encyclopedia':pretty(name),description:choices.length?'Choose a game with matching documented data.':'No matching game records are currently available. Missing data does not prove absence.',url:stateUrl(origin,cmd,name,null,1),color:0x27C7E8}],components,allowed_mentions:{parse:[]}};
@@ -278,8 +278,8 @@ export async function availableGuideGames(api,cmd,name){
  for(const entry of await matchingEntries(api,cmd,name))for(const game of entryGames(entry,cmd))found.add(game);
  return sortedGames(found);
 }
-export async function filteredGuidePicker(api,cmd,name,owner,origin){
+export async function filteredGuidePicker(api,cmd,name,owner,origin,emojiIds){
  const games=await availableGuideGames(api,cmd,name);
  const values=mapGameBundles.filter(bundle=>bundle.versions.some(version=>games.includes(version))).map(bundle=>bundle.id);
- return guidePicker(cmd,name,owner,origin,values);
+ return guidePicker(cmd,name,owner,origin,values,emojiIds);
 }

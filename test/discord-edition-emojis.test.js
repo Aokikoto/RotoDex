@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import images from '../src/discord-game-badge-images.js';
 import {DiscordEditionEmojiRegistry,DiscordEditionEmojis,editionEmojiStatus,readEditionEmojiIds,syncEditionEmojis} from '../src/discord-edition-emojis.js';
 import {editionBadges,editionEmojiName,gameOptionEmoji,gameTag} from '../src/discord-game-tags.js';
+import {mapGameBundles} from '../src/map-game-bundles.js';
 
-test('every edition has a 128×128 PNG and a valid Discord emoji name',()=>{
- assert.deepEqual(Object.keys(images),Object.keys(editionBadges));
+test('every edition and multi-edition bundle has a valid 128×128 emoji',()=>{
+ const bundles=mapGameBundles.filter(bundle=>bundle.editions.length>1).map(bundle=>bundle.id);
+ assert.deepEqual(Object.keys(images),[...Object.keys(editionBadges),...bundles]);
  for(const [game,image] of Object.entries(images)){
   const png=Buffer.from(image,'base64');
   assert.equal(png.subarray(1,4).toString(),'PNG');

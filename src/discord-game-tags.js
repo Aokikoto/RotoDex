@@ -1,3 +1,5 @@
+import {mapBundleFor} from './map-game-bundles.js';
+
 // Keep a standard Discord color square available before the app emoji is registered.
 export const editionBadges={
  red:['R','🟥'],blue:['B','🟦'],yellow:['Y','🟨'],
@@ -21,7 +23,7 @@ export const editionBadges={
 };
 
 export const editionEmojiName=game=>'rd_'+game.replaceAll('-','_');
-const customBadge=(game,ids)=>Object.hasOwn(editionBadges,game)&&/^\d{1,22}$/.test(ids?.[game]??'')
+const customBadge=(game,ids)=>(Object.hasOwn(editionBadges,game)||mapBundleFor(game)?.editions.length>1)&&/^\d{1,22}$/.test(ids?.[game]??'')
  ?{id:ids[game],name:editionEmojiName(game)}:null;
 const standardSquare=game=>editionBadges[game]?.[1]??'';
 export function gameSquare(game,ids){
@@ -34,7 +36,8 @@ export function gameTag(game,ids){
 }
 export const gameTags=(games,ids)=>games.map(game=>gameTag(game,ids)).filter(Boolean).join(' ');
 export function gameOptionEmoji(game,ids){
- const custom=customBadge(game,ids);
- const name=standardSquare(game);
+ const edition=mapBundleFor(game)?.editions[0]??game;
+ const custom=customBadge(game,ids)??customBadge(edition,ids);
+ const name=standardSquare(edition);
  return custom?{emoji:custom}:name?{emoji:{name}}:{};
 }

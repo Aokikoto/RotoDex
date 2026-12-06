@@ -67,7 +67,7 @@ export function pokemonMessage(p,origin,owner,{view='stats',game=null,page=1,emo
   if(owner&&bundle){
    const options=bundles.map(bundle=>({
     label:bundle.name,value:bundle.id,default:bundle.id===selectedGame,
-    ...(bundle.editions.length===1?gameOptionEmoji(bundle.editions[0],emojiIds):{}),
+    ...gameOptionEmoji(bundle.id,emojiIds),
    }));
    components.push(selectRow(id('game'),'Choose a game bundle',options));
    components.push(...pageMenuRows(result.index,result.total,kind=>id('locations-'+kind)));
