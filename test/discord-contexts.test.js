@@ -98,10 +98,20 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
 
  const place=await interact(2,{name:'place',options:[mapGame,{name:'category',value:'landmarks'},{name:'name',value:'silph-co'}]});
  assert.deepEqual(place,{type:5});
- const [editions]=responseMessage.components[0].components;
+ assert.equal(responseMessage.flags,32768);
+ assert.equal(responseMessage.embeds,null);
+ const placeMenus=()=>responseMessage.components[0].components.filter(row=>row.type===1).map(row=>row.components[0]);
+ const [editions,sections]=placeMenus();
  assert.deepEqual(editions.options.map(option=>option.value),['red','blue','yellow']);
+ assert.equal(sections.options[0].label,'Overview');
  assert.deepEqual(await interact(3,{custom_id:editions.custom_id,values:['yellow']},{message:responseMessage}),{type:6});
- assert.match(responseMessage.embeds[0].description,/Pokémon Yellow/);
+ assert.match(responseMessage.components[0].components[0].content,/Pokémon Yellow/);
+ const [,floors]=placeMenus();
+ const eleventhFloor=floors.options.find(option=>option.label==='Silph Co. 11F');
+ assert.ok(eleventhFloor);
+ assert.deepEqual(await interact(3,{custom_id:floors.custom_id,values:[eleventhFloor.value]},{message:responseMessage}),{type:6});
+ const gallery=responseMessage.components[0].components.find(component=>component.type===12);
+ assert.match(gallery.items[0].media.url,/Silph_Co_11F_RBY\.png$/);
 
  const game=await interact(2,{name:'game',options:[mapGame]});
  assert.deepEqual(game,{type:5});

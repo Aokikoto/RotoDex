@@ -13,6 +13,7 @@ import {curatedRole,titledTrainer} from './trainer-roles.js';
 import {mapBundleFor,mapEditionName,mapExpansions,releaseName} from './map-game-bundles.js';
 import {gameTags} from './discord-game-tags.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
+import {pageSpanLabel} from './discord-page-menu.js';
 const clip=(s,n)=>String(s).length>n?String(s).slice(0,n-1)+'…':String(s);
 const href=(origin,c,k)=>origin+'/?'+new URLSearchParams({category:c,key:k});
 const groups={oras:['oras','omega-ruby','alpha-sapphire','omega-ruby-alpha-sapphire'],rse:['rse','ruby','sapphire','emerald','ruby-sapphire'],hgss:['hgss','heartgold','soulsilver','heartgold-soulsilver'],frlg:['frlg','firered','leafgreen','firered-leafgreen']};
@@ -112,15 +113,18 @@ export function trainerMessage(name,game,origin,page=1,filters={}){
  const description=[gameLabel+' • '+(t.encounterLocation|| (t.archive?(battleLabel.split(' — ').slice(1).join(' — ')||'Archive record'):label(key))),'**'+shownLabel+'**',callTime,t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition,pageLabel+' '+(index+1)+' of '+matches.length].filter(Boolean).join('\n');
  const result=response(titledTrainer(t.name,t.role),description,[],{url:href(origin,'location',key),footer:{text:(t.roster?'RotoDex • Trainer rosters':'RotoDex • Trainer battles')+(t.archive?' • ROM archive':'')}});
  if(t.roster)result.trainerRoster=true;
- else if(matches.length>1){
-  const titles=matches.map(r=>r.choiceLabel||r.battleLabel);
+ if(matches.length>1){
+  const species=r=>pageSpanLabel(r.t.team[0].name,r.t.team.at(-1).name);
+  const titles=matches.map(r=>r.t.roster?species(r)+' · '+r.battleLabel:r.choiceLabel||r.battleLabel);
   const counts=new Map();
   for(const title of titles)counts.set(title,(counts.get(title)??0)+1);
-  result.trainerPageLabels=matches.map((r,i)=>{
+  result.pageLabels=matches.map((r,i)=>{
    const title=titles[i];
    if(counts.get(title)===1)return title;
    const editions=r.editions?.map(releaseName).join(' / ');
-   const detail=r.t.starter?r.t.starter+' starter':r.editions?.length===1?editions:null;
+   const lead=r.t.team[0];
+   const detail=r.t.starter?r.t.starter+' starter':r.editions?.length===1?editions:
+    r.t.roster?lead.heldItem&&label(lead.heldItem):lead&&[lead.name,lead.level!=null?'Lv. '+lead.level:null].filter(Boolean).join(' ');
    return detail?title+' · '+detail:title;
   });
  }

@@ -130,7 +130,7 @@ test('Poké Radar and GBA cartridge conditions remain distinct and method surviv
  assert.ok(sections.some(section=>section.content?.includes('Page 1 of 2')));
  const [method,pages]=sections.filter(component=>component.type===1).map(row=>row.components[0]);
  assert.deepEqual(method.options.map(option=>option.label),['Regular','Poké Radar','Swarm','GBA Cartridge']);
- assert.deepEqual(pages.options.map(option=>option.label),['Page 1','Page 2']);
+ assert.deepEqual(pages.options.map(option=>option.label),['Fixture 0 – Fixture 7','Fixture 8 – Fixture 9']);
  const control=readGuideControl({custom_id:pages.custom_id,values:['2']},owner,result,origin);
  assert.equal(control.page,2);
  assert.equal(control.filters.method,'poke-radar');

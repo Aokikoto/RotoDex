@@ -6,6 +6,9 @@ const origin='https://example.com',owner='123456789012345678';
 const entry=(key,name,region)=>({key,name,data:{name:key,region:{name:region},areas:[]}});
 const city=entry('castelia-city','Castelia City','unova');
 const render=(e,g,p=1)=>guideMessage(e,g,origin,p);
+const deliver=page=>withGuideControls(page,'place','castelia-city','black',owner,origin);
+const sections=message=>message.components[0].components;
+const menuOf=message=>sections(message).find(component=>component.type===1).components[0];
 function pages(e,g){const first=render(e,g),count=Number(first.embeds[0].description.match(/Page 1 of (\d+)/)[1]);return Array.from({length:count},(_,i)=>render(e,g,i+1));}
 test('location renderer has actual separate visual pages instead of mixed field blocks',()=>{
  const all=pages(city,'black');
@@ -14,11 +17,16 @@ test('location renderer has actual separate visual pages instead of mixed field 
  assert.match(all[0].embeds[0].description,/Overview/);
  assert.ok(!JSON.stringify(all[0]).includes('Whirlipede'));
  const battle=all.find(p=>p.embeds[0].description.includes('Battle: Burgh'));
- assert.equal(battle.embeds.length,4);
- assert.ok(battle.embeds.slice(1).every(e=>e.thumbnail.url.endsWith('.png')));
- assert.ok(battle.embeds.some(e=>e.title.includes('Leavanny')));
+ const card=deliver(battle);
+ assert.equal(card.flags,32768);
+ assert.equal(card.embeds,null);
+ assert.equal(card.components.length,1);
+ const party=sections(card).filter(component=>component.type===9);
+ assert.equal(party.length,3);
+ assert.ok(party.every(row=>row.accessory.media.url.endsWith('.png')));
+ assert.ok(party.some(row=>row.components[0].content.includes('Leavanny')));
  const item=all.find(p=>p.embeds[0].description.includes('Obtainable items'));
- assert.ok(item.embeds.some(e=>e.title.includes('Fresh Water')&&e.thumbnail.url.includes('fresh-water')));
+ assert.ok(sections(deliver(item)).some(row=>row.type===9&&row.components[0].content.includes('Fresh Water')&&row.accessory.media.url.includes('fresh-water')));
  const maps=all.filter(p=>p.embeds[0].description.includes('Map:'));
  assert.ok(maps.length>0);
  assert.ok(maps.every(p=>p.embeds.length===1&&p.embeds[0].image?.url.endsWith('_BW.png')));
@@ -36,18 +44,23 @@ test('maps are separate, version-specific, and no unsupported data sections are 
  assert.match(unknown.embeds[0].description,/Page 1 of 1/);
  assert.ok(!unknown.embeds[0].fields.some(f=>/battle|item|shop|map/i.test(f.name)));
 });
-test('the page dropdown uses the rendered page numbers and stays within Discord limits',()=>{
+test('the place dropdown names the content and stays within Discord limits',()=>{
  const all=pages(city,'black');
- for(const p of all){
-  assert.ok(p.embeds.length<=10);
-  const size=p.embeds.reduce((n,e)=>n+(e.title||'').length+(e.description||'').length+(e.footer?.text||'').length+(e.fields||[]).reduce((s,f)=>s+f.name.length+f.value.length,0),0);
-  assert.ok(size<=6000);
+ const flatten=nodes=>nodes.flatMap(node=>[node,...flatten(node.components??[]),...(node.accessory?[node.accessory]:[])]);
+ for(const page of all){
+  const components=flatten(deliver(page).components);
+  assert.ok(components.length<=40);
+  assert.ok(components.reduce((sum,c)=>sum+(c.content?.length??0),0)<=4000);
  }
- const first=withGuideControls(all[0],'place','castelia-city','black',owner,origin);
- const [menu]=first.components[0].components;
+ const first=deliver(all[0]);
+ const menu=menuOf(first);
  assert.equal(menu.type,3);
+ assert.equal(menu.placeholder,'Choose a section');
+ assert.deepEqual(menu.options.slice(0,4).map(option=>option.label),[
+  'Overview','Burgh · Castelia Gym — Insect Badge','Wild Pokémon · Zorua','Items · Fresh Water – Lemonade',
+ ]);
  assert.equal(menu.options.find(option=>option.default).value,'1');
  assert.equal(readGuideControl({custom_id:menu.custom_id,values:['2']},owner,first,origin).page,2);
- const last=withGuideControls(all.at(-1),'place','castelia-city','black',owner,origin);
- assert.equal(last.components.at(-1).components[0].options.find(option=>option.default).value,String(all.length));
+ const last=deliver(all.at(-1));
+ assert.equal(menuOf(last).options.find(option=>option.default).value,String(all.length));
 });

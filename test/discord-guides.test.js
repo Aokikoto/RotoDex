@@ -7,7 +7,7 @@ import {mapAssets} from '../public/map-assets.js';
 import {nativeChoices,placesFor} from '../src/discord-autocomplete.js';
 import {createEncyclopedia} from '../src/encyclopedia.js';
 const origin='https://example.com',entry={name:'Mauville City',category:'location',key:'mauville-city',data:{name:'mauville-city'}};
-test('shared maps and trainer moves in Discord',()=>{assert.match(mapMessage(entry,'emerald',origin).embeds[0].image.url,/Mauville/);assert.match(mapMessage(entry,'ruby',origin).embeds[0].image.url,/Mauville_City_RS\.png$/);const rendered=Array.from({length:15},(_,i)=>guideMessage(entry,'oras',origin,i+1)).flatMap(x=>x.embeds);assert.ok(rendered.some(e=>e.title.includes('TM58')));const t=trainerMessage('wattson','oras',origin).embeds;assert.equal(t.length,4);assert.match(t[1].description,/Volt Switch/);assert.match(t[0].url,/mauville-city/);assert.ok(t.slice(1).every(e=>e.thumbnail?.url));});
+test('shared maps and trainer moves in Discord',()=>{assert.match(mapMessage(entry,'emerald',origin).embeds[0].image.url,/Mauville/);assert.match(mapMessage(entry,'ruby',origin).embeds[0].image.url,/Mauville_City_RS\.png$/);const rendered=Array.from({length:15},(_,i)=>guideMessage(entry,'oras',origin,i+1)).flatMap(x=>x.placeRows);assert.ok(rendered.some(e=>e.title.includes('TM58')));const t=trainerMessage('wattson','oras',origin).embeds;assert.equal(t.length,4);assert.match(t[1].description,/Volt Switch/);assert.match(t[0].url,/mauville-city/);assert.ok(t.slice(1).every(e=>e.thumbnail?.url));});
 test('commands and encounter rows',()=>{for(const n of ['map','place','encounters','trainer','team'])assert.ok(commands.some(c=>c.name===n));const e={name:'Route',key:'route',data:{pokemon_encounters:[{pokemon:{name:'pikachu'},version_details:[{version:{name:'emerald'},encounter_details:[{method:{name:'walk'},min_level:5,max_level:6,chance:20}]}]}]}};assert.match(encounterMessage(e,'emerald',origin).encounterRows[0].details,/20%/);});
 test('no third-party source navigation',()=>{const r=resourceMessage({name:'Potion',category:'item',key:'potion',data:{},source:'https://other.example'},origin);assert.doesNotMatch(r.embeds[0].description,/other\.example/);const e=locationMessage({displayName:'Mew',name:'mew',events:[{games:['scarlet'],title:'Gift',status:'Ended',location:'Menu',details:'Gift',source:'https://other.example'}]},origin,true);assert.doesNotMatch(e.embeds[0].description,/other\.example/);});
 
@@ -56,7 +56,7 @@ test('large map galleries use a range picker to reach every floor within Discord
  assert.equal(first.components.length,5);
  assert.ok(first.components.every(row=>row.components.every(component=>component.type===3)));
  const range=first.components[0].components[0];
- assert.deepEqual(range.options.map(option=>option.label),['Maps 1–100','Maps 101–126']);
+ assert.deepEqual(range.options.map(option=>option.label),['Floor 1 – Floor 100','Floor 101 – Floor 126']);
  const control=readGuideControl({custom_id:range.custom_id,values:[range.options[1].value]},owner,first,origin);
  const next=withGuideControls(mapMessage(location,game,origin,control.page,control.filters.mapId),'map',name,game,owner,origin);
  assert.equal(next.embeds[0].title,'Floor 101');

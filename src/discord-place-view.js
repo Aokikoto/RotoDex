@@ -6,13 +6,15 @@ import {encounterIndex} from './encounter-index.js';
 import {spriteIds} from './pokemon-sprite-ids.js';
 import {gameName} from './discord-locations.js';
 import {gameTag} from './discord-game-tags.js';
+import {pageSpanLabel} from './discord-page-menu.js';
+import {mapOptionTitle} from './map-game-bundles.js';
 export const ROTOM_ORANGE=0xF08030;
 const clip=(value,max)=>String(value??'').length>max?String(value).slice(0,max-1)+'…':String(value??'');
 const field=(name,value,inline=false)=>({name:clip(name,256),value:clip(value,1024),inline});
 const chunks=(array,size)=>Array.from({length:Math.ceil(array.length/size)},(_,i)=>array.slice(i*size,(i+1)*size));
 export const pokemonSprite=(name,id)=>{const n=Number(id||spriteIds[String(name).toLowerCase().replace(/\s+/g,'-')]);return Number.isInteger(n)&&n>0?'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+n+'.png':null;};
 const mini=(title,description,thumbnail)=>({title:clip(title,256),description:clip(description,600),color:ROTOM_ORANGE,...(thumbnail?{thumbnail:{url:thumbnail}}:{})});
-const page=(section,description,embeds=[],fields=[],image=null)=>({section,description,embeds,fields,...(image?{image}: {})});
+const page=(section,description,{rows=[],fields=[],image,menuLabel=section}={})=>({section,description,rows,fields,image,menuLabel});
 const monDetails=p=>[
  p.types?.length?'**Type:** '+p.types.map(label).join(' / '):'',
  p.ability?'**Ability:** '+label(p.ability):p.possibleAbilities?.length?'**Possible abilities:** '+p.possibleAbilities.map(label).join(' / '):'',
@@ -43,23 +45,31 @@ export function buildPlacePages(entry,game,guide,version,maps=[]){
  if(encAreas.length)summary.push(field('Recorded encounter areas',encAreas.map(a=>label(a.name)).join('\n')));
  const description=[version?.description,guide?.description].filter(Boolean).filter((v,i,arr)=>arr.indexOf(v)===i).join('\n\n');
  const overview=description||'Location directory record.';
- const pages=[page('Overview',overview,[],summary)];
+ const pages=[page('Overview',overview,{fields:summary})];
  for(const {area,trainer:t} of battles){
   for(const [i,team] of chunks(t.team,6).entries()){
-   const teamEmbeds=trainerTeamEmbeds(team);
-   pages.push(page('Battle: '+t.name,[ '**'+area+'**',t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition||t.requirements||'',t.team.length>6?'Team part '+(i+1):''].filter(Boolean).join('\n'),teamEmbeds));
+   const condition=t.condition?.split(' • ').find(note=>/^(?:before |after |daily rematch |rematch )/i.test(note));
+   const detail=t.starter?t.starter+' starter':condition;
+   const menuLabel=[t.name,area,detail,t.team.length>6?pageSpanLabel(team[0].name,team.at(-1).name):null].filter(Boolean).join(' · ');
+   const description=['**'+area+'**',t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition||t.requirements||'',t.team.length>6?'Team part '+(i+1):''].filter(Boolean).join('\n');
+   pages.push(page('Battle: '+t.name,description,{rows:trainerTeamEmbeds(team),menuLabel}));
   }
  }
  for(const group of chunks(encounters,6)){
-  pages.push(page('Pokémon encounters','Observed level ranges across recorded methods and areas. Use /encounters for rates and conditions.',group.map(([name,[lo,hi]])=>mini(label(name),'**Level:** '+lo+(lo===hi?'':'–'+hi),pokemonSprite(name)))));
+  const menuLabel='Wild Pokémon · '+pageSpanLabel(label(group[0][0]),label(group.at(-1)[0]));
+  const rows=group.map(([name,[lo,hi]])=>mini(label(name),'**Level:** '+lo+(lo===hi?'':'–'+hi),pokemonSprite(name)));
+  pages.push(page('Pokémon encounters','Observed level ranges across recorded methods and areas. Use /encounters for rates and conditions.',{rows,menuLabel}));
  }
  for(const group of chunks(items,5)){
-  pages.push(page('Obtainable items','Recorded item locations and acquisition methods.',group.map(i=>mini(i.name,'**'+i.area+'**\n'+i.detail,i.key?iconSpec(i.key,i.type).url:null))));
+  const menuLabel='Items · '+pageSpanLabel(group[0].name,group.at(-1).name);
+  const rows=group.map(i=>mini(i.name,'**'+i.area+'**\n'+i.detail,i.key?iconSpec(i.key,i.type).url:null));
+  pages.push(page('Obtainable items','Recorded item locations and acquisition methods.',{rows,menuLabel}));
  }
  for(const shop of shops)for(const group of chunks(shop.items,8)){
-  pages.push(page('Shop: '+shop.name,'**'+shop.area+'**',[],group.map(i=>field(i.name,i.detail||'Listed for sale',true))));
+  const menuLabel=shop.name+' · '+pageSpanLabel(group[0].name,group.at(-1).name);
+  pages.push(page('Shop: '+shop.name,'**'+shop.area+'**',{fields:group.map(i=>field(i.name,i.detail||'Listed for sale',true)),menuLabel}));
  }
- for(const a of maps)pages.push(page('Map: '+a.title,a.note+'\n\nGame imagery: Pokémon / respective rights holders · Bulbagarden Archives / '+a.contributor,[],[],a.src));
+ for(const a of maps)pages.push(page('Map: '+a.title,a.note+'\n\nGame imagery: Pokémon / respective rights holders · Bulbagarden Archives / '+a.contributor,{image:a.src,menuLabel:mapOptionTitle(a)}));
  return pages;
 }
 export function renderPlace(entry,game,origin,pageNumber,guide,version,maps,emojiIds){
@@ -68,5 +78,5 @@ export function renderPlace(entry,game,origin,pageNumber,guide,version,maps,emoj
  const title=worldDirectory[key]?.names.en||entry.name;
  const description=[game?['**Pokémon '+gameName(game)+'**',gameTag(game,emojiIds)].filter(Boolean).join(' '):'','**'+p.section+'**',p.description,'Page '+(index+1)+' of '+pages.length].filter(Boolean).join('\n\n');
  const header={title:clip(title,256),url:origin+'/?'+new URLSearchParams({category:'location',key,...(game?{game}:{})}),description:clip(description,2400),color:ROTOM_ORANGE,footer:{text:'RotoDex • '+p.section+' • Documented data'},...(p.fields.length?{fields:p.fields}:{}),...(p.image?{image:{url:p.image}}:{})};
- return {embeds:[header,...p.embeds],allowed_mentions:{parse:[]}};
+ return {embeds:[header],placeRows:p.rows,pageLabels:pages.map(p=>p.menuLabel),allowed_mentions:{parse:[]}};
 }

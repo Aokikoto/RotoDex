@@ -60,11 +60,12 @@ test('location cards omit the probability of guaranteed starters and gifts',()=>
   'Starter · Lv. 4','Gift · Lv. 4 · Story Progress Hall Of Fame','Gift Egg · Lv. 4 · 50% chance','Surf · Lv. 4 · 100% chance',
  ]);
 });
-test('location pagination uses a page dropdown',()=>{
+test('location pagination names the locations inside each selection',()=>{
  const owner='123456789012345678',p={id:280,name:'ralts',displayName:'Ralts',game:'emerald',locations:Array.from({length:12},(_,i)=>({...row,location:'route-'+i})),events:[]};
  const [menu]=locationMessage(p,'https://example.com',false,1,owner).components[0].components;
  assert.equal(menu.type,3);
- assert.deepEqual(menu.options.map(option=>option.label),['Page 1','Page 2','Page 3']);
+ assert.equal(menu.placeholder,'Choose a location');
+ assert.deepEqual(menu.options.map(option=>option.label),['Route 0 – Route 4','Route 5 – Route 9','Route 10 – Route 11']);
  assert.equal(menu.options[0].default,true);
  assert.equal(readLocationControl({custom_id:menu.custom_id,values:['3']},owner).page,3);
 });
@@ -76,13 +77,13 @@ test('event pagination exposes every page through ranges and preserves older mes
  };
  const first=locationMessage(p,origin,true,1,owner);
  const [range,pages]=first.components.map(row=>row.components[0]);
- assert.deepEqual(range.options.map(option=>option.label),['Pages 1–25','Page 26']);
+ assert.deepEqual(range.options.map(option=>option.label),['Gift 0 – Gift 124','Gift 125 – Gift 129']);
  assert.equal(pages.options.length,25);
  const jump=readLocationControl({custom_id:range.custom_id,values:['26']},owner);
  assert.equal(jump.game,'bundle-sv');
  assert.equal(jump.eventOnly,true);
  const last=locationMessage(p,origin,true,jump.page,owner);
  assert.match(last.embeds[0].description,/Page 26 of 26/);
- assert.deepEqual(last.components[1].components[0].options,[{label:'Page 26',value:'26',default:true}]);
+ assert.deepEqual(last.components[1].components[0].options,[{label:'Gift 125 – Gift 129',value:'26',default:true}]);
  assert.equal(readLocationControl({custom_id:'rdloc:page:e:151:'+owner+':bundle-sv:2'},owner).page,2);
 });

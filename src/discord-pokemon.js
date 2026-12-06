@@ -38,14 +38,14 @@ function statsEmbed(p,origin,emojiIds){
 
 function evolutionsEmbed(p,origin,page){
  const entries=evolutionFields(p.evolution);
- const {fields,index,total}=fieldPage(entries,page,8);
+ const {fields,index,total,labels}=fieldPage(entries,page,8);
  const description=entries.length?'Evolution family starts with **'+pretty(p.evolution.name)+'**.':
   p.evolution?'No evolutions recorded.':'Evolution information is unavailable.';
  const embed={title:pokemonTitle(p)+' — Evolutions',url:pokemonUrl(p,origin),
   description:description+(total>1?'\nPage '+index+' of '+total:''),color,fields,
   footer:{text:'RotoDex · PokéAPI · Methods can vary by game and form'},
  };
- return {embed,index,total};
+ return {embed,index,labels};
 }
 
 export function pokemonMessage(p,origin,owner,{view='stats',game=null,page=1,emojiIds}={}){
@@ -70,12 +70,12 @@ export function pokemonMessage(p,origin,owner,{view='stats',game=null,page=1,emo
     ...gameOptionEmoji(bundle.id,emojiIds),
    }));
    components.push(selectRow(id('game'),'Choose a game bundle',options));
-   components.push(...pageMenuRows(result.index,result.total,kind=>id('locations-'+kind)));
+   components.push(...pageMenuRows(result.index,result.labels,kind=>id('locations-'+kind),'Choose a location'));
   }
  }else if(view==='evolutions'){
   const result=evolutionsEmbed(p,origin,page);
   embed=result.embed;
-  if(owner)components.push(...pageMenuRows(result.index,result.total,kind=>id('evolutions-'+kind)));
+  if(owner)components.push(...pageMenuRows(result.index,result.labels,kind=>id('evolutions-'+kind),'Choose an evolution'));
  }else embed=statsEmbed(p,origin,emojiIds);
  const artwork=p.homeArtwork??p.artwork;
  if(artwork)embed.thumbnail={url:artwork};

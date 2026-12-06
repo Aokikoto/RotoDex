@@ -24,7 +24,8 @@ test('documented facilities expose one roster choice with page navigation',()=>{
  const discord=withGuideControls(message,'trainer','dylan','bundle-bw',owner,origin,options);
  assert.equal(discord.flags,32768);
  const picker=discord.components[0].components.at(-1).components[0];
- assert.equal(picker.placeholder,'Choose a page');
+ assert.equal(picker.placeholder,'Choose Pokémon sets');
+ assert.equal(picker.options[0].label,'Blastoise – Tauros · Battle Subway roster · Super Line');
  const selection=readGuideControl({custom_id:picker.custom_id,values:['2']},owner,discord,origin);
  assert.equal(selection.page,2);
  assert.equal(selection.filters.battle,battle);

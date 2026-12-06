@@ -1,7 +1,7 @@
 import {gameVersions,gameName,encounterGame} from './discord-locations.js';
 import {normalize,LookupError,pretty} from './pokeapi.js';
 import {mapMessage,guideMessage,encounterMessage,trainerMessage,mapsForGame,mapAssetEditions,mapSupportsGame,group} from './discord-guides.js';
-import {mapBundleFor,mapEditionName,mapGameBundles,mapGameSelection,mapLocationEditionLabel,releaseName,selectionName,selectionVersions} from './map-game-bundles.js';
+import {mapBundleFor,mapEditionName,mapGameBundles,mapGameSelection,mapLocationEditionLabel,mapOptionTitle,releaseName,selectionName,selectionVersions} from './map-game-bundles.js';
 import {guideFor,guides} from '../public/guide-registry.js';
 import {archiveNames} from './trainer-archive.js';
 import {modernArchiveNames} from './modern-trainer-archive.js';
@@ -11,7 +11,7 @@ import {mapsFor} from '../public/map-assets.js';
 import {areaRows} from '../public/encounter-view.js';
 import {encounterIndex} from './encounter-index.js';
 import {extraPlaces,excludedPlace} from './place-catalog.js';
-import {pageMenuRows,selectedPage} from './discord-page-menu.js';
+import {pageMenuRows,pageSpanLabel,selectedPage} from './discord-page-menu.js';
 import {gameOptionEmoji} from './discord-game-tags.js';
 export const guideCommands=['map','place','encounters','trainer','game'];
 const regions=[
@@ -59,6 +59,19 @@ function stateUrl(origin,cmd,name,game,page,base,filters={}){
 const cid=(cmd,owner,action,page=1)=>['rdguide',cmd,owner,action,page].join(':');
 const display=content=>({type:10,content});
 const separator=()=>({type:14,divider:true,spacing:1});
+const spriteRow=(content,url,description)=>url?{
+ type:9,components:[display(content)],accessory:{type:11,media:{url},...(description?{description}:{})},
+}:display(content);
+const resultCard=(embed,children,allowed_mentions)=>({
+ flags:32768,content:null,embeds:null,components:[{type:17,accent_color:embed.color,components:children}],allowed_mentions,
+});
+function spriteRows(embeds){
+ return embeds.flatMap((mon,index)=>{
+  const details=(mon.description||'').replace(/\*\*Moves\*\*\n((?:• [^\n]+\n?)+)/g,(_,moves)=>'**Moves:** '+moves.trim().split('\n').map(line=>line.replace(/^• /,'')).join(' · '));
+  const row=spriteRow('**'+mon.title+'**'+(details?'\n'+details:''),mon.thumbnail?.url);
+  return index?[separator(),row]:[row];
+ });
+}
 function mapControlRows(maps,page,owner,location,game,emojiIds){
  // Discord allows 25 options per select and five action rows per message.
  const menuSize=25,needsRangePicker=maps.length>menuSize*5;
@@ -71,8 +84,9 @@ function mapControlRows(maps,page,owner,location,game,emojiIds){
   const firstRange=Math.max(0,Math.min(start/visibleMaps-Math.floor(menuSize/2),rangeCount-menuSize));
   const options=Array.from({length:Math.min(menuSize,rangeCount)},(_,index)=>{
    const offset=(firstRange+index)*visibleMaps;
+   const last=Math.min(offset+visibleMaps,maps.length)-1;
    return {
-    label:'Maps '+(offset+1)+'–'+Math.min(offset+visibleMaps,maps.length),
+    label:pageSpanLabel(mapOptionTitle(maps[offset]),mapOptionTitle(maps[last])),
     value:maps[offset].id,default:offset===start,
    };
   });
@@ -88,7 +102,7 @@ function mapControlRows(maps,page,owner,location,game,emojiIds){
    const editions=exclusiveLocation?[]:mapAssetEditions(asset,game);
    const edition=editions.map(mapEditionName).join(' / ');
    return {
-    label:clipOption(asset.title.replace(/ with Expansion Pass$/i,' — expanded region')),
+    label:clipOption(mapOptionTitle(asset)),
     value:asset.id,default:offset+index+1===page,
     ...(edition?{description:clipOption(edition)}:{}),
     ...(editions.length===1?gameOptionEmoji(editions[0],emojiIds):{}),
@@ -96,7 +110,7 @@ function mapControlRows(maps,page,owner,location,game,emojiIds){
   });
   rows.push({type:1,components:[{
    type:3,custom_id:cid('map',owner,'map',offset+1),min_values:1,max_values:1,options,
-   placeholder:maps.length>menuSize?'Choose a map ('+(offset+1)+'–'+last+')':'Choose a map',
+   placeholder:maps.length>menuSize?pageSpanLabel(options[0].label,options.at(-1).label):'Choose a map',
   }]});
  }
  return rows;
@@ -104,7 +118,11 @@ function mapControlRows(maps,page,owner,location,game,emojiIds){
 export function guidePicker(cmd,name,owner,origin,versions=[],emojiIds){
  const choices=versions.map(value=>({label:mapBundleFor(value)?.name??gameName(value),value,...gameOptionEmoji(value,emojiIds)}));
  const components=[];
- for(let start=0;start<choices.length;start+=25)components.push({type:1,components:[{type:3,custom_id:cid(cmd,owner,'pick'+start),placeholder:'Select a game ('+(Math.floor(start/25)+1)+'/'+Math.ceil(choices.length/25)+')',min_values:1,max_values:1,options:choices.slice(start,start+25)}]});
+ for(let start=0;start<choices.length;start+=25){
+  const options=choices.slice(start,start+25);
+  const placeholder=choices.length>25?pageSpanLabel(options[0].label,options.at(-1).label):'Select a game';
+  components.push({type:1,components:[{type:3,custom_id:cid(cmd,owner,'pick'+start),placeholder,min_values:1,max_values:1,options}]});
+ }
  return {content:null,embeds:[{title:cmd==='game'?'Game encyclopedia':pretty(name),description:choices.length?'Choose a game with matching documented data.':'No matching game records are currently available. Missing data does not prove absence.',url:stateUrl(origin,cmd,name,null,1),color:0x27C7E8}],components,allowed_mentions:{parse:[]}};
 }
 export function readGuideControl(data,owner,message,origin){
@@ -147,7 +165,7 @@ export function readGuideControl(data,owner,message,origin){
  return {cmd,name,action,game,page:target,...(Object.keys(filters).length?{filters}:{})};
 }
 export function withGuideControls(payload,cmd,name,game,owner,origin,filters={}){
- const {editionOptions,selectedEdition,encounterOptions,encounterMethod,encounterRows=[],trainerRoster,trainerPageLabels,...message}=payload;
+ const {editionOptions,selectedEdition,encounterOptions,encounterMethod,encounterRows=[],placeRows=[],trainerRoster,pageLabels=[],...message}=payload;
  const embed=message.embeds[0],match=embed.description?.match(/(?:Map|Guide page|Battle|Page)\s+(\d+)\s*(?:of|\/)\s*(\d+)/i),page=Number(match?.[1]||1),total=Number(match?.[2]||1);
  embed.url=stateUrl(origin,cmd,name,game,page,embed.url,{...filters,edition:selectedEdition??filters.edition,method:encounterMethod});
  if(cmd==='map'){
@@ -156,7 +174,8 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
   return {...payload,content:null,components};
  }
  const pageUnit=cmd==='trainer'&&!trainerRoster?'Battle':'Page';
- const pageRows=pageMenuRows(page,total,kind=>cid(cmd,owner,'browse',kind==='range'?0:1),pageUnit,trainerPageLabels);
+ const pagePrompt=cmd==='trainer'?(trainerRoster?'Choose Pokémon sets':'Choose a battle'):cmd==='encounters'?'Choose Pokémon':'Choose a section';
+ const pageRows=pageMenuRows(page,pageLabels,kind=>cid(cmd,owner,'browse',kind==='range'?0:1),pagePrompt);
  const components=[];
  if(editionOptions?.length>1)components.push({type:1,components:[{
   type:3,custom_id:cid(cmd,owner,'edition'),min_values:1,max_values:1,placeholder:'Choose an edition',
@@ -168,19 +187,26 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
    options:encounterOptions.slice(start,start+25),
   }]});
  }
+ if(cmd==='place'){
+  const description=embed.description.replace(/\n\nPage \d+ of \d+$/,'');
+  const children=[display('## ['+embed.title+']('+embed.url+')\n'+description)];
+  if(embed.fields?.length)children.push(separator(),...embed.fields.map(field=>display('**'+field.name+'**\n'+field.value)));
+  if(embed.image)children.push({type:12,items:[{media:{url:embed.image.url},description:embed.title+' map'}]});
+  const rows=spriteRows(placeRows);
+  if(rows.length)children.push(separator(),...rows);
+  children.push(separator(),display('-# '+embed.footer.text),...components,...pageRows);
+  return resultCard(embed,children,payload.allowed_mentions);
+ }
  if(cmd==='encounters'){
   const [selection,method]=embed.description.split('\n');
   const caption=encounterMethod?'-# '+selection+' · '+method:'-# '+selection+'\n'+method;
   const children=[display('## ['+embed.title+']('+embed.url+')\n'+caption)];
   if(encounterRows.length){
    children.push(separator());
-   for(const {name,details,sprite} of encounterRows){
-    const row=display('**'+name+'**\n'+details);
-    children.push(sprite?{type:9,components:[row],accessory:{type:11,media:{url:sprite},description:name+' sprite'}}:row);
-   }
+   for(const {name,details,sprite} of encounterRows)children.push(spriteRow('**'+name+'**\n'+details,sprite,name+' sprite'));
   }
   children.push(separator(),display('-# '+embed.footer.text+(total>1?' · Page '+page+' of '+total:'')),...components,...pageRows);
-  return {flags:32768,content:null,embeds:null,components:[{type:17,accent_color:embed.color,components:children}],allowed_mentions:payload.allowed_mentions};
+  return resultCard(embed,children,payload.allowed_mentions);
  }
  if(cmd==='trainer'){
   const [location,battle,...metadata]=embed.description.split('\n');
@@ -192,19 +218,13 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
   const reward=metadata.find(line=>line.startsWith('Prize money: '));
   const conditions=metadata.filter(line=>line!==reward&&!/^(?:Battle|Page) \d+ of \d+$/.test(line));
   const summary=[shortBattle,reward?.replace('Prize money: ','**Prize:** ')].filter(Boolean).join(' · ');
-  const heading=display(['## ['+embed.title+']('+embed.url+')','-# '+location,summary,...conditions].filter(Boolean).join('\n'));
-  const children=[embed.thumbnail?.url?{type:9,components:[heading],accessory:{type:11,media:{url:embed.thumbnail.url},description:embed.title+' trainer sprite'}}:heading];
-  const team=payload.embeds.slice(1);
-  if(team.length)children.push(separator());
-  for(const [index,mon] of team.entries()){
-   if(index>0)children.push(separator());
-   const details=(mon.description||'').replace(/\*\*Moves\*\*\n((?:• [^\n]+\n?)+)/g,(_,moves)=>'**Moves:** '+moves.trim().split('\n').map(line=>line.replace(/^• /,'')).join(' · '));
-   const text=display('**'+mon.title+'**'+(details?'\n'+details:''));
-   children.push(mon.thumbnail?.url?{type:9,components:[text],accessory:{type:11,media:{url:mon.thumbnail.url}}}:text);
-  }
+  const heading=['## ['+embed.title+']('+embed.url+')','-# '+location,summary,...conditions].filter(Boolean).join('\n');
+  const children=[spriteRow(heading,embed.thumbnail?.url,embed.title+' trainer sprite')];
+  const team=spriteRows(message.embeds.slice(1));
+  if(team.length)children.push(separator(),...team);
   children.push(separator(),display('-# '+(embed.footer?.text||'RotoDex • Trainer battles')+(total>1?' · '+pageUnit+' '+page+' of '+total:'')));
   children.push(...pageRows);
-  return {flags:32768,content:null,embeds:null,components:[{type:17,accent_color:embed.color,components:children}],allowed_mentions:payload.allowed_mentions};
+  return resultCard(embed,children,payload.allowed_mentions);
  }
  components.push(...pageRows);
  return {...message,content:null,components};

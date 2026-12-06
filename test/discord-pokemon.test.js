@@ -90,3 +90,17 @@ test('Eevee has all eight evolutions in one view with readable alternatives',()=
  assert.match(result.embeds[0].fields[5].value,/Moss Rock \(Eterna Forest, Pinwheel Forest\).*\n.*Leaf Stone/);
  assert.match(result.embeds[0].fields[7].value,/Fairy-type move/);
 });
+
+test('Pokémon pagination uses location and evolution names',()=>{
+ const locations=['obsidian-fieldlands','crimson-mirelands','cobalt-coastlands','coronet-highlands','alabaster-icelands','jubilife-village'];
+ const [, ,locationMenu]=menus(pokemonMessage({...mon,locations:locations.map(location=>({...slot,location}))},origin,owner,{view:'locations'}));
+ assert.equal(locationMenu.placeholder,'Choose a location');
+ assert.match(locationMenu.options[0].label,/Alabaster Icelands.*Jubilife Village/);
+ assert.match(locationMenu.options[1].label,/Obsidian Fieldlands/);
+ const forms=Array.from({length:9},(_,i)=>child('form-'+(i+1),{trigger:'level-up',min_level:20}));
+ const p={...mon,evolution:{...child('eevee'),children:forms}};
+ const [,evolutionMenu]=menus(pokemonMessage(p,origin,owner,{view:'evolutions'}));
+ assert.deepEqual(evolutionMenu.options.map(option=>option.label),['Form 1 – Form 8','Form 9']);
+ const selection=readPokemonControl({custom_id:evolutionMenu.custom_id,values:['2']},owner);
+ assert.equal(pokemonMessage(p,origin,owner,selection).embeds[0].fields[0].name,'Form 9');
+});

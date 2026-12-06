@@ -1,14 +1,14 @@
 import {pretty} from './pokeapi.js';
 import {gameVersions,gameName} from './game-versions.js';
 import {mapBundlesForVersions,mapBundleFor,mapGameSelection,releaseName,selectionName} from './map-game-bundles.js';
-import {fieldPage,pageMenuRows,selectedPage} from './discord-page-menu.js';
+import {fieldPage,pageMenuRows,pageSpanLabel,selectedPage} from './discord-page-menu.js';
 import {combineEncounterRows,encounterConditionText,encounterSlotText} from '../public/encounter-slots.js';
 import {gameOptionEmoji,gameSquare,gameTags} from './discord-game-tags.js';
 export {gameVersions,gameName,gameChoices,encounterGame} from './game-versions.js';
 
 const locationName=s=>pretty(s).replace(/ Area$/,'');
 const methodName=s=>({walk:'Walking','poke-radar':'Poké Radar','old-rod':'Old Rod','good-rod':'Good Rod','super-rod':'Super Rod','in-game-trade':'In-game trade'}[s]||pretty(s));
-export function groupedEncounterFields(rows,selectedGame,{fullEditionNames=false,emojiIds}={}){
+function groupedEncounterRecords(rows,selectedGame,{fullEditionNames=false,emojiIds}={}){
  const groups=new Map();
  for(const row of combineEncounterRows(rows,['game','location','locationName'])){
   const key=JSON.stringify([row.game,row.location]);
@@ -21,15 +21,19 @@ export function groupedEncounterFields(rows,selectedGame,{fullEditionNames=false
   const edition=releaseName(g.game);
   const name=fullEditionNames?[gameSquare(g.game,emojiIds),edition,'·',area].filter(Boolean).join(' '):
    [(selectedGame&&!mapBundleFor(selectedGame)?'':edition+' • ')+area,gameTags([g.game],emojiIds)].filter(Boolean).join(' ');
+  const menuLabel=selectedGame&&!mapBundleFor(selectedGame)?area:area+' ('+edition+')';
   let chunk='';
   for(const row of g.records){
    const line=[methodName(row.method),encounterSlotText(row),...row.conditions.map(condition=>encounterConditionText(condition,pretty))].filter(Boolean).join(' · ');
-   if(chunk&&chunk.length+line.length+1>950){fields.push({name:name.slice(0,256),value:chunk});chunk='';}
+   if(chunk&&chunk.length+line.length+1>950){fields.push({name:name.slice(0,256),value:chunk,menuLabel});chunk='';}
    chunk+=(chunk?'\n':'')+line;
   }
-  if(chunk)fields.push({name:name.slice(0,256),value:chunk});
+  if(chunk)fields.push({name:name.slice(0,256),value:chunk,menuLabel});
  }
  return fields;
+}
+export function groupedEncounterFields(rows,selectedGame,options){
+ return groupedEncounterRecords(rows,selectedGame,options).map(({menuLabel,...field})=>field);
 }
 export function locationEmbed(p,origin,eventOnly=false,page=1,options){
  const q=new URLSearchParams({pokemon:p.name,tab:eventOnly?'events':'all'});if(p.game&&!mapBundleFor(p.game))q.set('game',p.game);
@@ -37,41 +41,43 @@ export function locationEmbed(p,origin,eventOnly=false,page=1,options){
   const editions=[e.games.map(releaseName).join(' / '),gameTags(e.games,options?.emojiIds)].filter(Boolean).join(' ');
   const title=(editions+' — '+e.title).slice(0,256);
   const body=e.status+' • '+e.location+'\n'+e.details;
-  const out=[];for(let i=0;i<body.length;i+=900)out.push({name:title,value:body.slice(i,i+900)});return out;
- }):groupedEncounterFields(p.locations,p.game,options);
- const {fields,index,total}=fieldPage(records,page,5);
+  const out=[];for(let i=0;i<body.length;i+=900)out.push({name:title,value:body.slice(i,i+900),menuLabel:e.title});return out;
+ }):groupedEncounterRecords(p.locations,p.game,options);
+ const {fields,index,total,labels}=fieldPage(records,page,5);
  const description=(p.game?selectionName(p.game):'All games')+' • '+(eventOnly?p.events.length+' recorded events':new Set(p.locations.map(r=>JSON.stringify([r.game,r.location]))).size+' game/location combinations')+(records.length?'\nPage '+index+' of '+total:'\nNo records in the selected data.');
  const embed={title:p.displayName+' — '+(eventOnly?'Events':'Locations'),url:origin+'/?'+q,description,color:0x27C7E8,fields,footer:{text:'RotoDex • Partial coverage; missing records do not mean unavailable.'}};
  if(p.artwork)embed.thumbnail={url:p.artwork};
- return {embed,index,total};
+ return {embed,index,total,labels};
 }
 
 export function locationMessage(p,origin,eventOnly=false,page=1,owner=null,emojiIds){
- const {embed,index,total}=locationEmbed(p,origin,eventOnly,page,{emojiIds});
- return {embeds:[embed],allowed_mentions:{parse:[]},...(owner&&p.id?{components:gameControls(p,eventOnly,owner,index,total)}:{})};
+ const {embed,index,labels}=locationEmbed(p,origin,eventOnly,page,{emojiIds});
+ return {embeds:[embed],allowed_mentions:{parse:[]},...(owner&&p.id?{components:gameControls(p,eventOnly,owner,{page:index,labels})}:{})};
 }
 
 export function recordedGames(p,eventOnly=false){const found=new Set(eventOnly?(p.events||[]).flatMap(e=>e.games):(p.locations||[]).map(r=>r.game));return gameVersions.filter(v=>found.has(v));}
 const controlId=(action,eventOnly,id,owner,game='all',page=1)=>['rdloc',action,eventOnly?'e':'l',id,owner,game,page].join(':');
-export function gameControls(p,eventOnly,owner,page=1,total=1,selecting=false,emojiIds){
+export function gameControls(p,eventOnly,owner,{page=1,labels=[],selecting=false,emojiIds}={}){
  const rows=[];
  if(selecting){
   const bundles=mapBundlesForVersions(recordedGames(p,eventOnly));if(!bundles.length)return [];
   const choices=bundles.map(bundle=>({label:bundle.name,value:bundle.id,...gameOptionEmoji(bundle.id,emojiIds)}));
   if(eventOnly)choices.unshift({label:'All recorded games',value:'all'});
   for(let start=0;start<choices.length;start+=25){
-   rows.push({type:1,components:[{type:3,custom_id:controlId('pick'+start,eventOnly,p.id,owner),placeholder:'Select a game ('+(Math.floor(start/25)+1)+'/'+Math.ceil(choices.length/25)+')',min_values:1,max_values:1,options:choices.slice(start,start+25)}]});
+   const options=choices.slice(start,start+25);
+   const placeholder=choices.length>25?pageSpanLabel(options[0].label,options.at(-1).label):'Select a game';
+   rows.push({type:1,components:[{type:3,custom_id:controlId('pick'+start,eventOnly,p.id,owner),placeholder,min_values:1,max_values:1,options}]});
   }
  }else{
   const selected=p.game||'all';
-  return pageMenuRows(page,total,kind=>controlId('browse',eventOnly,p.id,owner,selected,kind==='range'?0:1));
+  return pageMenuRows(page,labels,kind=>controlId('browse',eventOnly,p.id,owner,selected,kind==='range'?0:1),eventOnly?'Choose an event':'Choose a location');
  }
  return rows;
 }
 export function locationPicker(p,eventOnly,owner,emojiIds){
  const embed={title:p.displayName+' — '+(eventOnly?'Events':'Locations'),description:recordedGames(p,eventOnly).length?(eventOnly?'Choose a game with documented events, or select **All recorded games**.':'Choose a game bundle with documented encounters.'):'No matching '+(eventOnly?'event':'encounter')+' records are currently available. Missing records do not prove absence from a game.',color:0x27C7E8};
  if(p.artwork)embed.thumbnail={url:p.artwork};
- return {content:null,embeds:[embed],components:gameControls(p,eventOnly,owner,1,1,true,emojiIds),allowed_mentions:{parse:[]}};
+ return {content:null,embeds:[embed],components:gameControls(p,eventOnly,owner,{selecting:true,emojiIds}),allowed_mentions:{parse:[]}};
 }
 export function readLocationControl(data,owner){
  const parts=String(data?.custom_id||'').split(':');

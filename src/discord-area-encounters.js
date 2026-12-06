@@ -4,6 +4,7 @@ import {pokemonSprite,ROTOM_ORANGE} from './discord-place-view.js';
 import {mapBundleFor,mapExpansions,releaseName,selectionName,selectionVersions} from './map-game-bundles.js';
 import {combineEncounterRows,encounterConditionText,encounterSlotText} from '../public/encounter-slots.js';
 import {gameTags} from './discord-game-tags.js';
+import {pageSpanLabel} from './discord-page-menu.js';
 
 const methods={
  walk:'Regular',surf:'Surf','old-rod':'Old Rod','good-rod':'Good Rod','super-rod':'Super Rod',
@@ -127,6 +128,7 @@ export function encounterMessage(entry,game,origin,page=1,selectedMethod,emojiId
   }],
   allowed_mentions:{parse:[]},
   encounterRows:pages[index-1]??[],
+  pageLabels:pages.map(group=>pageSpanLabel(group[0].name,group.at(-1).name)),
   encounterOptions:options.map(value=>({value,label:methodLabel(value),default:value===method})),
   encounterMethod:method,
  };
