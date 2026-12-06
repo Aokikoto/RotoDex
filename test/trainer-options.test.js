@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {commands} from '../src/discord.js';
 import {nativeChoices} from '../src/discord-autocomplete.js';
 import {guideResult,withGuideControls,readGuideControl} from '../src/discord-game-picker.js';
-import {trainerMessage} from '../src/discord-guides.js';
+import {trainerMessage,trainerRecords,selectedTrainerRecords} from '../src/discord-guides.js';
 import {trainerSprite} from '../src/trainer-sprites.js';
 const origin='https://example.com',owner='123456789012345678';
 const base=[{name:'game',value:'emerald'},{name:'name',value:'may'}];
@@ -17,7 +17,7 @@ test('trainer registers two optional native autocomplete options after required 
 test('battle choices deduplicate starter variants and depend on game and trainer',()=>{
  const battles=choices(base,'battle');
  assert.equal(battles.length,5);
- assert.deepEqual(battles.map(c=>c.name.split(' — ')[0]),['First Battle','Rematch','Rematch','Rematch','Rematch']);
+ assert.deepEqual(battles.map(c=>c.name.split(' — ')[0]),['First Battle','Rematch (after rescuing Peeko)','Rematch','Rematch','Rematch']);
  assert.ok(battles.every(c=>c.name.length<=100&&c.value.length<=100));
  assert.equal(choices(base,'battle','110').length,1);
  assert.deepEqual(choices([{name:'game',value:'black'},{name:'name',value:'may'}],'battle'),[]);
@@ -46,6 +46,8 @@ test('the battle dropdown preserves the selected encounter when browsing starter
  assert.match(payload.components[0].components.at(-2).content,/Battle 1 of 3/);
  const [menu]=payload.components[0].components.at(-1).components;
  assert.equal(menu.type,3);
+ assert.deepEqual(new Set(menu.options.map(option=>option.label)),new Set(
+  ['Mudkip','Torchic','Treecko'].map(starter=>'Rematch — Route 110 · '+starter+' starter')));
  const data={custom_id:menu.custom_id,values:['2']};
  const ctrl=readGuideControl(data,owner,payload,origin);
  assert.deepEqual(ctrl.filters,filters);
@@ -79,7 +81,7 @@ test('trainer delivers one Components V2 card with compact moves and individual 
  assert.match(card.components[0].components[0].content,/Brendan/);
  assert.match(card.components[0].components[0].content,/Player chose Mudkip/);
  assert.match(card.components[0].components[0].content,/-# Emerald 🟩 \*\*E\*\* • Hoenn Route 110/);
- assert.match(card.components[0].components[0].content,/\*\*Battle 3\*\* · \*\*Prize:\*\* ₽1,200/);
+ assert.match(card.components[0].components[0].content,/\*\*Rematch\*\* · \*\*Prize:\*\* ₽1,200/);
  assert.doesNotMatch(card.components[0].components[0].content,/Battle 1 of 1|Battle 3 — Route 110/);
  assert.equal(card.components.filter(c=>c.type===14).length,4);
  assert.ok(card.components.filter(c=>c.type===14).every(c=>c.divider&&c.spacing===1));
@@ -101,6 +103,33 @@ test('trainer portrait chooses game variant and omits unknown art',()=>{
  assert.match(trainerSprite('Nemona','violet'),/nemona-v\.png$/);
  assert.equal(trainerSprite('Unmapped trainer','emerald'),null);
  assert.equal(trainerSprite('Brendan','black'),null);
+});
+
+test('HGSS leaders reconcile the gym battle and scheduled rematch against city references',()=>{
+ const game='bundle-hgss';
+ const schedules={falkner:'Saturday morning',bugsy:'Thursday daytime',whitney:'Saturday daytime',morty:'Tuesday night',
+  chuck:'Wednesday night',jasmine:'Wednesday daytime',pryce:'Monday morning',clair:'Friday night',
+  brock:'Saturday night',misty:'Wednesday morning','lt-surge':'Friday morning',erika:'Sunday morning',janine:'Monday daytime',
+  sabrina:'Sunday daytime',blaine:'Tuesday daytime',blue:'Sunday night'};
+ for(const [name,schedule] of Object.entries(schedules)){
+  const records=trainerRecords(name,game);
+  assert.equal(records.length,name==='clair'?3:2,name);
+  const [first,rematch]=records;
+  assert.match(first.battleLabel,/^First Battle/);
+  assert.ok(!first.callWindow);
+  assert.equal(rematch.battleLabel,'Rematch — Fighting Dojo, Saffron City');
+  assert.equal(rematch.callWindow.day+' '+rematch.callWindow.period,schedule);
+  assert.deepEqual(rematch.editions,['heartgold','soulsilver']);
+  assert.ok(first.reference&&rematch.reference);
+  assert.ok(rematch.t.extraSources.includes('https://pokemondb.net/heartgold-soulsilver/gym-rematch'));
+ }
+ const blue=trainerRecords('blue',game);
+ assert.deepEqual(trainerRecords('gym-leader-blue',game),blue);
+ assert.deepEqual(selectedTrainerRecords('blue',game,'reference:d20e5529246b988c'),[blue[1]]);
+ const card=withGuideControls(trainerMessage('blue',game,origin,2),'trainer','blue',game,owner,origin).components[0];
+ assert.match(card.components[0].components[0].content,/Pokégear call window\*\* · Sunday night \(00:00–03:59 or 20:00–23:59 in-game\)/);
+ const [menu]=card.components.at(-1).components;
+ assert.deepEqual(menu.options.map(option=>option.label),['First Battle — Viridian Gym','Rematch — Fighting Dojo, Saffron City · Sunday night']);
 });
 test('trainer card without an available portrait keeps working navigation',()=>{
  const raw=trainerMessage('may','emerald',origin);

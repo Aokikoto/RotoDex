@@ -75,7 +75,10 @@ test('trainer aliases with the same battles produce one suggestion without dropp
  assert.deepEqual(joey,{name:'Youngster Joey',value:'youngster-joey'});
  assert.deepEqual(duplicates,[]);
  const battles=nativeChoices('trainer',[game,{name:'name',value:joey.value},{name:'battle',value:'',focused:true}]);
- assert.deepEqual(battles.map(choice=>choice.name),['First Battle','Rematch 1','Rematch 2','Rematch 3'].map(kind=>kind+' — Johto Route 30'));
+ assert.deepEqual(battles.map(choice=>choice.name),[
+  'First Battle','Rematch (after earning seven badges and clearing the Goldenrod Radio Tower)',
+  'Rematch (after entering the Hall of Fame)','Rematch (after earning all 16 badges)',
+ ].map(kind=>kind+' — Johto Route 30'));
  assert.deepEqual(nativeChoices('trainer',[{name:'game',value:'HeartGold',focused:true}]),
   [{name:'Pokémon HeartGold/SoulSilver',value:'bundle-hgss'}]);
 });

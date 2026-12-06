@@ -36,7 +36,7 @@ test('Emerald May and Brendan have all five story encounters, with alternate Rus
 test('trainer party sprites preserve team order and selected battle data',()=>{
  const result=trainerMessage('brendan','emerald',origin,1,{battle:'hoenn-route-110:3:route-110',starter:'mudkip'});
  const [header,...team]=result.embeds;
- assert.match(header.description,/Battle 3 — Route 110/);
+ assert.match(header.description,/Rematch — Route 110/);
  assert.match(header.description,/Player chose Mudkip/);
  assert.deepEqual(team.map(e=>e.title),['Slugma • Lv. 18','Wingull • Lv. 18','Grovyle • Lv. 20']);
  assert.deepEqual(team.map(e=>e.thumbnail.url.split('/').at(-1)),['218.png','278.png','253.png']);

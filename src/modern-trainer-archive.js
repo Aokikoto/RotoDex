@@ -5,6 +5,7 @@ import {reconcileInventory} from './trainer-source-reconcile.js';
 // Verified Alola encounters below are cross-referenced to Serebii and Bulbapedia.
 import {titledTrainer} from './trainer-roles.js';
 import {mapExpansions} from './map-game-bundles.js';
+import {trainerBattleKind} from './trainer-battle-labels.js';
 import {paldeaTrainerIdentities} from './paldea-trainer-identities.js';
 import data0 from './modern-archive/x.js';
 import data1 from './modern-archive/y.js';
@@ -164,7 +165,7 @@ export function modernArchivedBattles(name,game){
   if(seen.has(signature))continue;seen.add(signature);
   const levels=team.map(p=>p.level),range=Math.min(...levels)===Math.max(...levels)?'Lv. '+levels[0]:'Lv. '+Math.min(...levels)+'–'+Math.max(...levels);
   const kind=verified?.[0]||format||'Battle';
-  const label=kind+' — '+area;
+  const label=trainerBattleKind(kind,sourced?.condition??identity?.[4])+' — '+area;
   const t={name:identity||role?name:display,role,team,source,archive:true,condition:[identity?.[4],sourced?.condition,verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(identity?.[7]?{starter:identity[7]}:{}),...(verified?{extraSources:identity?[identity[5]]:sourced?.sources||kalos?.sources||(eye?trainerEyeSources:encounterSources(game,name))}: {})};
   const choiceLabel=verified?[label,identity?.[6]?identity[4]:null].filter(Boolean).join(' · '):kind+' ('+range+') — '+area;
   results.push({key:slug(area),v:{key:game,name:game},t,battle:'modern:'+parent+':'+id,battleLabel:label,choiceLabel,verified:!!verified,

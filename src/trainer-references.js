@@ -2,6 +2,7 @@ import {trainerEncounters,trainerPartyData,trainerSources} from './trainer-refer
 import {titledTrainer} from './trainer-roles.js';
 import {unovaTrainerInventory} from './unova-trainer-inventory.js';
 import {partySignature} from './trainer-source-reconcile.js';
+import {trainerBattleKind} from './trainer-battle-labels.js';
 
 const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[.’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -61,7 +62,7 @@ function trainerRecord(row,game){
  const team=readParty(party).map(([name,id,level,ability,heldItem,types,moves])=>({
   name,id,level,ability,heldItem,types,moves:moves.map(name=>({name})),
  }));
- const battleLabel=kind+' — '+area;
+ const battleLabel=trainerBattleKind(kind,condition)+' — '+area;
  const choiceLabel=condition?battleLabel+' · '+condition:battleLabel;
  return {key:key(area.split(' — ')[0]),v:{key:game,name:game},
   t:{name,role,team,condition,starter,reward,source:trainerSources[source],encounterLocation:area},
@@ -82,6 +83,7 @@ const areaKey=value=>key(value).replace(/^(kanto|johto|hoenn|sinnoh|unova|kalos|
 const battleArea=record=>record.t.encounterLocation??record.battleLabel.split(' — ').slice(1).join(' — ');
 function compatiblePlace(record,reference){
  const old=areaKey(battleArea(record)),current=areaKey(battleArea(reference));
+ if(record.referenceArea&&reference.t.role==='Gym Leader'&&current===areaKey(record.referenceArea))return true;
  // A broad Pokéarth location can match a specific room in a curated guide or Kanto script.
  if((!record.t.archive||/^archive:(?:red_blue|yellow):/.test(record.battle))&&record.key===reference.key&&current===areaKey(reference.key))return true;
  return old===current||current.startsWith(old+'-')||old.startsWith(current+'-');

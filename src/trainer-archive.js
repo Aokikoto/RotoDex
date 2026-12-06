@@ -24,6 +24,7 @@ import {unovaTrainerInventory} from './unova-trainer-inventory.js';
 import {sinnohTrainerInventory} from './sinnoh-trainer-inventory.js';
 import {japaneseKantoSources,kantoTrainerAreas,kantoTrainerInventory} from './kanto-trainer-inventory.js';
 import {archiveRole,titledTrainer} from './trainer-roles.js';
+import {trainerBattleKind} from './trainer-battle-labels.js';
 const slug=s=>String(s??'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const kantoByFile=new Map(Object.entries(kantoTrainerInventory).map(([file,[,rows]])=>
  [file,new Map(rows.map(row=>[row[0],row]))]));
@@ -81,10 +82,17 @@ export function archiveNames(game){
   (!record.kanto?.[3]||name===record.row[0]||name===slug(record.kanto[3]))));
 }
 export function archiveTrainerTitle(name,game){
- const records=(index.get(game)?.get(slug(name))||[]).filter(record=>supportsVersion(record,game));
+ const records=archiveLookup(name,game).filter(record=>supportsVersion(record,game));
  const first=records.find(({file,row})=>archiveRole(file,row))||records[0];
  if(first?.kanto?.[3])return first.kanto[3];
  return first?titledTrainer(first.row[1],archiveRole(first.file,first.row)):null;
+}
+function archiveLookup(name,game){
+ const query=slug(name),names=index.get(game);
+ const exact=names?.get(query);
+ if(exact)return exact;
+ if(!['heartgold','soulsilver'].includes(game)||!query.startsWith('gym-leader-'))return [];
+ return (names.get(query.slice('gym-leader-'.length))??[]).filter(({file,row})=>archiveRole(file,row)==='Gym Leader');
 }
 // Verified encounter labels; ROM IDs are internal lookup keys only.
 // Sources: https://bulbapedia.bulbagarden.net/wiki/Lance_(game)
@@ -92,19 +100,47 @@ export function archiveTrainerTitle(name,game){
 // https://www.serebii.net/heartgoldsoulsilver/gym-rematch.shtml
 // https://www.serebii.net/pokearth/johto/dragon%27sden.shtml
 const hgss={
- 8:['First Battle','Johto Route 30'],279:['Rematch 1','Johto Route 30'],
- 280:['Rematch 2','Johto Route 30'],510:['Rematch 3','Johto Route 30'],
+ 8:['First Battle','Johto Route 30'],279:['Rematch','Johto Route 30','After earning seven badges and clearing the Goldenrod Radio Tower'],
+ 280:['Rematch','Johto Route 30','After entering the Hall of Fame'],510:['Rematch','Johto Route 30','After earning all 16 badges'],
  244:['First Battle','Indigo Plateau'],675:['Double Battle with Player','Team Rocket HQ'],
- 701:['Rematch','Indigo Plateau'],733:['Double Battle with Clair',"Dragon’s Den"],
+ 701:['Rematch','Indigo Plateau','After earning all 16 badges'],733:['Double Battle with Clair',"Dragon’s Den"],
  734:['Double Battle with Lance',"Dragon’s Den"],260:['First Battle','Mt. Silver'],
  478:['Rematch','Goldenrod Radio Tower'],479:['Double Battle with Team Rocket Grunt','Team Rocket HQ'],
  485:['First Battle','Goldenrod Radio Tower'],486:['First Battle','Slowpoke Well'],
  487:['Rematch','Goldenrod Radio Tower'],488:['First Battle','Team Rocket HQ'],706:['Rematch','Goldenrod Radio Tower']
 };
-for(const [id,name] of [[20,'Violet'],[21,'Azalea'],[30,'Goldenrod'],[31,'Ecruteak'],[32,'Mahogany'],[33,'Olivine'],[34,'Cianwood'],[35,'Blackthorn'],[253,'Pewter'],[254,'Cerulean'],[255,'Vermilion'],[256,'Celadon'],[257,'Fuchsia'],[258,'Saffron'],[259,'Seafoam Islands'],[261,'Viridian']])hgss[id]=['First Battle',name==='Seafoam Islands'?'Seafoam Islands Gym':name+' Gym'];
-for(let id=712;id<=727;id++)hgss[id]=['Rematch','Fighting Dojo, Saffron City'];
 for(const id of [245,246,247,418])hgss[id]=['First Battle','Indigo Plateau'];
-for(const id of [702,703,704,705])hgss[id]=['Rematch','Indigo Plateau'];
+for(const id of [702,703,704,705])hgss[id]=['Rematch','Indigo Plateau','After earning all 16 badges'];
+
+const hgssGymSources=[
+ 'https://www.serebii.net/heartgoldsoulsilver/gym-rematch.shtml',
+ 'https://pokemondb.net/heartgold-soulsilver/gym-rematch',
+ 'https://bulbapedia.bulbagarden.net/wiki/Appendix:HeartGold_and_SoulSilver_walkthrough/Section_18#Calling_for_rematches',
+];
+const hgssTimes={morning:'04:00–09:59',day:'10:00–19:59',night:'00:00–03:59 or 20:00–23:59'};
+const hgssGymBattles=new Map();
+for(const [first,rematch,gym,city,day,period] of [
+ [20,712,'Violet','violet-city','Saturday','morning'],
+ [21,713,'Azalea','azalea-town','Thursday','day'],
+ [30,714,'Goldenrod','goldenrod-city','Saturday','day'],
+ [31,715,'Ecruteak','ecruteak-city','Tuesday','night'],
+ [32,716,'Mahogany','mahogany-town','Monday','morning'],
+ [33,717,'Olivine','olivine-city','Wednesday','day'],
+ [34,718,'Cianwood','cianwood-city','Wednesday','night'],
+ [35,719,'Blackthorn','blackthorn-city','Friday','night'],
+ [253,720,'Pewter','pewter-city','Saturday','night'],
+ [254,721,'Cerulean','cerulean-city','Wednesday','morning'],
+ [255,722,'Vermilion','vermilion-city','Friday','morning'],
+ [256,723,'Celadon','celadon-city','Sunday','morning'],
+ [257,724,'Fuchsia','fuchsia-city','Monday','day'],
+ [258,725,'Saffron','saffron-city','Sunday','day'],
+ [259,726,'Seafoam Islands','seafoam-islands','Tuesday','day'],
+ [261,727,'Viridian','viridian-city','Sunday','night'],
+]){
+ hgssGymBattles.set(String(first),{kind:'First Battle',area:gym+' Gym',key:city,referenceArea:city,verified:true});
+ hgssGymBattles.set(String(rematch),{kind:'Rematch',area:'Fighting Dojo, Saffron City',key:'saffron-city',
+  referenceArea:'saffron-city',verified:true,sources:hgssGymSources,callWindow:{day,period:period==='day'?'daytime':period,hours:hgssTimes[period]}});
+}
 export function archiveEncounterLabel(file,row,ordinal,count,game){
  const [,display,rawName,trainerClass,location,,party,id,battleType]=row;
  const kanto=kantoByFile.get(file)?.get(id);
@@ -120,8 +156,10 @@ export function archiveEncounterLabel(file,row,ordinal,count,game){
    sources:[(japaneseKantoSources[game]??kantoTrainerInventory[file][0])+section+map+'.asm']};
  }
  const unova={201:['Facility Boss Battle','White Treehollow — Area 10'],202:['Facility Boss Battle','Black Tower — Area 10'],732:['Multi Battle with Emmet','Nimbasa City — Gear Station'],733:['Multi Battle with Ingo','Nimbasa City — Gear Station']};
+ const gym=file==='heartgold_soulsilver'?hgssGymBattles.get(id):null;
+ if(gym)return gym;
  const known=file==='heartgold_soulsilver'?hgss[id]:file==='black2_white2'?unova[id]:file==='emerald'&&String(id)==='804'?['Special Battle','Meteor Falls']:null;
- if(known)return {kind:known[0],area:known[1],verified:true};
+ if(known)return {kind:known[0],area:known[1],verified:true,condition:known[2]};
  const pwt=file.endsWith('_pwt'),challenge=file.endsWith('_challenge');
  const inventory=legacySources.get(game);
  const sourceMatch=inventory?.file===file?inventory.matches.get(String(id)):null;
@@ -136,7 +174,7 @@ export function archiveEncounterLabel(file,row,ordinal,count,game){
 }
 
 export function archivedBattles(name,game){
- const results=(index.get(game)?.get(slug(name))||[]).filter(({file,row})=>{
+ const results=archiveLookup(name,game).filter(({file,row})=>{
   if(!supportsVersion({file,row},game))return false;
   // Both facilities can be accessed via exchanged Unova Link keys.
   // BW's low-level placeholders are not the Battle Subway boss encounters.
@@ -151,9 +189,18 @@ export function archivedBattles(name,game){
   const tag=pwt?'PWT roster (tentative name match)':challenge?'Challenge Mode':'ROM archive';
   const source='https://github.com/Scotts-Thoughts/pokemon-data/blob/96107bb60fc031b699602483ce67fe201443af1d/trainers/'+file+'.js';
   const crossBenga=file==='black2_white2'&&row[0]==='benga'&&String(id)!==(game==='black-2'?'202':'201');
-  const t={name:encounter.alias||display,role:encounter.alias?null:archiveRole(file,row),reward,team:party.slice(0,6).map(([name,level,ability,heldItem,moves,id])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),...(id?{id}:{})})),condition:[tag+' • '+(trainerClass||rawName),encounter.condition,crossBenga?'Requires exchanged facility key; first Area 10 visit before clearing the native facility':null,rawName!==display?rawName:null,battleType&&battleType!=='single'?'Format: '+battleType:null,pwt?'Pool, not a fixed party; trainer attribution provisional':null,!pwt&&!encounter.verified&&['red_blue','gold_silver','firered_leafgreen','diamond_pearl','heartgold_soulsilver','black_white','black2_white2','black2_white2_challenge'].includes(file)?'Combined-version data; individual version availability not confirmed':null,!pwt&&!location&&!encounter.verified?'Exact encounter location / availability not confirmed':null].filter(Boolean).join(' • '),source,archive:true,...(encounter.starter?{starter:encounter.starter}:{}),...(encounter.sources?{extraSources:encounter.sources}:{}),...(encounter.verified&&file==='black2_white2'?{extraSources:[row[0]==='benga'?(String(id)==='201'?'https://bulbapedia.bulbagarden.net/wiki/White_Treehollow':'https://bulbapedia.bulbagarden.net/wiki/Black_Tower'):'https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City',row[0]==='benga'?'https://www.serebii.net/black2white2/bswth/':'https://bulbapedia.bulbagarden.net/wiki/Battle_Subway']}: {})};
-  const battleLabel=encounter.kind+' — '+area;
+  const condition=[encounter.referenceArea?null:tag+' • '+(trainerClass||rawName),encounter.condition,
+   crossBenga?'Requires exchanged facility key; first Area 10 visit before clearing the native facility':null,
+   !encounter.referenceArea&&rawName!==display?rawName:null,battleType&&battleType!=='single'?'Format: '+battleType:null,
+   pwt?'Pool, not a fixed party; trainer attribution provisional':null,
+   !pwt&&!encounter.verified&&['red_blue','gold_silver','firered_leafgreen','diamond_pearl','heartgold_soulsilver','black_white','black2_white2','black2_white2_challenge'].includes(file)?'Combined-version data; individual version availability not confirmed':null,
+   !pwt&&!location&&!encounter.verified?'Exact encounter location / availability not confirmed':null].filter(Boolean).join(' • ');
+  const t={name:encounter.alias||display,role:encounter.alias?null:archiveRole(file,row),reward,team:party.slice(0,6).map(([name,level,ability,heldItem,moves,id])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),...(id?{id}:{})})),condition,source,archive:true,...(encounter.starter?{starter:encounter.starter}:{}),...(encounter.sources?{extraSources:encounter.sources}:{}),...(encounter.verified&&file==='black2_white2'?{extraSources:[row[0]==='benga'?(String(id)==='201'?'https://bulbapedia.bulbagarden.net/wiki/White_Treehollow':'https://bulbapedia.bulbagarden.net/wiki/Black_Tower'):'https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City',row[0]==='benga'?'https://www.serebii.net/black2white2/bswth/':'https://bulbapedia.bulbagarden.net/wiki/Battle_Subway']}: {})};
+  const battleLabel=trainerBattleKind(encounter.kind,encounter.condition)+' — '+area;
+  const window=encounter.callWindow;
   return {key:encounter.key||slug(area)||'unknown',v:{key:game,name:game},t,battle:'archive:'+file+':'+id,battleLabel,verified:encounter.verified,
+   ...(window?{callWindow:window,choiceLabel:battleLabel+' · '+window.day+' '+window.period}:{}),
+   ...(encounter.referenceArea?{referenceArea:encounter.referenceArea}:{}),
    ...(kantoByFile.has(file)&&encounter.condition?{choiceLabel:battleLabel+' · '+encounter.condition}:{})};
  });
 }

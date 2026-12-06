@@ -1,10 +1,12 @@
 const menuSize=25;
 
-export function pageMenuRows(page,total,customId,unit='Page'){
+export function pageMenuRows(page,total,customId,unit='Page',labels){
  if(total<=1)return [];
  const range=Math.floor((page-1)/menuSize);
  const start=range*menuSize+1;
  const end=Math.min(start+menuSize-1,total);
+ const labelCounts=new Map();
+ for(const label of labels??[])labelCounts.set(label,(labelCounts.get(label)??0)+1);
  const row=(kind,placeholder,options)=>({type:1,components:[{
   type:3,custom_id:customId(kind),placeholder,min_values:1,max_values:1,options,
  }]});
@@ -22,7 +24,11 @@ export function pageMenuRows(page,total,customId,unit='Page'){
  }
  rows.push(row('page','Choose a '+unit.toLowerCase(),Array.from({length:end-start+1},(_,index)=>{
   const value=start+index;
-  return {label:unit+' '+value,value:String(value),default:value===page};
+  const label=labels?.[value-1]??unit+' '+value;
+  const suffix=(labelCounts.get(label)??0)>1?' · '+unit+' '+value:'';
+  const limit=100-suffix.length;
+  const title=label.length>limit?label.slice(0,limit-1)+'…':label;
+  return {label:title+suffix,value:String(value),default:value===page};
  })));
  return rows;
 }

@@ -147,7 +147,7 @@ export function readGuideControl(data,owner,message,origin){
  return {cmd,name,action,game,page:target,...(Object.keys(filters).length?{filters}:{})};
 }
 export function withGuideControls(payload,cmd,name,game,owner,origin,filters={}){
- const {editionOptions,selectedEdition,encounterOptions,encounterMethod,encounterRows=[],trainerRoster,...message}=payload;
+ const {editionOptions,selectedEdition,encounterOptions,encounterMethod,encounterRows=[],trainerRoster,trainerPageLabels,...message}=payload;
  const embed=message.embeds[0],match=embed.description?.match(/(?:Map|Guide page|Battle|Page)\s+(\d+)\s*(?:of|\/)\s*(\d+)/i),page=Number(match?.[1]||1),total=Number(match?.[2]||1);
  embed.url=stateUrl(origin,cmd,name,game,page,embed.url,{...filters,edition:selectedEdition??filters.edition,method:encounterMethod});
  if(cmd==='map'){
@@ -156,7 +156,7 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
   return {...payload,content:null,components};
  }
  const pageUnit=cmd==='trainer'&&!trainerRoster?'Battle':'Page';
- const pageRows=pageMenuRows(page,total,kind=>cid(cmd,owner,'browse',kind==='range'?0:1),pageUnit);
+ const pageRows=pageMenuRows(page,total,kind=>cid(cmd,owner,'browse',kind==='range'?0:1),pageUnit,trainerPageLabels);
  const components=[];
  if(editionOptions?.length>1)components.push({type:1,components:[{
   type:3,custom_id:cid(cmd,owner,'edition'),min_values:1,max_values:1,placeholder:'Choose an edition',
@@ -185,10 +185,10 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
  if(cmd==='trainer'){
   const [location,battle,...metadata]=embed.description.split('\n');
   // Avoid repeating the area when it already appears in the location heading.
-  const numbered=battle?.match(/^\*\*(Battle \d+) — (.+)\*\*$/);
-  const area=numbered?.[2];
+  const namedBattle=battle?.match(/^\*\*(.+?) — (.+)\*\*$/);
+  const area=namedBattle?.[2];
   const place=location.split(' • ').at(-1);
-  const shortBattle=area&&(place===area||place.endsWith(' '+area))?'**'+numbered[1]+'**':battle;
+  const shortBattle=area&&(place===area||place.endsWith(' '+area))?'**'+namedBattle[1]+'**':battle;
   const reward=metadata.find(line=>line.startsWith('Prize money: '));
   const conditions=metadata.filter(line=>line!==reward&&!/^(?:Battle|Page) \d+ of \d+$/.test(line));
   const summary=[shortBattle,reward?.replace('Prize money: ','**Prize:** ')].filter(Boolean).join(' · ');
