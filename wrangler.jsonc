@@ -16,6 +16,10 @@
       {
         "name": "PRESENCE",
         "class_name": "DiscordPresence"
+      },
+      {
+        "name": "EDITION_EMOJIS",
+        "class_name": "DiscordEditionEmojiRegistry"
       }
     ]
   },
@@ -24,6 +28,12 @@
       "tag": "v1",
       "new_sqlite_classes": [
         "DiscordPresence"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "DiscordEditionEmojiRegistry"
       ]
     }
   ],

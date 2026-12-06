@@ -2,6 +2,8 @@ import { createPokeAPI, LookupError } from './pokeapi.js';
 import { handleDiscord } from './discord.js';
 import {createEncyclopedia} from './encyclopedia.js';
 export {DiscordPresence} from './discord-presence.js';
+export {DiscordEditionEmojiRegistry} from './discord-edition-emojis.js';
+import {editionEmojiStatus,syncEditionEmojis} from './discord-edition-emojis.js';
 import {worldDirectory} from '../public/world-directory.js';
 import {placesFor} from './discord-autocomplete.js';
 import {encounterGame,gameVersions} from './discord-locations.js';
@@ -9,11 +11,23 @@ import {worldEncounters} from './world-encounters.js';
 const api=createPokeAPI();
 api.dex=createEncyclopedia(api.get);
 export default {
-  async scheduled(_event,env,ctx){if(env.DISCORD_BOT_TOKEN&&env.PRESENCE)ctx.waitUntil(env.PRESENCE.get(env.PRESENCE.idFromName('rotodex-gateway')).fetch('https://presence.internal/ensure',{method:'POST'}));},
+  async scheduled(_event,env,ctx){
+    if(env.DISCORD_BOT_TOKEN&&env.PRESENCE)ctx.waitUntil(env.PRESENCE.get(env.PRESENCE.idFromName('rotodex-gateway')).fetch('https://presence.internal/status'));
+    if(env.DISCORD_BOT_TOKEN&&env.EDITION_EMOJIS)ctx.waitUntil(syncEditionEmojis(env).catch(()=>console.warn('Edition emoji registry unavailable')));
+  },
   async fetch(request,env,ctx) {
     const url=new URL(request.url);
     if(url.pathname==='/discord/interactions') return handleDiscord(request,env,ctx,api);
-    if(url.pathname==='/api/presence'){if(!env.DISCORD_BOT_TOKEN||!env.PRESENCE)return Response.json({configured:false,connected:false},{headers:{'Cache-Control':'no-store'}});try{const r=await env.PRESENCE.get(env.PRESENCE.idFromName('rotodex-gateway')).fetch('https://presence.internal/status');return Response.json(await r.json(),{headers:{'Cache-Control':'no-store'}});}catch{return Response.json({configured:true,connected:false,phase:'durable-object-error'},{status:503,headers:{'Cache-Control':'no-store'}});}}
+    if(url.pathname==='/api/presence'){
+      const headers={'Cache-Control':'no-store'};
+      if(!env.DISCORD_BOT_TOKEN||!env.PRESENCE)return Response.json({configured:false,connected:false},{headers});
+      try{
+        const [r,editionEmojis]=await Promise.all([
+          env.PRESENCE.get(env.PRESENCE.idFromName('rotodex-gateway')).fetch('https://presence.internal/status'),editionEmojiStatus(env),
+        ]);
+        return Response.json({...await r.json(),editionEmojis},{headers});
+      }catch{return Response.json({configured:true,connected:false,phase:'durable-object-error'},{status:503,headers});}
+    }
     if(url.pathname==='/api/world'){
       if(request.method!=='GET')return new Response('Method not allowed',{status:405});
       try{const query=url.searchParams,game=encounterGame(query.get('game')),keys=game?placesFor(game):Object.keys(worldDirectory),q=(query.get('q')||'').toLowerCase().trim(),offset=Math.max(0,Math.floor(Number(query.get('offset'))||0)),limit=Math.max(1,Math.min(100,Math.floor(Number(query.get('limit'))||50)));
