@@ -26,6 +26,7 @@ for(const row of trainerEncounters){
   const names=choicesByEdition.get(edition);
   const aliases=new Set([key(name),key(titledTrainer(name,role))]);
   if(name==='Taunie / Urbain'){aliases.add('taunie');aliases.add('urbain');}
+  if(kind==='Battle Tower Doubles')for(const partner of name.split(' & '))aliases.add(key(partner));
   for(const alias of aliases){
    if(!names.has(alias))names.set(alias,[]);
    names.get(alias).push(row);

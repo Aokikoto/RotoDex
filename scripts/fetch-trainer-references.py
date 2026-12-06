@@ -21,6 +21,7 @@ FACILITIES = (
     *(f'/legendsz-a/z-aroyale/rank{rank}.shtml' for rank in ('z','y','x','w','v','u','g','f','e','d','c','b','infinity')),
 )
 WIKI = {'za-missions.html':'Mission_(Legends:_Z-A)/Trainers','bulba-blueberry.html':'League_Club_Room/Trainers'}
+BDSP_TOWER = '/brilliantdiamondshiningpearl/battletower/'
 
 
 def save(url, destination):
@@ -67,11 +68,18 @@ def main(cache):
                 previous_releases[link] = catalog[path]
     fetch_paths(cache,[*previous_releases,*FACILITIES])
     catalog.update(previous_releases)
+    tower = parse(str(save(SEREBII+BDSP_TOWER,cache/'bdsp-battle-tower.html')))
+    tower_paths = sorted({
+        path for path in tower.xpath('//option/@value')
+        if path.startswith(BDSP_TOWER) and path.endswith('.shtml')
+    })
+    fetch_paths(cache,tower_paths)
+    (cache/'bdsp-battle-tower.json').write_text(json.dumps(tower_paths),encoding='utf-8')
     for filename,page in WIKI.items():
         save(BULBA+page,cache/filename)
     save('https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon.csv',cache/'pokemon.csv')
     (cache/'catalog.json').write_text(json.dumps(catalog,ensure_ascii=False,indent=2),encoding='utf-8')
-    print(f'Saved {len(catalog)+len(FACILITIES)+len(WIKI)} trainer reference pages in {cache}')
+    print(f'Saved {len(catalog)+len(set(FACILITIES)|set(tower_paths))+len(WIKI)} trainer reference pages in {cache}')
 
 
 if __name__=='__main__':

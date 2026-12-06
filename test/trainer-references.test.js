@@ -64,3 +64,14 @@ test('scaling battles retain their condition and omit a made-up level',()=>{
  assert.equal(message.embeds[1].title,'Excadrill');
  assert.match(message.embeds[0].description,/Uses the Excadrill you traded her/);
 });
+
+test('the BDSP Battle Tower exposes alternate teams and both partners in paired doubles',()=>{
+ const single=referenceTrainerBattles('roark','brilliant-diamond').filter(row=>row.battleLabel==='Battle Tower Singles — Battle Tower');
+ assert.equal(single.length,3);
+ assert.ok(single.every(row=>row.t.team.length===3&&row.t.condition.startsWith('Possible team')));
+ const paired=referenceTrainerBattles('cyrus','shining-pearl').filter(row=>row.t.name==='Mars & Cyrus');
+ assert.equal(paired.length,3);
+ assert.ok(paired.every(row=>row.t.team.length===4&&row.battleLabel.startsWith('Battle Tower Doubles')));
+ assert.deepEqual(referenceTrainerBattles('mars','shining-pearl').filter(row=>row.t.name==='Mars & Cyrus'),paired);
+ assert.ok(!referenceTrainerBattles('roark','diamond').some(row=>row.battleLabel.startsWith('Battle Tower')));
+});

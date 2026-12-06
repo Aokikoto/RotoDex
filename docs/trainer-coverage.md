@@ -14,6 +14,8 @@
 | Paldea, Kitakami and Blueberry Academy | [Paldea](https://www.serebii.net/pokearth/paldea/), [Kitakami](https://www.serebii.net/pokearth/kitakami/), [Terarium](https://www.serebii.net/pokearth/terarium/), [Academy Ace Tournament](https://www.serebii.net/scarletviolet/academyacetournament.shtml), [League Club trainers](https://bulbapedia.bulbagarden.net/wiki/League_Club_Room/Trainers) |
 | Lumiose and Mega Dimension | [Lumiose area battles](https://www.serebii.net/pokearth/lumiosecity/), [Z-A Royale ranks and reward matches](https://www.serebii.net/legendsz-a/z-aroyale.shtml), [mission opponents](https://bulbapedia.bulbagarden.net/wiki/Mission_(Legends:_Z-A)/Trainers) |
 
+BDSP Battle Tower results label alternative Singles teams and Doubles lineups as possible teams. A two-Pokémon Doubles entry describes one opponent's contribution. Paired lineups can be found by either trainer's name.
+
 The reference data stores each battle's provenance, party, levels and documented battle conditions. Where a reference identifies one earlier archive record, the command retains its battle ID and applies the verified encounter details. Existing curated and previously reconciled entries take precedence. The command exposes documented venue or mission information when a more precise location is unavailable.
 
 An edition can have records even while some battles are missing. Japanese Kanto uses explicitly grouped source tables. Older combined-version archive slots, remaining battle facility pools, exact story or rematch unlocks, source discrepancies and unmapped venue details still require reconciliation. The strict audit continues to fail while every edition's independent inventory is incomplete.

@@ -58,7 +58,7 @@ ROLES = '''Ace Trainer|Aether Branch Chief|Aether Foundation Employee|Aether Pre
 ROLES = sorted(set(ROLES + ['Leader','Pokémon Wielder','Policeman','SBC','SBC\'s','Unstoppable Forces',
                            'Necessity','DYN4MO','Fist of Justice','Rust Syndicate','Salon Maiden',
                            'Dome Ace','Palace Maven','Arena Tycoon','Factory Head','Pike Queen',
-                           'Pyramid King','League Club']), key=lambda role: (-len(role),role))
+                           'Pyramid King','League Club','Tower Tycoon','Aroma Lady']), key=lambda role: (-len(role),role))
 ROLES_BY_GYM = {'Brock','Misty','Lt. Surge','Erika','Koga','Janine','Sabrina','Blaine','Giovanni','Falkner','Bugsy','Whitney','Morty','Chuck','Jasmine','Pryce','Clair','Roxanne','Brawly','Wattson','Flannery','Norman','Winona','Tate & Liza','Juan','Roark','Gardenia','Maylene','Crasher Wake','Fantina','Byron','Candice','Volkner','Cilan','Chili','Cress','Lenora','Burgh','Elesa','Clay','Skyla','Brycen','Drayden','Viola','Grant','Korrina','Ramos','Clemont','Valerie','Olympia','Wulfric','Milo','Nessa','Kabu','Bea','Allister','Opal','Gordie','Melony','Piers','Raihan','Katy','Brassius','Iono','Kofu','Larry','Ryme','Tulip','Grusha'}
 GAME_NAMES = list(dict.fromkeys(game for group in VERSIONS.values() for game in group.split()))
 GAME_NAMES += [f'{dlc}-{game}' for dlc, pairs in [('the-isle-of-armor',('sword','shield')),('the-crown-tundra',('sword','shield')),('the-teal-mask',('scarlet','violet')),('the-indigo-disk',('scarlet','violet'))] for game in pairs]
@@ -385,35 +385,56 @@ def import_solitude():
                  f'Use {title}',None,None,record[1],SEREBII+path)
 
 
-def import_palmer(mode, condition):
-    path = f'/brilliantdiamondshiningpearl/battletower/singles/palmer-{mode}.shtml'
-    unique_teams = set()
-    for table in read_path(path).xpath('//main/table[@class="trainer"]'):
-        rows=direct_rows(table)
-        if len(rows)!=1:
+def import_tower(path):
+    mode = 'Doubles' if '/doubles/' in path else 'Singles'
+    known = {'palmer-singles21':'21st Battle','palmer-singles49':'49th Battle','palmer-masters':'Master Class'}
+    palmer = known.get(path.rsplit('/',1)[-1].removesuffix('.shtml'))
+    name, role, variant = '', '', ''
+    seen = set()
+    for element in read_path(path).xpath('//main/*'):
+        if element.tag=='h3':
+            variant = text(element)
+        if element.tag!='table' or element.get('class')!='trainer':
             continue
+        rows=direct_rows(element)
+        if len(rows)==2 and not name:
+            title=re.sub(r'\s*\((?:Singles \d+|Masters)\)$','',text(element))
+            name,role=trainer(title,'sinnoh','','Battle Tower')
+            continue
+        if len(rows)!=1 or not name:
+            continue
+        slots=cells(rows[0])
         party=[]
-        for slot in cells(rows[0]):
+        for slot in slots:
             images=slot.xpath('.//img[contains(@src,"/pokemon/small/")]/@src')
             sprite=re.search(r'/(\d{1,4})(?:-([a-z0-9-]+))?\.png',images[0]) if images else None
             names=[text(a) for a in slot.xpath('.//a[contains(@href,"/pokedex-swsh/")]') if text(a)]
             if not sprite or not names:
                 continue
-            name=names[0]
+            mon_name=names[0]
             types=[a.split('/')[-1].removesuffix('.gif') for a in slot.xpath('.//img[contains(@src,"/type/")]/@src')]
             ability=next((field(text(a)) for a in slot.xpath('.//a[contains(@href,"/abilitydex/")]') if text(a)),None)
             item=next((field(text(a)) for a in slot.xpath('.//a[contains(@href,"/itemdex/")]') if text(a)),None)
             moves=[field(text(a)) for a in slot.xpath('.//a[contains(@href,"/attackdex-")]') if text(a)]
-            party.append([name,mon_id(int(sprite[1]),sprite[2],name),50,ability,item,types,moves])
-        if len(party)!=3:
+            party.append([mon_name,mon_id(int(sprite[1]),sprite[2],mon_name),50,ability,item,types,moves])
+        if len(party)!=len(slots) or len(party) not in ((2,4) if mode=='Doubles' else (3,)):
             continue
-        signature=json.dumps(sorted(party),ensure_ascii=False)
-        if signature in unique_teams:
+        matched_pair = ' & ' in variant
+        opponent = ' & '.join(trainer(title,'sinnoh','','')[0] for title in variant.split(' & ')) if matched_pair else name
+        signature=(opponent,json.dumps(sorted(party),ensure_ascii=False))
+        if signature in seen:
             continue
-        unique_teams.add(signature)
-        note=condition+(f' · Possible team {len(unique_teams)}' if mode=='masters' else '')
-        emit(['brilliant-diamond','shining-pearl'],'Palmer','Tower Tycoon','Battle Tower',
-             'Battle Tower Singles',note,None,None,party,SEREBII+path)
+        seen.add(signature)
+        if palmer:
+            note=palmer+(f' · Possible team {len(seen)}' if palmer=='Master Class' else '')
+        elif matched_pair:
+            note='Possible paired team'
+        elif len(party)==2:
+            note='Possible team for this opponent · Double Battle'
+        else:
+            note='Possible '+(variant.lower() if variant.startswith('Team ') else 'team '+str(len(seen)))
+        emit(['brilliant-diamond','shining-pearl'],opponent,'' if matched_pair else role,'Battle Tower',
+             'Battle Tower '+mode,note,None,None,party,SEREBII+path)
 
 
 def bulba_party(grid):
@@ -510,8 +531,8 @@ for path, place in catalog.items():
 import_facility('/legendsarceus/ingobattles.shtml',['legends-arceus'],'Jubilife Village — Training Grounds','Training Grounds Battle')
 import_facility('/legendsarceus/pathoftenacity.shtml',['legends-arceus'],'Jubilife Village — Training Grounds','Path of Tenacity')
 import_solitude()
-for mode, condition in [('singles21','21st Battle'),('singles49','49th Battle'),('masters','Master Class')]:
-    import_palmer(mode,condition)
+for path in json.loads((ROOT/'bdsp-battle-tower.json').read_text()):
+    import_tower(path)
 import_facility('/scarletviolet/academyacetournament.shtml',['scarlet','violet'],'Mesagoza — Academy','Academy Ace Tournament')
 import_facility('/swordshield/galarianstartournament.shtml',['the-crown-tundra-sword','the-crown-tundra-shield'],'Wyndon Stadium','Galarian Star Tournament')
 for rank in ('z','y','x','w','v','u','g','f','e','d','c','b','infinity'):
