@@ -10,6 +10,7 @@ import {extraPlaces,excludedPlace,placeCategory} from './place-catalog.js';
 import {worldDirectory} from '../public/world-directory.js';
 import {archiveNames,archiveTrainerTitle} from './trainer-archive.js';
 import {modernArchiveNames,modernArchiveTitle} from './modern-trainer-archive.js';
+import {referenceTrainerNames,referenceTrainerTitle} from './trainer-references.js';
 import {curatedRole,titledTrainer} from './trainer-roles.js';
 import {modernEncounterAreaKeys,modernEncounterAreaName,modernEncounterGames,modernEncounterPokemon} from './modern-encounters.js';
 const geography=['place','map','encounters','trainer'];
@@ -30,7 +31,7 @@ export function placesFor(game,{includeMaps=true}={}){
 }
 function trainersFor(game){
  const out=[];for(const guide of Object.values(guides))for(const v of guide.versions)if(group(game)===v.key||game===v.key)for(const a of v.areas)for(const t of a.trainers||[])out.push(normalize(t.name));
- return unique([...out,...archiveNames(game).filter(n=>n.length<=79),...modernArchiveNames(game)]);
+ return unique([...out,...archiveNames(game).filter(n=>n.length<=79),...modernArchiveNames(game),...referenceTrainerNames(game)]);
 }
 export function namesFor(command,game){
  if(command==='map')return unique(mapAssets.filter(a=>mapMatchesSelection(a,game)).flatMap(mapLocationKeys));
@@ -97,7 +98,7 @@ export function nativeChoices(command,options=[]){
     const entry=labels.get(key);
     if(entry?.roles.size>1)return entry.name+' — '+[...entry.roles].join(' / ');
     if(entry?.roles.size)return titledTrainer(entry.name,[...entry.roles][0]);
-    return versions.map(version=>archiveTrainerTitle(key,version)||modernArchiveTitle(key,version)).find(Boolean)||entry?.name||placeName(key);
+    return versions.map(version=>archiveTrainerTitle(key,version)||modernArchiveTitle(key,version)||referenceTrainerTitle(key,version)).find(Boolean)||entry?.name||placeName(key);
    };
    return choices(namesFor(command,game),focused.value,trainerLabel);
   }

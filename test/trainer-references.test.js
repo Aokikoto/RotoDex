@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {gameVersions} from '../src/game-versions.js';
+import {namesFor,nativeChoices} from '../src/discord-autocomplete.js';
+import {trainerRecords,trainerMessage} from '../src/discord-guides.js';
+import {withGuideControls} from '../src/discord-game-picker.js';
+import {trainerEncounters,trainerParties,trainerSources} from '../src/trainer-reference-data.js';
+import {referenceTrainerBattles,referenceTrainerCount} from '../src/trainer-references.js';
+
+const origin='https://example.com';
+const owner='123456789012345678';
+
+test('the references cover every main-series edition and DLC with valid source teams',()=>{
+ for(const game of gameVersions)assert.ok(referenceTrainerCount(game)>0,game);
+ for(const [id,editions,name,,area,kind,,,,team,source] of trainerEncounters){
+  assert.ok(id&&name&&area&&kind&&editions.every(game=>gameVersions.includes(game)),name);
+  assert.match(trainerSources[source],/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net)\//);
+  const party=trainerParties[team];
+  assert.ok(party.length>0&&party.length<=6,name);
+  for(const [pokemon,id,level] of party){
+   assert.ok(pokemon&&Number.isInteger(id)&&id>0&&(level===null||Number.isInteger(level)&&level>=1&&level<=100),name+' '+pokemon);
+  }
+ }
+});
+
+test('new Kanto, Sinnoh and Hisui trainer lookups render the documented team',()=>{
+ const brock=trainerRecords('brock','red-japan').find(row=>row.t.team.some(mon=>mon.name==='Onix'));
+ assert.equal(brock.t.role,'Gym Leader');
+ assert.deepEqual(brock.t.team.map(mon=>[mon.name,mon.level]),[['Geodude',12],['Onix',14]]);
+ const trace=game=>referenceTrainerBattles('trace',game).find(row=>row.key==='pallet-town').t.team[0].name;
+ assert.equal(trace('lets-go-pikachu'),'Eevee');
+ assert.equal(trace('lets-go-eevee'),'Pikachu');
+ const palmer=trainerRecords('palmer','brilliant-diamond').find(row=>row.t.condition?.includes('21st Battle'));
+ assert.equal(palmer.t.team.length,3);
+ assert.ok(palmer.t.team.every(mon=>mon.level===50));
+ assert.ok(palmer.t.team.some(mon=>mon.name==='Rhyperior'));
+ const solitude=trainerRecords('ingo','legends-arceus').find(row=>row.t.condition==='Use Rowlet');
+ assert.equal(solitude.t.team[0].name,'Cyndaquil');
+ assert.equal(solitude.t.team[0].level,84);
+ const calvin=trainerRecords('calvin','ruby').find(row=>row.t.team[0].level===5);
+ assert.equal(calvin.key,'hoenn-route-102');
+});
+
+test('Legends Z-A and DLC opponents are searchable through the existing trainer menus',()=>{
+ const choices=nativeChoices('trainer',[{name:'game',value:'bundle-za'},{name:'name',value:'Jacinthe',focused:true}]);
+ assert.ok(choices.some(choice=>choice.value==='jacinthe'));
+ const jacinthe=trainerRecords('jacinthe','legends-za').find(row=>row.key==='hotel-richissime');
+ assert.ok(jacinthe?.t.team.some(mon=>mon.name==='Clefable'));
+ assert.ok(namesFor('trainer','mega-dimension').includes('trevelle'));
+ const trevelle=trainerRecords('trevelle','mega-dimension').find(row=>row.battleLabel.startsWith('Side Mission 121'));
+ assert.ok(trevelle?.t.team.some(mon=>mon.name==='Bunnelby'));
+ const result=trainerMessage('trevelle','bundle-za',origin,1,{battle:trevelle.battle});
+ assert.match(result.embeds[0].description,/Mega Dimension/);
+ const message=withGuideControls(result,'trainer','trevelle','bundle-za',owner,origin,{battle:trevelle.battle});
+ assert.equal(message.flags,32768);
+ assert.ok(message.components.length>0);
+});
+
+test('scaling battles retain their condition and omit a made-up level',()=>{
+ const diana=trainerRecords('diana','black-2').find(row=>row.t.condition==='Uses the Excadrill you traded her');
+ assert.ok(diana);
+ assert.equal(diana.t.team[0].level,null);
+ const message=trainerMessage('diana','black-2',origin,1,{battle:diana.battle});
+ assert.equal(message.embeds[1].title,'Excadrill');
+ assert.match(message.embeds[0].description,/Uses the Excadrill you traded her/);
+});

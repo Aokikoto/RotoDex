@@ -7,6 +7,7 @@ import {normalize,LookupError} from './pokeapi.js';
 import {trainerSprite} from './trainer-sprites.js';
 import {archivedBattles} from './trainer-archive.js';
 import {modernArchivedBattles} from './modern-trainer-archive.js';
+import {reconcileTrainerReferences,referenceTrainerBattles} from './trainer-references.js';
 import {curatedRole,titledTrainer} from './trainer-roles.js';
 import {mapBundleFor,mapEditionName,mapExpansions,releaseName} from './map-game-bundles.js';
 import {gameTags} from './discord-game-tags.js';
@@ -80,7 +81,7 @@ export function trainerRecords(name,game){
   if(r.battle.startsWith('archive:black2_white2_pwt:')||r.battle.startsWith('archive:black2_white2_challenge:'))return true;
   return !curatedTeams.has(signature(r.t));
  });
- return [...curated,...extra];
+ return reconcileTrainerReferences([...curated,...extra],referenceTrainerBattles(q,game));
 }
 export function selectedTrainerRecords(name,game,battle,starter){
  let records=trainerRecords(name,game);
@@ -93,7 +94,8 @@ export function trainerMessage(name,game,origin,page=1,filters={}){
  if(!matches.length)throw new LookupError('No recorded trainer battle matches this selection. Choose a battle and starter from the suggestions, or leave them blank.',404);
  const index=Math.min(matches.length-1,Math.max(0,Math.floor(Number(page)||1)-1)),{key,v,t,battleLabel,editions}=matches[index];
  const gameLabel=[editions?.map(releaseName).join(' / ')||label(game||v.name),gameTags(editions??[game],filters.emojiIds)].filter(Boolean).join(' ');
- const description=[gameLabel+' • '+(t.encounterLocation|| (t.archive?(battleLabel.split(' — ').slice(1).join(' — ')||'Archive record'):label(key))),'**'+(t.encounterLocation?matches[index].choiceLabel:battleLabel)+'**',t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition,'Battle '+(index+1)+' of '+matches.length].filter(Boolean).join('\n');
+ const shownLabel=t.encounterLocation&&!matches[index].reference&&!matches[index].battle.startsWith('reference:')?matches[index].choiceLabel:battleLabel;
+ const description=[gameLabel+' • '+(t.encounterLocation|| (t.archive?(battleLabel.split(' — ').slice(1).join(' — ')||'Archive record'):label(key))),'**'+shownLabel+'**',t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition,'Battle '+(index+1)+' of '+matches.length].filter(Boolean).join('\n');
  const result=response(titledTrainer(t.name,t.role),description,[],{url:href(origin,'location',key),footer:{text:'RotoDex • Trainer battles'+(t.archive?' • ROM archive':'')}});
  const portrait=trainerSprite(t.name,editions?.[0]||game||v.key);
  if(portrait)result.embeds[0].thumbnail={url:portrait};

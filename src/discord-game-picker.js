@@ -5,6 +5,7 @@ import {mapBundleFor,mapEditionName,mapGameBundles,mapGameSelection,mapLocationE
 import {guideFor,guides} from '../public/guide-registry.js';
 import {archiveNames} from './trainer-archive.js';
 import {modernArchiveNames} from './modern-trainer-archive.js';
+import {referenceTrainerBattles} from './trainer-references.js';
 import {mapsFor} from '../public/map-assets.js';
 import {areaRows} from '../public/encounter-view.js';
 import {encounterIndex} from './encounter-index.js';
@@ -272,7 +273,7 @@ export async function availableGuideGames(api,cmd,name){
  const found=new Set(),q=normalize(name);
  if(cmd==='trainer'){
   for(const guide of Object.values(guides))for(const v of guide.versions)if(v.areas.some(a=>(a.trainers||[]).some(t=>normalize(t.name)===q)))for(const game of gameVersions)if(group(game)===v.key||game===v.key)found.add(game);
-  for(const game of gameVersions)if(archiveNames(game).includes(q)||modernArchiveNames(game).includes(q))found.add(game);
+  for(const game of gameVersions)if(archiveNames(game).includes(q)||modernArchiveNames(game).includes(q)||referenceTrainerBattles(q,game).length)found.add(game);
   return sortedGames(found);
  }
  for(const entry of await matchingEntries(api,cmd,name))for(const game of entryGames(entry,cmd))found.add(game);

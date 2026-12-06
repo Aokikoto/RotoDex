@@ -90,4 +90,6 @@ The Discord trainer command also indexes normalized battle facts from the ROM-de
 
 
 ## Modern trainer archive
+
+`/trainer` also includes source-backed story, route, rematch, tournament and selected facility battles across the main-series releases and DLC. The existing battle and starter dropdowns work with the new records. [Trainer coverage and sources](docs/trainer-coverage.md)
 English version-specific factual trainer exports from [PokeFeur](https://github.com/JonatanUHC/PokeFeur/tree/012259145f9f29fb33d64ecc218dff1c966bb1fd/vanilla_exports) add X/Y, ORAS, SM/USUM, Sword/Shield and Scarlet/Violet parties, including ordinary trainers. Curated records take precedence on matching teams. Archive slots may include unused encounters, allied parties and learnset-derived moves; unnamed/debug slots are excluded, and unverified locations are explicitly marked. Some Scarlet/Violet entries use class/region labels instead of actual personal names. The BDSP files were not imported because their metadata identifies a mod-derived source. Alola grand-trial locations and selected rematches are cross-checked against Serebii and Bulbapedia. Review upstream and artwork rights before redistribution. This is not a complete playable encounter index.

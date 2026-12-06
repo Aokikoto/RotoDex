@@ -1,0 +1,32 @@
+# Trainer battle coverage
+
+`/trainer` combines curated guides, game-data archives and a separate archive of documented battles. Location records cover all main-series bundles and each supported DLC. Exact game and DLC membership comes from the source sections and edition notes, with the existing cross-checked overrides for Unova and Galar.
+
+## Source inventory
+
+| Scope | References |
+| --- | --- |
+| Kanto and Johto | [Kanto releases and Let's Go](https://www.serebii.net/pokearth/kanto/), [Johto and Generation II location links](https://www.serebii.net/pokearth/johto/) |
+| Hoenn and Sinnoh | [Hoenn, including the Generation III area pages](https://www.serebii.net/pokearth/hoenn/), [Sinnoh, including the Generation IV area pages](https://www.serebii.net/pokearth/sinnoh/) |
+| Unova, Kalos and Alola | [Unova](https://www.serebii.net/pokearth/unova/), [Kalos](https://www.serebii.net/pokearth/kalos/), [Alola](https://www.serebii.net/pokearth/alola/) |
+| Galar and BDSP facilities | [Galar and its DLC](https://www.serebii.net/pokearth/galar/), [Galarian Star Tournament](https://www.serebii.net/swordshield/galarianstartournament.shtml), [BDSP Battle Tower](https://www.serebii.net/brilliantdiamondshiningpearl/battletower/) |
+| Hisui | [Hisui](https://www.serebii.net/pokearth/hisui/), [training grounds](https://www.serebii.net/legendsarceus/ingobattles.shtml), [Path of Tenacity](https://www.serebii.net/legendsarceus/pathoftenacity.shtml), [Path of Solitude](https://www.serebii.net/legendsarceus/pathofsolitude.shtml) |
+| Paldea, Kitakami and Blueberry Academy | [Paldea](https://www.serebii.net/pokearth/paldea/), [Kitakami](https://www.serebii.net/pokearth/kitakami/), [Terarium](https://www.serebii.net/pokearth/terarium/), [Academy Ace Tournament](https://www.serebii.net/scarletviolet/academyacetournament.shtml), [League Club trainers](https://bulbapedia.bulbagarden.net/wiki/League_Club_Room/Trainers) |
+| Lumiose and Mega Dimension | [Lumiose area battles](https://www.serebii.net/pokearth/lumiosecity/), [Z-A Royale ranks and reward matches](https://www.serebii.net/legendsz-a/z-aroyale.shtml), [mission opponents](https://bulbapedia.bulbagarden.net/wiki/Mission_(Legends:_Z-A)/Trainers) |
+
+The reference data stores each battle's provenance, party, levels and documented battle conditions. Where a reference identifies one earlier archive record, the command retains its battle ID and applies the verified encounter details. Existing curated and previously reconciled entries take precedence. The command exposes documented venue or mission information when a more precise location is unavailable.
+
+An edition can have records even while some battles are missing. Japanese Kanto uses explicitly grouped source tables. Older combined-version archive slots, remaining battle facility pools, exact story or rematch unlocks, source discrepancies and unmapped venue details still require reconciliation. The strict audit continues to fail while every edition's independent inventory is incomplete.
+
+## Refresh and audit
+
+Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.
+
+```sh
+python scripts/fetch-trainer-references.py /tmp/rotodex-trainer-references
+python scripts/import-trainer-references.py /tmp/rotodex-trainer-references
+node scripts/audit-trainer-coverage.mjs --json
+npm test
+```
+
+The audit reports documented reference rows separately from game-data archive records. Review per-edition changes and any parse issues before committing the generated data. A reference record can add a missing battle, verify an existing battle, or corroborate a curated record.

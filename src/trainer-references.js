@@ -1,0 +1,104 @@
+import {trainerEncounters,trainerParties,trainerSources} from './trainer-reference-data.js';
+import {titledTrainer} from './trainer-roles.js';
+import {unovaTrainerInventory} from './unova-trainer-inventory.js';
+import {partySignature} from './trainer-source-reconcile.js';
+
+const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+ .toLowerCase().replace(/[.’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const choicesByEdition=new Map();
+const rowsByEdition=new Map();
+const editionByTrainer=new Map();
+const editionKey=(name,area,kind,party)=>[key(name),key(area),key(kind),partySignature(party)].join('|');
+for(const record of unovaTrainerInventory.filter(record=>record.exclusive)){
+ const matching=editionKey(record.trainer,record.locationKey,record.format?record.kind:'Battle',record.party);
+ if(!editionByTrainer.has(matching))editionByTrainer.set(matching,new Set());
+ editionByTrainer.get(matching).add(record.game);
+}
+for(const row of trainerEncounters){
+ const [,editions,name,role,area,kind,,,,party]=row;
+ const exact=area.startsWith('Unova Route ')?editionByTrainer.get(editionKey(titledTrainer(name,role),area,kind,
+  trainerParties[party].map(([name,,level])=>[name,level]))):null;
+ for(const edition of editions){
+  if(exact&&!exact.has(edition))continue;
+  if(!rowsByEdition.has(edition))rowsByEdition.set(edition,[]);
+  rowsByEdition.get(edition).push(row);
+  if(!choicesByEdition.has(edition))choicesByEdition.set(edition,new Map());
+  const names=choicesByEdition.get(edition);
+  const aliases=new Set([key(name),key(titledTrainer(name,role))]);
+  if(name==='Taunie / Urbain'){aliases.add('taunie');aliases.add('urbain');}
+  for(const alias of aliases){
+   if(!names.has(alias))names.set(alias,[]);
+   names.get(alias).push(row);
+  }
+ }
+}
+
+export function referenceTrainerNames(game){
+ return [...new Set((rowsByEdition.get(game)??[]).map(([, ,name])=>key(name)))];
+}
+
+export function referenceTrainerTitle(name,game){
+ const records=choicesByEdition.get(game)?.get(key(name));
+ if(!records?.length)return null;
+ const [, ,display,role]=records[0];
+ const roles=new Set(records.map(row=>row[3]).filter(Boolean));
+ return roles.size>1?display:titledTrainer(display,role);
+}
+
+function trainerRecord(row,game){
+ const [id,,name,role,area,kind,condition,starter,reward,party,source]=row;
+ const team=trainerParties[party].map(([name,id,level,ability,heldItem,types,moves])=>({
+  name,id,level,ability,heldItem,types,moves:moves.map(name=>({name})),
+ }));
+ const battleLabel=kind+' — '+area;
+ const choiceLabel=condition?battleLabel+' · '+condition:battleLabel;
+ return {key:key(area.split(' — ')[0]),v:{key:game,name:game},
+  t:{name,role,team,condition,starter,reward,source:trainerSources[source],encounterLocation:area},
+  battle:'reference:'+id,battleLabel,choiceLabel,verified:true};
+}
+
+export const referenceTrainerBattles=(name,game)=>
+ (choicesByEdition.get(game)?.get(key(name))??[]).map(row=>trainerRecord(row,game));
+export const referenceTrainerCount=game=>rowsByEdition.get(game)?.length??0;
+
+const teamKey=team=>team.map(mon=>key(mon.name)).sort().join('|');
+function compatibleLevels(existing,reference){
+ const bySpecies=(a,b)=>key(a.name).localeCompare(key(b.name))||(a.level??101)-(b.level??101);
+ const before=existing.slice().sort(bySpecies), after=reference.slice().sort(bySpecies);
+ return after.every(({level},index)=>level===null||level===before[index].level);
+}
+const areaKey=value=>key(value).replace(/^(kanto|johto|hoenn|sinnoh|unova|kalos|alola|galar|hisui|paldea)-/,'');
+const battleArea=record=>record.t.encounterLocation??record.battleLabel.split(' — ').slice(1).join(' — ');
+function compatiblePlace(record,reference){
+ const old=areaKey(battleArea(record)),current=areaKey(battleArea(reference));
+ return old===current||current.startsWith(old+'-')||old.startsWith(current+'-');
+}
+
+export function reconcileTrainerReferences(existing,references){
+ if(!references.length)return existing;
+ const available=new Map();
+ for(const reference of references){
+  const party=teamKey(reference.t.team);
+  if(!available.has(party))available.set(party,[]);
+  available.get(party).push(reference);
+ }
+ const used=new Set();
+ const records=existing.map(record=>{
+  // Facility pools and Challenge Mode teams have independently defined availability.
+  if(/^archive:black2_white2_(?:pwt|challenge):/.test(record.battle))return record;
+  const matches=(available.get(teamKey(record.t.team))??[]).filter(reference=>
+   !used.has(reference)&&compatibleLevels(record.t.team,reference.t.team)&&
+   (!record.t.starter||!reference.t.starter||key(record.t.starter)===key(reference.t.starter)));
+  const atPlace=matches.filter(reference=>compatiblePlace(record,reference));
+  const reference=atPlace.length===1?atPlace[0]:!record.verified&&record.t.archive&&matches.length===1?matches[0]:null;
+  if(!reference)return record;
+  used.add(reference);
+  if(record.verified||!record.t.archive)return {...record,reference:reference.battle};
+  const {t,choiceLabel,battleLabel}=reference;
+  return {...record,key:reference.key,verified:true,choiceLabel,battleLabel,reference:reference.battle,t:{
+   ...t,role:record.t.role||t.role,reward:t.reward??record.t.reward,
+   starter:t.starter??record.t.starter,extraSources:[record.t.source].filter(Boolean),
+  }};
+ });
+ return [...records,...references.filter(reference=>!used.has(reference))];
+}

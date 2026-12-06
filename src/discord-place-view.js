@@ -20,7 +20,7 @@ const monDetails=p=>[
  p.teraType?'**Tera type:** '+label(p.teraType):'',
  p.moves?.length?'**Moves**\n'+p.moves.map(m=>'• '+label(m.name)+(m.type?' · '+label(m.type):'')).join('\n'):''
 ].filter(Boolean).join('\n');
-export function trainerTeamEmbeds(team){return team.slice(0,6).map(p=>mini(p.name+' • Lv. '+p.level,monDetails(p),pokemonSprite(p.name,p.id))).map(e=>{if(!e.description)delete e.description;return e;});}
+export function trainerTeamEmbeds(team){return team.slice(0,6).map(p=>mini(p.name+(p.level==null?'':' • Lv. '+p.level),monDetails(p),pokemonSprite(p.name,p.id))).map(e=>{if(!e.description)delete e.description;return e;});}
 export function buildPlacePages(entry,game,guide,version,maps=[]){
  const key=entry.data.name||entry.key,record=worldDirectory[key],regions=entry.data.region?.name||record?.region;
  const areas=version?.areas||[],known=new Set(encounterIndex[game]?.areas||[]),encAreas=(entry.data.areas||[]).filter(a=>!game||known.has(a.name));

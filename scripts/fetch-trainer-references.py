@@ -1,0 +1,80 @@
+"""Cache location and facility pages used by the trainer reference importer."""
+import json
+import re
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from time import sleep
+from urllib.error import URLError
+from urllib.parse import quote, unquote
+from urllib.request import Request, urlopen
+
+from lxml.html import parse
+
+SEREBII = 'https://www.serebii.net'
+BULBA = 'https://bulbapedia.bulbagarden.net/wiki/'
+REGIONS = ('kanto','johto','hoenn','sinnoh','unova','kalos','alola','galar','hisui','paldea','kitakami','terarium','lumiosecity')
+FACILITIES = (
+    '/legendsarceus/ingobattles.shtml', '/legendsarceus/pathoftenacity.shtml', '/legendsarceus/pathofsolitude.shtml',
+    '/scarletviolet/academyacetournament.shtml', '/swordshield/galarianstartournament.shtml',
+    *(f'/brilliantdiamondshiningpearl/battletower/singles/palmer-{mode}.shtml' for mode in ('singles21','singles49','masters')),
+    *(f'/legendsz-a/z-aroyale/rank{rank}.shtml' for rank in ('z','y','x','w','v','u','g','f','e','d','c','b','infinity')),
+)
+WIKI = {'za-missions.html':'Mission_(Legends:_Z-A)/Trainers','bulba-blueberry.html':'League_Club_Room/Trainers'}
+
+
+def save(url, destination):
+    if destination.is_file() and destination.stat().st_size:
+        return destination
+    request = Request(url,headers={'User-Agent':'RotoDex trainer data verification'})
+    for attempt in range(3):
+        try:
+            with urlopen(request,timeout=20) as response:
+                destination.write_bytes(response.read())
+            return destination
+        except (URLError,TimeoutError) as exc:
+            if attempt==2 or getattr(exc,'code',None)==404:
+                raise RuntimeError(f'Could not download {url}') from exc
+            sleep(attempt+1)
+
+
+def fetch_paths(cache, paths):
+    def retrieve(path):
+        filename = unquote(path).strip('/').replace('/','__')+'.html'
+        return save(SEREBII+quote(path,safe="/%'-_"),cache/filename)
+    with ThreadPoolExecutor(max_workers=7) as pool:
+        return dict(zip(paths,pool.map(retrieve,paths),strict=True))
+
+
+def main(cache):
+    cache.mkdir(parents=True,exist_ok=True)
+    catalog={}
+    for region in REGIONS:
+        directory = f'/pokearth/{region}/'
+        document = parse(str(save(SEREBII+directory,cache/(region+'-index.html'))))
+        for option in document.xpath('//option[@value]'):
+            path = option.get('value')
+            if path.startswith(directory) and path.endswith('.shtml') and not path.endswith('/index.shtml'):
+                catalog[path] = ' '.join(option.text_content().split())
+    area_files = fetch_paths(cache,list(catalog))
+    previous_releases = {}
+    for path, file in area_files.items():
+        if not re.fullmatch(r'/pokearth/(johto|hoenn|sinnoh)/[^/]+\.shtml',path):
+            continue
+        document=parse(str(file))
+        for link in document.xpath('//main//a[@href]/@href'):
+            if re.fullmatch(r'/pokearth/(?:johto/2nd|hoenn/3rd|sinnoh/4th)/[^/]+\.shtml',link):
+                previous_releases[link] = catalog[path]
+    fetch_paths(cache,[*previous_releases,*FACILITIES])
+    catalog.update(previous_releases)
+    for filename,page in WIKI.items():
+        save(BULBA+page,cache/filename)
+    save('https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon.csv',cache/'pokemon.csv')
+    (cache/'catalog.json').write_text(json.dumps(catalog,ensure_ascii=False,indent=2),encoding='utf-8')
+    print(f'Saved {len(catalog)+len(FACILITIES)+len(WIKI)} trainer reference pages in {cache}')
+
+
+if __name__=='__main__':
+    if len(sys.argv)!=2:
+        sys.exit('Usage: python scripts/fetch-trainer-references.py CACHE_DIRECTORY')
+    main(Path(sys.argv[1]))
