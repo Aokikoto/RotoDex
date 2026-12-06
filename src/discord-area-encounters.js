@@ -9,7 +9,7 @@ const methods={
  walk:'Regular',surf:'Surf','old-rod':'Old Rod','good-rod':'Good Rod','super-rod':'Super Rod',
  'poke-radar':'Poké Radar','radio-sinnoh':'Sinnoh Sounds','radio-hoenn':'Hoenn Sounds',
  'swarm':'Swarm','mass-outbreak':'Mass Outbreak','massive-mass-outbreak':'Massive Mass Outbreak','gba-insertion':'GBA Cartridge',
- starter:'Starter',gift:'Gift','gift-egg':'Gift Egg',
+ starter:'Starter',gift:'Gift','gift-egg':'Gift Egg','in-game-trade':'In-game trade',
 };
 const methodLabel=method=>Object.hasOwn(methods,method)?methods[method]:label(method);
 const methodHeaders={
@@ -123,7 +123,7 @@ export function encounterMessage(entry,game,origin,page=1,selectedMethod,emojiId
   embeds:[{
    title:(entry.name+' — Encounters').slice(0,256),description:summary,color:ROTOM_ORANGE,
    url:origin+'/?'+new URLSearchParams({category:'location-area',key:entry.key}),
-   footer:{text:'RotoDex • PokéAPI encounter records · Rates use default settings unless shown · Coverage varies by edition'},
+   footer:{text:'RotoDex • '+(entry.source?.includes('Serebii')?'PokéAPI and Serebii':'PokéAPI')+' encounter records · Rates use default settings unless shown · Coverage varies by edition'},
   }],
   allowed_mentions:{parse:[]},
   encounterRows:pages[index-1]??[],

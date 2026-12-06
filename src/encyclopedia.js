@@ -2,6 +2,7 @@ import {categories,unnamed,aliases,label,resourceRef} from '../public/catalog.js
 import {characters} from './characters.js';
 import {supplementalPlaces} from '../public/location-supplement.js';
 import {normalize,LookupError} from './pokeapi.js';
+import {modernEncounterArea,modernEncounterAreaKeys,modernEncounterAreaName} from './modern-encounters.js';
 const all=[...categories,'character'];
 // The upstream geography and release catalogues also contain spin-off records.
 const orreLocations=new Set(('outskirt-stand phenac-city snagem-hideout shadow-pokemon-lab pyrite-town pyrite-bldg '+
@@ -29,6 +30,10 @@ export function createEncyclopedia(get){
  if(Object.hasOwn(releaseScope,c)){
   const data=await get(fullListPath(c));
   const allowed=data.results.filter(r=>!outsideReleaseScope(c,r.name));
+  if(c==='location-area'){
+   const names=new Set(allowed.map(r=>r.name));
+   allowed.push(...modernEncounterAreaKeys().filter(name=>!names.has(name)).map(name=>({name})));
+  }
   return {category:c,count:allowed.length,results:allowed.slice(offset,offset+limit).map(r=>row(c,r)),offset,limit,source:'PokéAPI'};
  }
  const data=await get(c+'/?limit='+limit+'&offset='+offset);return {category:c,count:data.count,results:data.results.map(r=>row(c,r)).filter(r=>r.key),offset,limit,source:'PokéAPI'};}
@@ -39,8 +44,18 @@ export function createEncyclopedia(get){
  const place=supplementalPlaces[q];
  return {category:c,key:q,name:place.names.en,data:{name:q,region:{name:place.region},areas:[]},source:place.source,coverage:'Documented location. Maps and encounter records may be incomplete.'};}
  if(unnamed.has(c)&&!/^\d+$/.test(q))throw new LookupError('This resource uses a numeric ID. Browse its category to find entries.',400);
- let d;try{d=await get(c+'/'+q+'/');}catch(e){if(e.status===404&&c!=='pokemon')throw missingResource(c);throw e;}
+ let d;try{d=await get(c+'/'+q+'/');}catch(e){
+  if(c==='location-area'&&[404,503].includes(e.status)){
+   const archived=modernEncounterArea(q);
+   if(archived)return archived;
+  }
+  if(e.status===404&&c!=='pokemon')throw missingResource(c);throw e;
+ }
  if(outsideReleaseScope(c,d.name))throw missingResource(c);
+ if(c==='location-area'){
+  const archived=modernEncounterArea(d.name,d);
+  if(archived)return archived;
+ }
  let machineDetails;
  if(c==='machine'||(c==='item'&&d.machines?.length)){
  const rows=c==='machine'?[d]:[];
@@ -56,10 +71,14 @@ export function createEncyclopedia(get){
   const rank=Math.min(score(normalize(name),q),score(key,q));
   if(rank<99)matches.push({category:'location',key,name,rank});
  }
+ if(selected.includes('location-area'))for(const key of modernEncounterAreaKeys()){
+  const rank=score(key,q);
+  if(rank<99)matches.push({category:'location-area',key,name:modernEncounterAreaName(key),rank});
+ }
  // Keep concurrent upstream connections under the Worker limit. Each list is edge-cached.
  for(let i=0;i<selected.length;i+=5)await Promise.all(selected.slice(i,i+5).map(async c=>{
   try{if(unnamed.has(c))return;const d=c==='character'?{results:characters,count:characters.length}:await get(fullListPath(c),3000);if(d.count>d.results.length)incomplete=true;
-   for(const r of d.results){if(!r.name||outsideReleaseScope(c,r.name)||(c==='location'&&Object.hasOwn(supplementalPlaces,r.name)))continue;const rank=score(r.name,q);if(rank<99)matches.push({...row(c,r),rank});}
+   for(const r of d.results){if(!r.name||outsideReleaseScope(c,r.name)||(c==='location'&&Object.hasOwn(supplementalPlaces,r.name))||(c==='location-area'&&modernEncounterAreaName(r.name)))continue;const rank=score(r.name,q);if(rank<99)matches.push({...row(c,r),rank});}
   }catch{unavailable.push(c);}
  }));
  matches.sort((a,b)=>a.rank-b.rank||a.name.localeCompare(b.name)||a.category.localeCompare(b.category));

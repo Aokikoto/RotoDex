@@ -46,7 +46,7 @@ In Discord `/pokemon`, **Locations** opens on the first game bundle with recorde
 
 First-partner encounters appear as **Starter**. **Gift** and **Gift Egg** identify other handouts. Guaranteed handouts show their recorded levels and requirements without a percentage. [First-partner reference](https://bulbapedia.bulbagarden.net/wiki/First_partner_Pok%C3%A9mon)
 
-The website and `/location pokemon:sandile game:black` use PokéAPI's encounter endpoint, with game, method, level, chance and condition filters. `/events pokemon:mew` searches a small, sourced historical archive (initially Mew and Mewtwo in Scarlet/Violet). Missing data is not evidence that a Pokémon cannot be obtained. Register the commands again after deployment.
+The website, `/location` and `/encounters` use PokéAPI and the shared modern encounter archive, with game, method, level, chance and condition filters. The archive covers documented encounters in Brilliant Diamond/Shining Pearl, Legends: Arceus, Scarlet/Violet and Legends: Z-A, including DLC. `/events pokemon:mew` searches a separate historical archive. [Modern encounter sources and coverage](docs/modern-encounter-sources.md)
 ## Future RotoDex Maps
 Encounter records retain the PokéAPI location-area ID for future joins to game-specific map coordinates. Plan: original or permission-cleared regional maps, SVG overlays or image-coordinate pins, region and game selection, clickable routes, encounter filtering, later dungeon layers. Coordinates and artwork are not supplied by PokéAPI. PokeMMO remains deferred.
 

@@ -11,6 +11,7 @@ import {worldDirectory} from '../public/world-directory.js';
 import {archiveNames,archiveTrainerTitle} from './trainer-archive.js';
 import {modernArchiveNames,modernArchiveTitle} from './modern-trainer-archive.js';
 import {curatedRole,titledTrainer} from './trainer-roles.js';
+import {modernEncounterAreaKeys,modernEncounterAreaName,modernEncounterGames,modernEncounterPokemon} from './modern-encounters.js';
 const geography=['place','map','encounters','trainer'];
 export const nativeCommands=[...geography,'game','location','events'];
 const index=(game,kind)=>encounterIndex[game]?.[kind]||[];
@@ -35,15 +36,16 @@ export function namesFor(command,game){
  if(command==='map')return unique(mapAssets.filter(a=>mapMatchesSelection(a,game)).flatMap(mapLocationKeys));
  const versions=selectionVersions(game);
  if(command==='place')return unique(versions.flatMap(version=>placesFor(version)));
- if(command==='encounters')return unique(versions.flatMap(version=>index(version,'areas')));
+ if(command==='encounters')return unique(versions.flatMap(version=>[...index(version,'areas'),...modernEncounterAreaKeys(version)]));
  if(command==='trainer')return unique(versions.flatMap(trainersFor));
  return [];
 }
 export function gamesForPokemon(name,events=false){
  let q;try{q=normalize(name);}catch{return [];}
- return gameVersions.filter(game=>events?eventsFor(q,game).length>0:index(game,'pokemon').includes(q));
+ const supplemental=new Set(events?[]:modernEncounterGames(q));
+ return gameVersions.filter(game=>events?eventsFor(q,game).length>0:index(game,'pokemon').includes(q)||supplemental.has(game));
 }
-const allPokemon=unique(Object.values(encounterIndex).flatMap(data=>data.pokemon));
+const allPokemon=unique([...Object.values(encounterIndex).flatMap(data=>data.pokemon),...modernEncounterPokemon()]);
 export function nativeOptions(command){
  const game={name:'game',description:'Select a Pokémon game',type:3,required:true,autocomplete:true};
  const name={name:'name',description:command==='trainer'?'Choose a trainer':'Choose a location in the selected game',type:3,required:true,autocomplete:true};
@@ -102,7 +104,7 @@ export function nativeChoices(command,options=[]){
   const locationLabel=command==='map'?key=>{
    const edition=mapLocationEditionLabel(key,game);
    return placeName(key)+(edition?' ('+edition+')':'');
-  }:placeName;
+  }:command==='encounters'?key=>modernEncounterAreaName(key)??placeName(key):placeName;
   return game?choices(namesFor(command,game).filter(key=>command!=='place'||!category||placeCategory(key)===category),focused.value,locationLabel):[];
  }
  return [];

@@ -1,4 +1,5 @@
 import {guideResult} from '../src/discord-game-picker.js';
+import {modernEncounterAreaKeys} from '../src/modern-encounters.js';
 import test from 'node:test';import assert from 'node:assert/strict';import {createEncyclopedia,summary} from '../src/encyclopedia.js';import {categories,resourceRef} from '../public/catalog.js';import {commands,resourceMessage} from '../src/discord.js';
 const mock=async path=>{if(path.includes('?'))return {count:1,results:[{name:'thunder-stone',url:'https://pokeapi.co/api/v2/item/83/'}]};return {id:83,name:'thunder-stone',cost:3000,effect_entries:[{language:{name:'en'},short_effect:'Evolves certain Pokémon.'}]};};
 test('catalog and allowed resource references',()=>{assert.ok(categories.length>=49);assert.deepEqual(resourceRef('https://pokeapi.co/api/v2/item/83/'),{category:'item',key:'83'});assert.equal(resourceRef('https://example.com/api/v2/item/83/'),null);});
@@ -34,7 +35,7 @@ test('main-series geography and release browsing exclude upstream spin-offs befo
  });
  for(const [category,names] of Object.entries(listings)){
   const page=await dex.list(category,1,1);
-  assert.equal(page.count,2,category);
+  assert.equal(page.count,category==='location-area'?2+modernEncounterAreaKeys().length:2,category);
   assert.deepEqual(page.results.map(r=>r.key),[names.at(-1)],category);
   for(const name of names.slice(1,-1)){
    assert.deepEqual((await dex.search(name,category)).results,[]);

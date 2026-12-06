@@ -1,8 +1,9 @@
 const percentage=new Intl.NumberFormat('en-US',{maximumFractionDigits:6});
 const defaults=new Set(['radio-off','radar-off','swarm-no','slot2-none']);
 const times=['time-morning','time-day','time-night'];
+const hisuiTimes=['hisui-time-morning','hisui-time-day','hisui-time-evening','hisui-time-night'];
 const seasons=['season-spring','season-summer','season-autumn','season-winter'];
-const giftMethods=new Set(['starter','gift','gift-egg']);
+const guaranteedMethods=new Set(['starter','gift','gift-egg','in-game-trade']);
 const specialConditionNames={
  'radio-hoenn':'Hoenn Sounds (Wednesdays)',
  'radio-sinnoh':'Sinnoh Sounds (Thursdays)',
@@ -43,7 +44,7 @@ export function encounterSlotText({levels,rate}){
 function scheduleSummary(slots,clock,season,method){
  const total=newSlotTotal();
  let found=false;
- let guaranteed=giftMethods.has(method);
+ let guaranteed=guaranteedMethods.has(method);
  for(const row of slots){
   if(row.times.length&&!row.times.includes(clock)||row.seasons.length&&!row.seasons.includes(season))continue;
   addEncounterSlot(total,row.min??row.minLevel,row.max??row.maxLevel,row.chance);
@@ -53,8 +54,8 @@ function scheduleSummary(slots,clock,season,method){
  return found?{levels:encounterLevels(total.ranges),rate:guaranteed?'':encounterRate(total)}:null;
 }
 
-function summarizeSchedules({method,conditions,slots}){
- const activeTimes=slots.some(row=>row.times.length)?times:[null];
+function summarizeSchedules({method,conditions,slots,clockValues}){
+ const activeTimes=slots.some(row=>row.times.length)?clockValues:[null];
  const activeSeasons=slots.some(row=>row.seasons.length)?seasons:[null];
  const results=new Map();
  for(const season of activeSeasons){
@@ -67,7 +68,7 @@ function summarizeSchedules({method,conditions,slots}){
    if(clock)byTime.get(key).clocks.push(clock);
   }
   for(const {levels,rate,clocks} of byTime.values()){
-   const clock=clocks.length===times.length?'':clocks.join('/');
+   const clock=clocks.length===clockValues.length?'':clocks.join('/');
    const key=JSON.stringify([levels,rate,clock]);
    if(!results.has(key))results.set(key,{levels,rate,clock,seasons:[]});
    if(season)results.get(key).seasons.push(season);
@@ -81,11 +82,12 @@ function summarizeSchedules({method,conditions,slots}){
 export function combineEncounterRows(rows,keys){
  const groups=new Map();
  for(const row of rows){
-  const clock=row.conditions.filter(value=>times.includes(value));
+  const clockValues=row.game==='legends-arceus'?hisuiTimes:times;
+  const clock=row.conditions.filter(value=>clockValues.includes(value));
   const season=row.conditions.filter(value=>seasons.includes(value));
   const conditions=[...new Set(row.conditions)].filter(value=>!defaults.has(value)&&!clock.includes(value)&&!season.includes(value)).sort();
   const key=JSON.stringify([...keys.map(key=>row[key]),row.method,conditions]);
-  if(!groups.has(key))groups.set(key,{method:row.method,conditions,identity:Object.fromEntries(keys.map(key=>[key,row[key]])),slots:[]});
+  if(!groups.has(key))groups.set(key,{method:row.method,conditions,clockValues,identity:Object.fromEntries(keys.map(key=>[key,row[key]])),slots:[]});
   groups.get(key).slots.push({...row,times:clock,seasons:season});
  }
  // Ordinary slots and slots marked with the default radio, radar, swarm, or cartridge
@@ -96,7 +98,7 @@ export function combineEncounterRows(rows,keys){
 
 export function encounterConditionText(condition,label){
  return condition.split('/').map(value=>{
-  if(times.includes(value)||seasons.includes(value))return label(value.split('-')[1]);
+  if(times.includes(value)||hisuiTimes.includes(value)||seasons.includes(value))return label(value.split('-').at(-1));
   return specialConditionNames[value]??label(value);
  }).join(' / ');
 }

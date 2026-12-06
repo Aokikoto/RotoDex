@@ -7,17 +7,17 @@ import {gameOptionEmoji,gameSquare,gameTags} from './discord-game-tags.js';
 export {gameVersions,gameName,gameChoices,encounterGame} from './game-versions.js';
 
 const locationName=s=>pretty(s).replace(/ Area$/,'');
-const methodName=s=>({walk:'Walking','poke-radar':'Poké Radar','old-rod':'Old Rod','good-rod':'Good Rod','super-rod':'Super Rod'}[s]||pretty(s));
+const methodName=s=>({walk:'Walking','poke-radar':'Poké Radar','old-rod':'Old Rod','good-rod':'Good Rod','super-rod':'Super Rod','in-game-trade':'In-game trade'}[s]||pretty(s));
 export function groupedEncounterFields(rows,selectedGame,{fullEditionNames=false,emojiIds}={}){
  const groups=new Map();
- for(const row of combineEncounterRows(rows,['game','location'])){
+ for(const row of combineEncounterRows(rows,['game','location','locationName'])){
   const key=JSON.stringify([row.game,row.location]);
-  if(!groups.has(key))groups.set(key,{game:row.game,location:row.location,records:[]});
+  if(!groups.has(key))groups.set(key,{game:row.game,location:row.location,locationName:row.locationName,records:[]});
   groups.get(key).records.push(row);
  }
  const fields=[];
  for(const g of groups.values()){
-  const area=locationName(g.location);
+  const area=g.locationName??locationName(g.location);
   const edition=releaseName(g.game);
   const name=fullEditionNames?[gameSquare(g.game,emojiIds),edition,'·',area].filter(Boolean).join(' '):
    [(selectedGame&&!mapBundleFor(selectedGame)?'':edition+' • ')+area,gameTags([g.game],emojiIds)].filter(Boolean).join(' ');

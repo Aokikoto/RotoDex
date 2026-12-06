@@ -1,5 +1,6 @@
 import {eventsFor} from './events.js';
 import {encounterMethod} from '../public/encounter-view.js';
+import {modernEncounterLocations} from './modern-encounters.js';
 const BASE = 'https://pokeapi.co/api/v2/';
 export class LookupError extends Error {
   constructor(message, status = 502) { super(message); this.status = status; }
@@ -39,8 +40,14 @@ export function createPokeAPI(fetcher=globalThis.fetch) {
     async locations(query,game=null) {
       const name=normalize(query), version=game?normalize(game):null;
       const p=await get('pokemon/'+name+'/');
-      const encounters=await get(p.location_area_encounters||'pokemon/'+p.id+'/encounters');
-      return {id:p.id,name:p.name,displayName:pretty(p.name),artwork:p.sprites?.other?.['official-artwork']?.front_default??p.sprites?.front_default??null,homeArtwork:p.sprites?.other?.home?.front_default??null,game:version,locations:flattenEncounters(encounters,p.name).filter(r=>!version||r.game===version),events:eventsFor(p.name,version),coverage:'Partial PokéAPI coverage; missing records do not mean unavailable. Historical event archive is incomplete.',source:'PokéAPI and cited official announcements'};
+      const supplemental=modernEncounterLocations(p.id).filter(row=>!version||row.game===version);
+      let encounters;
+      try{encounters=await get(p.location_area_encounters||'pokemon/'+p.id+'/encounters');}
+      catch(error){if(!supplemental.length||![404,503].includes(error.status))throw error;encounters=[];}
+      const locations=flattenEncounters(encounters,p.name).filter(row=>!version||row.game===version);
+      const documented=new Set(locations.map(encounterKey));
+      locations.push(...supplemental.filter(row=>!documented.has(encounterKey(row))));
+      return {id:p.id,name:p.name,displayName:pretty(p.name),artwork:p.sprites?.other?.['official-artwork']?.front_default??p.sprites?.front_default??null,homeArtwork:p.sprites?.other?.home?.front_default??null,game:version,locations,events:eventsFor(p.name,version),coverage:'Partial encounter coverage. Historical event archive is incomplete.',source:'PokéAPI, Serebii Pokéarth and cited references'};
     },
     async pokemon(query,{includeEvolution=true}={}) {
       const p=await get('pokemon/'+normalize(query)+'/');
@@ -55,6 +62,7 @@ export function createPokeAPI(fetcher=globalThis.fetch) {
 }
 
 const special=new Set(['gift','gift-egg','trade','in-game-trade','static','stationary','event','fossil','starter','roaming','only-one']);
+const encounterKey=row=>JSON.stringify([row.game,row.location.replace(/-area$/,''),row.method]);
 const wild=new Set(['walk','old-rod','good-rod','super-rod','surf','rock-smash','headbutt','dark-grass','grass-spots','cave-spots','bridge-spots','super-rod-spots','surf-spots','yellow-flowers','purple-flowers','red-flowers','rough-terrain','sos-battle','horde','safari','bug-catching-contest','poke-radar','dexnav','sand-spots','seaweed']);
 export function flattenEncounters(areas,pokemon){
  return areas.flatMap(({location_area:area,version_details})=>(version_details??[]).flatMap(v=>(v.encounter_details??[]).map(d=>{
