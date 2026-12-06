@@ -14,7 +14,7 @@ const report=gameVersions.map(game=>{
   .filter(trainer=>!trainer.location||trainer.location===location).length,0);
  const records=new Map();
  for(const name of archiveNames(game))for(const r of archivedBattles(name,game))records.set(r.battle,r);
- for(const name of modernArchiveNames(game))for(const r of modernArchivedBattles(name,game))records.set(r.battle,r);
+ for(const name of modernArchiveNames(game,{includeInternal:true}))for(const r of modernArchivedBattles(name,game))records.set(r.battle,r);
  const confirmed=new Map();
  for(const name of new Set([...archiveNames(game),...modernArchiveNames(game)])){
   const references=referenceTrainerBattles(name,game);

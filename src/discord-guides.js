@@ -53,9 +53,17 @@ export function trainerRecords(name,game){
  if(bundle){
   const records=new Map();
   for(const edition of bundle.versions)for(const record of trainerRecords(name,edition)){
-   const identity=JSON.stringify([record.battle,record.key,record.battleLabel,record.choiceLabel,record.t,trainerSprite(record.t.name,edition)]);
-   if(!records.has(identity))records.set(identity,{...record,editions:[]});
-   records.get(identity).editions.push(edition);
+   const sharedReference=record.verified&&record.battle.startsWith('modern:')&&record.reference;
+   const {source,extraSources,...trainer}=record.t;
+   const identity=JSON.stringify([sharedReference||record.battle,record.key,record.battleLabel,record.choiceLabel,
+    sharedReference?trainer:record.t,trainerSprite(record.t.name,edition)]);
+   const prior=records.get(identity);
+   if(!prior){records.set(identity,{...record,editions:[edition]});continue;}
+   if(!prior.editions.includes(edition))prior.editions.push(edition);
+   if(prior.battle!==record.battle){
+    prior.battleAliases=[...new Set([...(prior.battleAliases??[]),record.battle,...(record.battleAliases??[])])];
+    prior.t={...prior.t,extraSources:[...new Set([...(prior.t.extraSources??[]),source,...(extraSources??[])])].filter(url=>url&&url!==prior.t.source)};
+   }
   }
   return [...records.values()];
  }
@@ -86,7 +94,7 @@ export function trainerRecords(name,game){
 }
 export function selectedTrainerRecords(name,game,battle,starter){
  let records=trainerRecords(name,game);
- if(battle&&battle!=='all')records=records.filter(r=>r.battle===battle);
+ if(battle&&battle!=='all')records=records.filter(r=>r.battle===battle||r.reference===battle||r.battleAliases?.includes(battle));
  if(starter&&starter!=='all')records=records.filter(r=>r.t.starter&&normalize(r.t.starter)===normalize(starter));
  return records;
 }

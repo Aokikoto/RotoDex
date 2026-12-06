@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gameVersions} from '../src/game-versions.js';
 import {namesFor,nativeChoices} from '../src/discord-autocomplete.js';
-import {trainerRecords,trainerMessage} from '../src/discord-guides.js';
+import {trainerRecords,trainerMessage,selectedTrainerRecords} from '../src/discord-guides.js';
 import {withGuideControls} from '../src/discord-game-picker.js';
 import {trainerEncounters,trainerPartyData,trainerSources} from '../src/trainer-reference-data.js';
 import {referenceTrainerBattles,referenceTrainerCount} from '../src/trainer-references.js';
@@ -39,6 +39,37 @@ test('new Kanto, Sinnoh and Hisui trainer lookups render the documented team',()
  assert.equal(solitude.t.team[0].level,84);
  const calvin=trainerRecords('calvin','ruby').find(row=>row.t.team[0].level===5);
  assert.equal(calvin.key,'hoenn-route-102');
+});
+
+test('Hisui possessives render in suggestions and battle titles with stable lookups',()=>{
+ for(const [name,display] of [['beni','Beni'],['kamado','Kamado']]){
+  const options=[{name:'game',value:'bundle-pla'},{name:'name',value:name,focused:true}];
+  assert.deepEqual(nativeChoices('trainer',options),[{name:'Galaxy Team’s '+display,value:name}]);
+  assert.equal(trainerMessage(name,'bundle-pla',origin).embeds[0].title,'Galaxy Team’s '+display);
+  assert.deepEqual(trainerRecords('galaxy-team-s-'+name,'bundle-pla'),trainerRecords(name,'bundle-pla'));
+ }
+ assert.equal(trainerRecords('volo','bundle-pla').length,5);
+});
+
+test('Paldea DLC trainer slots use their documented names, venues and edition badges',()=>{
+ const options=name=>[{name:'game',value:'bundle-sv'},{name:'name',value:name,focused:true}];
+ const placeholders=/\bdlc[12]\b|challenge-\d|side-villager/;
+ assert.ok(namesFor('trainer','bundle-sv').every(name=>!placeholders.test(name)));
+ assert.deepEqual(nativeChoices('trainer',options('kazuaki')),[{name:'Festival Boy Kazuaki',value:'kazuaki'}]);
+ assert.deepEqual(nativeChoices('trainer',options('imani')),[{name:'League Club Imani',value:'imani'}]);
+ const kazuaki=trainerRecords('kazuaki','bundle-sv');
+ assert.deepEqual(kazuaki.map(r=>r.choiceLabel),['Battle — Kitakami Road','Battle — Kitakami Road · Postgame']);
+ assert.ok(kazuaki.every(r=>r.verified&&r.editions.join()=== 'the-teal-mask-scarlet,the-teal-mask-violet'));
+ assert.deepEqual(selectedTrainerRecords('kazuaki','bundle-sv','modern:violet:529'),[kazuaki[0]]);
+ assert.deepEqual(trainerRecords('kazuaki','scarlet'),[]);
+ const imani=trainerRecords('imani','bundle-sv');
+ assert.deepEqual(imani.map(r=>r.battleLabel),['Double Battle — Savanna Biome']);
+ assert.deepEqual(imani[0].editions,['the-indigo-disk-scarlet','the-indigo-disk-violet']);
+ const card=trainerMessage('imani','bundle-sv',origin,1,{emojiIds:{'the-indigo-disk-scarlet':'101','the-indigo-disk-violet':'102'}});
+ assert.match(card.embeds[0].description,/<:rd_the_indigo_disk_scarlet:101> <:rd_the_indigo_disk_violet:102>/);
+ assert.equal(trainerRecords('perrin','bundle-sv')[0].t.name,'Perrin');
+ assert.deepEqual(trainerRecords('crispin','bundle-sv').map(row=>row.battleLabel),
+  ['Double Battle — Savanna Biome','Special Coach Battle — League Club Room']);
 });
 
 test('Legends Z-A and DLC opponents are searchable through the existing trainer menus',()=>{

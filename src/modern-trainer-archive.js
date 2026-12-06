@@ -4,6 +4,7 @@ import {reconcileInventory} from './trainer-source-reconcile.js';
 // Archive slots can be unused, allies, or version-inapplicable. Locations are not generally supplied.
 // Verified Alola encounters below are cross-referenced to Serebii and Bulbapedia.
 import {titledTrainer} from './trainer-roles.js';
+import {mapExpansions} from './map-game-bundles.js';
 import {paldeaTrainerIdentities} from './paldea-trainer-identities.js';
 import data0 from './modern-archive/x.js';
 import data1 from './modern-archive/y.js';
@@ -20,9 +21,11 @@ import data11 from './modern-archive/violet.js';
 const datasets={"x":data0,"y":data1,"omega-ruby":data2,"alpha-sapphire":data3,"sun":data4,"moon":data5,"ultra-sun":data6,"ultra-moon":data7,"sword":data8,"shield":data9,"scarlet":data10,"violet":data11};
 const files={"x":"pokemon_x_usa_en_ja_fr_de_es_it_ko_decrypted","y":"pokemon_y_usa_en_ja_fr_de_es_it_ko","omega-ruby":"pokemon_omega_ruby_usa_en_ja_fr_de_es_it_ko_rev_2","alpha-sapphire":"pokemon_alpha_sapphire_usa_en_ja_fr_de_es_it_ko_rev_2","sun":"pokemon_sun_usa_en_ja_fr_de_es_it_zh_ko","moon":"pokemon_moon_usa_en_ja_fr_de_es_it_zh_ko","ultra-sun":"pokemon_ultra_sun_usa_en_ja_fr_de_es_it_zh_ko","ultra-moon":"pokemon_ultra_moon_usa_en_ja_fr_de_es_it_zh_ko","sword":"pokemon_sword_global_en","shield":"pokemon_shield_global_en","scarlet":"pokemon_scarlet_global_en","violet":"pokemon_violet_global_en"};
 const slug=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[.'’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-const index=new Map(),canonical=new Map();
+const index=new Map(),canonical=new Map(),unlisted=new Map(),identityCounts=new Map();
+const archiveGame=game=>mapExpansions[game]?.[0]??game;
+const internalPaldea=row=>/^(?:area\d+-dlc[12]-|(?:dragon|fairy|hono)challenge-|s2-side-villager|trainer-\d+$)/.test(row[0])||
+ Number(row[7])>=529&&/^(?:suguri|sazare|nea|zeiyu|kakitubata|taro|nerine|akamatu|gfather|ggmother)$/.test(row[0]);
 for(const [game,rows] of Object.entries(datasets)){
- const map=new Map(),names=new Set();index.set(game,map);canonical.set(game,names);
  for(const row of rows){
   // Both ROMs retain opponent slots for the opposite version's exclusive gyms.
   if(game==='sword'&&['allister','melony'].includes(row[0]))continue;
@@ -30,19 +33,30 @@ for(const [game,rows] of Object.entries(datasets)){
   if(game==='omega-ruby'&&['archie','shelly','matt'].includes(row[0])&&/^Team Aqua/.test(row[4]||''))continue;
   if(game==='alpha-sapphire'&&['maxie','tabitha','courtney'].includes(row[0])&&/^Team Magma/.test(row[4]||''))continue;
   const identity=paldeaTrainerIdentities[game]?.[row[7]];
+  const edition=identity?.[6]??game;
+  if(!index.has(edition))index.set(edition,new Map());
+  if(!canonical.has(edition))canonical.set(edition,new Set());
+  const map=index.get(edition);
   const original=row[4]?row[0]:slug(row[2]);
   const key=identity?slug(identity[0]):original;
-  names.add(key);
+  if(!identity&&paldeaTrainerIdentities[game]&&internalPaldea(row)){
+   if(!unlisted.has(edition))unlisted.set(edition,new Set());
+   unlisted.get(edition).add(key);
+  }else canonical.get(edition).add(key);
+  if(identity)identityCounts.set(edition,(identityCounts.get(edition)??0)+1);
   const aliases=new Set([key,original,row[0]]);
   if(identity)aliases.add(slug(titledTrainer(identity[0],identity[1])));
   for(const alias of aliases){if(!alias||alias.length>79)continue;const list=map.get(alias)||[];list.push(row);map.set(alias,list);}
  }
 }
-export function modernArchiveNames(game){return [...(canonical.get(game)||[])].filter(n=>n.length<=79);}
+export function modernArchiveNames(game,{includeInternal=false}={}){
+ const names=canonical.get(game)??[];
+ return (includeInternal?[...new Set([...names,...(unlisted.get(game)??[])])]:[...names]).filter(n=>n.length<=79);
+}
 export function modernArchiveTitle(name,game){
  const query=slug(name),rows=index.get(game)?.get(query);if(!rows?.length)return null;
  const roles=[...new Set(rows.map(r=>r[4]).filter(Boolean))],r=rows[0];
- const identity=paldeaTrainerIdentities[game]?.[r[7]];
+ const identity=paldeaTrainerIdentities[archiveGame(game)]?.[r[7]];
  if(identity&&(query===slug(identity[0])||query===slug(titledTrainer(identity[0],identity[1])))){
   return titledTrainer(identity[0],identity[1]);
  }
@@ -128,15 +142,16 @@ function knownEncounter(game,id,name,role){
  return (ultra?us:sm)[id]||null;
 }
 const reconciled=new Map(Object.entries(datasets).map(([game,rows])=>[game,reconcileInventory(sourceInventory,game,rows.map(r=>({id:r[7],trainer:r[0],party:r[6]})))]));
-export function modernSourceCoverage(game){const r=reconciled.get(game);return {matched:(r?.matches.size??0)+Object.keys(paldeaTrainerIdentities[game]??{}).length,issues:r?.issues||[]};}
+export function modernSourceCoverage(game){const r=reconciled.get(game);return {matched:(r?.matches.size??0)+(identityCounts.get(game)??0),issues:r?.issues||[]};}
 export function modernArchivedBattles(name,game){
  const rows=index.get(game)?.get(slug(name))||[];
- const source='https://github.com/JonatanUHC/PokeFeur/blob/012259145f9f29fb33d64ecc218dff1c966bb1fd/vanilla_exports/'+files[game]+'.js';
+ const parent=archiveGame(game);
+ const source='https://github.com/JonatanUHC/PokeFeur/blob/012259145f9f29fb33d64ecc218dff1c966bb1fd/vanilla_exports/'+files[parent]+'.js';
  const results=[];
  const seen=new Set();
  for(const r of rows){
   const [,rawName,display,,rawRole,location,party,id,format]=r;
-  const identity=paldeaTrainerIdentities[game]?.[id];
+  const identity=paldeaTrainerIdentities[parent]?.[id];
   const name=identity?.[0]??rawName,role=identity?.[1]??rawRole;
   const eye=(game==='omega-ruby'||game==='alpha-sapphire')&&trainerEye.get(id)?.name===r[0]?trainerEye.get(id):null;
   const kalos=(game==='x'||game==='y')&&kalosRoutes.get(id)?.name===r[0]?kalosRoutes.get(id):null;
@@ -145,13 +160,15 @@ export function modernArchivedBattles(name,game){
   if(verified===false)continue;
   const area=verified?.[1]||location||'Location unverified';
   const team=party.map(([name,level,ability,heldItem,moves,id,types,possibleAbilities,learnset,form])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),types,possibleAbilities,learnset:!!learnset,form,...(id?{id}:{})}));
-  const signature=JSON.stringify([name,role,area,verified?.[0]||format||'Battle',team]);
+  const signature=JSON.stringify([name,role,area,verified?.[0]||format||'Battle',team,identity?.[8]]);
   if(seen.has(signature))continue;seen.add(signature);
   const levels=team.map(p=>p.level),range=Math.min(...levels)===Math.max(...levels)?'Lv. '+levels[0]:'Lv. '+Math.min(...levels)+'–'+Math.max(...levels);
   const kind=verified?.[0]||format||'Battle';
   const label=kind+' — '+area;
-  const t={name:role?name:display,role,team,source,archive:true,condition:[identity?.[4],sourced?.condition,verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(verified?{extraSources:identity?[identity[5]]:sourced?.sources||kalos?.sources||(eye?trainerEyeSources:encounterSources(game,name))}: {})};
-  results.push({key:slug(area),v:{key:game,name:game},t,battle:'modern:'+game+':'+id,battleLabel:label,choiceLabel:verified?label:kind+' ('+range+') — '+area,verified:!!verified,priority:kind==='First Battle'||kind==='Double Battle'?0:kind==='Rematch'||kind==='Double Battle Rematch'?1:kind==='Title Defense'?2:3});
+  const t={name:identity||role?name:display,role,team,source,archive:true,condition:[identity?.[4],sourced?.condition,verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(identity?.[7]?{starter:identity[7]}:{}),...(verified?{extraSources:identity?[identity[5]]:sourced?.sources||kalos?.sources||(eye?trainerEyeSources:encounterSources(game,name))}: {})};
+  const choiceLabel=verified?[label,identity?.[6]?identity[4]:null].filter(Boolean).join(' · '):kind+' ('+range+') — '+area;
+  results.push({key:slug(area),v:{key:game,name:game},t,battle:'modern:'+parent+':'+id,battleLabel:label,choiceLabel,verified:!!verified,
+   ...(identity?.[8]?{reference:'reference:'+identity[8]}:{}),priority:kind==='First Battle'||kind==='Double Battle'?0:kind==='Rematch'||kind==='Double Battle Rematch'?1:kind==='Title Defense'?2:3});
  }
  return results.sort((a,b)=>a.priority-b.priority);
 }

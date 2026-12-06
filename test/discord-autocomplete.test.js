@@ -22,7 +22,7 @@ test('curated maps and trainers do not offer unsupported games',()=>{
 test('map game suggestions list the 21 bundles in release order and group every supported version',()=>{
  const bundles=nativeChoices('map',[{name:'game',value:'',focused:true}]);
  assert.equal(bundles.length,21);
- assert.deepEqual(bundles.map(choice=>choice.name.replace(/^\p{Emoji_Presentation}+ /u,'')),[
+ assert.deepEqual(bundles.map(choice=>choice.name),[
   'Pokémon Red/Blue/Yellow','Pokémon Red/Blue/Green (JP)','Pokémon Gold/Silver/Crystal','Pokémon Ruby/Sapphire',
   'Pokémon Emerald','Pokémon FireRed/LeafGreen','Pokémon Diamond/Pearl','Pokémon Platinum','Pokémon HeartGold/SoulSilver',
   'Pokémon Black/White','Pokémon Black 2/White 2','Pokémon X/Y','Pokémon Omega Ruby/Alpha Sapphire','Pokémon Sun/Moon',
@@ -64,7 +64,7 @@ test('all game arguments suggest bundles instead of individual release values',(
  for(const command of ['map','place','encounters','trainer','game','location','events']){
   const choices=nativeChoices(command,[{name:'game',value:'',focused:true}]);
   assert.deepEqual(choices.map(choice=>choice.value),command==='events'?['all',...expected]:expected,command);
-  assert.ok(choices.filter(choice=>choice.value!=='all').every(choice=>/^\p{Emoji_Presentation}+ Pokémon /u.test(choice.name)),command);
+  assert.ok(choices.filter(choice=>choice.value!=='all').every(choice=>choice.name.startsWith('Pokémon ')),command);
  }
  const filter=[{name:'game',value:'bundle-hgss'},{name:'name',value:'route 31',focused:true}];
  assert.ok(nativeChoices('encounters',filter).some(choice=>choice.value==='johto-route-31-area'));
@@ -77,7 +77,7 @@ test('trainer aliases with the same battles produce one suggestion without dropp
  const battles=nativeChoices('trainer',[game,{name:'name',value:joey.value},{name:'battle',value:'',focused:true}]);
  assert.deepEqual(battles.map(choice=>choice.name),['First Battle','Rematch 1','Rematch 2','Rematch 3'].map(kind=>kind+' — Johto Route 30'));
  assert.deepEqual(nativeChoices('trainer',[{name:'game',value:'HeartGold',focused:true}]),
-  [{name:'🟨⬜ Pokémon HeartGold/SoulSilver',value:'bundle-hgss'}]);
+  [{name:'Pokémon HeartGold/SoulSilver',value:'bundle-hgss'}]);
 });
 test('signed Discord autocomplete receives native type 8 response',async()=>{
  const pair=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']),hex=x=>Buffer.from(x).toString('hex'),key=hex(await crypto.subtle.exportKey('raw',pair.publicKey)),stamp=String(Math.floor(Date.now()/1000));

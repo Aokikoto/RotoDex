@@ -26,6 +26,15 @@ for(const row of trainerEncounters){
   if(!choicesByEdition.has(edition))choicesByEdition.set(edition,new Map());
   const names=choicesByEdition.get(edition);
   const aliases=new Set([key(name),key(titledTrainer(name,role))]);
+  if(role==='Galaxy Team’s'){
+   aliases.add(key('s '+name));
+   aliases.add(key('Galaxy Team s '+name));
+  }
+  if(role==='Pokémon Wielder'&&name==='Volo')aliases.add(key('PokÃ©mon Wielder Volo'));
+  if(role==='BB League Elite Four'){
+   aliases.add(key('BB Elite Four '+name));
+   aliases.add(key(name+' of the BB League Elite Four'));
+  }
   if(name==='Taunie / Urbain'){aliases.add('taunie');aliases.add('urbain');}
   if(kind==='Battle Tower Doubles')for(const partner of name.split(' & '))aliases.add(key(partner));
   for(const alias of aliases){
@@ -73,8 +82,8 @@ const areaKey=value=>key(value).replace(/^(kanto|johto|hoenn|sinnoh|unova|kalos|
 const battleArea=record=>record.t.encounterLocation??record.battleLabel.split(' — ').slice(1).join(' — ');
 function compatiblePlace(record,reference){
  const old=areaKey(battleArea(record)),current=areaKey(battleArea(reference));
- // Pokéarth can label a Kanto gym by its city while the script identifies the gym itself.
- if(/^archive:(?:red_blue|yellow):/.test(record.battle)&&record.key===reference.key&&current===areaKey(reference.key))return true;
+ // A broad Pokéarth location can match a specific room in a curated guide or Kanto script.
+ if((!record.t.archive||/^archive:(?:red_blue|yellow):/.test(record.battle))&&record.key===reference.key&&current===areaKey(reference.key))return true;
  return old===current||current.startsWith(old+'-')||old.startsWith(current+'-');
 }
 
@@ -94,9 +103,18 @@ export function reconcileTrainerReferences(existing,references){
    !used.has(reference)&&compatibleLevels(record.t.team,reference.t.team)&&
    (!record.t.starter||!reference.t.starter||key(record.t.starter)===key(reference.t.starter)));
   const atPlace=matches.filter(reference=>compatiblePlace(record,reference));
-  const reference=atPlace.length===1?atPlace[0]:!record.verified&&record.t.archive&&matches.length===1?matches[0]:null;
+  const reference=atPlace.find(r=>r.battle===record.reference)??(atPlace.length===1?atPlace[0]:!record.verified&&record.t.archive&&matches.length===1?matches[0]:null);
   if(!reference)return record;
   used.add(reference);
+  if(record.reference===reference.battle&&record.verified){
+   const t=reference.t.reward==null||record.t.reward!=null?record.t:{...record.t,reward:reference.t.reward};
+   // Pokéarth puts these battles under the League Club Room heading on its academy page.
+   const alternateReferences=reference.t.encounterLocation==='League Club Room'?matches.filter(candidate=>
+    candidate.t.encounterLocation==='Blueberry Academy'&&candidate.t.name===reference.t.name&&candidate.t.role===reference.t.role&&
+    candidate.t.source==='https://www.serebii.net/pokearth/terarium/blueberryacademy.shtml'):[];
+   for(const candidate of alternateReferences)used.add(candidate);
+   return {...record,t,...(alternateReferences.length?{battleAliases:alternateReferences.map(candidate=>candidate.battle)}:{})};
+  }
   if(record.verified||!record.t.archive)return {...record,reference:reference.battle};
   const {t,choiceLabel,battleLabel}=reference;
   return {...record,key:reference.key,verified:true,choiceLabel,battleLabel,reference:reference.battle,t:{

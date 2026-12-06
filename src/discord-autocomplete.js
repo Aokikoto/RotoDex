@@ -13,7 +13,6 @@ import {modernArchiveNames,modernArchiveTitle} from './modern-trainer-archive.js
 import {referenceTrainerNames,referenceTrainerTitle} from './trainer-references.js';
 import {facilityTrainerNames,facilityTrainerTitle} from './trainer-facilities.js';
 import {curatedRole,titledTrainer} from './trainer-roles.js';
-import {gameChoiceLabel} from './discord-game-tags.js';
 import {modernEncounterAreaKeys,modernEncounterAreaName,modernEncounterGames,modernEncounterPokemon} from './modern-encounters.js';
 const geography=['place','map','encounters','trainer'];
 export const nativeCommands=[...geography,'game','location','events'];
@@ -95,7 +94,7 @@ export function nativeChoices(command,options=[]){
   const recorded=pokemonLookup&&pokemon?gamesForPokemon(pokemon,command==='events'):null;
   const bundles=(recorded?mapBundlesForVersions(recorded):mapGameBundles)
    .filter(bundle=>[bundle.name,bundle.key,...bundle.editions.map(gameName)].some(name=>clean(name).includes(query)))
-   .map(bundle=>({name:gameChoiceLabel(bundle),value:bundle.id}));
+   .map(({id,name})=>({name,value:id}));
   return command==='events'&&(!recorded||recorded.length)&&clean('All recorded games').includes(query)
    ?[{name:'All recorded games',value:'all'},...bundles]:bundles;
  }

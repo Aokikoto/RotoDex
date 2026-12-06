@@ -499,6 +499,23 @@ def import_coaches():
              'Special Coach Battle','Blueberry Academy',None,reward,bulba_party(e),BULBA+'League_Club_Room/Trainers')
 
 
+def display_identity(versions, name, role):
+    if 'legends-arceus' in versions:
+        if role == 'Galaxy Team' and name.startswith('s '):
+            return name[2:], 'Galaxy Team’s'
+        if name == 'Ginko Guild Member Volo':
+            return 'Volo', 'Ginko Guild Member'
+        if name == 'PokÃ©mon Wielder Volo':
+            return 'Volo', 'Pokémon Wielder'
+    if any(game.startswith('the-teal-mask-') for game in versions) and name == 'Photographer Perrin':
+        return 'Perrin', 'Photographer'
+    if any(game.startswith('the-indigo-disk-') for game in versions):
+        match = re.fullmatch(r'BB (?:League )?Elite Four (Amarys|Crispin|Drayton|Lacey)|(Amarys|Crispin|Drayton|Lacey) of the BB League Elite Four', name)
+        if match:
+            return match[1] or match[2], 'BB League Elite Four'
+    return name, role
+
+
 def pack():
     paths, parties, archive = {}, {}, []
     counts = Counter()
@@ -508,6 +525,10 @@ def pack():
         # A battle with explicitly documented starter branches keeps one selector ID.
         battle_key = (*key[:5],versions) if starter else key
         identity = hashlib.sha256(json.dumps(battle_key,ensure_ascii=False).encode()).hexdigest()[:16]
+        # Correct display names after assigning IDs so existing battle selections still resolve.
+        name, role = display_identity(versions, name, role)
+        if name == 'Volo' and 'legends-arceus' in versions and area == 'Temple of Sinnoh':
+            party = [['Arcanine (Hisuian)', *mon[1:]] if mon[1] == 10230 else mon for mon in party]
         path = paths.setdefault(source,len(paths))
         team = parties.setdefault(json.dumps(party,ensure_ascii=False,separators=(',',':')),len(parties))
         archive.append([identity,versions,name,role,area,kind,note,starter,reward,team,path])
