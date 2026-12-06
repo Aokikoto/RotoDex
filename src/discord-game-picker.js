@@ -1,4 +1,5 @@
 import {gameVersions,gameName,encounterGame} from './discord-locations.js';
+import {versionGroupVersions} from './game-versions.js';
 import {normalize,LookupError,pretty} from './pokeapi.js';
 import {mapMessage,guideMessage,encounterMessage,trainerMessage,mapsForGame,mapAssetEditions,mapSupportsGame,group} from './discord-guides.js';
 import {mapBundleFor,mapEditionName,mapGameBundles,mapGameSelection,mapLocationEditionLabel,mapOptionTitle,releaseName,selectionName,selectionVersions} from './map-game-bundles.js';
@@ -257,12 +258,9 @@ export async function guideResult(api,cmd,name,game,origin,page=1,filters={}){
  return {...guideMessage(entry,selectedEdition,origin,page,filters.emojiIds),editionOptions,selectedEdition};
 }
 
-const versionGroups={
- 'red-blue':['red','blue'],yellow:['yellow'],'gold-silver':['gold','silver'],crystal:['crystal'],'ruby-sapphire':['ruby','sapphire'],emerald:['emerald'],'firered-leafgreen':['firered','leafgreen'],'diamond-pearl':['diamond','pearl'],platinum:['platinum'],'heartgold-soulsilver':['heartgold','soulsilver'],'black-white':['black','white'],'black-2-white-2':['black-2','white-2'],'x-y':['x','y'],'omega-ruby-alpha-sapphire':['omega-ruby','alpha-sapphire'],'sun-moon':['sun','moon'],'ultra-sun-ultra-moon':['ultra-sun','ultra-moon'],'lets-go-pikachu-lets-go-eevee':['lets-go-pikachu','lets-go-eevee'],'sword-shield':['sword','shield'],'the-isle-of-armor':['the-isle-of-armor-sword','the-isle-of-armor-shield'],'the-crown-tundra':['the-crown-tundra-sword','the-crown-tundra-shield'],'brilliant-diamond-shining-pearl':['brilliant-diamond','shining-pearl'],'legends-arceus':['legends-arceus'],'scarlet-violet':['scarlet','violet'],'the-teal-mask':['the-teal-mask-scarlet','the-teal-mask-violet'],'the-indigo-disk':['the-indigo-disk-scarlet','the-indigo-disk-violet'],'red-green':['red-japan','green-japan'],'blue':['blue-japan'],'legends-za':['legends-za'],'mega-dimension':['mega-dimension']
-};
 const sortedGames=found=>gameVersions.filter(v=>found.has(v));
 function placeVersions(entry){
- const found=new Set((entry.data.version_groups||[]).flatMap(v=>versionGroups[v.name]||[]));
+ const found=new Set((entry.data.version_groups||[]).flatMap(v=>versionGroupVersions[v.name]||[]));
  for(const game of gameVersions)if((encounterIndex[game]?.places.includes(entry.key)||extraPlaces(game).includes(entry.key))&&!excludedPlace(game,entry.key))found.add(game);
  for(const name of guideFor(entry.key)?.games||[]){try{const v=encounterGame(name);if(v)found.add(v);}catch{}}
  for(const v of gameVersions)if(mapsFor(entry.key).some(a=>mapSupportsGame(a,v)))found.add(v);

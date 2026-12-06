@@ -1,0 +1,9 @@
+# Discord item coverage
+
+`/item` uses English PokéAPI bag descriptions and labels the release an entry comes from. Returning to **Details** after choosing a game uses that bundle's latest recorded description when available. If the item has no documented bag description, the command can show the PokéAPI effect summary. [PokéAPI item data](https://pokeapi.co/api/v2/item/thunder-stone/)
+
+Item thumbnails reference 581 verified game sprites hosted by Serebii. The import gives priority to Legends: Z-A, then Scarlet/Violet, then Legends Arceus. RotoDex credits the image source and labels the game in **Details**. Items without a verified newer image can use a PokéAPI sprite. The repository stores URLs for the game sprites. [Legends: Z-A item catalog](https://www.serebii.net/legendsz-a/items.shtml) · [Scarlet/Violet item catalog](https://www.serebii.net/scarletviolet/items.shtml) · [Legends Arceus item catalog](https://www.serebii.net/legendsarceus/items.shtml)
+
+**Where to Obtain** combines Serebii's item tables and the existing RotoDex location guides. The initial import has records for 1,046 items across 20 main-series game bundles. Coverage varies within each bundle, especially Emerald. The Japanese Red/Blue/Green bundle lacks a dedicated import. Combined source tables appear under the game bundle, and records with known edition restrictions show the applicable edition. [Red/Blue item catalog](https://www.serebii.net/rb/items.shtml) · [Emerald item catalog](https://www.serebii.net/emerald/items.shtml) · [Auspicious Armor](https://bulbapedia.bulbagarden.net/wiki/Auspicious_Armor) · [Malicious Armor](https://bulbapedia.bulbagarden.net/wiki/Malicious_Armor)
+
+Regenerate the catalog with `python scripts/import-item-catalog.py /tmp/rotodex-item-sources` and `lxml` installed. The script caches the reference pages, validates candidate PNG image URLs and dimensions, and writes the generated lookup table.

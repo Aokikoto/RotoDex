@@ -25,6 +25,12 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
    evolution:{name:'pikachu',conditions:[],children:[{name:'raichu',conditions:[{trigger:'use-item',item:'thunder-stone'}],children:[]}]},
   }),
   dex:createEncyclopedia(async path=>{
+   if(['item/thunder-stone/','item/83/'].includes(path))return {
+    id:83,name:'thunder-stone',sprites:{default:'https://example.com/thunder-stone.png'},
+    flavor_text_entries:[['legends-za','A peculiar stone with a distinct thunderbolt pattern.'],['red-blue','Evolves certain kinds of Pokémon.']].map(([name,text])=>({
+     version_group:{name},language:{name:'en'},text,
+    })),
+   };
    if(path==='version/blue/')return {name:'blue',version_group:{name:'red-blue'}};
    if(path==='location-area/kanto-route-1-area/')return {
     name:'kanto-route-1-area',pokemon_encounters:[{
@@ -158,4 +164,27 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  const [locationViews]=responseMessage.components[0].components;
  assert.deepEqual(await interact(3,{custom_id:locationViews.custom_id,values:['evolutions']},{message:responseMessage}),{type:6});
  assert.deepEqual(responseMessage.embeds[0].fields,[{name:'Raichu',value:'Use Thunder Stone'}]);
+
+ const item=await interact(2,{name:'item',options:[{name:'name',value:'thunder-stone'}]});
+ assert.deepEqual(item,{type:5});
+ assert.equal(responseMessage.embeds.length,1);
+ assert.equal(responseMessage.embeds[0].title,'Thunder Stone');
+ assert.match(responseMessage.embeds[0].thumbnail.url,/\/za\/thunderstone\.png$/);
+ assert.match(responseMessage.embeds[0].description,/Bag description · Legends: Z-A.*\nA peculiar stone/);
+ const pickItem=(position,value,userId)=>interact(3,{custom_id:responseMessage.components[position].components[0].custom_id,values:[value]},{userId,message:responseMessage});
+ assert.deepEqual(responseMessage.components[0].components[0].options.map(option=>option.label),['Details','Where to Obtain']);
+ assert.equal((await pickItem(0,'locations',otherUser)).data.flags,64);
+ assert.deepEqual(await pickItem(0,'locations'),{type:6});
+ assert.match(responseMessage.embeds[0].description,/Pokémon Legends: Z-A/);
+ assert.deepEqual(await pickItem(1,'bundle-sv'),{type:6});
+ assert.ok(responseMessage.embeds[0].fields.some(field=>field.name==='Item Printer'&&field.value.includes('The Indigo Disk')));
+ const [itemPages]=responseMessage.components[2].components;
+ assert.ok(itemPages.options.every(option=>!/^(Page |\d+$)/.test(option.label)));
+ assert.deepEqual(await pickItem(2,itemPages.options.at(-1).value),{type:6});
+ assert.ok(responseMessage.embeds[0].fields.some(field=>field.name==='Mesagoza'&&field.value==='Shop'));
+ assert.deepEqual(await pickItem(1,'bundle-rby'),{type:6});
+ assert.deepEqual(responseMessage.embeds[0].fields.map(field=>field.name),['Celadon Dept. Store']);
+ assert.match(responseMessage.embeds[0].fields[0].value,/Red \/ Blue \/ Yellow/);
+ assert.deepEqual(await pickItem(0,'details'),{type:6});
+ assert.match(responseMessage.embeds[0].description,/Bag description · Red \/ Blue.*\nEvolves certain kinds/);
 });
