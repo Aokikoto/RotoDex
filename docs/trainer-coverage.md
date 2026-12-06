@@ -24,6 +24,8 @@ International Crystal uses shared level-room sets drawn independently of the opp
 
 The reference data stores each battle's provenance, party, levels and documented battle conditions. Where a reference identifies one earlier archive record, the command retains its battle ID and applies the verified encounter details. Existing curated and previously reconciled entries take precedence. The command exposes documented venue or mission information when a more precise location is unavailable.
 
+Unnamed Scarlet/Violet archive slots recover the trainer's documented name and class only when the area and full party match uniquely in that edition. The original encounter IDs and game data remain linked to their source. [Paldea location tables](https://www.serebii.net/pokearth/paldea/)
+
 An edition can have records even while some battles are missing. Japanese Kanto uses explicitly grouped source tables. Older combined-version archive slots, remaining battle facility pools, exact story or rematch unlocks, source discrepancies and unmapped venue details still require reconciliation. The strict audit continues to fail while every edition's independent inventory is incomplete.
 
 ## Refresh and audit
@@ -33,6 +35,7 @@ Run from the repository root in a Python environment with `lxml` installed. Use 
 ```sh
 python scripts/fetch-trainer-references.py /tmp/rotodex-trainer-references
 python scripts/import-trainer-references.py /tmp/rotodex-trainer-references
+node scripts/reconcile-paldea-trainers.mjs
 python scripts/fetch-trainer-references.py --pools /tmp/rotodex-trainer-pools
 python scripts/import-trainer-references.py --pools /tmp/rotodex-trainer-pools
 node scripts/audit-trainer-coverage.mjs --json

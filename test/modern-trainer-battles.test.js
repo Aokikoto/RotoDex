@@ -15,3 +15,18 @@ test('modern sourced records are valid and searchable',()=>{
  assert.equal(trainerMessage('volo','legends-arceus',origin,3).embeds.length,7);
  assert.match(trainerMessage('diantha','x',origin).embeds.at(-1).description,/Gardevoirite/);
 });
+
+test('Paldea trainer names retain only their exact documented archive encounter',()=>{
+ for(const game of ['scarlet','violet']){
+  assert.ok(namesFor('trainer',game).includes('martina'));
+  const martina=trainerRecords('martina',game);
+  assert.equal(martina.length,1);
+  assert.equal(martina[0].battle,'modern:'+game+':118');
+  assert.equal(martina[0].verified,true);
+  assert.equal(martina[0].t.role,'Student');
+  assert.match(martina[0].battleLabel,/South Province Area Three/);
+  assert.deepEqual(martina[0].t.team.map(mon=>[mon.name,mon.level]),[['Arrokuda',11]]);
+  assert.match(martina[0].t.extraSources[0],/pokearth\/paldea/);
+  assert.ok(trainerRecords('schoolgirl',game).some(row=>row.battle===martina[0].battle));
+ }
+});
