@@ -4,7 +4,7 @@ import {gameVersions} from '../src/game-versions.js';
 import {namesFor,nativeChoices} from '../src/discord-autocomplete.js';
 import {trainerRecords,trainerMessage} from '../src/discord-guides.js';
 import {withGuideControls} from '../src/discord-game-picker.js';
-import {trainerEncounters,trainerParties,trainerSources} from '../src/trainer-reference-data.js';
+import {trainerEncounters,trainerPartyData,trainerSources} from '../src/trainer-reference-data.js';
 import {referenceTrainerBattles,referenceTrainerCount} from '../src/trainer-references.js';
 
 const origin='https://example.com';
@@ -15,7 +15,7 @@ test('the references cover every main-series edition and DLC with valid source t
  for(const [id,editions,name,,area,kind,,,,team,source] of trainerEncounters){
   assert.ok(id&&name&&area&&kind&&editions.every(game=>gameVersions.includes(game)),name);
   assert.match(trainerSources[source],/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net)\//);
-  const party=trainerParties[team];
+  const party=JSON.parse(trainerPartyData[team]);
   assert.ok(party.length>0&&party.length<=6,name);
   for(const [pokemon,id,level] of party){
    assert.ok(pokemon&&Number.isInteger(id)&&id>0&&(level===null||Number.isInteger(level)&&level>=1&&level<=100),name+' '+pokemon);

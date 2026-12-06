@@ -1,4 +1,4 @@
-import {trainerEncounters,trainerParties,trainerSources} from './trainer-reference-data.js';
+import {trainerEncounters,trainerPartyData,trainerSources} from './trainer-reference-data.js';
 import {titledTrainer} from './trainer-roles.js';
 import {unovaTrainerInventory} from './unova-trainer-inventory.js';
 import {partySignature} from './trainer-source-reconcile.js';
@@ -8,6 +8,7 @@ const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,
 const choicesByEdition=new Map();
 const rowsByEdition=new Map();
 const editionByTrainer=new Map();
+const readParty=index=>JSON.parse(trainerPartyData[index]);
 const editionKey=(name,area,kind,party)=>[key(name),key(area),key(kind),partySignature(party)].join('|');
 for(const record of unovaTrainerInventory.filter(record=>record.exclusive)){
  const matching=editionKey(record.trainer,record.locationKey,record.format?record.kind:'Battle',record.party);
@@ -17,7 +18,7 @@ for(const record of unovaTrainerInventory.filter(record=>record.exclusive)){
 for(const row of trainerEncounters){
  const [,editions,name,role,area,kind,,,,party]=row;
  const exact=area.startsWith('Unova Route ')?editionByTrainer.get(editionKey(titledTrainer(name,role),area,kind,
-  trainerParties[party].map(([name,,level])=>[name,level]))):null;
+  readParty(party).map(([name,,level])=>[name,level]))):null;
  for(const edition of editions){
   if(exact&&!exact.has(edition))continue;
   if(!rowsByEdition.has(edition))rowsByEdition.set(edition,[]);
@@ -48,7 +49,7 @@ export function referenceTrainerTitle(name,game){
 
 function trainerRecord(row,game){
  const [id,,name,role,area,kind,condition,starter,reward,party,source]=row;
- const team=trainerParties[party].map(([name,id,level,ability,heldItem,types,moves])=>({
+ const team=readParty(party).map(([name,id,level,ability,heldItem,types,moves])=>({
   name,id,level,ability,heldItem,types,moves:moves.map(name=>({name})),
  }));
  const battleLabel=kind+' — '+area;

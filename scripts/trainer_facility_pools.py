@@ -7,7 +7,8 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from lxml.html import parse
-from trainer_wiki_facilities import roster_sources
+from trainer_wiki_facilities import boss_sources, roster_sources, trainer_tower_sources
+from trainer_crystal_tower import crystal_profiles
 
 SEREBII = 'https://www.serebii.net'
 FACILITIES = {
@@ -165,13 +166,18 @@ def write_pools(cache, trainer, slug, mon_id, field):
     catalogs=json.loads((cache/'pool-catalogs.json').read_text())
     exclusives=tree_exclusives(cache,slug)
     issues, counts=Counter(),Counter()
-    sets_by_value, rows_out={},[]
+    sets_by_value, rosters_by_value, rows_out={},{},[]
 
-    def add(family,games,name,role,venue,course,level,sets,source,extra):
+    def add(family,games,name,role,venue,course,level,sets,source,extra,fixed=False):
         indices=dict.fromkeys(sets_by_value.setdefault(compact(value),len(sets_by_value)) for value in sets)
+        roster=rosters_by_value.setdefault(compact(list(indices)),len(rosters_by_value))
         path=source.removeprefix(SEREBII)
-        identity=hashlib.sha256(compact([games,path,venue,course]).encode()).hexdigest()[:16]
-        rows_out.append([identity,games,name,role,venue,course,level,list(indices),source,extra])
+        identity_parts=[games,path,venue,course]
+        if fixed or family in ('crystal','bosses'):
+            identity_parts.append(name)
+        identity=hashlib.sha256(compact(identity_parts).encode()).hexdigest()[:16]
+        row=[identity,games,name,role,venue,course,level,roster,source,extra]
+        rows_out.append(row+[True] if fixed else row)
         counts[(family,venue)]+=1
 
     for family, paths in catalogs.items():
@@ -182,9 +188,17 @@ def write_pools(cache, trainer, slug, mon_id, field):
                 add(family,*profile)
     for profile in roster_sources(cache,mon_id,field,issues):
         add(*profile)
+    for profile in boss_sources(cache,mon_id,field):
+        add('bosses',*profile)
+    for profile in trainer_tower_sources(cache,trainer,mon_id,field):
+        add('trainer-tower',*profile)
+    if (cache/'crystal-classes.asm').is_file():
+        for profile in crystal_profiles(cache):
+            add('crystal',*profile)
     with Path('src/trainer-facility-data.js').open('w',encoding='utf-8') as output:
         output.write('// Generated from the documented facility catalogs. See docs/trainer-coverage.md.\n')
-        output.write('export const facilitySets=[\n'+',\n'.join(sets_by_value)+'\n];\n')
+        output.write('export const facilitySetData=[\n'+',\n'.join(map(compact,sets_by_value))+'\n];\n')
+        output.write('export const facilityRosters=[\n'+',\n'.join(rosters_by_value)+'\n];\n')
         output.write('export const facilityOpponents=[\n'+',\n'.join(map(compact,rows_out))+'\n];\n')
     print('Opponent entries by release family and venue',dict(counts))
     print(len(rows_out),'opponent entries;',len(sets_by_value),'distinct sets;',dict(issues))

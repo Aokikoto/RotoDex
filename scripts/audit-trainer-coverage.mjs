@@ -6,7 +6,7 @@ import {gameVersions} from '../src/discord-locations.js';
 import {group} from '../src/discord-guides.js';
 import {guides} from '../public/guide-registry.js';
 import {reconcileTrainerReferences,referenceTrainerBattles,referenceTrainerCount} from '../src/trainer-references.js';
-import {facilityTrainerCount} from '../src/trainer-facilities.js';
+import {facilityBattleCount,facilityTrainerCount} from '../src/trainer-facilities.js';
 const report=gameVersions.map(game=>{
  const curatedGuideRows=Object.entries(guides).reduce((count,[location,guide])=>count+guide.versions
   .filter(version=>version.key===game||version.key===group(game))
@@ -32,7 +32,7 @@ const report=gameVersions.map(game=>{
  const unresolved=rows.filter(r=>missing.includes(r)||!r.verified);
  // Independent game/location encounter inventories are not yet implemented.
  // Therefore even 100% verified archive rows cannot certify game completeness.
- return {game,curatedGuideRows,referenceRecords:referenceTrainerCount(game),facilityRosters:facilityTrainerCount(game),archiveRecords:rows.length,referenceMatches:confirmed.size,verified:rows.length-unverified.length,missingLocation:missing.length,unverified:unverified.length,
+ return {game,curatedGuideRows,referenceRecords:referenceTrainerCount(game),facilityRosters:facilityTrainerCount(game),facilityBattles:facilityBattleCount(game),archiveRecords:rows.length,referenceMatches:confirmed.size,verified:rows.length-unverified.length,missingLocation:missing.length,unverified:unverified.length,
   archivePresent:rows.length>0,sourceMatched:modern.matched+legacy.matched,sourceIssues:sourceIssues.length,complete:false,inventoryReconciled:false,
   sourceDiscrepancies:sourceIssues,
   unresolved:unresolved.map(r=>({id:r.battle,trainer:r.t.name,label:r.battleLabel,source:r.t.source}))};

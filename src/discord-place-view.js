@@ -19,6 +19,8 @@ const monDetails=p=>[
  p.heldItem?'**Held item:** '+label(p.heldItem):'',
  p.nature?'**Nature:** '+label(p.nature):'',
  p.effortValues?.length?'**EVs:** '+p.effortValues.join(' · '):'',
+ p.dvs?.length?'**DVs:** '+p.dvs.map((value,index)=>['Atk','Def','Spe','Special'][index]+' '+value).join(' · '):'',
+ p.statExp?.length?'**Stat Exp.:** '+p.statExp.map((value,index)=>['HP','Atk','Def','Spe','Special'][index]+' '+value.toLocaleString('en-US')).join(' · '):'',
  p.teraType?'**Tera type:** '+label(p.teraType):'',
  p.moves?.length?'**Moves**\n'+p.moves.map(m=>'• '+label(m.name)+(m.type?' · '+label(m.type):'')).join('\n'):''
 ].filter(Boolean).join('\n');

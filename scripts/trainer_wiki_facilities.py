@@ -35,12 +35,15 @@ def plain_anchor(value):
     return unquote(value).replace(' ','_')
 
 
-def sets_from_table(table, mon_id, field):
+def sets_from_table(table, mon_id, field, edition=None):
     for row in direct_rows(table):
         parts = cells(row)
         if len(parts)<15 or not text(parts[0]).isdigit():
             continue
-        name = text(parts[2])
+        markers = parts[2].xpath('.//sup[contains(@class,"noexcerpt")]')
+        if edition and markers and edition not in {text(marker) for marker in markers}:
+            continue
+        name = text(parts[2]).removesuffix(text(markers[0])).strip() if markers else text(parts[2])
         base = int(text(parts[0]))
         dex_id = mon_id(base,None,name)
         if not name or not dex_id:
@@ -146,3 +149,105 @@ def roster_sources(cache, mon_id, field, issues):
                         issues[f'{family}: unmatched roster assignment'] += 1
                         continue
                     yield family,editions,name,role,place,course,mon_level,sets,WIKI+href,condition
+
+
+def boss_sources(cache, mon_id, field):
+    labels = {
+        'Battle_Subway':('Battle Subway',('black','white','black-2','white-2'),'Subway Boss'),
+        'Battle_Maison':('Battle Maison',('x','y','omega-ruby','alpha-sapphire'),'Battle Chatelaine'),
+        'Battle_Tree':('Battle Tree',('sun','moon','ultra-sun','ultra-moon'),'Battle Legend'),
+        'Battle_Tower_(Sinnoh)':('Battle Tower',('diamond','pearl','platinum','heartgold','soulsilver'),'Tower Tycoon'),
+        'Battle_Arcade':('Battle Arcade',('platinum','heartgold','soulsilver'),'Arcade Star'),
+        'Battle_Castle':('Battle Castle',('platinum','heartgold','soulsilver'),'Castle Valet'),
+    }
+    for page,(venue,games,role) in labels.items():
+        file=cache/f'wiki__{page}.html'
+        if not file.is_file():
+            continue
+        headings={}
+        for element in wiki_body(parse(str(file))):
+            if element.tag in ('h3','h4','h5'):
+                anchor=element.xpath('.//span[@class="mw-headline"]/@id')
+                headings[element.tag]=(text(element),anchor[0] if anchor else '')
+            if element.get('class')!='partycontainer':
+                continue
+            name=' & '.join(text(node) for node in element.xpath('.//div[@class="partyname"]'))
+            roles=element.xpath('.//div[@class="partyclass"]')
+            if not name or not any(text(node)==role for node in roles):
+                continue
+            table=element.xpath('.//table[contains(@class,"sortable")]')
+            if len(table)!=1:
+                continue
+            title,anchor=headings.get('h5' if page=='Battle_Tower_(Sinnoh)' else 'h4',('',''))
+            if not title:
+                continue
+            reward=element.xpath('.//div[contains(@class,"partyreward")]')
+            value=re.search(r'(\d+)\s*BP',text(reward[0])) if reward else None
+            reward_note=(value[1]+' BP for winning') if value else ''
+            link=WIKI+'/wiki/'+page+('#'+anchor if anchor else '')
+            if page=='Battle_Tree':
+                for editions, marker in [(games[:2],'SM'),(games[2:],'USUM')]:
+                    pool=list(sets_from_table(table[0],mon_id,field,marker))
+                    if pool:
+                        yield editions,name,role,venue,title,50,pool,link,reward_note,False
+                continue
+            if page=='Battle_Tower_(Sinnoh)':
+                edition=element.xpath('.//div[@class="partygame"]')
+                releases=games[:2] if edition and text(edition[0])=='Diamond and Pearl' else games[2:]
+            else:
+                releases=games
+            party=list(sets_from_table(table[0],mon_id,field))
+            fixed=page!='Battle_Castle'
+            if party and (not fixed or len(party)<=6):
+                yield releases,name,role,venue,title,50,party,link,reward_note,fixed
+
+
+def trainer_tower_sources(cache, trainer, mon_id, field):
+    file=cache/'wiki__Trainer_Tower.html'
+    if not file.is_file():
+        return
+    international=False
+    mode=''
+    for element in wiki_body(parse(str(file))):
+        if element.tag=='h2':
+            international=text(element)=='International versions'
+        if not international:
+            continue
+        if element.tag=='h3':
+            mode=text(element)
+        if element.tag!='table' or not mode.endswith(' Mode'):
+            continue
+        source=WIKI+'/wiki/Trainer_Tower#'+mode.replace(' ','_')
+        floor=''
+        teams=[]
+        for row in direct_rows(element):
+            parts=cells(row)
+            if not parts:
+                continue
+            if parts[0].tag=='th':
+                if re.fullmatch(r'\d+F',text(parts[0])):
+                    floor=text(parts[0])
+                continue
+            if len(parts)==2:
+                names=parts[0].xpath('.//td/b[1]')
+                if not names:
+                    continue
+                name,role=trainer(text(names[0]),'kanto','','Trainer Tower')
+                teams.append((floor,name,role,[]))
+            if not teams:
+                continue
+            slot=parts[-1]
+            names=slot.xpath('.//a[contains(@title,"(Pokémon)")]')
+            name=next((text(link) for link in names if text(link)),'')
+            images=slot.xpath('.//img/@src')
+            symbol=re.search(r'/(\d{3,4})[^/]*\.(?:png|gif)',images[0],re.I) if images else None
+            if not name:
+                continue
+            dex_id=mon_id(int(symbol[1]),None,name) if symbol else mon_id(0,None,name)
+            items=slot.xpath('.//small//a[@title and not(contains(@href,"/wiki/File:"))]')
+            held=field(text(items[-1])) if items else None
+            teams[-1][3].append([name,dex_id,None,held,[],[],None,None])
+        for floor,name,role,party in teams:
+            if floor and party and len(party)<=6 and all(mon[1] for mon in party):
+                yield (('firered','leafgreen'),name,role,'Trainer Tower',mode+' · '+floor,None,party,source,
+                       'International course · Opponent levels match your highest-level Pokémon',True)

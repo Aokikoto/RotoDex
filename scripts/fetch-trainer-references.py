@@ -34,6 +34,8 @@ WIKI_POOL_CATALOGS = {
     'gen4-frontier':'List_of_Battle_Frontier_Trainers_in_Generation_IV',
     'maison':'List_of_Battle_Maison_Trainers',
 }
+CRYSTAL_REVISION = '96e5274b540c3b7f82be6622c18b6c419ea81f72'
+FACILITY_BOSS_PAGES = ('Battle_Subway','Battle_Maison','Battle_Tree','Battle_Tower_(Sinnoh)','Battle_Arcade','Battle_Castle','Trainer_Tower')
 
 
 def save(url, destination):
@@ -94,6 +96,12 @@ def fetch_pools(cache):
             list(pool.map(retrieve,paths))
         print(f'Saved {len(paths)} class tables from {page}',flush=True)
     (cache/'pool-wiki-catalogs.json').write_text(json.dumps(wiki_catalogs,ensure_ascii=False,indent=2),encoding='utf-8')
+    for page in FACILITY_BOSS_PAGES:
+        save(BULBA+page,cache/f'wiki__{page}.html')
+    for name in ('classes','parties'):
+        source=f'https://raw.githubusercontent.com/pret/pokecrystal/{CRYSTAL_REVISION}/data/battle_tower/{name}.asm'
+        save(source,cache/f'crystal-{name}.asm')
+    save('https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/moves.csv',cache/'moves.csv')
 
 
 def main(cache):

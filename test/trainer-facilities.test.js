@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {trainerMessage,trainerRecords} from '../src/discord-guides.js';
 import {namesFor,nativeChoices} from '../src/discord-autocomplete.js';
 import {readGuideControl,withGuideControls} from '../src/discord-game-picker.js';
-import {facilityOpponents,facilitySets} from '../src/trainer-facility-data.js';
+import {facilityOpponents,facilityRosters,facilitySetData} from '../src/trainer-facility-data.js';
 import {gameVersions} from '../src/game-versions.js';
 
 const origin='https://example.com';
@@ -55,11 +55,15 @@ test('Galar rank rosters retain moves, items, natures and documented EVs',()=>{
 });
 
 test('facility archive references only supported editions and valid sets',()=>{
- for(const [id,games,name,,venue,,level,sets,source] of facilityOpponents){
+ const ids=new Set();
+ for(const [id,games,name,,venue,,level,roster,source] of facilityOpponents){
   assert.ok(id&&name&&venue&&games.length&&games.every(game=>gameVersions.includes(game)));
+  assert.ok(!ids.has(id),id);
+  ids.add(id);
   assert.ok(level===null||Number.isInteger(level)&&level>=1&&level<=100);
-  assert.ok(sets.length&&sets.every(index=>facilitySets[index]));
-  assert.match(source,/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net)\//);
+  const sets=facilityRosters[roster];
+  assert.ok(sets.length&&sets.every(index=>facilitySetData[index]));
+  assert.match(source,/^https:\/\/(?:(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net)\/|github\.com\/pret\/pokecrystal\/)/);
  }
 });
 
@@ -93,4 +97,33 @@ test('the Battle Maison uses edition-specific trainer names for the same roster'
  assert.deepEqual(owen.t.team,tancred.t.team);
  assert.ok(!trainerRecords('tancred','x').some(row=>row.t.roster));
  assert.ok(trainerRecords('amarnath','alpha-sapphire').some(row=>row.t.roster&&row.battleLabel.endsWith('Super Course')));
+});
+
+test('international Crystal keeps shared level pools and revision-specific opponents',()=>{
+ const hanson=trainerRecords('hanson','crystal').filter(row=>row.t.roster);
+ assert.equal(new Set(hanson.map(row=>row.battle)).size,10);
+ const jolteon=hanson[0].t.team[0];
+ assert.deepEqual([jolteon.name,jolteon.level,jolteon.heldItem],['Jolteon',10,'miracle-berry']);
+ assert.deepEqual(jolteon.dvs,[13,13,11,13]);
+ assert.deepEqual(jolteon.statExp,[50000,40000,40000,35000,40000]);
+ const obrien=trainerRecords('obrien','crystal').find(row=>row.t.roster);
+ assert.match(obrien.t.condition,/International Crystal 1\.1 ·/);
+ assert.match(hanson[0].t.condition,/drawn independently/);
+});
+
+test('facility boss teams and FRLG Trainer Tower remain selectable as actual battles',()=>{
+ const ingo=trainerRecords('ingo','black-2').find(row=>row.battleLabel==='21st Single Train battle — Battle Subway');
+ assert.deepEqual(ingo.t.team.map(mon=>mon.name),['Crustle','Klinklang','Garbodor']);
+ assert.equal(ingo.t.roster,false);
+ const multi=trainerRecords('emmet','white').find(row=>row.battleLabel==='49th Super Multi Train battle — Battle Subway');
+ assert.equal(multi.t.name,'Ingo & Emmet');
+ assert.equal(multi.t.team.length,4);
+ const nita=trainerRecords('nita','alpha-sapphire').find(row=>row.battleLabel.startsWith('Single Battle'));
+ assert.equal(nita.t.team.length,3);
+ assert.match(nita.t.condition,/20 BP/);
+ const alberto=trainerRecords('alberto','leafgreen').find(row=>row.key==='trainer-tower');
+ assert.equal(alberto.battleLabel,'Single Mode · 1F — Trainer Tower');
+ assert.deepEqual(alberto.t.team.map(mon=>[mon.name,mon.level,mon.heldItem]),[
+  ['Feraligatr',null,'focus-band'],['Kangaskhan',null,'quick-claw'],
+ ]);
 });
