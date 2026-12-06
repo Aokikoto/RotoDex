@@ -39,16 +39,18 @@ test('the method picker separates radio conditions, fishing rods, and surf from 
  assert.match(weedle.components[0].content,/Recorded only in SoulSilver for this method/);
  assert.match(caterpie.components[0].content,/🟨 \*\*HG\*\*/);
  assert.match(weedle.components[0].content,/⬜ \*\*SS\*\*/);
- assert.match(hoothoot.components[0].content,/\*\*HeartGold\*\*.*40% chance · Radio off/);
- assert.match(hoothoot.components[0].content,/\*\*SoulSilver\*\*.*20% chance · Radio off/);
+ assert.match(hoothoot.components[0].content,/\*\*HeartGold\*\*.*40% chance/);
+ assert.match(hoothoot.components[0].content,/\*\*SoulSilver\*\*.*20% chance/);
 
  const data={custom_id:picker.custom_id,values:['radio-hoenn']};
  assert.deepEqual(readGuideControl(data,'2',result,origin),{forbidden:true});
  const selection=readGuideControl(data,owner,result,origin);
  const radio=encounterMessage(area,selection.game,origin,selection.page,selection.filters.method);
- assert.match(radio.embeds[0].description,/Hoenn Sounds/);
+ assert.match(radio.embeds[0].description,/Hoenn Sounds · Wednesdays/);
  assert.equal(radio.encounterRows.length,1);
  assert.match(radio.encounterRows[0].details,/HeartGold \/ SoulSilver.*20% chance/);
+ const sinnoh=encounterMessage(area,bundle,origin,1,'radio-sinnoh');
+ assert.match(sinnoh.embeds[0].description,/Sinnoh Sounds · Thursdays/);
 });
 
 test('Route 110 combines each Pokémon’s regular slots across levels',()=>{
@@ -80,9 +82,27 @@ test('combined totals preserve distinct conditions, gaps in levels, and missing 
  ]})]}};
  const result=encounterMessage(entry,'bundle-hgss',origin);
  assert.deepEqual(result.encounterRows[0].details.split('\n'),[
-  '**HeartGold** · Lv. 8, 10–11 · 25% chance · Radio off · Day',
-  '**HeartGold** · Lv. 8–10, 12–14 · 10% recorded · rate incomplete · Radio off · Night',
-  '**HeartGold** · Lv. 8–10 · Rate unavailable · Radio off · Morning',
+  '**HeartGold** · Lv. 8–10 · Rate unavailable · Morning',
+  '**HeartGold** · Lv. 8, 10–11 · 25% chance · Day',
+  '**HeartGold** · Lv. 8–10, 12–14 · 10% recorded · rate incomplete · Night',
+ ]);
+});
+
+test('Route 8 combines default-radio slots and folds matching times without adding their rates',()=>{
+ const clock=['time-morning','time-day'];
+ const pidgeotto=(extra)=>clock.flatMap(time=>[
+  {...slot('walk',[time],extra),min_level:17,max_level:17},
+  {...slot('walk',[time],20),min_level:19,max_level:19},
+  {...slot('walk',[time,'radio-off'],10),min_level:19,max_level:19},
+ ]);
+ const entry={key:'kanto-route-8-area',name:'Kanto Route 8 Area',data:{pokemon_encounters:[
+  pokemon('pidgeotto',17,{heartgold:pidgeotto(35),soulsilver:pidgeotto(5)}),
+ ]}};
+ const ids={heartgold:'123456789012345678',soulsilver:'123456789012345679'};
+ const card=encounterMessage(entry,'bundle-hgss',origin,1,'walk',ids);
+ assert.deepEqual(card.encounterRows[0].details.split('\n'),[
+  '**HeartGold** <:rd_heartgold:123456789012345678> · Lv. 17, 19 · 65% chance · Morning / Day',
+  '**SoulSilver** <:rd_soulsilver:123456789012345679> · Lv. 17, 19 · 35% chance · Morning / Day',
  ]);
 });
 

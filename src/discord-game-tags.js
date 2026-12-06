@@ -1,5 +1,5 @@
-// Match each release to the closest standard Discord color square.
-const badges={
+// Keep a standard Discord color square available before the app emoji is registered.
+export const editionBadges={
  red:['R','🟥'],blue:['B','🟦'],yellow:['Y','🟨'],
  'red-japan':['R-JP','🟥'],'green-japan':['G-JP','🟩'],'blue-japan':['B-JP','🟦'],
  gold:['G','🟨'],silver:['S','⬜'],crystal:['C','🟦'],
@@ -20,10 +20,21 @@ const badges={
  'legends-za':['ZA','🟩'],'mega-dimension':['MD','🟪'],
 };
 
-export const gameSquare=game=>badges[game]?.[1]??'';
-export const gameTag=game=>badges[game]?`${gameSquare(game)} **${badges[game][0]}**`:'';
-export const gameTags=games=>games.map(gameTag).filter(Boolean).join(' ');
-export function gameOptionEmoji(game){
- const name=gameSquare(game);
- return name?{emoji:{name}}:{};
+export const editionEmojiName=game=>'rd_'+game.replaceAll('-','_');
+const customBadge=(game,ids)=>Object.hasOwn(editionBadges,game)&&/^\d{1,22}$/.test(ids?.[game]??'')
+ ?{id:ids[game],name:editionEmojiName(game)}:null;
+const standardSquare=game=>editionBadges[game]?.[1]??'';
+export function gameSquare(game,ids){
+ const emoji=customBadge(game,ids);
+ return emoji?`<:${emoji.name}:${emoji.id}>`:standardSquare(game);
+}
+export function gameTag(game,ids){
+ const emoji=customBadge(game,ids);
+ return emoji?`<:${emoji.name}:${emoji.id}>`:Object.hasOwn(editionBadges,game)?`${standardSquare(game)} **${editionBadges[game][0]}**`:'';
+}
+export const gameTags=(games,ids)=>games.map(game=>gameTag(game,ids)).filter(Boolean).join(' ');
+export function gameOptionEmoji(game,ids){
+ const custom=customBadge(game,ids);
+ const name=standardSquare(game);
+ return custom?{emoji:custom}:name?{emoji:{name}}:{};
 }

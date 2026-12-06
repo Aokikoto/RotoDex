@@ -42,7 +42,7 @@ Game-specific learnsets and encounters, moves, items, abilities, generation-spec
 Data: https://pokeapi.co/ (cache requests, per fair-use policy). Pokémon artwork, names and trademarks belong to their respective owners. This fan project is not affiliated with Nintendo, Game Freak, Creatures or The Pokémon Company. Check relevant asset and branding permissions before public distribution.
 
 ## Locations & events
-In Discord `/pokemon`, choose **Locations** and a game bundle to find recorded areas. Colored labels use full edition names here, including for DLC records. Where RotoDex shows edition abbreviations, **LA** means Legends: Arceus and **ZA** means Legends: Z-A.
+In Discord `/pokemon`, choose **Locations** and a game bundle to find recorded areas. The full edition names appear beside square badges, including for DLC records. The Discord application owns the badges and can display them in servers and private channels. **LA** means Legends: Arceus and **ZA** means Legends: Z-A.
 
 The website and `/location pokemon:sandile game:black` use PokéAPI's encounter endpoint, with game, method, level, chance and condition filters. `/events pokemon:mew` searches a small, sourced historical archive (initially Mew and Mewtwo in Scarlet/Violet). Missing data is not evidence that a Pokémon cannot be obtained. Register the commands again after deployment.
 ## Future RotoDex Maps
@@ -70,7 +70,9 @@ Gameplay and map information must be shown on-site. Removed external guide, map,
 
 In Discord, choose a game bundle and location in `/map`. Documented version-exclusive locations include the edition in the location choice, such as **Team Aqua Hideout (Sapphire)**. Select a floor or map from **Choose a map** when the location has multiple images. Shared layouts appear separately in every game bundle they support, and expansion names appear in the map embed.
 
-All Discord slash commands with a game option use the same bundles. In `/encounters`, select an area and use **Choose an encounter type** to browse the recorded methods. One encounter card lists the Pokémon with their sprites, editions, levels, combined encounter rates, and conditions. Each rate combines the recorded slots for the same Pokémon, edition, method, and conditions. Where the data includes each edition, the card identifies encounters recorded in just one edition for the selected method.
+All Discord slash commands with a game option use the same bundles. In `/encounters`, select an area and use **Choose an encounter type** to browse the recorded methods. One encounter card lists the Pokémon with their sprites, editions, levels, combined encounter rates, and conditions. Discord and the website combine compatible slots for the same Pokémon, area, edition, and encounter method. Schedules with identical rates and levels share a row. Where the data includes each edition, the card identifies encounters recorded in just one edition for the selected method.
+
+Hoenn Sounds plays on Wednesdays and Sinnoh Sounds plays on Thursdays. Documented swarm encounters have their own method selection. [Serebii's radio schedule](https://www.serebii.net/heartgoldsoulsilver/hoennsinnoh.shtml) · [Bulbapedia's outbreak reference](https://bulbapedia.bulbagarden.net/wiki/Mass_outbreak)
 
 Mauville City now includes two Emerald maps and one ORAS ground-floor map, with version labels, inline viewing, zoom, and non-clickable credits. Selected assets are referenced remotely from Bulbagarden Archives and are not licensed by the archive's fair-use claim. See public/map-assets.js for provenance. Additional maps remain incomplete.
 

@@ -58,11 +58,11 @@ export function buildPlacePages(entry,game,guide,version,maps=[]){
  for(const a of maps)pages.push(page('Map: '+a.title,a.note+'\n\nGame imagery: Pokémon / respective rights holders · Bulbagarden Archives / '+a.contributor,[],[],a.src));
  return pages;
 }
-export function renderPlace(entry,game,origin,pageNumber,guide,version,maps){
+export function renderPlace(entry,game,origin,pageNumber,guide,version,maps,emojiIds){
  const key=entry.data.name||entry.key,pages=buildPlacePages(entry,game,guide,version,maps);
  const index=Math.max(0,Math.min(pages.length-1,Math.floor(Number(pageNumber)||1)-1)),p=pages[index];
  const title=worldDirectory[key]?.names.en||entry.name;
- const description=[game?['**Pokémon '+gameName(game)+'**',gameTag(game)].filter(Boolean).join(' '):'','**'+p.section+'**',p.description,'Page '+(index+1)+' of '+pages.length].filter(Boolean).join('\n\n');
+ const description=[game?['**Pokémon '+gameName(game)+'**',gameTag(game,emojiIds)].filter(Boolean).join(' '):'','**'+p.section+'**',p.description,'Page '+(index+1)+' of '+pages.length].filter(Boolean).join('\n\n');
  const header={title:clip(title,256),url:origin+'/?'+new URLSearchParams({category:'location',key,...(game?{game}:{})}),description:clip(description,2400),color:ROTOM_ORANGE,footer:{text:'RotoDex • '+p.section+' • Documented data'},...(p.fields.length?{fields:p.fields}:{}),...(p.image?{image:{url:p.image}}:{})};
  return {embeds:[header,...p.embeds],allowed_mentions:{parse:[]}};
 }

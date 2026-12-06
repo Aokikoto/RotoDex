@@ -2,15 +2,20 @@ import {areaRows} from '../public/encounter-view.js';
 import {label} from '../public/catalog.js';
 import {pokemonSprite,ROTOM_ORANGE} from './discord-place-view.js';
 import {mapBundleFor,mapExpansions,releaseName,selectionName,selectionVersions} from './map-game-bundles.js';
-import {addEncounterSlot,encounterSlotText,newSlotTotal} from './encounter-slots.js';
+import {combineEncounterRows,encounterConditionText,encounterSlotText} from '../public/encounter-slots.js';
 import {gameTags} from './discord-game-tags.js';
 
 const methods={
  walk:'Regular',surf:'Surf','old-rod':'Old Rod','good-rod':'Good Rod','super-rod':'Super Rod',
  'poke-radar':'Poké Radar','radio-sinnoh':'Sinnoh Sounds','radio-hoenn':'Hoenn Sounds',
- 'swarm':'Swarm','gba-insertion':'GBA Cartridge',
+ 'swarm':'Swarm','mass-outbreak':'Mass Outbreak','massive-mass-outbreak':'Massive Mass Outbreak','gba-insertion':'GBA Cartridge',
 };
 const methodLabel=method=>Object.hasOwn(methods,method)?methods[method]:label(method);
+const methodHeaders={
+ 'radio-hoenn':'Hoenn Sounds · Wednesdays',
+ 'radio-sinnoh':'Sinnoh Sounds · Thursdays',
+ swarm:'Swarm · Active outbreak only',
+};
 const exclusiveConditions={
  'radio-hoenn':'radio-hoenn','radio-sinnoh':'radio-sinnoh','radar-on':'poke-radar','swarm-yes':'swarm',
 };
@@ -20,66 +25,54 @@ const classify=row=>{
  if(row.method==='walk'&&row.conditions.some(condition=>condition.startsWith('slot2-')&&condition!=='slot2-none'))return 'gba-insertion';
  return row.method;
 };
-const conditionLabels={
- 'radio-off':'Radio off','radar-off':'Poké Radar off','swarm-no':'Outside a swarm',
- 'slot2-none':'No GBA cartridge','time-day':'Day','time-morning':'Morning','time-night':'Night',
-};
-const conditionLabel=condition=>conditionLabels[condition]??(condition.startsWith('slot2-')?label(condition.slice(6))+' in the GBA slot':label(condition));
+const conditionLabel=condition=>encounterConditionText(condition,value=>
+ value.startsWith('slot2-')?label(value.slice(6))+' in the GBA slot':label(value));
 
-function buildEncounterRows(rows,game,method){
+function buildEncounterRows(rows,game,method,emojiIds){
  const species=new Map();
  const versions=selectionVersions(game);
  const baseEdition=version=>mapExpansions[version]?.[0]??version;
  const bundle=mapBundleFor(game);
  const recordedEditions=new Set(rows.map(row=>baseEdition(row.game)));
  const canCompare=bundle?.editions.length>1&&bundle.editions.every(edition=>recordedEditions.has(edition));
- for(const row of rows){
+ for(const row of combineEncounterRows(rows,['pokemon','pokemonId','game'])){
   const key=row.pokemonId??row.pokemon;
   if(!species.has(key))species.set(key,{name:row.pokemon,id:row.pokemonId,variants:new Map()});
   const {variants}=species.get(key);
-  const conditions=[...new Set(row.conditions)].sort();
-  const signature=JSON.stringify([row.method,conditions]);
-  if(!variants.has(signature))variants.set(signature,{conditions,editions:new Map()});
-  const {editions}=variants.get(signature);
-  if(!editions.has(row.game))editions.set(row.game,newSlotTotal());
-  addEncounterSlot(editions.get(row.game),row.min,row.max,row.chance);
+  const signature=JSON.stringify([row.method,row.conditions,row.levels,row.rate]);
+  if(!variants.has(signature))variants.set(signature,{row,editions:new Set()});
+  variants.get(signature).editions.add(row.game);
  }
  const entries=[];
  for(const mon of [...species.values()].sort((a,b)=>a.name.localeCompare(b.name))){
   let lines=[];
   let length=0;
   const url=pokemonSprite(mon.name,mon.id);
-  if(canCompare){
-   const editions=new Set([...mon.variants.values()].flatMap(record=>[...record.editions.keys()].map(baseEdition)));
-   if(editions.size===1){
-    const note='Recorded only in '+releaseName([...editions][0])+' for this method.';
-    lines.push(note);
-    length=note.length+1;
-   }
+  const editions=new Set([...mon.variants.values()].flatMap(record=>[...record.editions]));
+  const onlyEdition=canCompare&&editions.size===1?[...editions][0]:null;
+  if(onlyEdition){
+   const note=['Recorded only in '+releaseName(onlyEdition)+' for this method.',gameTags([onlyEdition],emojiIds)].filter(Boolean).join(' ');
+   lines.push(note);
+   length=note.length+1;
   }
-  for(const record of mon.variants.values()){
-   const bySummary=new Map();
-   const conditions=record.conditions.filter(condition=>exclusiveConditions[condition]!==method).map(conditionLabel);
-   for(const [version,edition] of record.editions){
-    const summary=[encounterSlotText(edition),...conditions].join(' · ');
-    if(!bySummary.has(summary))bySummary.set(summary,[]);
-    bySummary.get(summary).push(version);
-   }
-   for(const [summary,matchingVersions] of bySummary){
-    const ordered=game?versions.filter(version=>matchingVersions.includes(version)):matchingVersions;
-    const editions=ordered.map(releaseName).join(' / ');
+  for(const {row,editions:matchingVersions} of mon.variants.values()){
+   const parts=[encounterSlotText(row),...row.conditions.filter(condition=>exclusiveConditions[condition]!==method).map(conditionLabel)];
+   if(!onlyEdition){
+    const ordered=game?versions.filter(version=>matchingVersions.has(version)):[...matchingVersions];
+    const names=ordered.map(releaseName).join(' / ');
     const specificEditions=!game||canCompare&&new Set(ordered.map(baseEdition)).size<bundle.editions.length;
-    const tags=specificEditions?gameTags(ordered):'';
-    const rawLine=[`**${editions}**`,tags].filter(Boolean).join(' ')+' · '+summary;
-    const line=rawLine.length>960?rawLine.slice(0,959)+'…':rawLine;
-    if(length+line.length+1>1000&&lines.length){
-     entries.push(encounterRow(mon.name,lines,url));
-     lines=[];
-     length=0;
-    }
-    lines.push(line);
-    length+=line.length+1;
+    const tags=specificEditions?gameTags(ordered,emojiIds):'';
+    parts.unshift([`**${names}**`,tags].filter(Boolean).join(' '));
    }
+   const rawLine=parts.join(' · ');
+   const line=rawLine.length>960?rawLine.slice(0,959)+'…':rawLine;
+   if(length+line.length+1>1000&&lines.length){
+    entries.push(encounterRow(mon.name,lines,url));
+    lines=[];
+    length=0;
+   }
+   lines.push(line);
+   length+=line.length+1;
   }
   if(lines.length)entries.push(encounterRow(mon.name,lines,url));
  }
@@ -90,7 +83,7 @@ function encounterRow(name,lines,sprite){
  return {name:label(name).slice(0,100),details:lines.join('\n'),sprite};
 }
 
-export function encounterMessage(entry,game,origin,page=1,selectedMethod){
+export function encounterMessage(entry,game,origin,page=1,selectedMethod,emojiIds){
  const versions=new Set(selectionVersions(game));
  const groups=new Map();
  for(const row of areaRows(entry.data)){
@@ -102,7 +95,7 @@ export function encounterMessage(entry,game,origin,page=1,selectedMethod){
  const options=[...Object.keys(methods).filter(method=>groups.has(method)),
   ...[...groups.keys()].filter(method=>!Object.hasOwn(methods,method)).sort()];
  const method=groups.has(selectedMethod)?selectedMethod:options[0];
- const rows=buildEncounterRows(groups.get(method)??[],game,method);
+ const rows=buildEncounterRows(groups.get(method)??[],game,method,emojiIds);
  // Reserve room for the title, link, and footer within Discord's 4,000 text characters.
  // Eight sprite rows also leave room for the dropdowns under the component limit.
  const pages=[];
@@ -122,14 +115,14 @@ export function encounterMessage(entry,game,origin,page=1,selectedMethod){
  const index=Math.min(total,Math.max(1,Math.floor(Number(page)||1)));
  const summary=[
   game?selectionName(game):'All recorded games',
-  method?methodLabel(method):'No recorded encounters for this selection.',
+  method?(methodHeaders[method]??methodLabel(method)):'No recorded encounters for this selection.',
   rows.length?'Page '+index+' of '+total:'',
  ].filter(Boolean).join('\n');
  return {
   embeds:[{
    title:(entry.name+' — Encounters').slice(0,256),description:summary,color:ROTOM_ORANGE,
    url:origin+'/?'+new URLSearchParams({category:'location-area',key:entry.key}),
-   footer:{text:'RotoDex • PokéAPI encounter records · Coverage varies by edition'},
+   footer:{text:'RotoDex • PokéAPI encounter records · Rates use default settings unless shown · Coverage varies by edition'},
   }],
   allowed_mentions:{parse:[]},
   encounterRows:pages[index-1]??[],

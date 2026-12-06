@@ -17,12 +17,12 @@ const pokemonUrl=(p,origin)=>origin+'/?'+new URLSearchParams({pokemon:p.name});
 const pokemonTitle=p=>'#'+String(p.speciesId).padStart(4,'0')+' — '+p.displayName;
 const statLabels={hp:'HP','special-attack':'Sp. Atk','special-defense':'Sp. Def'};
 
-function statsEmbed(p,origin){
+function statsEmbed(p,origin,emojiIds){
  const stats=p.stats.map(({name,value})=>`**${statLabels[name]??pretty(name)}** ${value}`);
  const normal=p.abilities.filter(a=>!a.hidden).map(a=>pretty(a.name));
  const hidden=p.abilities.filter(a=>a.hidden).map(a=>pretty(a.name));
  const description=[p.genus?'*'+p.genus+'*':'',p.description,
-  p.descriptionVersion?['*Pokédex entry from '+releaseName(p.descriptionVersion)+'*',gameTag(p.descriptionVersion)].filter(Boolean).join(' '):'',
+  p.descriptionVersion?['*Pokédex entry from '+releaseName(p.descriptionVersion)+'*',gameTag(p.descriptionVersion,emojiIds)].filter(Boolean).join(' '):'',
  ].filter(Boolean).join('\n\n');
  return {
   title:pokemonTitle(p),url:pokemonUrl(p,origin),description:description||'Main-series Pokémon',color,
@@ -48,7 +48,7 @@ function evolutionsEmbed(p,origin,page){
  return {embed,index,total};
 }
 
-export function pokemonMessage(p,origin,owner,{view='stats',game=null,page=1}={}){
+export function pokemonMessage(p,origin,owner,{view='stats',game=null,page=1,emojiIds}={}){
  const id=action=>controlId(action,p.id,owner,game);
  const components=owner?[selectRow(id('view'),'Choose a Pokémon view',views.map(value=>({
   label:pretty(value),value,default:view===value,
@@ -59,12 +59,12 @@ export function pokemonMessage(p,origin,owner,{view='stats',game=null,page=1}={}
   const versions=bundle?new Set(bundle.versions):versionOrder;
   const locations=p.locations.filter(row=>versions.has(row.game)).sort((a,b)=>
    versionOrder.get(a.game)-versionOrder.get(b.game)||locationOrder.compare(a.location,b.location));
-  const result=locationEmbed({...p,locations,game},origin,false,page,{combined:true});
+  const result=locationEmbed({...p,locations,game},origin,false,page,{fullEditionNames:true,emojiIds});
   embed=result.embed;
   if(owner){
    const options=[{label:'All recorded games',value:'all',default:!game},...mapGameBundles.map(bundle=>({
     label:bundle.name,value:bundle.id,default:bundle.id===game,
-    ...(bundle.editions.length===1?gameOptionEmoji(bundle.editions[0]):{}),
+    ...(bundle.editions.length===1?gameOptionEmoji(bundle.editions[0],emojiIds):{}),
    }))];
    components.push(selectRow(id('game'),'Choose a game bundle',options));
    components.push(...pageMenuRows(result.index,result.total,kind=>id('locations-'+kind)));
@@ -73,7 +73,7 @@ export function pokemonMessage(p,origin,owner,{view='stats',game=null,page=1}={}
   const result=evolutionsEmbed(p,origin,page);
   embed=result.embed;
   if(owner)components.push(...pageMenuRows(result.index,result.total,kind=>id('evolutions-'+kind)));
- }else embed=statsEmbed(p,origin);
+ }else embed=statsEmbed(p,origin,emojiIds);
  const artwork=p.homeArtwork??p.artwork;
  if(artwork)embed.thumbnail={url:artwork};
  return {content:null,embeds:[embed],components,allowed_mentions:{parse:[]}};

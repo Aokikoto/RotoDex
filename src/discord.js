@@ -7,6 +7,7 @@ import {nativeCommands,nativeOptions,nativeChoices} from './discord-autocomplete
 import {mapBundleFor,mapGameSelection,releaseName} from './map-game-bundles.js';
 import {pokemonResult,readPokemonControl} from './discord-pokemon.js';
 import {gameTag} from './discord-game-tags.js';
+import {readEditionEmojiIds} from './discord-edition-emojis.js';
 export {locationMessage};
 export {pokemonMessage} from './discord-pokemon.js';
 const shortcuts={move:'move',ability:'ability',item:'item',berry:'berry',area:'location-area',region:'region',game:'version',nature:'nature',type:'type',character:'character',species:'pokemon-species',form:'pokemon-form',breeding:'egg-group',tm:'machine',evolution:'evolution-chain'};
@@ -51,16 +52,17 @@ export async function handleDiscord(request,env,ctx,api) {
   const name=i.data.options?.find(o=>o.name==='name'||o.name==='pokemon'||o.name==='query')?.value;
   const game=i.data.options?.find(o=>o.name==='game')?.value;
   const page=i.data.options?.find(o=>o.name==='page')?.value;
-  const filters={battle:i.data.options?.find(o=>o.name==='battle')?.value,starter:i.data.options?.find(o=>o.name==='starter')?.value};
   ctx.waitUntil((async()=>{
     let payload;
     try { const origin=new URL(request.url).origin; const cmd=i.data.name;
-    if(control?.view)payload=await pokemonResult(api,control.id,origin,owner,control);
-    else if(control?.cmd){if(control.action==='menu')payload=await filteredGuidePicker(api,control.cmd,control.name,owner,origin);else {const result=control.cmd==='game'?await gameResult(api,control.game,origin,control.filters?.edition):await guideResult(api,control.cmd,control.name,control.game,origin,control.page,control.filters);payload=withGuideControls(result,control.cmd,control.name,control.game,owner,origin,control.filters);}}
-    else if(control){const p=await locationsForSelection(api,control.id,control.action==='menu'?null:control.game);payload=control.action==='menu'?locationPicker(p,control.eventOnly,owner):{content:null,...locationMessage(p,origin,control.eventOnly,control.page,owner)};}
-    else if(cmd==='pokemon')payload=await pokemonResult(api,name,origin,owner);
-    else if(cmd==='location'||cmd==='events'){const p=await locationsForSelection(api,name,mapGameSelection(game));payload=locationMessage(p,origin,cmd==='events',page,owner);}
-    else if(guideCommands.includes(cmd)){const q=cmd==='game'?'game':name;const selected=mapGameSelection(cmd==='game'?(game||name):game);if(!selected)throw new LookupError('Choose a game bundle in the slash command.',400);const result=cmd==='game'?await gameResult(api,selected,origin):await guideResult(api,cmd,q,selected,origin,page,filters);payload=withGuideControls(result,cmd,q,selected,owner,origin,filters);}
+    const emojiIds=control||guideCommands.includes(cmd)||['pokemon','location','events'].includes(cmd)?await readEditionEmojiIds(env,i.application_id):undefined;
+    const filters={battle:i.data.options?.find(o=>o.name==='battle')?.value,starter:i.data.options?.find(o=>o.name==='starter')?.value,...control?.filters,emojiIds};
+    if(control?.view)payload=await pokemonResult(api,control.id,origin,owner,{...control,emojiIds});
+    else if(control?.cmd){if(control.action==='menu')payload=await filteredGuidePicker(api,control.cmd,control.name,owner,origin);else {const result=control.cmd==='game'?await gameResult(api,control.game,origin,filters.edition,emojiIds):await guideResult(api,control.cmd,control.name,control.game,origin,control.page,filters);payload=withGuideControls(result,control.cmd,control.name,control.game,owner,origin,filters);}}
+    else if(control){const p=await locationsForSelection(api,control.id,control.action==='menu'?null:control.game);payload=control.action==='menu'?locationPicker(p,control.eventOnly,owner):{content:null,...locationMessage(p,origin,control.eventOnly,control.page,owner,emojiIds)};}
+    else if(cmd==='pokemon')payload=await pokemonResult(api,name,origin,owner,{emojiIds});
+    else if(cmd==='location'||cmd==='events'){const p=await locationsForSelection(api,name,mapGameSelection(game));payload=locationMessage(p,origin,cmd==='events',page,owner,emojiIds);}
+    else if(guideCommands.includes(cmd)){const q=cmd==='game'?'game':name;const selected=mapGameSelection(cmd==='game'?(game||name):game);if(!selected)throw new LookupError('Choose a game bundle in the slash command.',400);const result=cmd==='game'?await gameResult(api,selected,origin,undefined,emojiIds):await guideResult(api,cmd,q,selected,origin,page,filters);payload=withGuideControls(result,cmd,q,selected,owner,origin,filters);}
     else if(cmd==='team')payload={embeds:[{title:'RotoDex Team Builder',description:'Plan six Pokémon, their moves, abilities, items and natures.',url:origin+'/team.html',color:0x27C7E8}],allowed_mentions:{parse:[]}};
     else if(cmd==='search')payload=searchMessage(await api.dex.search(name),name,origin);
     else {const category=cmd==='lookup'?i.data.options.find(o=>o.name==='category')?.value:shortcuts[cmd];payload=resourceMessage(await api.dex.lookup(category,name),origin);} }
@@ -85,17 +87,17 @@ async function locationsForSelection(api,name,game){
  };
 }
 
-async function gameResult(api,game,origin,edition){
+async function gameResult(api,game,origin,edition,emojiIds){
  const bundle=mapBundleFor(game);
  if(!bundle)return resourceMessage(await api.dex.lookup('version',game),origin);
  const selectedEdition=edition??(bundle.versions.length===1?bundle.versions[0]:undefined);
  if(selectedEdition){
   const payload=resourceMessage(await api.dex.lookup('version',selectedEdition),origin);
   payload.embeds[0].title=bundle.name+' — '+releaseName(selectedEdition);
-  payload.embeds[0].description=gameTag(selectedEdition)+'\n'+payload.embeds[0].description;
+  payload.embeds[0].description=gameTag(selectedEdition,emojiIds)+'\n'+payload.embeds[0].description;
   return {...payload,editionOptions:bundle.versions,selectedEdition};
  }
- const description=bundle.versions.map(version=>'- '+gameTag(version)+' ['+releaseName(version)+']('+origin+'/?'+new URLSearchParams({category:'version',key:version})+')').join('\n');
+ const description=bundle.versions.map(version=>'- '+gameTag(version,emojiIds)+' ['+releaseName(version)+']('+origin+'/?'+new URLSearchParams({category:'version',key:version})+')').join('\n');
  return {embeds:[{title:bundle.name,description,color:0x27C7E8}],allowed_mentions:{parse:[]},editionOptions:bundle.versions};
 }
 

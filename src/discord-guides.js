@@ -31,7 +31,7 @@ export function mapAssetEditions(asset,game){
  const supported=new Set(bundle.versions.filter(version=>mapSupportsGame(asset,version)).map(version=>mapExpansions[version]?.[0]??version));
  return supported.size<bundle.editions.length?bundle.editions.filter(edition=>supported.has(edition)):[];
 }
-export function mapMessage(entry,game,origin,page=1,mapId){
+export function mapMessage(entry,game,origin,page=1,mapId,emojiIds){
  const key=entry.data.name||entry.key,maps=mapsForGame(key,game);
  if(!maps.length)return response(entry.name+' — Maps','No map matches this selection.',[],{url:href(origin,'location',key)});
  const i=mapId?maps.findIndex(asset=>asset.id===mapId):Math.max(0,Math.min(maps.length-1,Math.floor(Number(page)||1)-1));
@@ -40,11 +40,11 @@ export function mapMessage(entry,game,origin,page=1,mapId){
  const bundle=mapBundleFor(game);
  const expansions=bundle?.versions.filter(version=>mapExpansions[version]&&mapSupportsGame(a,version)).map(version=>mapExpansions[version][1]);
  const editions=mapAssetEditions(a,game);
- const editionLabel=[editions.map(mapEditionName).join(' / '),gameTags(editions)].filter(Boolean).join(' ');
+ const editionLabel=[editions.map(mapEditionName).join(' / '),gameTags(editions,emojiIds)].filter(Boolean).join(' ');
  const caption=bundle?[bundle.name,editionLabel,...new Set(expansions)].filter(Boolean).join(' • '):a.game;
  return response(a.title,caption+' • '+a.note+'\nMap '+(i+1)+' of '+maps.length+'.',[],{image:{url:a.src},url:href(origin,'location',key),footer:{text:'Game imagery © respective rights holders • Bulbagarden Archives / '+a.contributor}});
 }
-export function guideMessage(entry,game,origin,page=1){const key=entry.data.name||entry.key,g=guideFor(key),v=g?.versions.find(v=>v.key===game)||g?.versions.find(v=>v.key===group(game?normalize(game):''))||(!game?g?.versions[0]:null);const maps=mapsFor(key).filter(a=>!game||mapSupportsGame(a,game));return renderPlace(entry,game,origin,page,g,v,maps);}
+export function guideMessage(entry,game,origin,page=1,emojiIds){const key=entry.data.name||entry.key,g=guideFor(key),v=g?.versions.find(v=>v.key===game)||g?.versions.find(v=>v.key===group(game?normalize(game):''))||(!game?g?.versions[0]:null);const maps=mapsFor(key).filter(a=>!game||mapSupportsGame(a,game));return renderPlace(entry,game,origin,page,g,v,maps,emojiIds);}
 // Keep battle identity separate from team alternatives and pagination.
 export function trainerRecords(name,game){
  const bundle=mapBundleFor(game);
@@ -92,7 +92,7 @@ export function trainerMessage(name,game,origin,page=1,filters={}){
  const matches=selectedTrainerRecords(name,game,filters.battle,filters.starter);
  if(!matches.length)throw new LookupError('No recorded trainer battle matches this selection. Choose a battle and starter from the suggestions, or leave them blank.',404);
  const index=Math.min(matches.length-1,Math.max(0,Math.floor(Number(page)||1)-1)),{key,v,t,battleLabel,editions}=matches[index];
- const gameLabel=[editions?.map(releaseName).join(' / ')||label(game||v.name),gameTags(editions??[game])].filter(Boolean).join(' ');
+ const gameLabel=[editions?.map(releaseName).join(' / ')||label(game||v.name),gameTags(editions??[game],filters.emojiIds)].filter(Boolean).join(' ');
  const description=[gameLabel+' • '+(t.encounterLocation|| (t.archive?(battleLabel.split(' — ').slice(1).join(' — ')||'Archive record'):label(key))),'**'+(t.encounterLocation?matches[index].choiceLabel:battleLabel)+'**',t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition,'Battle '+(index+1)+' of '+matches.length].filter(Boolean).join('\n');
  const result=response(titledTrainer(t.name,t.role),description,[],{url:href(origin,'location',key),footer:{text:'RotoDex • Trainer battles'+(t.archive?' • ROM archive':'')}});
  const portrait=trainerSprite(t.name,editions?.[0]||game||v.key);

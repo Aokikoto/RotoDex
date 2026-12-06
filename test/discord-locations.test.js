@@ -18,12 +18,11 @@ test('game suggestions cover versions and accept friendly names',()=>{
  assert.throws(()=>encounterGame('not-a-game'));
 });
 const row={game:'emerald',location:'hoenn-route-102-area',method:'walk',minLevel:4,maxLevel:4,chance:4,conditions:[]};
-test('grouping preserves rates and conditions without inventing totals',()=>{
+test('location grouping adds compatible slots within each encounter table',()=>{
  const f=groupedEncounterFields([row,row,{...row,minLevel:5,maxLevel:5},{...row,chance:10,conditions:['time-night']}],'emerald');
  assert.equal(f.length,1);
- assert.match(f[0].value,/4% per slot/);
- assert.match(f[0].value,/4 \(×2 slots\), 5/);
- assert.match(f[0].value,/10% per slot • Time Night/);
+ assert.match(f[0].value,/Lv\. 4–5 · 12% chance · Morning \/ Day/);
+ assert.match(f[0].value,/Lv\. 4–5 · 22% chance · Night/);
  assert.doesNotMatch(f[0].value,/Lv\. 4–4/);
 });
 test('page option reaches all location groups and includes artwork',()=>{
