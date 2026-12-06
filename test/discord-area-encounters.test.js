@@ -71,6 +71,18 @@ test('Route 110 combines each Pokémon’s regular slots across levels',()=>{
  ]);
 });
 
+test('Hoenn first partners have a Starter picker separate from later gifts',()=>{
+ const entry={key:'hoenn-route-101-area',name:'Hoenn Route 101 Area',data:{pokemon_encounters:[
+  pokemon('torchic',255,{'omega-ruby':[slot('gift',[],100)]}),
+  pokemon('cyndaquil',155,{'omega-ruby':[slot('gift',['story-progress-hall-of-fame'],100)]}),
+ ]}};
+ const starter=encounterMessage(entry,'bundle-oras',origin,1,'starter');
+ assert.deepEqual(starter.encounterOptions.map(option=>option.label),['Starter','Gift']);
+ assert.deepEqual(starter.encounterRows.map(row=>[row.name,row.details]),[['Torchic','**Omega Ruby** · Lv. 8–10']]);
+ const gift=encounterMessage(entry,'bundle-oras',origin,1,'gift');
+ assert.deepEqual(gift.encounterRows.map(row=>[row.name,row.details]),[['Cyndaquil','**Omega Ruby** · Lv. 8–10 · Story Progress Hall Of Fame']]);
+});
+
 test('combined totals preserve distinct conditions, gaps in levels, and missing rates',()=>{
  const day=['time-day','radio-off'];
  const entry={...area,data:{pokemon_encounters:[pokemon('hoothoot',163,{heartgold:[

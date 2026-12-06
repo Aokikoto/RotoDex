@@ -26,20 +26,33 @@ test('Pokémon locations include colored full edition names and combine compatib
   {...slot,game:'mega-dimension',location:'hyperspace-lumiose'},
   {...slot,game:'xd',location:'agate-village'},
  ]};
- const all=pokemonMessage(p,origin,owner,{view:'locations'});
- assert.equal(all.embeds[0].thumbnail.url,mon.homeArtwork);
- assert.deepEqual(all.embeds[0].fields.map(f=>f.name),[
-  '🟦 Legends: Arceus · Obsidian Fieldlands','🟩 Legends: Z-A · Lumiose City','🟪 Mega Dimension (Legends: Z-A) · Hyperspace Lumiose',
- ]);
- assert.match(all.embeds[0].fields[0].value,/Lv\. 4–5 · 30% chance/);
- const [,gameMenu]=menus(all);
- assert.ok(gameMenu.options.length<=25);
+ const initial=pokemonMessage(p,origin,owner,{view:'locations'});
+ assert.equal(initial.embeds[0].thumbnail.url,mon.homeArtwork);
+ assert.deepEqual(initial.embeds[0].fields.map(f=>f.name),['🟦 Legends: Arceus · Obsidian Fieldlands']);
+ assert.match(initial.embeds[0].fields[0].value,/Lv\. 4–5 · 30% chance/);
+ const [viewMenu,gameMenu]=menus(initial);
+ assert.deepEqual(gameMenu.options.map(o=>[o.value,o.default]),[['bundle-pla',true],['bundle-za',false]]);
+ assert.equal(readPokemonControl({custom_id:viewMenu.custom_id,values:['evolutions']},owner).game,'bundle-pla');
  const selection=readPokemonControl({custom_id:gameMenu.custom_id,values:['bundle-za']},owner);
  assert.equal(selection.view,'locations');
  const filtered=pokemonMessage(p,origin,owner,selection);
- assert.deepEqual(filtered.embeds[0].fields,all.embeds[0].fields.slice(1));
+ assert.deepEqual(filtered.embeds[0].fields.map(f=>f.name),[
+  '🟩 Legends: Z-A · Lumiose City','🟪 Mega Dimension (Legends: Z-A) · Hyperspace Lumiose',
+ ]);
  assert.equal(gameTag('legends-arceus'),'🟦 **LA**');
  assert.equal(gameTag('legends-za'),'🟩 **ZA**');
+});
+
+test('an outdated game choice reopens the first recorded bundle and empty records have no game picker',()=>{
+ const p={...mon,locations:[{...slot,game:'mega-dimension'}]};
+ const old=pokemonMessage(p,origin,owner,{view:'locations',game:'bundle-rby',page:42});
+ const [,games]=menus(old);
+ assert.deepEqual(games.options.map(o=>[o.value,o.default]),[['bundle-za',true]]);
+ assert.match(old.embeds[0].description,/Page 1 of 1/);
+ const empty=pokemonMessage({...p,locations:[{...slot,game:'xd'}]},origin,owner,{view:'locations'});
+ assert.deepEqual(empty.embeds[0].fields,[]);
+ assert.equal(empty.embeds[0].description,'No recorded locations for this Pokémon.');
+ assert.equal(menus(empty).length,1);
 });
 
 test('Eevee has all eight evolutions in one view with readable alternatives',()=>{

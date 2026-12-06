@@ -42,7 +42,9 @@ Game-specific learnsets and encounters, moves, items, abilities, generation-spec
 Data: https://pokeapi.co/ (cache requests, per fair-use policy). Pokémon artwork, names and trademarks belong to their respective owners. This fan project is not affiliated with Nintendo, Game Freak, Creatures or The Pokémon Company. Check relevant asset and branding permissions before public distribution.
 
 ## Locations & events
-In Discord `/pokemon`, choose **Locations** and a game bundle to find recorded areas. The full edition names appear beside square badges, including for DLC records. The Discord application owns the badges and can display them in servers and private channels. **LA** means Legends: Arceus and **ZA** means Legends: Z-A.
+In Discord `/pokemon`, **Locations** opens on the first game bundle with recorded areas for that Pokémon. The dropdown shows only bundles with records and displays one bundle at a time. The full edition names appear beside square badges, including for DLC records. The Discord application owns the badges and can display them in servers and private channels. **LA** means Legends: Arceus and **ZA** means Legends: Z-A.
+
+First-partner encounters appear as **Starter**. **Gift** and **Gift Egg** identify other handouts. Guaranteed handouts show their recorded levels and requirements without a percentage. [First-partner reference](https://bulbapedia.bulbagarden.net/wiki/First_partner_Pok%C3%A9mon)
 
 The website and `/location pokemon:sandile game:black` use PokéAPI's encounter endpoint, with game, method, level, chance and condition filters. `/events pokemon:mew` searches a small, sourced historical archive (initially Mew and Mewtwo in Scarlet/Violet). Missing data is not evidence that a Pokémon cannot be obtained. Register the commands again after deployment.
 ## Future RotoDex Maps

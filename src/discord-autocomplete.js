@@ -3,7 +3,7 @@ import {gameVersions,gameName,encounterGame} from './discord-locations.js';
 import {guides} from '../public/guide-registry.js';
 import {mapAssets,mapLocationKeys} from '../public/map-assets.js';
 import {mapMatchesSelection,mapSupportsGame,group,trainerRecords,selectedTrainerRecords} from './discord-guides.js';
-import {mapGameBundles,mapGameSelection,mapLocationEditionLabel,selectionVersions} from './map-game-bundles.js';
+import {mapBundlesForVersions,mapGameBundles,mapGameSelection,mapLocationEditionLabel,selectionVersions} from './map-game-bundles.js';
 import {eventsFor,eventPokemon} from './events.js';
 import {pretty,normalize} from './pokeapi.js';
 import {extraPlaces,excludedPlace,placeCategory} from './place-catalog.js';
@@ -61,12 +61,11 @@ export function nativeChoices(command,options=[]){
  if(focused.name==='game'){
   const query=clean(focused.value);
   const pokemonLookup=['location','events'].includes(command);
-  const recorded=pokemonLookup&&pokemon?new Set(gamesForPokemon(pokemon,command==='events')):null;
-  const bundles=mapGameBundles
-   .filter(bundle=>!recorded||bundle.versions.some(version=>recorded.has(version)))
+  const recorded=pokemonLookup&&pokemon?gamesForPokemon(pokemon,command==='events'):null;
+  const bundles=(recorded?mapBundlesForVersions(recorded):mapGameBundles)
    .filter(bundle=>[bundle.name,bundle.key,...bundle.editions.map(gameName)].some(name=>clean(name).includes(query)))
    .map(({id,name})=>({name,value:id}));
-  return pokemonLookup&&(!recorded||recorded.size)&&clean('All recorded games').includes(query)
+  return command==='events'&&(!recorded||recorded.length)&&clean('All recorded games').includes(query)
    ?[{name:'All recorded games',value:'all'},...bundles]:bundles;
  }
  if(command==='trainer'&&['battle','starter'].includes(focused.name)){

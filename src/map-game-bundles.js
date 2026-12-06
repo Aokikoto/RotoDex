@@ -42,6 +42,10 @@ export const mapGameBundles = [
 
 const bundlesById=new Map(mapGameBundles.map(bundle=>[bundle.id,bundle]));
 export const mapBundleFor=id=>bundlesById.get(id);
+export function mapBundlesForVersions(versions){
+ const recorded=new Set(versions);
+ return mapGameBundles.filter(bundle=>bundle.versions.some(version=>recorded.has(version)));
+}
 export const mapGameSelection=value=>mapBundleFor(value)?.id??encounterGame(value);
 export const mapEditionName=version=>gameName(mapExpansions[version]?.[0]??version).replace(/ \(Japan\)$/,'');
 export const selectionVersions=game=>mapBundleFor(game)?.versions??(game?[game]:[]);

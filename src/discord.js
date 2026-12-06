@@ -61,7 +61,12 @@ export async function handleDiscord(request,env,ctx,api) {
     else if(control?.cmd){if(control.action==='menu')payload=await filteredGuidePicker(api,control.cmd,control.name,owner,origin);else {const result=control.cmd==='game'?await gameResult(api,control.game,origin,filters.edition,emojiIds):await guideResult(api,control.cmd,control.name,control.game,origin,control.page,filters);payload=withGuideControls(result,control.cmd,control.name,control.game,owner,origin,filters);}}
     else if(control){const p=await locationsForSelection(api,control.id,control.action==='menu'?null:control.game);payload=control.action==='menu'?locationPicker(p,control.eventOnly,owner):{content:null,...locationMessage(p,origin,control.eventOnly,control.page,owner,emojiIds)};}
     else if(cmd==='pokemon')payload=await pokemonResult(api,name,origin,owner,{emojiIds});
-    else if(cmd==='location'||cmd==='events'){const p=await locationsForSelection(api,name,mapGameSelection(game));payload=locationMessage(p,origin,cmd==='events',page,owner,emojiIds);}
+    else if(cmd==='location'||cmd==='events'){
+      const selected=mapGameSelection(game);
+      if(cmd==='location'&&!selected)throw new LookupError('Choose a game bundle with recorded locations.',400);
+      const p=await locationsForSelection(api,name,selected);
+      payload=locationMessage(p,origin,cmd==='events',page,owner,emojiIds);
+    }
     else if(guideCommands.includes(cmd)){const q=cmd==='game'?'game':name;const selected=mapGameSelection(cmd==='game'?(game||name):game);if(!selected)throw new LookupError('Choose a game bundle in the slash command.',400);const result=cmd==='game'?await gameResult(api,selected,origin,undefined,emojiIds):await guideResult(api,cmd,q,selected,origin,page,filters);payload=withGuideControls(result,cmd,q,selected,owner,origin,filters);}
     else if(cmd==='team')payload={embeds:[{title:'RotoDex Team Builder',description:'Plan six Pokémon, their moves, abilities, items and natures.',url:origin+'/team.html',color:0x27C7E8}],allowed_mentions:{parse:[]}};
     else if(cmd==='search')payload=searchMessage(await api.dex.search(name),name,origin);

@@ -1,5 +1,5 @@
 import {pretty} from './pokeapi.js';
-import {mapBundleFor,mapGameBundles,releaseName} from './map-game-bundles.js';
+import {mapBundleFor,mapBundlesForVersions,mapGameBundles,releaseName} from './map-game-bundles.js';
 import {locationEmbed} from './discord-locations.js';
 import {fieldPage,pageMenuRows,selectedPage} from './discord-page-menu.js';
 import {evolutionFields} from './discord-evolution-view.js';
@@ -49,23 +49,26 @@ function evolutionsEmbed(p,origin,page){
 }
 
 export function pokemonMessage(p,origin,owner,{view='stats',game=null,page=1,emojiIds}={}){
- const id=action=>controlId(action,p.id,owner,game);
+ const bundles=view==='locations'?mapBundlesForVersions(p.locations.map(row=>row.game)):[];
+ const bundle=bundles.find(option=>option.id===game)??bundles[0];
+ const selectedGame=view==='locations'?bundle?.id:game;
+ const id=action=>controlId(action,p.id,owner,selectedGame);
  const components=owner?[selectRow(id('view'),'Choose a Pokémon view',views.map(value=>({
   label:pretty(value),value,default:view===value,
  })))]:[];
  let embed;
  if(view==='locations'){
-  const bundle=mapBundleFor(game);
-  const versions=bundle?new Set(bundle.versions):versionOrder;
+  const versions=new Set(bundle?.versions);
   const locations=p.locations.filter(row=>versions.has(row.game)).sort((a,b)=>
    versionOrder.get(a.game)-versionOrder.get(b.game)||locationOrder.compare(a.location,b.location));
-  const result=locationEmbed({...p,locations,game},origin,false,page,{fullEditionNames:true,emojiIds});
+  const result=locationEmbed({...p,locations,game:selectedGame},origin,false,selectedGame===game?page:1,{fullEditionNames:true,emojiIds});
   embed=result.embed;
-  if(owner){
-   const options=[{label:'All recorded games',value:'all',default:!game},...mapGameBundles.map(bundle=>({
-    label:bundle.name,value:bundle.id,default:bundle.id===game,
+  if(!bundle)embed.description='No recorded locations for this Pokémon.';
+  if(owner&&bundle){
+   const options=bundles.map(bundle=>({
+    label:bundle.name,value:bundle.id,default:bundle.id===selectedGame,
     ...(bundle.editions.length===1?gameOptionEmoji(bundle.editions[0],emojiIds):{}),
-   }))];
+   }));
    components.push(selectRow(id('game'),'Choose a game bundle',options));
    components.push(...pageMenuRows(result.index,result.total,kind=>id('locations-'+kind)));
   }
@@ -90,6 +93,7 @@ export function readPokemonControl(data,owner){
  if(data.values?.length!==1||typeof value!=='string')return null;
  const selectedGame=game==='all'?null:game;
  if(action==='view'&&views.includes(value))return {id,view:value,game:selectedGame,page:1};
+ // Old messages can still select “All”. Reopen on a documented bundle.
  if(action==='game'&&(value==='all'||mapBundleFor(value)))return {id,view:'locations',game:value==='all'?null:value,page:1};
  const match=action.match(/^(locations|evolutions)-(page|range)$/);
  const page=selectedPage(data);

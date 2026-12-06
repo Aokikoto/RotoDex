@@ -53,6 +53,9 @@ test('native game suggestions only include documented Pokemon encounters or even
  assert.deepEqual(gamesForPokemon('mew',true),['scarlet','violet']);
  const c=nativeChoices('events',[{name:'pokemon',value:'mew'},{name:'game',value:'',focused:true}]);
  assert.deepEqual(new Set(c.map(x=>x.value)),new Set(['all','bundle-sv']));
+ const locations=nativeChoices('location',[{name:'pokemon',value:'ralts'},{name:'game',value:'',focused:true}]);
+ assert.ok(locations.some(choice=>choice.value==='bundle-emerald'));
+ assert.ok(locations.every(choice=>!['all','bundle-rby'].includes(choice.value)));
  assert.ok(nativeChoices('game',[{name:'game',value:'',focused:true}]).length<=25);
 });
 
@@ -60,7 +63,7 @@ test('all game arguments suggest bundles instead of individual release values',(
  const expected=mapGameBundles.map(bundle=>bundle.id);
  for(const command of ['map','place','encounters','trainer','game','location','events']){
   const values=nativeChoices(command,[{name:'game',value:'',focused:true}]).map(choice=>choice.value);
-  assert.deepEqual(values,['location','events'].includes(command)?['all',...expected]:expected,command);
+  assert.deepEqual(values,command==='events'?['all',...expected]:expected,command);
  }
  const filter=[{name:'game',value:'bundle-hgss'},{name:'name',value:'route 31',focused:true}];
  assert.ok(nativeChoices('encounters',filter).some(choice=>choice.value==='johto-route-31-area'));

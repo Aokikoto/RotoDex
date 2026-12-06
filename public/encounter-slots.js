@@ -2,6 +2,7 @@ const percentage=new Intl.NumberFormat('en-US',{maximumFractionDigits:6});
 const defaults=new Set(['radio-off','radar-off','swarm-no','slot2-none']);
 const times=['time-morning','time-day','time-night'];
 const seasons=['season-spring','season-summer','season-autumn','season-winter'];
+const giftMethods=new Set(['starter','gift','gift-egg']);
 const specialConditionNames={
  'radio-hoenn':'Hoenn Sounds (Wednesdays)',
  'radio-sinnoh':'Sinnoh Sounds (Thursdays)',
@@ -39,15 +40,17 @@ export function encounterSlotText({levels,rate}){
  return [levels?'Lv. '+levels:'',rate].filter(Boolean).join(' · ');
 }
 
-function scheduleSummary(slots,clock,season){
+function scheduleSummary(slots,clock,season,method){
  const total=newSlotTotal();
  let found=false;
+ let guaranteed=giftMethods.has(method);
  for(const row of slots){
   if(row.times.length&&!row.times.includes(clock)||row.seasons.length&&!row.seasons.includes(season))continue;
   addEncounterSlot(total,row.min??row.minLevel,row.max??row.maxLevel,row.chance);
+  guaranteed&&=row.chance===100;
   found=true;
  }
- return found?{levels:encounterLevels(total.ranges),rate:encounterRate(total)}:null;
+ return found?{levels:encounterLevels(total.ranges),rate:guaranteed?'':encounterRate(total)}:null;
 }
 
 function summarizeSchedules({method,conditions,slots}){
@@ -57,7 +60,7 @@ function summarizeSchedules({method,conditions,slots}){
  for(const season of activeSeasons){
   const byTime=new Map();
   for(const clock of activeTimes){
-   const result=scheduleSummary(slots,clock,season);
+   const result=scheduleSummary(slots,clock,season,method);
    if(!result)continue;
    const key=JSON.stringify(result);
    if(!byTime.has(key))byTime.set(key,{...result,clocks:[]});

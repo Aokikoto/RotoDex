@@ -41,12 +41,24 @@ test('game picker exposes only bundles with recorded games without typing',()=>{
  assert.ok(menus.length<=5);
  assert.ok(menus.every(m=>m.type===3&&m.options.length<=25&&m.custom_id.length<=100));
  const options=menus.flatMap(m=>m.options);
- assert.equal(options.length,3);
- assert.ok(options.some(o=>o.value==='bundle-emerald'));
- assert.ok(!options.some(o=>o.value==='bundle-za'));
+ assert.deepEqual(options.map(o=>o.value),['bundle-rs','bundle-emerald']);
  const menu=menus.find(m=>m.options.some(o=>o.value==='bundle-emerald'));
  assert.deepEqual(readLocationControl({custom_id:menu.custom_id,values:['bundle-emerald']},owner),{action:menu.custom_id.split(':')[1],eventOnly:false,id:'280',game:'bundle-emerald',page:1});
  assert.deepEqual(readLocationControl({custom_id:menu.custom_id,values:['bundle-emerald']},'1'),{forbidden:true});
+ assert.equal(readLocationControl({custom_id:menu.custom_id,values:['all']},owner).action,'menu');
+});
+
+test('location cards omit the probability of guaranteed starters and gifts',()=>{
+ const gift={...row,conditions:['story-progress-hall-of-fame'],chance:100};
+ const [field]=groupedEncounterFields([
+  {...row,method:'starter',chance:100},
+  {...gift,method:'gift'},
+  {...row,method:'gift-egg',chance:50},
+  {...row,method:'surf',chance:100},
+ ],'emerald');
+ assert.deepEqual(field.value.split('\n'),[
+  'Starter · Lv. 4','Gift · Lv. 4 · Story Progress Hall Of Fame','Gift Egg · Lv. 4 · 50% chance','Surf · Lv. 4 · 100% chance',
+ ]);
 });
 test('location pagination uses a page dropdown',()=>{
  const owner='123456789012345678',p={id:280,name:'ralts',displayName:'Ralts',game:'emerald',locations:Array.from({length:12},(_,i)=>({...row,location:'route-'+i})),events:[]};

@@ -9,6 +9,7 @@ const methods={
  walk:'Regular',surf:'Surf','old-rod':'Old Rod','good-rod':'Good Rod','super-rod':'Super Rod',
  'poke-radar':'Poké Radar','radio-sinnoh':'Sinnoh Sounds','radio-hoenn':'Hoenn Sounds',
  'swarm':'Swarm','mass-outbreak':'Mass Outbreak','massive-mass-outbreak':'Massive Mass Outbreak','gba-insertion':'GBA Cartridge',
+ starter:'Starter',gift:'Gift','gift-egg':'Gift Egg',
 };
 const methodLabel=method=>Object.hasOwn(methods,method)?methods[method]:label(method);
 const methodHeaders={
@@ -64,7 +65,7 @@ function buildEncounterRows(rows,game,method,emojiIds){
     const tags=specificEditions?gameTags(ordered,emojiIds):'';
     parts.unshift([`**${names}**`,tags].filter(Boolean).join(' '));
    }
-   const rawLine=parts.join(' · ');
+   const rawLine=parts.filter(Boolean).join(' · ');
    const line=rawLine.length>960?rawLine.slice(0,959)+'…':rawLine;
    if(length+line.length+1>1000&&lines.length){
     entries.push(encounterRow(mon.name,lines,url));
@@ -86,7 +87,7 @@ function encounterRow(name,lines,sprite){
 export function encounterMessage(entry,game,origin,page=1,selectedMethod,emojiIds){
  const versions=new Set(selectionVersions(game));
  const groups=new Map();
- for(const row of areaRows(entry.data)){
+ for(const row of areaRows(entry.data,entry.data.name??entry.key)){
   if(game&&!versions.has(row.game))continue;
   const type=classify(row);
   if(!groups.has(type))groups.set(type,[]);

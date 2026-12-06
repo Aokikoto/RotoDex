@@ -1,6 +1,6 @@
 import {pretty} from './pokeapi.js';
 import {gameVersions,gameName} from './game-versions.js';
-import {mapGameBundles,mapBundleFor,mapGameSelection,releaseName,selectionName} from './map-game-bundles.js';
+import {mapBundlesForVersions,mapBundleFor,mapGameSelection,releaseName,selectionName} from './map-game-bundles.js';
 import {fieldPage,pageMenuRows,selectedPage} from './discord-page-menu.js';
 import {combineEncounterRows,encounterConditionText,encounterSlotText} from '../public/encounter-slots.js';
 import {gameSquare,gameTags} from './discord-game-tags.js';
@@ -23,7 +23,7 @@ export function groupedEncounterFields(rows,selectedGame,{fullEditionNames=false
    [(selectedGame&&!mapBundleFor(selectedGame)?'':edition+' • ')+area,gameTags([g.game],emojiIds)].filter(Boolean).join(' ');
   let chunk='';
   for(const row of g.records){
-   const line=[methodName(row.method),encounterSlotText(row),...row.conditions.map(condition=>encounterConditionText(condition,pretty))].join(' · ');
+   const line=[methodName(row.method),encounterSlotText(row),...row.conditions.map(condition=>encounterConditionText(condition,pretty))].filter(Boolean).join(' · ');
    if(chunk&&chunk.length+line.length+1>950){fields.push({name:name.slice(0,256),value:chunk});chunk='';}
    chunk+=(chunk?'\n':'')+line;
   }
@@ -56,9 +56,9 @@ const controlId=(action,eventOnly,id,owner,game='all',page=1)=>['rdloc',action,e
 export function gameControls(p,eventOnly,owner,page=1,total=1,selecting=false){
  const rows=[];
  if(selecting){
-  const games=recordedGames(p,eventOnly);if(!games.length)return [];
-  const bundles=mapGameBundles.filter(bundle=>bundle.versions.some(version=>games.includes(version)));
-  const choices=[{label:'All recorded games',value:'all'},...bundles.map(bundle=>({label:bundle.name,value:bundle.id}))];
+  const bundles=mapBundlesForVersions(recordedGames(p,eventOnly));if(!bundles.length)return [];
+  const choices=bundles.map(bundle=>({label:bundle.name,value:bundle.id}));
+  if(eventOnly)choices.unshift({label:'All recorded games',value:'all'});
   for(let start=0;start<choices.length;start+=25){
    rows.push({type:1,components:[{type:3,custom_id:controlId('pick'+start,eventOnly,p.id,owner),placeholder:'Select a game ('+(Math.floor(start/25)+1)+'/'+Math.ceil(choices.length/25)+')',min_values:1,max_values:1,options:choices.slice(start,start+25)}]});
   }
@@ -69,7 +69,7 @@ export function gameControls(p,eventOnly,owner,page=1,total=1,selecting=false){
  return rows;
 }
 export function locationPicker(p,eventOnly,owner){
- const embed={title:p.displayName+' — '+(eventOnly?'Events':'Locations'),description:recordedGames(p,eventOnly).length?'Choose a game with documented '+(eventOnly?'events':'encounters')+', or select **All recorded games**.':'No matching '+(eventOnly?'event':'encounter')+' records are currently available. Missing records do not prove absence from a game.',color:0x27C7E8};
+ const embed={title:p.displayName+' — '+(eventOnly?'Events':'Locations'),description:recordedGames(p,eventOnly).length?(eventOnly?'Choose a game with documented events, or select **All recorded games**.':'Choose a game bundle with documented encounters.'):'No matching '+(eventOnly?'event':'encounter')+' records are currently available. Missing records do not prove absence from a game.',color:0x27C7E8};
  if(p.artwork)embed.thumbnail={url:p.artwork};
  return {content:null,embeds:[embed],components:gameControls(p,eventOnly,owner,1,1,true),allowed_mentions:{parse:[]}};
 }
@@ -83,5 +83,7 @@ export function readLocationControl(data,owner){
  if(!selected)return null;
  const target=action==='browse'?selectedPage(data):action==='page'?Math.max(1,Math.min(10000,Number(page)||1)):1;
  if(target===null)return null;
- return {action,eventOnly:mode==='e',id,game:mapGameSelection(selected),page:target};
+ const game=mapGameSelection(selected);
+ const eventOnly=mode==='e';
+ return {action:!eventOnly&&!game?'menu':action,eventOnly,id,game,page:target};
 }
