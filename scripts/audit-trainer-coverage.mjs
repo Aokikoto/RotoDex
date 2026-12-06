@@ -33,6 +33,7 @@ const report=gameVersions.map(game=>{
  // Independent game/location encounter inventories are not yet implemented.
  // Therefore even 100% verified archive rows cannot certify game completeness.
  return {game,curatedGuideRows,referenceRecords:referenceTrainerCount(game),facilityRosters:facilityTrainerCount(game),facilityBattles:facilityBattleCount(game),archiveRecords:rows.length,referenceMatches:confirmed.size,verified:rows.length-unverified.length,missingLocation:missing.length,unverified:unverified.length,
+  scriptRecords:legacy.scriptRecords,unusedArchiveRecords:legacy.unusedArchiveRecords,
   archivePresent:rows.length>0,sourceMatched:modern.matched+legacy.matched,sourceIssues:sourceIssues.length,complete:false,inventoryReconciled:false,
   sourceDiscrepancies:sourceIssues,
   unresolved:unresolved.map(r=>({id:r.battle,trainer:r.t.name,label:r.battleLabel,source:r.t.source}))};

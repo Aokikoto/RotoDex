@@ -26,6 +26,8 @@ The reference data stores each battle's provenance, party, levels and documented
 
 Unnamed Scarlet/Violet archive slots recover the trainer's documented name and class only when the area and full party match uniquely in that edition. The original encounter IDs and game data remain linked to their source. [Paldea location tables](https://www.serebii.net/pokearth/paldea/)
 
+International Red and Blue and Japanese Red, Green and Blue each have 356 map or script-verified party and venue records. Yellow has 347, including four Jessie and James fights. These totals include alternative rival parties for the same encounter. Slots marked unused in the archive and absent from the reconciled inventory are excluded from ordinary battles. [Red and Blue game scripts](https://github.com/pret/pokered/tree/1982c0c7c5fee5ce28c6e3406cca1f4dc6b2b9c7) · [Japanese Red and Green](https://github.com/Narishma-gb/pokegreen/tree/953f41b34108621b2bf13c3b1e53abfc9c3e5aec) · [Japanese Blue](https://github.com/Narishma-gb/pokeblue/tree/69cd1814203dd24533c46af383d7cff5591aea90) · [Yellow game scripts](https://github.com/pret/pokeyellow/tree/b452f2ab07185075140061c5084ab866d5e4a794) · [Jessie and James battles](https://bulbapedia.bulbagarden.net/wiki/Jessie#In_the_core_series)
+
 An edition can have records even while some battles are missing. Japanese Kanto uses explicitly grouped source tables. Older combined-version archive slots, remaining battle facility pools, exact story or rematch unlocks, source discrepancies and unmapped venue details still require reconciliation. The strict audit continues to fail while every edition's independent inventory is incomplete.
 
 ## Refresh and audit
@@ -43,3 +45,9 @@ npm test
 ```
 
 The audit reports documented reference rows separately from game-data archive records. Review per-edition changes and any parse issues before committing the generated data. A reference record can add a missing battle, verify an existing battle, or corroborate a curated record.
+
+Refresh the Kanto script inventory using the pinned checkouts linked above.
+
+```sh
+node scripts/reconcile-kanto-trainers.mjs /path/to/pokered /path/to/pokeyellow /path/to/pokegreen /path/to/japanese-pokeblue
+```

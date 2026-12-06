@@ -73,6 +73,8 @@ const areaKey=value=>key(value).replace(/^(kanto|johto|hoenn|sinnoh|unova|kalos|
 const battleArea=record=>record.t.encounterLocation??record.battleLabel.split(' — ').slice(1).join(' — ');
 function compatiblePlace(record,reference){
  const old=areaKey(battleArea(record)),current=areaKey(battleArea(reference));
+ // Pokéarth can label a Kanto gym by its city while the script identifies the gym itself.
+ if(/^archive:(?:red_blue|yellow):/.test(record.battle)&&record.key===reference.key&&current===areaKey(reference.key))return true;
  return old===current||current.startsWith(old+'-')||old.startsWith(current+'-');
 }
 

@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {archiveNames,archivedBattles} from '../src/trainer-archive.js';
+import {archiveNames,archivedBattles,legacySourceCoverage} from '../src/trainer-archive.js';
 import {trainerRecords,trainerMessage} from '../src/discord-guides.js';
 import {nativeChoices,namesFor} from '../src/discord-autocomplete.js';
 import {withGuideControls,readGuideControl} from '../src/discord-game-picker.js';
@@ -8,6 +8,36 @@ test('archive makes major trainers and grunts searchable in their games',()=>{
  for(const [g,n] of [['red','brock'],['emerald','steven'],['emerald','team-aqua-grunt'],['heartgold','red'],['platinum','cynthia'],['black','ghetsis'],['black-2','benga']])assert.ok(namesFor('trainer',g).includes(n),g+' '+n);
  assert.ok(!archiveNames('scarlet').length);
  assert.ok(nativeChoices('trainer',[{name:'game',value:'emerald'},{name:'name',value:'steven',focused:true}]).some(c=>c.value==='steven'));
+});
+test('all Kanto archive editions have verified locations and exclude unused teams',()=>{
+ const editions=['red','blue','yellow','red-japan','green-japan','blue-japan'];
+ for(const game of editions){
+  const [count,unused]=game==='yellow'?[347,53]:[356,39];
+  const records=new Map(archiveNames(game).flatMap(name=>archivedBattles(name,game)).map(row=>[row.battle,row]));
+  assert.equal(records.size,count);
+  assert.equal(legacySourceCoverage(game).unusedArchiveRecords,unused);
+  const owner=game.endsWith('-japan')?'Narishma-gb':'pret';
+  assert.ok([...records.values()].every(r=>r.verified&&r.t.extraSources[0].startsWith('https://github.com/'+owner+'/')));
+  assert.deepEqual(archivedBattles('prof-oak',game),[]);
+  assert.equal(trainerRecords('giovanni',game).length,3);
+ }
+ const silph=trainerRecords('blue','red').filter(r=>r.battleLabel.includes('Silph Co. — 7F'));
+ assert.deepEqual(new Set(silph.map(r=>r.t.starter)),new Set(['Bulbasaur','Charmander','Squirtle']));
+});
+test('Yellow Jessie and James are searchable and retain the existing battle and game controls',()=>{
+ const choices=nativeChoices('trainer',[{name:'game',value:'bundle-rby'},{name:'name',value:'Jessie',focused:true}]);
+ assert.deepEqual(choices,[{name:'Jessie & James',value:'jessie-james'}]);
+ const encounters=trainerRecords(choices[0].value,'bundle-rby');
+ assert.deepEqual(encounters.map(r=>r.battleLabel.split(' — ').slice(1).join(' — ')),
+  ['Mt. Moon — B2F','Team Rocket Hideout — B4F','Pokémon Tower — 7F','Silph Co. — 11F']);
+ assert.ok(encounters.every((r,i)=>r.editions.join()==='yellow'&&r.t.team[0].level===[14,25,27,31][i]));
+ assert.deepEqual(trainerRecords('james','yellow').map(r=>r.battle),encounters.map(r=>r.battle));
+ const result=trainerMessage(choices[0].value,'bundle-rby',origin,1,{battle:encounters[3].battle});
+ assert.match(result.embeds[0].thumbnail.url,/Spr_Y_Jessie_James\.png$/);
+ assert.match(result.embeds[0].description,/Silph Co\. — 11F/);
+ const all=trainerMessage(choices[0].value,'bundle-rby',origin);
+ const payload=withGuideControls(all,'trainer',choices[0].value,'bundle-rby',owner,origin);
+ assert.ok(payload.components[0].components.flatMap(row=>row.components??[]).some(component=>component.type===3));
 });
 test('Steven in Emerald has six Pokémon, and real held items survive import',()=>{
  const r=trainerMessage('steven','emerald',origin);

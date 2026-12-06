@@ -22,6 +22,8 @@ const mappings={
 };
 export function trainerSprite(name,game){
  const key=String(name??'').trim().toLowerCase(),version=String(game??'').trim().toLowerCase();
+ // https://archives.bulbagarden.net/wiki/File:Spr_Y_Jessie_James.png
+ if(key==='jessie & james'&&version==='yellow')return 'https://archives.bulbagarden.net/media/upload/8/8f/Spr_Y_Jessie_James.png';
  if(!Object.hasOwn(mappings,key))return null;
  const file=Object.entries(mappings[key]).find(([games])=>games.split(' ').includes(version))?.[1];
  return file?base+file+'.png':null;

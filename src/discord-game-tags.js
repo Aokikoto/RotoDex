@@ -26,6 +26,8 @@ export const editionEmojiName=game=>'rd_'+game.replaceAll('-','_');
 const customBadge=(game,ids)=>(Object.hasOwn(editionBadges,game)||mapBundleFor(game)?.editions.length>1)&&/^\d{1,22}$/.test(ids?.[game]??'')
  ?{id:ids[game],name:editionEmojiName(game)}:null;
 const standardSquare=game=>editionBadges[game]?.[1]??'';
+// Discord slash autocomplete names accept plain text and Unicode, without a select-option emoji field.
+export const gameChoiceLabel=bundle=>[bundle.editions.map(standardSquare).join(''),bundle.name].filter(Boolean).join(' ');
 export function gameSquare(game,ids){
  const emoji=customBadge(game,ids);
  return emoji?`<:${emoji.name}:${emoji.id}>`:standardSquare(game);
