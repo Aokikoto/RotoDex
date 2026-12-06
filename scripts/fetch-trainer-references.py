@@ -27,6 +27,13 @@ POOL_CATALOGS = {
     'sm':'/sunmoon/battletree/', 'usum':'/ultrasunultramoon/battle/',
     'swsh':'/swordshield/battletower/',
 }
+WIKI_POOL_CATALOGS = {
+    'emerald-frontier':'List_of_Battle_Frontier_Trainers_in_Generation_III',
+    'rs-tower':'List_of_Battle_Tower_Trainers_in_Pok%C3%A9mon_Ruby_and_Sapphire',
+    'dp-tower':'List_of_Battle_Tower_Trainers_in_Pok%C3%A9mon_Diamond_and_Pearl',
+    'gen4-frontier':'List_of_Battle_Frontier_Trainers_in_Generation_IV',
+    'maison':'List_of_Battle_Maison_Trainers',
+}
 
 
 def save(url, destination):
@@ -70,6 +77,23 @@ def fetch_pools(cache):
     (cache/'pool-catalogs.json').write_text(json.dumps(catalogs,ensure_ascii=False,indent=2),encoding='utf-8')
     save('https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/pokemon.csv',cache/'pokemon.csv')
     save(BULBA+'List_of_Battle_Tree_Trainers',cache/'tree-index.html')
+    wiki_catalogs={}
+    for family,page in WIKI_POOL_CATALOGS.items():
+        index=parse(str(save(BULBA+page,cache/(family+'-wiki.html'))))
+        prefix='/wiki/'+unquote(page)+'/'
+        paths=sorted({url.split('#',1)[0] for url in index.xpath('//table[contains(@class,"sortable")]//a/@href')
+                      if unquote(url).startswith(prefix)})
+        if not paths:
+            raise RuntimeError(f'No trainer assignments in {page}')
+        wiki_catalogs[family]={'index':page,'paths':paths}
+        def retrieve(path):
+            title=path.removeprefix('/wiki/')
+            file='wiki__'+unquote(title).replace('/','__')+'.html'
+            return save(BULBA+title,cache/file)
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            list(pool.map(retrieve,paths))
+        print(f'Saved {len(paths)} class tables from {page}',flush=True)
+    (cache/'pool-wiki-catalogs.json').write_text(json.dumps(wiki_catalogs,ensure_ascii=False,indent=2),encoding='utf-8')
 
 
 def main(cache):

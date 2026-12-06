@@ -62,3 +62,35 @@ test('facility archive references only supported editions and valid sets',()=>{
   assert.match(source,/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net)\//);
  }
 });
+
+test('Ruby and Sapphire Tower modes preserve their level-specific sets and opponent IVs',()=>{
+ const records=trainerRecords('alvin','sapphire').filter(row=>row.t.roster);
+ const level50=records.find(row=>row.battleLabel.includes('Level 50 mode'));
+ const level100=records.find(row=>row.battleLabel.includes('Level 100 mode'));
+ assert.ok(level50&&level100);
+ assert.ok(level50.t.team.every(mon=>mon.level===50));
+ assert.ok(level100.t.team.every(mon=>mon.level===100));
+ assert.match(level50.t.condition,/IVs 6 across all stats/);
+ assert.ok(!trainerRecords('brady','ruby').some(row=>row.t.roster));
+ assert.ok(trainerRecords('brady','emerald').some(row=>row.t.roster&&row.t.team.every(mon=>mon.level===null)));
+});
+
+test('the original Sinnoh Tower and later Frontier have distinct rosters',()=>{
+ assert.ok(trainerRecords('lloyd','diamond').some(row=>row.t.roster&&row.key==='battle-tower'));
+ assert.ok(!trainerRecords('lloyd','platinum').some(row=>row.t.roster));
+ for(const game of ['platinum','heartgold','soulsilver']){
+  const jim=trainerRecords('jim',game).find(row=>row.t.roster);
+  assert.match(jim.t.condition,/Battle Tower, Battle Castle and Battle Arcade/);
+  assert.match(jim.t.team[0].nature,/modest/);
+ }
+});
+
+test('the Battle Maison uses edition-specific trainer names for the same roster',()=>{
+ const owen=trainerRecords('owen','x').find(row=>row.t.roster);
+ const tancred=trainerRecords('tancred','omega-ruby').find(row=>row.t.roster);
+ assert.ok(owen&&tancred);
+ assert.match(tancred.battleLabel,/Normal Course/);
+ assert.deepEqual(owen.t.team,tancred.t.team);
+ assert.ok(!trainerRecords('tancred','x').some(row=>row.t.roster));
+ assert.ok(trainerRecords('amarnath','alpha-sapphire').some(row=>row.t.roster&&row.battleLabel.endsWith('Super Course')));
+});

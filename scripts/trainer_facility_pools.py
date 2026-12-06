@@ -7,9 +7,9 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from lxml.html import parse
+from trainer_wiki_facilities import roster_sources
 
 SEREBII = 'https://www.serebii.net'
-BATTLE_TREE_INDEX = 'https://bulbapedia.bulbagarden.net/wiki/List_of_Battle_Tree_Trainers'
 FACILITIES = {
     'bw':('Battle Subway',('black','white')),
     'b2w2':('Battle Subway',('black-2','white-2')),
@@ -166,15 +166,22 @@ def write_pools(cache, trainer, slug, mon_id, field):
     exclusives=tree_exclusives(cache,slug)
     issues, counts=Counter(),Counter()
     sets_by_value, rows_out={},[]
+
+    def add(family,games,name,role,venue,course,level,sets,source,extra):
+        indices=dict.fromkeys(sets_by_value.setdefault(compact(value),len(sets_by_value)) for value in sets)
+        path=source.removeprefix(SEREBII)
+        identity=hashlib.sha256(compact([games,path,venue,course]).encode()).hexdigest()[:16]
+        rows_out.append([identity,games,name,role,venue,course,level,list(indices),source,extra])
+        counts[(family,venue)]+=1
+
     for family, paths in catalogs.items():
         for path, title in paths.items():
-            for games,name,role,venue,course,level,sets,source,extra in profiles(
+            for profile in profiles(
                 cache,family,path,title,exclusives,ordinary,trainer,slug,mon_id,field,issues
             ):
-                indices=dict.fromkeys(sets_by_value.setdefault(compact(value),len(sets_by_value)) for value in sets)
-                identity=hashlib.sha256(compact([games,path,venue,course]).encode()).hexdigest()[:16]
-                rows_out.append([identity,games,name,role,venue,course,level,list(indices),source,extra])
-                counts[(family,venue)]+=1
+                add(family,*profile)
+    for profile in roster_sources(cache,mon_id,field,issues):
+        add(*profile)
     with Path('src/trainer-facility-data.js').open('w',encoding='utf-8') as output:
         output.write('// Generated from the documented facility catalogs. See docs/trainer-coverage.md.\n')
         output.write('export const facilitySets=[\n'+',\n'.join(sets_by_value)+'\n];\n')
