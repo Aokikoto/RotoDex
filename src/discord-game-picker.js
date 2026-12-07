@@ -58,12 +58,12 @@ function stateUrl(origin,cmd,name,game,page,base,filters={}){
  return u.href;
 }
 const cid=(cmd,owner,action,page=1)=>['rdguide',cmd,owner,action,page].join(':');
-const display=content=>({type:10,content});
-const separator=()=>({type:14,divider:true,spacing:1});
-const spriteRow=(content,url,description)=>url?{
+export const display=content=>({type:10,content});
+export const separator=()=>({type:14,divider:true,spacing:1});
+export const spriteRow=(content,url,description)=>url?{
  type:9,components:[display(content)],accessory:{type:11,media:{url},...(description?{description}:{})},
 }:display(content);
-const resultCard=(embed,children,allowed_mentions)=>({
+export const resultCard=(embed,children,allowed_mentions)=>({
  flags:32768,content:null,embeds:null,components:[{type:17,accent_color:embed.color,components:children}],allowed_mentions,
 });
 function spriteRows(embeds){

@@ -67,6 +67,8 @@ In `/berry`, select a game bundle and a Berry. The card shows the in-game descri
 
 `/type name:fairy` shows offensive and defensive matchups for the selected game bundle. Switch to **Pokémon** for recorded game-compatible species and forms, or **Moves** to browse by Physical, Special, or Status. [Type data and coverage](docs/type-coverage.md)
 
+In `/evolution`, choose a Pokémon to see its family, a game-bundle picker, and each recorded evolution’s requirements and artwork on one card. [Evolution sources and coverage](docs/evolution-coverage.md)
+
 In `/move name:thunderbolt`, choose a game bundle for its in-game description, then select **Who Can Learn It** or **TM Locations** to see recorded learnsets or machine locations. [Move sources and coverage](docs/move-coverage.md)
 
 Typing in a slash-command field suggests matching resources, including item and move names, Pokédex numbers, and TMs by number or move. In `/ability name:intimidate`, choose a game bundle to see its in-game description, battle and field effects, and Pokémon that have it as a regular or Hidden Ability. [Ability and autocomplete sources](docs/ability-coverage.md)

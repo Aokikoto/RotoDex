@@ -18,10 +18,11 @@ const actions={
  'meltan-candies':'Main-series evolution method unavailable',
 };
 
-function methodAction(d){
+function methodAction(d,manual){
  switch(d.trigger){
  case 'level-up':
  case 'in-battle-level-up':
+  if(manual&&d.trigger==='level-up')return d.min_level!=null?'Reach Lv. '+d.min_level:'Evolve';
   return 'Level up'+(d.min_level!=null?' at Lv. '+d.min_level+'+':'')+(d.trigger==='in-battle-level-up'?' in battle':'');
  case 'use-item':return d.item?'Use '+pretty(d.item):'Use an evolution item';
  case 'trade':return d.trade_species?'Trade for '+formName(d.trade_species):'Trade';
@@ -48,9 +49,9 @@ function expressionText(rule){
  return direction==null?duration:(direction==='0'?'clockwise':'counterclockwise')+' for '+duration;
 }
 
-function methodParts(d,parent){
+function methodParts(d,parent,manual){
  return [
-  methodAction(d),
+  methodAction(d,manual),
   d.required_pokemon_form&&d.required_pokemon_form!==parent&&'from '+formName(d.required_pokemon_form),
   d.held_item&&'holding '+pretty(d.held_item),
   d.min_happiness!=null&&'with '+d.min_happiness+'+ friendship',
@@ -68,21 +69,23 @@ function methodParts(d,parent){
   d.relative_physical_stats!=null&&statRequirement[d.relative_physical_stats],
   d.gender===1&&'female only',
   d.gender===2&&'male only',
+  d.extra,
   d.allowed_natures?.length&&'nature: '+d.allowed_natures.map(n=>pretty(n.name??n)).join(', '),
   d.region&&'in '+pretty(d.region),
   expressionText(d.condition_expression),
  ].filter(Boolean);
 }
 
-function methodsFor(parent,target,conditions){
+export function evolutionMethods(parent,target,conditions,{manual=false}={}){
  const methods=new Map();
  for(const d of conditions){
-  const parts=methodParts(d,parent);
-  const rock=d.near_special_rock?{leafeon:'a Moss Rock',glaceon:'an Ice Rock'}[target]??'a special rock':null;
+  const parts=d.note?[d.note,d.gender===1?'female only':d.gender===2?'male only':null].filter(Boolean):methodParts(d,parent,manual);
+  const rock=!d.note&&d.near_special_rock?{leafeon:'a Moss Rock',glaceon:'an Ice Rock'}[target]??'a special rock':null;
   const locationAction=d.trigger==='take-damage'?'then visit ':'at ';
-  const key=JSON.stringify([parts,rock,Boolean(d.location),locationAction]);
+  const location=d.note?null:d.location;
+  const key=JSON.stringify([parts,rock,Boolean(location),locationAction]);
   if(!methods.has(key))methods.set(key,{parts,rock,locationAction,locations:new Set()});
-  if(d.location)methods.get(key).locations.add(pretty(d.location));
+  if(location)methods.get(key).locations.add(pretty(location.replace(/^(sinnoh|kalos)-route-/,'route-')));
  }
  return [...methods.values()].map(({parts,rock,locationAction,locations})=>{
   const locationList=[...locations].join(', ');
@@ -104,7 +107,7 @@ export function evolutionFields(tree){
    if(!targets.size)targets.set(child.name,[]);
    for(const [target,conditions] of targets){
     const title=(parent===tree?'':formName(parent.name)+' → ')+formName(target);
-    const methods=methodsFor(parent.name,child.name,conditions);
+    const methods=evolutionMethods(parent.name,child.name,conditions);
     const lines=methods.length>1?methods.map(method=>'• '+method):methods;
     let value='';
     for(const line of lines.length?lines:['Method unavailable in the source data.']){

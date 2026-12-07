@@ -14,7 +14,7 @@ const editionEmojis={
  idFromName:name=>name,
  get:()=>({fetch:async()=>Response.json({applicationId,ids:emojiIds})}),
 };
-const catalogs=new Map(await Promise.all(['move-data/1.json','move-data/5.json','move-data/9.json','discord-catalog.json','discord-abilities.json','discord-berries.json','discord-types.json'].map(async path=>[
+const catalogs=new Map(await Promise.all(['move-data/1.json','move-data/5.json','move-data/9.json','discord-catalog.json','discord-abilities.json','discord-berries.json','discord-types.json','discord-evolutions.json'].map(async path=>[
  '/'+path,await readFile(new URL('../public/'+path,import.meta.url),'utf8'),
 ])));
 const assets={fetch:request=>{
@@ -459,4 +459,22 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.deepEqual(await pick(1,'bundle-hgss'),{type:6});
  assert.deepEqual(await pick(2,'physical'),{type:6});
  assert.match(responseMessage.embeds[0].description,/\[Bite\].*· Physical/);
+
+ const eevee=(await complete('evolution','name','eevee')).data.choices[0];
+ assert.equal(eevee.value,'67');
+ assert.deepEqual(await interact(2,{name:'evolution',options:[{name:'name',value:eevee.value}]}),{type:5});
+ assert.equal(responseMessage.flags,32768);
+ assert.equal(responseMessage.components.length,1);
+ const evolutionChildren=()=>responseMessage.components[0].components;
+ const evolutionGames=()=>evolutionChildren().find(row=>row.type===1).components[0];
+ assert.deepEqual(evolutionGames().options.at(-1).emoji,{id:emojiIds['legends-za'],name:'rd_legends_za'});
+ const pickEvolution=(game,userId)=>interact(3,{custom_id:evolutionGames().custom_id,values:[game]},{userId,message:responseMessage});
+ assert.equal((await pickEvolution('bundle-dp',otherUser)).data.flags,64);
+ assert.deepEqual(await pickEvolution('bundle-dp'),{type:6});
+ const branch=name=>evolutionChildren().find(row=>row.type===9&&row.components[0].content.includes('['+name+']'));
+ assert.match(branch('Leafeon').components[0].content,/Moss Rock \(Eterna Forest\)/);
+ assert.match(branch('Leafeon').accessory.media.url,/\/470\.png$/);
+ assert.deepEqual(await pickEvolution('bundle-swsh'),{type:6});
+ assert.match(branch('Leafeon').components[0].content,/Use Leaf Stone/);
+ assert.equal(evolutionChildren().filter(row=>row.type===9).length,9);
 });
