@@ -65,6 +65,8 @@ In `/move name:thunderbolt`, choose a game bundle for its in-game description, t
 
 Typing in a slash-command field suggests matching resources, including item and move names, Pokédex numbers, and TMs by number or move. In `/ability name:intimidate`, choose a game bundle to see its in-game description, battle and field effects, and Pokémon that have it as a regular or Hidden Ability. [Ability and autocomplete sources](docs/ability-coverage.md)
 
+`/item name:pokegear` covers Pokégear cards, phone contacts, radio schedules, and HGSS Gym Leader number registration and rematch call times. [Pokégear guide and sources](docs/pokegear.md)
+
 ## Battle records and machine sprites
 Selected Mauville ORAS Wattson and Wally and RSE Wally records include moves, abilities, items, types, levels and rewards in the website. References remain credited below the relevant content. TM sprites and available HM sprites use PokéAPI's actual type-specific images; unsupported machine images use an explicitly colored or neutral fallback. Historical types may differ in generic API machine results. Scope is video games only; no anime or manga. Embedded map images still need asset rights clearance. Other location guides and trainer records remain incomplete.
 

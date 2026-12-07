@@ -10,6 +10,8 @@ import {pokemonResult,readPokemonControl} from './discord-pokemon.js';
 import {itemResult,readItemControl} from './discord-item.js';
 import {moveResult,readMoveControl} from './discord-move.js';
 import {abilityResult,readAbilityControl} from './discord-ability.js';
+import {pokegearMessage,readPokegearControl} from './discord-pokegear.js';
+import {pokegearKey} from './pokegear-data.js';
 import {gameTag} from './discord-game-tags.js';
 import {readEditionEmojiIds} from './discord-edition-emojis.js';
 export {locationMessage};
@@ -53,7 +55,7 @@ export async function handleDiscord(request,env,ctx,api) {
   const owner=i.member?.user?.id??i.user?.id;
   let control=null;
   if(i.type===3){
-    try {control=readPokemonControl(i.data,owner)||readItemControl(i.data,owner)||readMoveControl(i.data,owner)||readAbilityControl(i.data,owner)||readLocationControl(i.data,owner)||readGuideControl(i.data,owner,i.message,new URL(request.url).origin);}catch{return Response.json({type:4,data:{content:'Invalid game selection.',flags:64}});}
+    try {control=readPokemonControl(i.data,owner)||readItemControl(i.data,owner)||readMoveControl(i.data,owner)||readAbilityControl(i.data,owner)||readPokegearControl(i.data,owner)||readLocationControl(i.data,owner)||readGuideControl(i.data,owner,i.message,new URL(request.url).origin);}catch{return Response.json({type:4,data:{content:'Invalid game selection.',flags:64}});}
     if(control?.forbidden)return Response.json({type:4,data:{content:'Run your own command to browse.',flags:64}});
     if(!control)return Response.json({type:4,data:{content:'Unknown control.',flags:64}});
   }else if(i.type!==2 || !commands.some(c=>c.name===i.data?.name)) return Response.json({type:4,data:{content:'Unknown command.',flags:64}});
@@ -65,7 +67,9 @@ export async function handleDiscord(request,env,ctx,api) {
     try { const origin=new URL(request.url).origin; const cmd=i.data.name;
     const emojiIds=control||guideCommands.includes(cmd)||['pokemon','item','move','ability','location','events'].includes(cmd)?await readEditionEmojiIds(env,i.application_id):undefined;
     const filters={battle:i.data.options?.find(o=>o.name==='battle')?.value,starter:i.data.options?.find(o=>o.name==='starter')?.value,...control?.filters,emojiIds};
-    if(control?.itemId)payload=await itemResult(api,control.itemId,origin,owner,{...control,emojiIds});
+    const itemLookup=cmd==='item'||cmd==='lookup'&&i.data.options?.find(o=>o.name==='category')?.value==='item';
+    if(control?.pokegear||itemLookup&&pokegearKey(name))payload=pokegearMessage(origin,owner,{...control,emojiIds});
+    else if(control?.itemId)payload=await itemResult(api,control.itemId,origin,owner,{...control,emojiIds});
     else if(control?.moveId)payload=await moveResult(api,env.ASSETS,control.moveId,origin,owner,{...control,emojiIds});
     else if(control?.abilityId)payload=await abilityResult(api,env.ASSETS,control.abilityId,origin,owner,{...control,emojiIds});
     else if(control?.view)payload=await pokemonResult(api,control.id,origin,owner,{...control,emojiIds});

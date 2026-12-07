@@ -16,9 +16,9 @@ export class DiscordPresence {
   const path=new URL(request.url).pathname;
   if(path==='/status'){
    if(this.env.DISCORD_BOT_TOKEN)await this.ensure();
-   const commandRegistration=await this.state.storage?.get(commandStateKey);
-   return Response.json({...this.status(),commandRegistration:commandRegistration??{state:'pending'}});
+   return Response.json(this.status());
   }
+  if(path==='/register-commands'&&request.method==='GET')return Response.json(await this.state.storage.get(commandStateKey)??{state:'pending'});
   if(path==='/register-commands'&&request.method==='POST'){
    if(!this.env.DISCORD_BOT_TOKEN||!this.env.DISCORD_PUBLIC_KEY)return new Response('Not configured',{status:503});
    this.commandSync??=this.registerCommands().finally(()=>{this.commandSync=null;});

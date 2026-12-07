@@ -50,6 +50,7 @@ function namedRows(catalog,category){
  if(category==='character')for(const character of characters)local.set(character.name,title(character.name));
  if(category==='location')for(const [key,place] of Object.entries(supplementalPlaces))local.set(key,place.names.en);
  if(category==='location-area')for(const key of modernEncounterAreaKeys())local.set(key,modernEncounterAreaName(key));
+ if(category==='item')local.set('pokegear','Pokégear');
  const records=Array.from(local,([value,name])=>({value,name:name??title(value)}));
  for(const [value,id,display,more] of catalog?.[category]??[]){
   if(local.has(value)||outsideReleaseScope(category,value))continue;

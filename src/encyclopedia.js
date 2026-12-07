@@ -3,6 +3,7 @@ import {characters} from './characters.js';
 import {supplementalPlaces} from '../public/location-supplement.js';
 import {normalize,LookupError} from './pokeapi.js';
 import {modernEncounterArea,modernEncounterAreaKeys,modernEncounterAreaName} from './modern-encounters.js';
+import {pokegearKey} from './pokegear-data.js';
 const all=[...categories,'character'];
 // The upstream geography and release catalogues also contain spin-off records.
 const orreLocations=new Set(('outskirt-stand phenac-city snagem-hideout shadow-pokemon-lab pyrite-town pyrite-bldg '+
@@ -39,6 +40,7 @@ export function createEncyclopedia(get){
  const data=await get(c+'/?limit='+limit+'&offset='+offset);return {category:c,count:data.count,results:data.results.map(r=>row(c,r)).filter(r=>r.key),offset,limit,source:'PokéAPI'};}
  async function lookup(category,key){const c=categoryOf(category),q=queryOf(key);
  if(c==='character'){const d=characters.find(x=>x.name===q);if(!d)throw new LookupError('Character not in the curated directory yet.',404);return {category:c,key:q,name:label(d.name),data:d,source:d.source,coverage:'Starter directory; not exhaustive.'};}
+ if(c==='item'&&pokegearKey(key))return {category:c,key:'pokegear',name:'Pokégear',data:{name:'pokegear',descriptions:[{language:{name:'en'},description:'The Johto Pokégear provides a phone, a map and a radio. Mom gives it to you at home in New Bark Town.'}]},source:'https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9gear',coverage:'Gold, Silver, Crystal, HeartGold and SoulSilver.'};
  if(outsideReleaseScope(c,q))throw missingResource(c);
  if(c==='location'&&Object.hasOwn(supplementalPlaces,q)){
  const place=supplementalPlaces[q];
@@ -66,6 +68,10 @@ export function createEncyclopedia(get){
  return {category:c,key:d.name||String(d.id??q),name:d.name?label(d.name):label(c)+' #'+(d.id??q),data:d,machineDetails,source:'https://pokeapi.co/api/v2/'+c+'/'+q+'/',coverage:'Data may vary by game; fields reflect the upstream resource.'};}
  async function search(value,category=null){const q=queryOf(value);const selected=category?[categoryOf(category)]:all.filter(c=>!unnamed.has(c));const matches=[],unavailable=[];let incomplete=false;
  if(/^\d+$/.test(q)){if(!category){return {results:[{category:'pokemon',key:q,name:'Pokémon #'+q}],unavailable:[],incomplete:false};}try{const e=await lookup(selected[0],q);return {results:[{category:e.category,key:e.key,name:e.name}],unavailable:[],incomplete:false};}catch(e){if(e.status===404)return {results:[],unavailable:[],incomplete:false};throw e;}}
+ if(selected.includes('item')){
+  const rank=score('pokegear',q.replaceAll('-',''));
+  if(rank<99)matches.push({category:'item',key:'pokegear',name:'Pokégear',rank});
+ }
  if(selected.includes('location'))for(const [key,place] of Object.entries(supplementalPlaces)){
   const name=place.names.en;
   const rank=Math.min(score(normalize(name),q),score(key,q));

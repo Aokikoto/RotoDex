@@ -25,6 +25,7 @@ import {sinnohTrainerInventory} from './sinnoh-trainer-inventory.js';
 import {japaneseKantoSources,kantoTrainerAreas,kantoTrainerInventory} from './kanto-trainer-inventory.js';
 import {archiveRole,titledTrainer} from './trainer-roles.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
+import {hgssCallHours,hgssCallPeriod,hgssGymRematches,hgssRematchSources} from './hgss-gym-rematches.js';
 const slug=s=>String(s??'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const kantoByFile=new Map(Object.entries(kantoTrainerInventory).map(([file,[,rows]])=>
  [file,new Map(rows.map(row=>[row[0],row]))]));
@@ -118,34 +119,11 @@ const hgss={
 for(const id of [245,246,247,418])hgss[id]=['First Battle','Indigo Plateau'];
 for(const id of [702,703,704,705])hgss[id]=['Rematch','Indigo Plateau','After earning all 16 badges'];
 
-const hgssGymSources=[
- 'https://www.serebii.net/heartgoldsoulsilver/gym-rematch.shtml',
- 'https://pokemondb.net/heartgold-soulsilver/gym-rematch',
- 'https://bulbapedia.bulbagarden.net/wiki/Appendix:HeartGold_and_SoulSilver_walkthrough/Section_18#Calling_for_rematches',
-];
-const hgssTimes={morning:'04:00–09:59',day:'10:00–19:59',night:'00:00–03:59 or 20:00–23:59'};
 const hgssGymBattles=new Map();
-for(const [first,rematch,gym,city,day,period] of [
- [20,712,'Violet','violet-city','Saturday','morning'],
- [21,713,'Azalea','azalea-town','Thursday','day'],
- [30,714,'Goldenrod','goldenrod-city','Saturday','day'],
- [31,715,'Ecruteak','ecruteak-city','Tuesday','night'],
- [32,716,'Mahogany','mahogany-town','Monday','morning'],
- [33,717,'Olivine','olivine-city','Wednesday','day'],
- [34,718,'Cianwood','cianwood-city','Wednesday','night'],
- [35,719,'Blackthorn','blackthorn-city','Friday','night'],
- [253,720,'Pewter','pewter-city','Saturday','night'],
- [254,721,'Cerulean','cerulean-city','Wednesday','morning'],
- [255,722,'Vermilion','vermilion-city','Friday','morning'],
- [256,723,'Celadon','celadon-city','Sunday','morning'],
- [257,724,'Fuchsia','fuchsia-city','Monday','day'],
- [258,725,'Saffron','saffron-city','Sunday','day'],
- [259,726,'Seafoam Islands','seafoam-islands','Tuesday','day'],
- [261,727,'Viridian','viridian-city','Sunday','night'],
-]){
+for(const [first,rematch,,gym,city,day,period] of hgssGymRematches){
  hgssGymBattles.set(String(first),{kind:'First Battle',area:gym+' Gym',key:city,referenceArea:city,verified:true});
  hgssGymBattles.set(String(rematch),{kind:'Rematch',area:'Fighting Dojo, Saffron City',key:'saffron-city',
-  referenceArea:'saffron-city',verified:true,sources:hgssGymSources,callWindow:{day,period:period==='day'?'daytime':period,hours:hgssTimes[period]}});
+  referenceArea:'saffron-city',verified:true,sources:hgssRematchSources,callWindow:{day,period:hgssCallPeriod[period],hours:hgssCallHours[period]}});
 }
 export function archiveEncounterLabel(file,row,ordinal,count,game){
  const [,display,rawName,trainerClass,location,,party,id,battleType]=row;

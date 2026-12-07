@@ -36,6 +36,8 @@ test('scheduled registration verifies the desired schema once per revision',asyn
  assert.deepEqual(concurrent,first);
  assert.deepEqual(await invoke(),first);
  assert.equal(fetcher.mock.callCount(),3);
+ const status=await object.fetch(new Request('https://presence.internal/register-commands'));
+ assert.deepEqual(await status.json(),first);
 });
 
 test('registration retains guild settings and upserts and verifies only global commands',async()=>{

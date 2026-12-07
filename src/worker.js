@@ -10,12 +10,13 @@ import {encounterGame,gameVersions} from './discord-locations.js';
 import {worldEncounters} from './world-encounters.js';
 const api=createPokeAPI();
 api.dex=createEncyclopedia(api.get);
+const commandRegistrar=env=>env.PRESENCE.get(env.PRESENCE.idFromName('rotodex-global-commands'));
 export default {
   async scheduled(_event,env,ctx){
     if(env.DISCORD_BOT_TOKEN&&env.PRESENCE){
       const presence=env.PRESENCE.get(env.PRESENCE.idFromName('rotodex-gateway'));
       ctx.waitUntil(presence.fetch('https://presence.internal/status'));
-      if(env.DISCORD_PUBLIC_KEY)ctx.waitUntil(presence.fetch('https://presence.internal/register-commands',{method:'POST'}));
+      if(env.DISCORD_PUBLIC_KEY)ctx.waitUntil(commandRegistrar(env).fetch('https://presence.internal/register-commands',{method:'POST'}));
     }
     if(env.DISCORD_BOT_TOKEN&&env.EDITION_EMOJIS)ctx.waitUntil(syncEditionEmojis(env).catch(()=>console.warn('Edition emoji registry unavailable')));
   },
@@ -26,10 +27,11 @@ export default {
       const headers={'Cache-Control':'no-store'};
       if(!env.DISCORD_BOT_TOKEN||!env.PRESENCE)return Response.json({configured:false,connected:false},{headers});
       try{
-        const [r,editionEmojis]=await Promise.all([
+        const [r,editionEmojis,commandRegistration]=await Promise.all([
           env.PRESENCE.get(env.PRESENCE.idFromName('rotodex-gateway')).fetch('https://presence.internal/status'),editionEmojiStatus(env),
+          commandRegistrar(env).fetch('https://presence.internal/register-commands').then(response=>response.json()).catch(()=>({state:'unavailable'})),
         ]);
-        return Response.json({...await r.json(),editionEmojis},{headers});
+        return Response.json({...await r.json(),editionEmojis,commandRegistration},{headers});
       }catch{return Response.json({configured:true,connected:false,phase:'durable-object-error'},{status:503,headers});}
     }
     if(url.pathname==='/api/world'){

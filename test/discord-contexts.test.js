@@ -267,4 +267,27 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.match(responseMessage.embeds[0].fields.find(field=>field.name==='Outside Battle').value,/50%.*at least 5 levels lower/);
  assert.deepEqual(await pick(1,'bundle-gsc'),{type:6});
  assert.match(responseMessage.embeds[0].description,/predate Abilities/);
+
+ assert.deepEqual((await complete('item','name','poké gear')).data.choices[0],{name:'Pokégear',value:'pokegear'});
+ const gear=await interact(2,{name:'item',options:[{name:'name',value:'PokéGear'}]});
+ assert.deepEqual(gear,{type:5});
+ assert.equal(responseMessage.embeds.length,1);
+ assert.match(responseMessage.embeds[0].fields.find(field=>field.name==='EXPN Card').value,/Lavender Radio Tower.*Machine Part/);
+ assert.equal((await pick(0,'gyms',otherUser)).data.flags,64);
+ assert.deepEqual(await pick(0,'gyms'),{type:6});
+ assert.equal(responseMessage.components[2].components[0].options.length,16);
+ assert.match(responseMessage.embeds[0].fields[0].value,/Department Store 4F.*Mondays/);
+ assert.match(responseMessage.embeds[0].fields[1].value,/Saturday morning · 04:00–09:59/);
+ assert.deepEqual(await pick(2,'Blue'),{type:6});
+ assert.match(responseMessage.embeds[0].fields[0].value,/Daisy Oak.*seven massages/);
+ assert.match(responseMessage.embeds[0].fields[1].value,/Sunday night/);
+ assert.deepEqual(await pick(0,'radio'),{type:6});
+ assert.match(responseMessage.embeds[0].fields.find(field=>field.name.includes('Hoenn Sound')).value,/Wednesday/);
+ assert.match(responseMessage.embeds[0].fields.find(field=>field.name.includes('Sinnoh Sound')).value,/Thursday/);
+ assert.deepEqual(await pick(1,'bundle-gsc'),{type:6});
+ assert.equal(responseMessage.embeds[0].fields.find(field=>field.name.includes('Buena')).name,'Johto 10.5 · Buena’s Password (Crystal)');
+ assert.deepEqual(await pick(0,'contacts'),{type:6});
+ assert.equal(responseMessage.embeds[0].fields.some(field=>field.name==='Buena'),false);
+ assert.deepEqual(await pick(2,'crystal'),{type:6});
+ assert.match(responseMessage.embeds[0].fields.find(field=>field.name==='Buena').value,/30 Blue Card points/);
 });
