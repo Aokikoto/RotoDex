@@ -9,6 +9,11 @@ const applicationId='123456789012345678';
 const owner='987654321012345678';
 const otherUser='987654321012345679';
 const guild='112233445566778899';
+const emojiIds={'bundle-hgss':'123456789012345601',emerald:'123456789012345602','legends-za':'123456789012345603'};
+const editionEmojis={
+ idFromName:name=>name,
+ get:()=>({fetch:async()=>Response.json({applicationId,ids:emojiIds})}),
+};
 const catalogs=new Map(await Promise.all(['move-data/1.json','move-data/5.json','move-data/9.json','discord-catalog.json','discord-abilities.json','discord-berries.json'].map(async path=>[
  '/'+path,await readFile(new URL('../public/'+path,import.meta.url),'utf8'),
 ])));
@@ -106,7 +111,8 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
    method:'POST',body,headers:{'X-Signature-Ed25519':signature,'X-Signature-Timestamp':stamp},
   });
   const tasks=[];
-  const response=await handleDiscord(request,{DISCORD_PUBLIC_KEY:publicKey,ASSETS:assets},{waitUntil:task=>tasks.push(task)},api);
+  const env={DISCORD_PUBLIC_KEY:publicKey,ASSETS:assets,DISCORD_BOT_TOKEN:'fixture-bot-token',EDITION_EMOJIS:editionEmojis};
+  const response=await handleDiscord(request,env,{waitUntil:task=>tasks.push(task)},api);
   await Promise.all(tasks);
   return response.json();
  }
@@ -391,12 +397,20 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  const [natureMenu]=responseMessage.components[0].components;
  assert.equal(natureMenu.type,3);
  assert.equal(natureMenu.options.length,19);
- assert.equal(natureMenu.options[0].label,'Overview');
- assert.ok(natureMenu.options.every(option=>option.value==='overview'||option.label.startsWith('Pokémon ')&&!option.emoji));
+ assert.deepEqual(natureMenu.options[0],{value:'overview',label:'Overview',default:true});
+ assert.ok(natureMenu.options.slice(1).every(option=>option.label.startsWith('Pokémon ')&&option.emoji?.name));
+ const natureOption=(value,menu=natureMenu)=>menu.options.find(option=>option.value===value);
+ assert.deepEqual(natureOption('bundle-hgss').emoji,{id:emojiIds['bundle-hgss'],name:'rd_bundle_hgss'});
+ assert.deepEqual(natureOption('bundle-emerald').emoji,{id:emojiIds.emerald,name:'rd_emerald'});
+ assert.deepEqual(natureOption('bundle-za').emoji,{id:emojiIds['legends-za'],name:'rd_legends_za'});
+ assert.deepEqual(natureOption('bundle-bdsp').emoji,{name:'🟦'});
  assert.equal((await pick(0,'bundle-emerald',otherUser)).data.flags,64);
  assert.equal((await pick(0,'bundle-gsc')).data.content,'Unknown control.');
  assert.deepEqual(await pick(0,'bundle-emerald'),{type:6});
  assert.equal(responseMessage.embeds[0].description,'Pokémon Emerald');
+ assert.deepEqual(natureOption('bundle-emerald',responseMessage.components[0].components[0]),{
+  ...natureOption('bundle-emerald'),default:true,
+ });
  assert.match(natureFields()['Battle Palace'],/Attack 38%.*Defense 31%.*\n.*Attack 70%/);
  assert.match(natureFields()['Breeding with an Everstone'],/female parent or Ditto.*50%/);
  assert.match(natureFields().Synchronize,/50%/);

@@ -1,5 +1,6 @@
 import {label} from '../public/catalog.js';
 import {abilityFieldEffect} from './ability-effects.js';
+import {gameOptionEmoji} from './discord-game-tags.js';
 import {itemLocations} from './discord-item.js';
 import {mapGameBundles} from './map-game-bundles.js';
 
@@ -81,7 +82,7 @@ export function readNatureControl(data,owner){
  return {natureId,game};
 }
 
-export async function natureResult(api,query,origin,owner,{game='overview'}={}){
+export async function natureResult(api,query,origin,owner,{game='overview',emojiIds}={}){
  const entry=await api.dex.lookup('nature',query);
  const data=entry.data;
  const name=data.names?.find(row=>row.language?.name==='en')?.name??entry.name;
@@ -99,7 +100,9 @@ export async function natureResult(api,query,origin,owner,{game='overview'}={}){
   fields:[field('Stat Effects',statText),field('Flavor Preferences',flavorText),...(bundle?gameFields(entry,name,bundle,origin):[overview])],
   color:0x27C7E8,footer:{text:'RotoDex · PokéAPI · Bulbapedia · Serebii'},
  };
- const options=[{value:'overview',label:'Overview'},...games.map(bundle=>({value:bundle.id,label:bundle.name}))];
+ const options=[{value:'overview',label:'Overview'},...games.map(bundle=>({
+  value:bundle.id,label:bundle.name,...gameOptionEmoji(bundle.id,emojiIds),
+ }))];
  const components=owner&&/^\d{1,10}$/.test(String(data.id))?[{type:1,components:[{
   type:3,custom_id:'rdnature:'+data.id+':'+owner,placeholder:'Choose a game for Nature methods',min_values:1,max_values:1,
   options:options.map(option=>({...option,default:option.value===game})),
