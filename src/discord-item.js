@@ -54,7 +54,7 @@ function guideLocations(key,byGame){
  }
 }
 
-function itemLocations(key){
+export function itemLocations(key){
  const index=JSON.parse(itemCatalog[key]?.[1]??'{}');
  const byGame=new Map();
  for(const [bundle,rows] of Object.entries(index)){

@@ -41,6 +41,16 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
    evolution:{name:'pikachu',conditions:[],children:[{name:'raichu',conditions:[{trigger:'use-item',item:'thunder-stone'}],children:[]}]},
   }),
   dex:createEncyclopedia(async path=>{
+   if(['nature/adamant/','nature/11/'].includes(path))return {
+    id:11,name:'adamant',increased_stat:{name:'attack'},decreased_stat:{name:'special-attack'},
+    likes_flavor:{name:'spicy'},hates_flavor:{name:'dry'},
+    move_battle_style_preferences:[['attack',38,70],['defense',31,15],['support',31,15]].map(([name,high_hp_preference,low_hp_preference])=>({
+     move_battle_style:{name},high_hp_preference,low_hp_preference,
+    })),
+   };
+   if(path==='nature/1/')return {
+    id:1,name:'hardy',increased_stat:null,decreased_stat:null,likes_flavor:null,hates_flavor:null,
+   };
    if(['ability/intimidate/','ability/22/'].includes(path))return {
     id:22,name:'intimidate',generation:{name:'generation-iii'},
     flavor_text_entries:[['scarlet-violet','The Pokémon intimidates opposing Pokémon.'],['emerald','Lowers the foe’s ATTACK.']].map(([name,flavor_text])=>({
@@ -369,4 +379,43 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.deepEqual(await berry('hyper-cheri','bundle-za'),{type:5});
  assert.match(responseMessage.embeds[0].description,/Mega Dimension/);
  assert.match(responseMessage.embeds[0].fields[1].value,/donut ingredient/);
+
+ assert.deepEqual((await complete('nature','name','adam')).data.choices,[{name:'Adamant',value:'adamant'}]);
+ const nature=value=>interact(2,{name:'nature',options:[{name:'name',value}]});
+ const natureFields=()=>Object.fromEntries(responseMessage.embeds[0].fields.map(field=>[field.name,field.value]));
+ assert.deepEqual(await nature('adamant'),{type:5});
+ assert.equal(responseMessage.embeds.length,1);
+ assert.equal(responseMessage.embeds[0].title,'Adamant Nature');
+ assert.match(natureFields()['Stat Effects'],/\+10% Attack.*−10% Sp\. Atk/);
+ assert.match(natureFields()['Flavor Preferences'],/Likes\*\* Spicy.*Dislikes\*\* Dry/);
+ const [natureMenu]=responseMessage.components[0].components;
+ assert.equal(natureMenu.type,3);
+ assert.equal(natureMenu.options.length,19);
+ assert.equal(natureMenu.options[0].label,'Overview');
+ assert.ok(natureMenu.options.every(option=>option.value==='overview'||option.label.startsWith('Pokémon ')&&!option.emoji));
+ assert.equal((await pick(0,'bundle-emerald',otherUser)).data.flags,64);
+ assert.equal((await pick(0,'bundle-gsc')).data.content,'Unknown control.');
+ assert.deepEqual(await pick(0,'bundle-emerald'),{type:6});
+ assert.equal(responseMessage.embeds[0].description,'Pokémon Emerald');
+ assert.match(natureFields()['Battle Palace'],/Attack 38%.*Defense 31%.*\n.*Attack 70%/);
+ assert.match(natureFields()['Breeding with an Everstone'],/female parent or Ditto.*50%/);
+ assert.match(natureFields().Synchronize,/50%/);
+ assert.equal(natureFields()['Matching Mint'],undefined);
+ assert.deepEqual(await pick(0,'bundle-lgpe'),{type:6});
+ assert.match(natureFields()['Madam Celadon'],/midnight.*\*\*Red\*\* first and \*\*Blue\*\* second/);
+ assert.deepEqual(await pick(0,'bundle-sv'),{type:6});
+ assert.match(natureFields()['Matching Mint'],/Adamant Mint.*\n.*Chansey Supply.*20,000.*six Gym Badges/);
+ assert.match(natureFields()['Toxel Evolution'],/Amped Form Toxtricity/);
+ assert.ok(!natureFields().Synchronize);
+ assert.deepEqual(await pick(0,'bundle-za'),{type:6});
+ assert.match(natureFields()['Matching Mint'],/Lumiose City.*Rouge Sector 1/);
+ assert.deepEqual(await nature('1'),{type:5});
+ assert.equal(natureFields()['Stat Effects'],'Neutral stat modifiers');
+ assert.equal(natureFields()['Flavor Preferences'],'Neutral flavor preferences');
+ assert.deepEqual(await pick(0,'bundle-lgpe'),{type:6});
+ assert.match(natureFields()['Madam Celadon'],/\*\*Red\*\* first and \*\*Red\*\* second/);
+ assert.deepEqual(await pick(0,'bundle-swsh'),{type:6});
+ assert.match(natureFields()['Matching Mint'],/Serious Mint.*\n.*Wyndon Battle Tower for 50 BP/);
+ assert.deepEqual(await pick(0,'overview'),{type:6});
+ assert.ok(!natureFields()['Matching Mint']);
 });
