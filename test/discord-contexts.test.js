@@ -14,7 +14,7 @@ const editionEmojis={
  idFromName:name=>name,
  get:()=>({fetch:async()=>Response.json({applicationId,ids:emojiIds})}),
 };
-const catalogs=new Map(await Promise.all(['move-data/1.json','move-data/5.json','move-data/9.json','discord-catalog.json','discord-abilities.json','discord-berries.json','discord-types.json','discord-evolutions.json'].map(async path=>[
+const catalogs=new Map(await Promise.all(['move-data/1.json','move-data/5.json','move-data/9.json','discord-catalog.json','discord-abilities.json','discord-berries.json','discord-types.json','discord-evolutions.json','discord-breeding.json'].map(async path=>[
  '/'+path,await readFile(new URL('../public/'+path,import.meta.url),'utf8'),
 ])));
 const assets={fetch:request=>{
@@ -477,4 +477,25 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.deepEqual(await pickEvolution('bundle-swsh'),{type:6});
  assert.match(branch('Leafeon').components[0].content,/Use Leaf Stone/);
  assert.equal(evolutionChildren().filter(row=>row.type===9).length,9);
+
+ assert.deepEqual((await complete('breeding','name','field')).data.choices,[{name:'Field',value:'ground'}]);
+ assert.deepEqual((await complete('breeding','name','dragon')).data.choices,[{name:'Dragon',value:'dragon'}]);
+ assert.deepEqual(await interact(2,{name:'breeding',options:[{name:'name',value:'dragon'}]}),{type:5});
+ assert.equal(responseMessage.embeds.length,1);
+ assert.match(responseMessage.embeds[0].fields.find(field=>field.name==='Where to Picnic').value,/basket/);
+ assert.match(responseMessage.embeds[0].fields.find(field=>field.name==='Egg Moves').value,/Mirror Herb/);
+ const [breedingGames]=responseMessage.components[1].components;
+ assert.deepEqual(breedingGames.options.find(option=>option.value==='bundle-hgss').emoji,{
+  id:emojiIds['bundle-hgss'],name:'rd_bundle_hgss',
+ });
+ assert.equal((await pick(1,'bundle-hgss',otherUser)).data.flags,64);
+ assert.deepEqual(await pick(1,'bundle-hgss'),{type:6});
+ assert.match(responseMessage.embeds[0].fields.find(field=>field.name==='Where to Breed').value,/Route 34 Day Care/);
+ assert.deepEqual(await pick(0,'pokemon'),{type:6});
+ assert.match(responseMessage.embeds[0].description,/\[Charmander\].*Monster \/ Dragon/);
+ assert.deepEqual(await pick(1,'bundle-sv'),{type:6});
+ const [breedingPages]=responseMessage.components[2].components;
+ assert.ok(breedingPages.options.every(option=>!/^(Page |\d+$)/.test(option.label)));
+ assert.deepEqual(await pick(2,breedingPages.options.at(-1).value),{type:6});
+ assert.ok(responseMessage.components[2].components[0].options.at(-1).default);
 });

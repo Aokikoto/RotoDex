@@ -1,5 +1,6 @@
 import {label} from '../public/catalog.js';
 import {abilityFieldEffect} from './ability-effects.js';
+import {everstoneRule} from './breeding-mechanics.js';
 import {gameOptionEmoji} from './discord-game-tags.js';
 import {itemLocations} from './discord-item.js';
 import {mapGameBundles} from './map-game-bundles.js';
@@ -8,12 +9,6 @@ const statNames={attack:'Attack',defense:'Defense','special-attack':'Sp. Atk','s
 const games=mapGameBundles.filter(bundle=>!['rby','rbg-jp','gsc'].includes(bundle.key));
 const synchronizeGames=['emerald','dp','platinum','hgss','bw','b2w2','xy','oras','sm','usum','swsh','bdsp'];
 
-// https://bulbapedia.bulbagarden.net/wiki/Everstone
-const breeding=[
- {games:['emerald','dp','platinum'],text:'A female parent or Ditto holding an Everstone has a 50% chance to pass on its Nature.'},
- {games:['hgss','bw'],text:'Either parent holding an Everstone has a 50% chance to pass on its Nature.'},
- {games:['b2w2','xy','oras','sm','usum','swsh','bdsp','sv'],text:'Give an Everstone to the parent with the desired Nature to guarantee it passes on. If both parents hold one, each has an equal chance.'},
-];
 const mintSources={
  swsh:'Buy it at the Wyndon Battle Tower for 50 BP.',
  bdsp:'Buy it at the Battle Park for 50 BP.',
@@ -42,9 +37,8 @@ function gameFields(entry,name,bundle,origin){
   'A feeder can favor wild Pokémon with Natures that like the Pokéblock you leave in it. The result depends on the Pokéblock’s flavor mix.'));
  if(key==='frlg')fields.push(field('Catching and Hatching','Check the Pokémon’s summary after catching it or hatching its Egg.'));
  if(synchronizeGames.includes(key))fields.push(field('Synchronize',abilityFieldEffect('synchronize',key)));
- const rule=breeding.find(rule=>rule.games.includes(key));
- if(rule)fields.push(field('Breeding with an Everstone',rule.text+
-  (['dp','platinum','hgss'].includes(key)?' In these games, the effect requires parents from games in the same language.':'')));
+ const rule=everstoneRule(key);
+ if(rule)fields.push(field('Breeding with an Everstone',rule));
  if(key==='lgpe'){
   const first=flowers[increased??neutralStats[entry.key]];
   const second=flowers[decreased??neutralStats[entry.key]];

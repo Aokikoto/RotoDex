@@ -1,6 +1,7 @@
 import {aliases,categories,label,unnamed} from '../public/catalog.js';
 import {supplementalPlaces} from '../public/location-supplement.js';
 import {characters} from './characters.js';
+import {eggGroups} from './egg-groups.js';
 import {categoryOf,outsideReleaseScope} from './encyclopedia.js';
 import {modernEncounterAreaKeys,modernEncounterAreaName} from './modern-encounters.js';
 import {gameName,versionGroupVersions} from './game-versions.js';
@@ -141,6 +142,9 @@ export async function lookupChoices(command,options,assets,origin){
  const query=fold(focused.value);
  if(command==='tm')return machineChoices(await loadDiscordAsset(assets,origin,'discord-catalog.json'),options,focused,query);
  if(command==='berry')return berryChoices(await loadDiscordAsset(assets,origin,'discord-berries.json'),options,focused,query);
+ if(command==='breeding'&&focused.name==='name')return rankedChoices(eggGroups.map(group=>({
+  name:group.name,value:group.key,keys:[group.id,...group.aliases,group.name+' Egg Group'],
+ })),query);
  if(command==='lookup'&&focused.name==='category'){
   return rankedChoices([...searchable,...unnamed].map(value=>({
    value,name:title(value),keys:Object.keys(aliases).filter(alias=>aliases[alias]===value),

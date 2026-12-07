@@ -15,6 +15,7 @@ import {berryResult,readBerryControl} from './discord-berry.js';
 import {natureResult,readNatureControl} from './discord-nature.js';
 import {typeResult,readTypeControl} from './discord-type.js';
 import {evolutionResult,readEvolutionControl} from './discord-evolution.js';
+import {breedingResult,readBreedingControl} from './discord-breeding.js';
 import {pokegearMessage,readPokegearControl} from './discord-pokegear.js';
 import {pokegearKey} from './pokegear-data.js';
 import {gameTag} from './discord-game-tags.js';
@@ -68,7 +69,7 @@ export async function handleDiscord(request,env,ctx,api) {
   const owner=i.member?.user?.id??i.user?.id;
   let control=null;
   if(i.type===3){
-    try {control=readPokemonControl(i.data,owner)||readItemControl(i.data,owner)||readMoveControl(i.data,owner)||readAbilityControl(i.data,owner)||readMachineControl(i.data,owner)||readBerryControl(i.data,owner)||readNatureControl(i.data,owner)||readTypeControl(i.data,owner)||readEvolutionControl(i.data,owner)||readPokegearControl(i.data,owner)||readLocationControl(i.data,owner)||readGuideControl(i.data,owner,i.message,new URL(request.url).origin);}catch{return Response.json({type:4,data:{content:'Invalid game selection.',flags:64}});}
+    try {control=readPokemonControl(i.data,owner)||readItemControl(i.data,owner)||readMoveControl(i.data,owner)||readAbilityControl(i.data,owner)||readMachineControl(i.data,owner)||readBerryControl(i.data,owner)||readNatureControl(i.data,owner)||readTypeControl(i.data,owner)||readEvolutionControl(i.data,owner)||readBreedingControl(i.data,owner)||readPokegearControl(i.data,owner)||readLocationControl(i.data,owner)||readGuideControl(i.data,owner,i.message,new URL(request.url).origin);}catch{return Response.json({type:4,data:{content:'Invalid game selection.',flags:64}});}
     if(control?.forbidden)return Response.json({type:4,data:{content:'Run your own command to browse.',flags:64}});
     if(!control)return Response.json({type:4,data:{content:'Unknown control.',flags:64}});
   }else if(i.type!==2 || !commands.some(c=>c.name===i.data?.name)) return Response.json({type:4,data:{content:'Unknown command.',flags:64}});
@@ -78,7 +79,7 @@ export async function handleDiscord(request,env,ctx,api) {
   ctx.waitUntil((async()=>{
     let payload;
     try { const origin=new URL(request.url).origin; const cmd=i.data.name;
-    const emojiIds=control||guideCommands.includes(cmd)||['pokemon','item','move','ability','tm','berry','nature','type','evolution','location','events'].includes(cmd)?await readEditionEmojiIds(env,i.application_id):undefined;
+    const emojiIds=control||guideCommands.includes(cmd)||['pokemon','item','move','ability','tm','berry','nature','type','evolution','breeding','location','events'].includes(cmd)?await readEditionEmojiIds(env,i.application_id):undefined;
     const filters={battle:i.data.options?.find(o=>o.name==='battle')?.value,starter:i.data.options?.find(o=>o.name==='starter')?.value,...control?.filters,emojiIds};
     const itemLookup=cmd==='item'||cmd==='lookup'&&i.data.options?.find(o=>o.name==='category')?.value==='item';
     if(control?.pokegear||itemLookup&&pokegearKey(name))payload=pokegearMessage(origin,owner,{...control,emojiIds});
@@ -90,6 +91,7 @@ export async function handleDiscord(request,env,ctx,api) {
     else if(control?.natureId)payload=await natureResult(api,control.natureId,origin,owner,{...control,emojiIds});
     else if(control?.typeKey)payload=await typeResult(env.ASSETS,control.typeKey,origin,owner,{...control,emojiIds});
     else if(control?.evolutionId)payload=await evolutionResult(env.ASSETS,control.evolutionId,origin,owner,{...control,emojiIds});
+    else if(control?.eggGroup)payload=await breedingResult(env.ASSETS,control.eggGroup,origin,owner,{...control,emojiIds});
     else if(control?.view)payload=await pokemonResult(api,control.id,origin,owner,{...control,emojiIds});
     else if(control?.cmd){if(control.action==='menu')payload=await filteredGuidePicker(api,control.cmd,control.name,owner,origin,emojiIds);else {const result=control.cmd==='game'?await gameResult(api,control.game,origin,filters.edition,emojiIds):await guideResult(api,control.cmd,control.name,control.game,origin,control.page,filters);payload=withGuideControls(result,control.cmd,control.name,control.game,owner,origin,filters);}}
     else if(control){const p=await locationsForSelection(api,control.id,control.action==='menu'?null:control.game);payload=control.action==='menu'?locationPicker(p,control.eventOnly,owner,emojiIds):{content:null,...locationMessage(p,origin,control.eventOnly,control.page,owner,emojiIds)};}
@@ -102,6 +104,7 @@ export async function handleDiscord(request,env,ctx,api) {
     else if(cmd==='nature')payload=await natureResult(api,name,origin,owner,{emojiIds});
     else if(cmd==='type')payload=await typeResult(env.ASSETS,name,origin,owner,{emojiIds});
     else if(cmd==='evolution')payload=await evolutionResult(env.ASSETS,name,origin,owner,{emojiIds});
+    else if(cmd==='breeding')payload=await breedingResult(env.ASSETS,name,origin,owner,{emojiIds});
     else if(cmd==='location'||cmd==='events'){
       const selected=mapGameSelection(game);
       if(cmd==='location'&&!selected)throw new LookupError('Choose a game bundle with recorded locations.',400);
