@@ -158,5 +158,6 @@ export async function lookupChoices(command,options,assets,origin){
  }
  if(!category||command==='game'||focused.name!=='name')return [];
  const catalog=category==='character'?null:await loadDiscordAsset(assets,origin,'discord-catalog.json');
- return rankedChoices(namedRows(catalog,category),query);
+ const rows=namedRows(catalog,category);
+ return rankedChoices(command==='type'?rows.filter(row=>row.value!=='shadow'):rows,query);
 }

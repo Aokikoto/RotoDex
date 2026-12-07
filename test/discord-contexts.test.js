@@ -14,7 +14,7 @@ const editionEmojis={
  idFromName:name=>name,
  get:()=>({fetch:async()=>Response.json({applicationId,ids:emojiIds})}),
 };
-const catalogs=new Map(await Promise.all(['move-data/1.json','move-data/5.json','move-data/9.json','discord-catalog.json','discord-abilities.json','discord-berries.json'].map(async path=>[
+const catalogs=new Map(await Promise.all(['move-data/1.json','move-data/5.json','move-data/9.json','discord-catalog.json','discord-abilities.json','discord-berries.json','discord-types.json'].map(async path=>[
  '/'+path,await readFile(new URL('../public/'+path,import.meta.url),'utf8'),
 ])));
 const assets={fetch:request=>{
@@ -432,4 +432,31 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.match(natureFields()['Matching Mint'],/Serious Mint.*\n.*Wyndon Battle Tower for 50 BP/);
  assert.deepEqual(await pick(0,'overview'),{type:6});
  assert.ok(!natureFields()['Matching Mint']);
+
+ assert.deepEqual((await complete('type','name','fai')).data.choices,[{name:'Fairy',value:'fairy'}]);
+ assert.deepEqual((await complete('type','name','shadow')).data.choices,[]);
+ const lookupType=value=>interact(2,{name:'type',options:[{name:'name',value}]});
+ assert.deepEqual(await lookupType('fairy'),{type:5});
+ assert.equal(responseMessage.embeds.length,1);
+ assert.equal(responseMessage.embeds[0].title,'Fairy Type');
+ const [typeGames]=responseMessage.components[1].components;
+ assert.equal(typeGames.options[0].value,'bundle-xy');
+ assert.deepEqual(typeGames.options.at(-1).emoji,{id:emojiIds['legends-za'],name:'rd_legends_za'});
+ assert.equal((await pick(1,'bundle-sv',otherUser)).data.flags,64);
+ assert.deepEqual(await pick(1,'bundle-sv'),{type:6});
+ assert.deepEqual(await pick(0,'pokemon'),{type:6});
+ assert.equal(responseMessage.embeds[0].title,'Fairy Type — Pokémon');
+ const [pokemonRanges]=responseMessage.components[2].components;
+ assert.ok(pokemonRanges.options.every(option=>!/^(Page |\d+$)/.test(option.label)));
+ assert.deepEqual(await pick(2,pokemonRanges.options[1].value),{type:6});
+ assert.equal(responseMessage.components[2].components[0].options[1].default,true);
+ assert.deepEqual(await lookupType('17'),{type:5});
+ assert.deepEqual(await pick(0,'moves'),{type:6});
+ assert.deepEqual(await pick(2,'special'),{type:6});
+ assert.match(responseMessage.embeds[0].description,/\[Dark Void\].*· Special/);
+ assert.deepEqual(await pick(1,'bundle-gsc'),{type:6});
+ assert.match(responseMessage.embeds[0].description,/\[Bite\].*· Special/);
+ assert.deepEqual(await pick(1,'bundle-hgss'),{type:6});
+ assert.deepEqual(await pick(2,'physical'),{type:6});
+ assert.match(responseMessage.embeds[0].description,/\[Bite\].*· Physical/);
 });
