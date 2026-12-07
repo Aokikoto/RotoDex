@@ -87,7 +87,7 @@ def machine_names(cache, moves, groups):
                 names[str(index)] = None
                 continue
             code = code[:2] + str(number).zfill(3)
-        names[str(index)] = [code, moves[row['move_id']], game]
+        names[str(index)] = [code, moves[row['move_id']], game, int(row['move_id']), int(row['item_id'])]
     return names
 
 

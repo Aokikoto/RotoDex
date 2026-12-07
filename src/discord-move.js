@@ -15,7 +15,7 @@ const clip=(text,max)=>text.length>max?text.slice(0,max-1)+'…':text;
 const select=(custom_id,placeholder,options)=>({type:1,components:[{type:3,custom_id,placeholder,min_values:1,max_values:1,options}]});
 const gameFor=group=>versionGroupVersions[group]??[];
 
-function groupName(group){
+export function groupName(group){
  return expansions[group]??gameFor(group).map(releaseName).join(' / ');
 }
 
@@ -76,7 +76,7 @@ function describeMove(entry,bundle,groups,flavor,records,emojiIds){
  return {description:clip([description,editionTags].filter(Boolean).join('\n\n'),3500),fields};
 }
 
-function machineRows(groups,records){
+export function machineRows(groups,records,emojiIds){
  const codes=new Map();
  for(const group of groups)for(const [code,locations] of records[group]?.[0]??[]){
   if(!codes.has(code))codes.set(code,{groups:[],locations:new Map()});
@@ -89,8 +89,9 @@ function machineRows(groups,records){
  }
  return [...codes].map(([code,entry])=>{
   const groupLabel=entry.groups.join()===groups.join()?'':' · '+entry.groups.map(groupName).join(' / ');
+  const documented=new Set([...entry.locations.values()].flat());
   const lines=[...entry.locations].map(([location,releases])=>'- '+location+
-   (releases[0]===entry.groups[0]||releases.length===entry.groups.length?'':' · '+releases.map(groupName).join(' / ')));
+   (releases.length===documented.size?'':' · '+releases.map(groupName).join(' / ')+' '+gameTags(releases.flatMap(gameFor),emojiIds)));
   return {name:code+groupLabel,value:clip(lines.join('\n')||'Acquisition location has not been documented.',1024)};
  });
 }
@@ -102,7 +103,7 @@ function levelText(method,level,enhancement,group,codes){
  return enhancement&&enhancements[group]?learned+' ('+enhancements[group]+' '+enhancement+')':learned;
 }
 
-function learnRows(groups,records,names,method,emojiIds){
+export function learnRows(groups,records,names,method,emojiIds){
  const learners=new Map();
  const machines=groups.flatMap(group=>records[group]?.[0]??[]);
  for(const group of groups){
@@ -167,7 +168,7 @@ export function moveMessage(entry,origin,owner,catalog,{view='details',game=null
   }
  }else if(view==='machines'){
   embed.description=bundle.name;
-  embed.fields=machineRows(groups,records);
+  embed.fields=machineRows(groups,records,emojiIds);
  }else{
   Object.assign(embed,describeMove(entry,bundle,groups,flavor,records,emojiIds));
  }

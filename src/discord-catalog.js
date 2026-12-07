@@ -3,8 +3,8 @@ import {supplementalPlaces} from '../public/location-supplement.js';
 import {characters} from './characters.js';
 import {categoryOf,outsideReleaseScope} from './encyclopedia.js';
 import {modernEncounterAreaKeys,modernEncounterAreaName} from './modern-encounters.js';
-import {versionGroupVersions} from './game-versions.js';
-import {mapExpansions,mapGameBundles,releaseName} from './map-game-bundles.js';
+import {gameName,versionGroupVersions} from './game-versions.js';
+import {mapBundleFor,mapExpansions,mapGameBundles,releaseName} from './map-game-bundles.js';
 
 export const shortcuts={move:'move',ability:'ability',item:'item',berry:'berry',area:'location-area',region:'region',game:'version',nature:'nature',type:'type',character:'character',species:'pokemon-species',form:'pokemon-form',breeding:'egg-group',tm:'machine',evolution:'evolution-chain'};
 
@@ -12,6 +12,11 @@ const searchable=[...categories.filter(category=>!unnamed.has(category)),'charac
 const fold=value=>String(value??'').normalize('NFKD').toLowerCase().replace(/♀/g,'f').replace(/♂/g,'m').replace(/[^\p{L}\p{N}]/gu,'');
 const title=key=>label(key).replace(/^Pokemon\b/,'Pokémon');
 const choicesLimit=25;
+
+export const machineOptions=[
+ {name:'game',description:'Choose a Pokémon game bundle',type:3,required:true,autocomplete:true},
+ {name:'name',description:'Choose a TM, HM or TR by number or move name',type:3,required:true,autocomplete:true},
+];
 
 export async function loadDiscordAsset(assets,origin,file){
  if(!assets)return null;
@@ -45,6 +50,49 @@ function describeMachine([code,move,group]){
  return {name:code+' · '+move+' · '+game+(expansion?' · '+expansion:''),keys:[code,move,game]};
 }
 
+export function machineBundle(value){
+ const key=fold(value);
+ if(!key)return null;
+ return mapBundleFor(value)??mapGameBundles.find(bundle=>[
+  bundle.key,bundle.name,bundle.name.replace(/^Pokémon /,''),...bundle.versions,...bundle.versions.map(gameName),
+ ].some(name=>fold(name)===key))??null;
+}
+
+export function machineEntries(catalog,bundle){
+ return (catalog?.machine??[]).flatMap(([id,,[code,move,group,moveId,itemId]])=>
+  !bundle||versionGroupVersions[group]?.some(version=>bundle.versions.includes(version))?[{id,code,move,group,moveId,itemId}]:[]);
+}
+
+export function machineSelection(entries,value){
+ const query=fold(value);
+ if(!query)return undefined;
+ if(/^\d+$/.test(query))return entries.find(entry=>entry.id===query);
+ const codeKey=code=>fold(code).replace(/^(tm|hm|tr)0+(?=\d)/,'$1');
+ const code=codeKey(query);
+ return entries.find(entry=>codeKey(entry.code)===code||fold(entry.move)===query);
+}
+
+function machineChoices(catalog,options,focused,query){
+ if(focused.name==='game'){
+  const available=new Set(machineEntries(catalog).flatMap(({group})=>versionGroupVersions[group]??[]));
+  return rankedChoices(mapGameBundles.filter(bundle=>bundle.versions.some(version=>available.has(version)))
+   .map(bundle=>({name:bundle.name,value:bundle.id,keys:[bundle.key,...bundle.editions.map(gameName)]})),query);
+ }
+ const bundle=machineBundle(options.find(option=>option.name==='game')?.value);
+ if(!bundle||focused.name!=='name')return [];
+ const byMachine=new Map();
+ for(const {id,code,move,group} of machineEntries(catalog,bundle)){
+  const name=code+' · '+move;
+  const existing=byMachine.get(name);
+  if(existing){existing.keys.push(id);continue;}
+  const [version]=versionGroupVersions[group];
+  const expansion=mapExpansions[version]?.[1];
+  const number=String(Number(code.slice(2)));
+  byMachine.set(name,{name:name+(expansion?' · '+expansion:''),value:id,keys:[code,code.slice(0,2)+number,move,number]});
+ }
+ return rankedChoices([...byMachine.values()].sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true})),query);
+}
+
 function namedRows(catalog,category){
  const local=new Map();
  if(category==='character')for(const character of characters)local.set(character.name,title(character.name));
@@ -67,6 +115,7 @@ export async function lookupChoices(command,options,assets,origin){
  const focused=options?.find(option=>option.focused);
  if(!focused)return [];
  const query=fold(focused.value);
+ if(command==='tm')return machineChoices(await loadDiscordAsset(assets,origin,'discord-catalog.json'),options,focused,query);
  if(command==='lookup'&&focused.name==='category'){
   return rankedChoices([...searchable,...unnamed].map(value=>({
    value,name:title(value),keys:Object.keys(aliases).filter(alias=>aliases[alias]===value),

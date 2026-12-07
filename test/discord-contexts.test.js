@@ -9,7 +9,7 @@ const applicationId='123456789012345678';
 const owner='987654321012345678';
 const otherUser='987654321012345679';
 const guild='112233445566778899';
-const catalogs=new Map(await Promise.all(['move-data/5.json','discord-catalog.json','discord-abilities.json'].map(async path=>[
+const catalogs=new Map(await Promise.all(['move-data/1.json','move-data/5.json','move-data/9.json','discord-catalog.json','discord-abilities.json'].map(async path=>[
  '/'+path,await readFile(new URL('../public/'+path,import.meta.url),'utf8'),
 ])));
 const assets={fetch:request=>{
@@ -27,7 +27,15 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  const keys=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
  const hex=value=>Buffer.from(value).toString('hex');
  const publicKey=hex(await crypto.subtle.exportKey('raw',keys.publicKey));
+ const english=(version,text,field)=>({version_group:{name:version},language:{name:'en'},[field]:text});
  const api={
+  get:async path=>({
+   'item/328/':{flavor_text_entries:[english('firered-leafgreen','A strong electrical attack that may also leave the foe paralyzed.','text')]},
+   'item/1969/':{flavor_text_entries:[english('scarlet-violet','N/A','text')]},
+   'move/225/':{type:{name:'dragon'},flavor_text_entries:['gold-silver','crystal'].map(group=>english(group,'A strong breath attack.','flavor_text'))},
+   'move/85/':{type:{name:'electric'},flavor_text_entries:[english('scarlet-violet','The user attacks the target with a strong electric blast.','flavor_text')]},
+   'move/57/':{type:{name:'water'},flavor_text_entries:['gold-silver','crystal'].map(group=>english(group,'A strong water attack.','flavor_text'))},
+  }[path]),
   pokemon:async()=>({id:25,speciesId:25,name:'pikachu',displayName:'Pikachu',types:['electric'],abilities:[],
    stats:[],baseStatTotal:320,heightM:.4,weightKg:6,homeArtwork:'https://example.com/home/25.png',
    evolution:{name:'pikachu',conditions:[],children:[{name:'raichu',conditions:[{trigger:'use-item',item:'thunder-stone'}],children:[]}]},
@@ -102,7 +110,15 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.equal((await complete('pokemon','name','nidoran♀')).data.choices[0].value,'nidoran-f');
  assert.equal((await complete('lookup','category','species')).data.choices[0].value,'pokemon-species');
  assert.equal((await complete('lookup','name','intim',[{name:'category',value:'ability'}])).data.choices[0].value,'intimidate');
- assert.equal((await complete('tm','name','tm126')).data.choices[0].value,'2024');
+ const machineGame=value=>[{name:'game',value}];
+ assert.deepEqual((await complete('tm','name','tm126')).data.choices,[]);
+ assert.equal((await complete('tm','game','gold')).data.choices[0].value,'bundle-gsc');
+ assert.deepEqual((await complete('tm','game','arceus')).data.choices,[]);
+ assert.deepEqual((await complete('tm','name','tm126',machineGame('bundle-sv'))).data.choices,[{name:'TM126 · Thunderbolt',value:'2024'}]);
+ assert.deepEqual((await complete('tm','name','tm24',machineGame('bundle-gsc'))).data.choices,[{name:'TM24 · Dragon Breath',value:'510'}]);
+ assert.deepEqual((await complete('tm','name','tm24',machineGame('bundle-frlg'))).data.choices,[{name:'TM24 · Thunderbolt',value:'514'}]);
+ assert.deepEqual((await complete('tm','name','hm03',machineGame('bundle-gsc'))).data.choices,[{name:'HM03 · Surf',value:'1618'}]);
+ assert.deepEqual((await complete('tm','name','thunderbolt',machineGame('bundle-swsh'))).data.choices,[{name:'TR08 · Thunderbolt',value:'1707'}]);
  assert.equal((await complete('evolution','name','pikachu')).data.choices[0].value,'10');
  assert.equal(webhook.mock.callCount(),0);
  const map=await interact(2,{name:'map',options:[mapGame,{name:'name',value:'silph-co'}]});
@@ -248,6 +264,37 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.match(itemLocation.value,/Chilling Waterhead · The Teal Mask/);
  assert.match(itemLocation.value,/Defeat Team Star Boss Eri/);
  assert.match(itemLocation.value,/Pachirisu Fur × 5/);
+
+ const machine=(value,bundle)=>interact(2,{name:'tm',options:[...(bundle?machineGame(bundle):[]),{name:'name',value}]});
+ assert.deepEqual(await machine('TM024','bundle-gsc'),{type:5});
+ assert.equal(responseMessage.embeds[0].title,'TM24 — Dragon Breath');
+ assert.match(responseMessage.embeds[0].description,/Bag description · Gold \/ Silver \/ Crystal.*\nA strong breath attack/);
+ assert.match(responseMessage.embeds[0].fields[0].value,/Dragon Fang.*Gold \/ Silver/);
+ assert.match(responseMessage.embeds[0].fields[0].value,/Dragon Shrine elder.*Crystal/);
+ assert.equal((await pick(0,'learners',otherUser)).data.flags,64);
+ assert.deepEqual(await pick(0,'learners'),{type:6});
+ assert.equal(responseMessage.embeds.length,1);
+ assert.match(responseMessage.embeds[0].description,/\*\*Charizard\*\*/);
+ const [machinePages]=responseMessage.components[1].components;
+ assert.ok(machinePages.options.every(option=>!/^(Page |\d+$)/.test(option.label)));
+ assert.deepEqual(await pick(1,machinePages.options.at(-1).value),{type:6});
+ assert.doesNotMatch(responseMessage.embeds[0].description,/\*\*Charizard\*\*/);
+ assert.deepEqual(await machine('514'),{type:5});
+ assert.equal(responseMessage.embeds[0].title,'TM24 — Thunderbolt');
+ assert.match(responseMessage.embeds[0].description,/Bag description · FireRed \/ LeafGreen/);
+ assert.match(responseMessage.embeds[0].fields[0].value,/Rocket Game Corner.*4,000 Coins/);
+ assert.deepEqual(await machine('514','bundle-gsc'),{type:5});
+ assert.match(responseMessage.content,/documented for Pokémon Gold\/Silver\/Crystal/);
+ assert.deepEqual(await machine('1618','bundle-gsc'),{type:5});
+ assert.equal(responseMessage.embeds[0].title,'HM03 — Surf');
+ assert.match(responseMessage.embeds[0].fields[0].value,/Dance Theater/i);
+ assert.deepEqual(await machine('1707','bundle-swsh'),{type:5});
+ assert.equal(responseMessage.embeds[0].title,'TR08 — Thunderbolt');
+ assert.match(responseMessage.embeds[0].fields[0].value,/Max Raid Battles/);
+ assert.deepEqual(await machine('2024','bundle-sv'),{type:5});
+ assert.match(responseMessage.embeds[0].description,/Move description · Scarlet \/ Violet/);
+ assert.doesNotMatch(responseMessage.embeds[0].description,/N\/A/);
+ assert.match(responseMessage.embeds[0].fields[0].value,/Defeat Team Star Boss Eri/);
 
  const ability=await interact(2,{name:'ability',options:[{name:'name',value:'intimidate'}]});
  assert.deepEqual(ability,{type:5});

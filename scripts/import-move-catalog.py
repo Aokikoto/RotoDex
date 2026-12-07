@@ -30,6 +30,26 @@ GROUP_FOR_NEW_TM = {
     'legends-za': [(108, 'mega-dimension')],
 }
 
+# Exact acquisition details supplement the broad game tables for these machines.
+# https://github.com/pret/pokegold/blob/master/maps/DragonsDenB1F.asm
+# https://github.com/pret/pokecrystal/blob/master/maps/DragonsDenB1F.asm
+# https://bulbapedia.bulbagarden.net/wiki/Ecruteak_City#Ecruteak_Dance_Theater
+# https://bulbapedia.bulbagarden.net/wiki/TR08
+VERIFIED_MACHINE_LOCATIONS = {
+    ('gold-silver', 'TM24'): ['Dragon’s Den · From Clair after finding the Dragon Fang.'],
+    ('crystal', 'TM24'): ['Dragon’s Den · From Clair after passing the Dragon Shrine elder’s test.'],
+    ('firered-leafgreen', 'TM24'): ['Celadon City · Rocket Game Corner prize exchange for 4,000 Coins.'],
+    ('gold-silver', 'HM03'): ['Ecruteak Dance Theater · Speak to the man after defeating the five Kimono Girls.'],
+    ('crystal', 'HM03'): ['Ecruteak Dance Theater · Speak to the man after defeating the five Kimono Girls.'],
+    ('heartgold-soulsilver', 'HM03'): ['Ecruteak Dance Theater · Speak to the man after defeating the Team Rocket Grunt.'],
+    ('sword-shield', 'TR08'): [
+        'Wild Area · Watt Traders, 5,000 W when in stock.',
+        '3★–5★ Max Raid Battles · Giant’s Mirror, Lake of Outrage and Motostoke Riverbank.',
+        'The Isle of Armor · 3★–5★ Max Raid Battles in Fields of Honor, Forest of Focus, Challenge Beach and Honeycalm Sea, or Cram-o-matic with 112–120 Electric points.',
+        'The Crown Tundra · Snowslide Slope Watt Trader or 3★–5★ Max Raid Battles in Frostpoint Field, Giant’s Bed, Frigid Sea, Three-Point Pass and Ballimere Lake.',
+    ],
+}
+
 
 def cached(cache, filename, url):
     target = cache / filename
@@ -215,6 +235,9 @@ def build(cache):
 
     serebii_locations(cache, machines, aliases)
     bulba_locations(cache, machines, aliases)
+    for (group, code), locations in VERIFIED_MACHINE_LOCATIONS.items():
+        _, entry = machines[group, code[:2], int(code[2:])]
+        entry[1] = locations
 
     for row in csv_rows(cache, 'pokemon_moves'):
         group = groups.get(row['version_group_id'])
