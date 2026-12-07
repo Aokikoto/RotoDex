@@ -24,7 +24,7 @@ function bagDescription(item,game){
  return candidates.find(entry=>entry.games.some(edition=>selected?.versions.includes(edition)))??candidates[0];
 }
 
-function artwork(entry){
+export function itemArtwork(entry){
  const modern=itemCatalog[entry.key]?.[0];
  if(modern)return {url:source+modern[1],label:mapBundleFor('bundle-'+modern[0]).name};
  const {sprites}=entry.data;
@@ -76,7 +76,7 @@ export function itemMessage(entry,origin,owner,{view='details',game=null,page=1,
  const name=entry.data.names?.find(name=>name.language?.name==='en')?.name??entry.name;
  const item=entry.data.id;
  const url=origin+'/?'+new URLSearchParams({category:'item',key:entry.key});
- const image=artwork(entry);
+ const image=itemArtwork(entry);
  const locations=view==='locations'?itemLocations(entry.key):null;
  const bundles=locations?mapGameBundles.filter(bundle=>locations.has(bundle.id)):[];
  const selected=bundles.find(bundle=>bundle.id===game)??bundles.at(-1);

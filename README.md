@@ -61,6 +61,8 @@ Mauville City now has selected, original game-specific highlights, floor navigat
 
 In Discord, `/item name:thunder-stone` opens **Details** with the latest recorded English bag description and a verified newer-game sprite when available. **Where to Obtain** uses the same main-series game bundles as `/map` and shows documented locations, shops, rewards, and edition or expansion requirements when the source specifies them. [Item sources and coverage](docs/item-coverage.md)
 
+In `/berry`, select a game bundle and a Berry. The card shows the in-game description, battle and field effects, and recorded planting information. Use **Where to Obtain** for acquisition and **Contest Use** for documented Pokéblock or Poffin recipes. [Berry sources and coverage](docs/berry-coverage.md)
+
 In `/move name:thunderbolt`, choose a game bundle for its in-game description, then select **Who Can Learn It** or **TM Locations** to see recorded learnsets or machine locations. [Move sources and coverage](docs/move-coverage.md)
 
 Typing in a slash-command field suggests matching resources, including item and move names, Pokédex numbers, and TMs by number or move. In `/ability name:intimidate`, choose a game bundle to see its in-game description, battle and field effects, and Pokémon that have it as a regular or Hidden Ability. [Ability and autocomplete sources](docs/ability-coverage.md)

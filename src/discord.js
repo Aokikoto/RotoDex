@@ -4,13 +4,14 @@ import {label} from '../public/catalog.js';
 import {locationMessage,locationPicker,readLocationControl} from './discord-locations.js';
 import {guideCommands,readGuideControl,withGuideControls,guideResult,filteredGuidePicker} from './discord-game-picker.js';
 import {nativeCommands,nativeOptions,nativeChoices} from './discord-autocomplete.js';
-import {lookupChoices,machineOptions,shortcuts} from './discord-catalog.js';
+import {berryOptions,lookupChoices,machineOptions,shortcuts} from './discord-catalog.js';
 import {mapBundleFor,mapGameSelection,releaseName} from './map-game-bundles.js';
 import {pokemonResult,readPokemonControl} from './discord-pokemon.js';
 import {itemResult,readItemControl} from './discord-item.js';
 import {moveResult,readMoveControl} from './discord-move.js';
 import {abilityResult,readAbilityControl} from './discord-ability.js';
 import {machineResult,readMachineControl} from './discord-machine.js';
+import {berryResult,readBerryControl} from './discord-berry.js';
 import {pokegearMessage,readPokegearControl} from './discord-pokegear.js';
 import {pokegearKey} from './pokegear-data.js';
 import {gameTag} from './discord-game-tags.js';
@@ -27,6 +28,10 @@ for(const command of commands){
   else if(command.name==='tm'){
     command.description='Look up a TM, HM or TR in a Pokémon game bundle';
     command.options=machineOptions;
+  }
+  else if(command.name==='berry'){
+    command.description='Look up a Berry and its uses in a Pokémon game bundle';
+    command.options=berryOptions;
   }
   else for(const option of command.options??[])if(option.type===3)option.autocomplete=true;
 }
@@ -60,7 +65,7 @@ export async function handleDiscord(request,env,ctx,api) {
   const owner=i.member?.user?.id??i.user?.id;
   let control=null;
   if(i.type===3){
-    try {control=readPokemonControl(i.data,owner)||readItemControl(i.data,owner)||readMoveControl(i.data,owner)||readAbilityControl(i.data,owner)||readMachineControl(i.data,owner)||readPokegearControl(i.data,owner)||readLocationControl(i.data,owner)||readGuideControl(i.data,owner,i.message,new URL(request.url).origin);}catch{return Response.json({type:4,data:{content:'Invalid game selection.',flags:64}});}
+    try {control=readPokemonControl(i.data,owner)||readItemControl(i.data,owner)||readMoveControl(i.data,owner)||readAbilityControl(i.data,owner)||readMachineControl(i.data,owner)||readBerryControl(i.data,owner)||readPokegearControl(i.data,owner)||readLocationControl(i.data,owner)||readGuideControl(i.data,owner,i.message,new URL(request.url).origin);}catch{return Response.json({type:4,data:{content:'Invalid game selection.',flags:64}});}
     if(control?.forbidden)return Response.json({type:4,data:{content:'Run your own command to browse.',flags:64}});
     if(!control)return Response.json({type:4,data:{content:'Unknown control.',flags:64}});
   }else if(i.type!==2 || !commands.some(c=>c.name===i.data?.name)) return Response.json({type:4,data:{content:'Unknown command.',flags:64}});
@@ -70,7 +75,7 @@ export async function handleDiscord(request,env,ctx,api) {
   ctx.waitUntil((async()=>{
     let payload;
     try { const origin=new URL(request.url).origin; const cmd=i.data.name;
-    const emojiIds=control||guideCommands.includes(cmd)||['pokemon','item','move','ability','tm','location','events'].includes(cmd)?await readEditionEmojiIds(env,i.application_id):undefined;
+    const emojiIds=control||guideCommands.includes(cmd)||['pokemon','item','move','ability','tm','berry','location','events'].includes(cmd)?await readEditionEmojiIds(env,i.application_id):undefined;
     const filters={battle:i.data.options?.find(o=>o.name==='battle')?.value,starter:i.data.options?.find(o=>o.name==='starter')?.value,...control?.filters,emojiIds};
     const itemLookup=cmd==='item'||cmd==='lookup'&&i.data.options?.find(o=>o.name==='category')?.value==='item';
     if(control?.pokegear||itemLookup&&pokegearKey(name))payload=pokegearMessage(origin,owner,{...control,emojiIds});
@@ -78,6 +83,7 @@ export async function handleDiscord(request,env,ctx,api) {
     else if(control?.moveId)payload=await moveResult(api,env.ASSETS,control.moveId,origin,owner,{...control,emojiIds});
     else if(control?.abilityId)payload=await abilityResult(api,env.ASSETS,control.abilityId,origin,owner,{...control,emojiIds});
     else if(control?.machineId)payload=await machineResult(api,env.ASSETS,control.machineId,origin,owner,{...control,emojiIds});
+    else if(control?.berryKey)payload=await berryResult(env.ASSETS,control.berryKey,origin,owner,{...control,emojiIds});
     else if(control?.view)payload=await pokemonResult(api,control.id,origin,owner,{...control,emojiIds});
     else if(control?.cmd){if(control.action==='menu')payload=await filteredGuidePicker(api,control.cmd,control.name,owner,origin,emojiIds);else {const result=control.cmd==='game'?await gameResult(api,control.game,origin,filters.edition,emojiIds):await guideResult(api,control.cmd,control.name,control.game,origin,control.page,filters);payload=withGuideControls(result,control.cmd,control.name,control.game,owner,origin,filters);}}
     else if(control){const p=await locationsForSelection(api,control.id,control.action==='menu'?null:control.game);payload=control.action==='menu'?locationPicker(p,control.eventOnly,owner,emojiIds):{content:null,...locationMessage(p,origin,control.eventOnly,control.page,owner,emojiIds)};}
@@ -86,6 +92,7 @@ export async function handleDiscord(request,env,ctx,api) {
     else if(cmd==='move')payload=await moveResult(api,env.ASSETS,name,origin,owner,{emojiIds});
     else if(cmd==='ability')payload=await abilityResult(api,env.ASSETS,name,origin,owner,{emojiIds});
     else if(cmd==='tm')payload=await machineResult(api,env.ASSETS,name,origin,owner,{game,emojiIds});
+    else if(cmd==='berry')payload=await berryResult(env.ASSETS,name,origin,owner,{game,emojiIds});
     else if(cmd==='location'||cmd==='events'){
       const selected=mapGameSelection(game);
       if(cmd==='location'&&!selected)throw new LookupError('Choose a game bundle with recorded locations.',400);

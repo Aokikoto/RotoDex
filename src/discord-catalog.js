@@ -13,10 +13,12 @@ const fold=value=>String(value??'').normalize('NFKD').toLowerCase().replace(/♀
 const title=key=>label(key).replace(/^Pokemon\b/,'Pokémon');
 const choicesLimit=25;
 
-export const machineOptions=[
+const gameFirstOptions=description=>[
  {name:'game',description:'Choose a Pokémon game bundle',type:3,required:true,autocomplete:true},
- {name:'name',description:'Choose a TM, HM or TR by number or move name',type:3,required:true,autocomplete:true},
+ {name:'name',description,type:3,required:true,autocomplete:true},
 ];
+export const machineOptions=gameFirstOptions('Choose a TM, HM or TR by number or move name');
+export const berryOptions=gameFirstOptions('Choose a Berry by name');
 
 export async function loadDiscordAsset(assets,origin,file){
  if(!assets)return null;
@@ -50,12 +52,35 @@ function describeMachine([code,move,group]){
  return {name:code+' · '+move+' · '+game+(expansion?' · '+expansion:''),keys:[code,move,game]};
 }
 
-export function machineBundle(value){
+export function lookupGameBundle(value){
  const key=fold(value);
  if(!key)return null;
  return mapBundleFor(value)??mapGameBundles.find(bundle=>[
   bundle.key,bundle.name,bundle.name.replace(/^Pokémon /,''),...bundle.versions,...bundle.versions.map(gameName),
  ].some(name=>fold(name)===key))??null;
+}
+
+function bundleChoices(bundles,query){
+ return rankedChoices(bundles.map(bundle=>({name:bundle.name,value:bundle.id,keys:[bundle.key,...bundle.editions.map(gameName)]})),query);
+}
+
+export function berrySelection(catalog,value){
+ const query=fold(value);
+ if(!query)return null;
+ const match=Object.entries(catalog??{}).find(([key,record])=>
+  query===fold(key)||query===fold(key).replace(/berry$/,'')||query===record.id);
+ return match?{key:match[0],...match[1]}:null;
+}
+
+function berryChoices(catalog,options,focused,query){
+ if(focused.name==='game'){
+  const available=new Set(Object.values(catalog??{}).flatMap(record=>Object.keys(record.games)));
+  return bundleChoices(mapGameBundles.filter(bundle=>available.has(bundle.key)),query);
+ }
+ const bundle=lookupGameBundle(options.find(option=>option.name==='game')?.value);
+ if(!bundle||focused.name!=='name')return [];
+ return rankedChoices(Object.entries(catalog??{}).filter(([,record])=>record.games[bundle.key])
+  .map(([value,record])=>({value,name:record.name,keys:[value.replace(/-berry$/,''),record.id]})),query);
 }
 
 export function machineEntries(catalog,bundle){
@@ -75,10 +100,9 @@ export function machineSelection(entries,value){
 function machineChoices(catalog,options,focused,query){
  if(focused.name==='game'){
   const available=new Set(machineEntries(catalog).flatMap(({group})=>versionGroupVersions[group]??[]));
-  return rankedChoices(mapGameBundles.filter(bundle=>bundle.versions.some(version=>available.has(version)))
-   .map(bundle=>({name:bundle.name,value:bundle.id,keys:[bundle.key,...bundle.editions.map(gameName)]})),query);
+  return bundleChoices(mapGameBundles.filter(bundle=>bundle.versions.some(version=>available.has(version))),query);
  }
- const bundle=machineBundle(options.find(option=>option.name==='game')?.value);
+ const bundle=lookupGameBundle(options.find(option=>option.name==='game')?.value);
  if(!bundle||focused.name!=='name')return [];
  const byMachine=new Map();
  for(const {id,code,move,group} of machineEntries(catalog,bundle)){
@@ -116,6 +140,7 @@ export async function lookupChoices(command,options,assets,origin){
  if(!focused)return [];
  const query=fold(focused.value);
  if(command==='tm')return machineChoices(await loadDiscordAsset(assets,origin,'discord-catalog.json'),options,focused,query);
+ if(command==='berry')return berryChoices(await loadDiscordAsset(assets,origin,'discord-berries.json'),options,focused,query);
  if(command==='lookup'&&focused.name==='category'){
   return rankedChoices([...searchable,...unnamed].map(value=>({
    value,name:title(value),keys:Object.keys(aliases).filter(alias=>aliases[alias]===value),

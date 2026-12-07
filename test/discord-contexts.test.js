@@ -9,7 +9,7 @@ const applicationId='123456789012345678';
 const owner='987654321012345678';
 const otherUser='987654321012345679';
 const guild='112233445566778899';
-const catalogs=new Map(await Promise.all(['move-data/1.json','move-data/5.json','move-data/9.json','discord-catalog.json','discord-abilities.json'].map(async path=>[
+const catalogs=new Map(await Promise.all(['move-data/1.json','move-data/5.json','move-data/9.json','discord-catalog.json','discord-abilities.json','discord-berries.json'].map(async path=>[
  '/'+path,await readFile(new URL('../public/'+path,import.meta.url),'utf8'),
 ])));
 const assets={fetch:request=>{
@@ -337,4 +337,36 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.equal(responseMessage.embeds[0].fields.some(field=>field.name==='Buena'),false);
  assert.deepEqual(await pick(2,'crystal'),{type:6});
  assert.match(responseMessage.embeds[0].fields.find(field=>field.name==='Buena').value,/30 Blue Card points/);
+
+ const berry=(value,bundle)=>interact(2,{name:'berry',options:[...(bundle?machineGame(bundle):[]),{name:'name',value}]});
+ assert.deepEqual((await complete('berry','name','sitrus')).data.choices,[]);
+ assert.deepEqual((await complete('berry','game','emerald')).data.choices,[{name:'Pokémon Emerald',value:'bundle-emerald'}]);
+ assert.deepEqual((await complete('berry','name','sitrus',machineGame('bundle-gsc'))).data.choices,[]);
+ assert.deepEqual((await complete('berry','name','sitrus',machineGame('bundle-emerald'))).data.choices,[{name:'Sitrus Berry',value:'sitrus-berry'}]);
+ assert.deepEqual(await berry('Sitrus Berry','bundle-emerald'),{type:5});
+ assert.equal(responseMessage.embeds.length,1);
+ assert.match(responseMessage.embeds[0].description,/Bag description · Emerald.*\nA hold item that restores 30 HP/);
+ assert.match(responseMessage.embeds[0].fields[0].value,/restores 30 HP/);
+ assert.match(responseMessage.embeds[0].fields[1].value,/Use from the Bag.*30 HP/);
+ assert.match(responseMessage.embeds[0].fields[2].value,/Ready after 24 hours/);
+ assert.equal((await pick(0,'contest',otherUser)).data.flags,64);
+ assert.deepEqual(await pick(0,'contest'),{type:6});
+ assert.match(responseMessage.embeds[0].fields[0].value,/Aspear Berry.*sourness 12.*\nRaises Toughness/);
+ assert.deepEqual(await pick(1,'bundle-platinum'),{type:6});
+ assert.match(responseMessage.embeds[0].fields[0].value,/Sourness 9 and smoothness 19.*\nRaises Toughness/);
+ assert.deepEqual(await pick(0,'details'),{type:6});
+ assert.match(responseMessage.embeds[0].fields[0].value,/25% of maximum HP/);
+ assert.match(responseMessage.embeds[0].fields[2].value,/Ready after 32 hours/);
+ assert.deepEqual(await pick(0,'locations'),{type:6});
+ assert.match(responseMessage.embeds[0].fields[0].name,/Fuego Ironworks/);
+ assert.deepEqual(await berry('gold-berry','bundle-gsc'),{type:5});
+ assert.deepEqual(await pick(0,'locations'),{type:6});
+ assert.equal(responseMessage.embeds[0].fields[0].name,'Ruins of Alph');
+ assert.match(responseMessage.embeds[0].fields[0].value,/Crystal/);
+ assert.deepEqual(await berry('10','bundle-pla'),{type:5});
+ assert.match(responseMessage.embeds[0].fields[0].value,/50% of maximum HP/);
+ assert.match(responseMessage.embeds[0].fields[1].value,/Max Potion/);
+ assert.deepEqual(await berry('hyper-cheri','bundle-za'),{type:5});
+ assert.match(responseMessage.embeds[0].description,/Mega Dimension/);
+ assert.match(responseMessage.embeds[0].fields[1].value,/donut ingredient/);
 });

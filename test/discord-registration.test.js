@@ -15,8 +15,10 @@ test('every slash command supports both installation types and all three interac
   assert.deepEqual(command.contexts,[0,1,2],command.name);
   for(const option of command.options??[])if(option.type===3)assert.ok(option.autocomplete||option.choices?.length,command.name+' '+option.name);
  }
- assert.deepEqual(commands.find(command=>command.name==='tm').options.map(({name,required,autocomplete})=>[name,required,autocomplete]),
-  [['game',true,true],['name',true,true]]);
+ for(const commandName of ['tm','berry'])assert.deepEqual(
+  commands.find(command=>command.name===commandName).options.map(({name,required,autocomplete})=>[name,required,autocomplete]),
+  [['game',true,true],['name',true,true]],
+ );
 });
 
 test('scheduled registration verifies the desired schema once per revision',async t=>{

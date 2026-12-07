@@ -1,5 +1,5 @@
 import {machineSprite} from '../public/item-art.js';
-import {loadDiscordAsset,machineBundle,machineEntries,machineSelection} from './discord-catalog.js';
+import {loadDiscordAsset,lookupGameBundle,machineEntries,machineSelection} from './discord-catalog.js';
 import {groupName,learnRows,machineRows} from './discord-move.js';
 import {gameTags} from './discord-game-tags.js';
 import {fieldPage,pageMenuRows,selectedPage} from './discord-page-menu.js';
@@ -107,7 +107,7 @@ export function readMachineControl(data,owner){
 export async function machineResult(api,assets,query,origin,owner,{game,view='details',...options}={}){
  const catalog=await loadDiscordAsset(assets,origin,'discord-catalog.json');
  if(!catalog)throw new LookupError('The machine catalog is temporarily unavailable.',503);
- let bundle=machineBundle(game);
+ let bundle=lookupGameBundle(game);
  if(!bundle&&game)throw new LookupError('Choose a game bundle from the suggestions.',400);
  if(!bundle&&/^\d{1,10}$/.test(query)){
   const legacy=machineEntries(catalog).find(entry=>entry.id===query);
