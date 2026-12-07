@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {handleDiscord} from '../src/discord.js';
 import {createEncyclopedia} from '../src/encyclopedia.js';
 
@@ -8,6 +9,11 @@ const applicationId='123456789012345678';
 const owner='987654321012345678';
 const otherUser='987654321012345679';
 const guild='112233445566778899';
+const moveCatalog=await readFile(new URL('../public/move-data/5.json',import.meta.url),'utf8');
+const assets={fetch:request=>{
+ assert.equal(new URL(request.url).pathname,'/move-data/5.json');
+ return new Response(moveCatalog);
+}};
 const contexts=[
  {name:'guild installation in a guild',context:0,guild_id:guild,authorizing_integration_owners:{0:guild}},
  {name:'user installation in a guild',context:0,guild_id:guild,authorizing_integration_owners:{1:owner}},
@@ -25,6 +31,13 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
    evolution:{name:'pikachu',conditions:[],children:[{name:'raichu',conditions:[{trigger:'use-item',item:'thunder-stone'}],children:[]}]},
   }),
   dex:createEncyclopedia(async path=>{
+   if(['move/thunderbolt/','move/85/'].includes(path))return {
+    id:85,name:'thunderbolt',power:90,accuracy:100,pp:15,priority:0,type:{name:'electric'},damage_class:{name:'special'},
+    past_values:[{version_group:{name:'x-y'},power:95}],
+    flavor_text_entries:[['legends-za','The user attacks with a strong electric blast.'],['black-2-white-2','A strong electric blast is loosed at the target.'],['x-y','A strong electric blast crashes down on the target.']].map(([name,flavor_text])=>({
+     version_group:{name},language:{name:'en'},flavor_text,
+    })),
+   };
    if(['item/thunder-stone/','item/83/'].includes(path))return {
     id:83,name:'thunder-stone',sprites:{default:'https://example.com/thunder-stone.png'},
     flavor_text_entries:[['legends-za','A peculiar stone with a distinct thunderbolt pattern.'],['red-blue','Evolves certain kinds of Pokémon.']].map(([name,text])=>({
@@ -67,7 +80,7 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
    method:'POST',body,headers:{'X-Signature-Ed25519':signature,'X-Signature-Timestamp':stamp},
   });
   const tasks=[];
-  const response=await handleDiscord(request,{DISCORD_PUBLIC_KEY:publicKey},{waitUntil:task=>tasks.push(task)},api);
+  const response=await handleDiscord(request,{DISCORD_PUBLIC_KEY:publicKey,ASSETS:assets},{waitUntil:task=>tasks.push(task)},api);
   await Promise.all(tasks);
   return response.json();
  }
@@ -171,20 +184,52 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.equal(responseMessage.embeds[0].title,'Thunder Stone');
  assert.match(responseMessage.embeds[0].thumbnail.url,/\/za\/thunderstone\.png$/);
  assert.match(responseMessage.embeds[0].description,/Bag description · Legends: Z-A.*\nA peculiar stone/);
- const pickItem=(position,value,userId)=>interact(3,{custom_id:responseMessage.components[position].components[0].custom_id,values:[value]},{userId,message:responseMessage});
+ const pick=(position,value,userId)=>interact(3,{custom_id:responseMessage.components[position].components[0].custom_id,values:[value]},{userId,message:responseMessage});
  assert.deepEqual(responseMessage.components[0].components[0].options.map(option=>option.label),['Details','Where to Obtain']);
- assert.equal((await pickItem(0,'locations',otherUser)).data.flags,64);
- assert.deepEqual(await pickItem(0,'locations'),{type:6});
+ assert.equal((await pick(0,'locations',otherUser)).data.flags,64);
+ assert.deepEqual(await pick(0,'locations'),{type:6});
  assert.match(responseMessage.embeds[0].description,/Pokémon Legends: Z-A/);
- assert.deepEqual(await pickItem(1,'bundle-sv'),{type:6});
+ assert.deepEqual(await pick(1,'bundle-sv'),{type:6});
  assert.ok(responseMessage.embeds[0].fields.some(field=>field.name==='Item Printer'&&field.value.includes('The Indigo Disk')));
  const [itemPages]=responseMessage.components[2].components;
  assert.ok(itemPages.options.every(option=>!/^(Page |\d+$)/.test(option.label)));
- assert.deepEqual(await pickItem(2,itemPages.options.at(-1).value),{type:6});
+ assert.deepEqual(await pick(2,itemPages.options.at(-1).value),{type:6});
  assert.ok(responseMessage.embeds[0].fields.some(field=>field.name==='Mesagoza'&&field.value==='Shop'));
- assert.deepEqual(await pickItem(1,'bundle-rby'),{type:6});
+ assert.deepEqual(await pick(1,'bundle-rby'),{type:6});
  assert.deepEqual(responseMessage.embeds[0].fields.map(field=>field.name),['Celadon Dept. Store']);
  assert.match(responseMessage.embeds[0].fields[0].value,/Red \/ Blue \/ Yellow/);
- assert.deepEqual(await pickItem(0,'details'),{type:6});
+ assert.deepEqual(await pick(0,'details'),{type:6});
  assert.match(responseMessage.embeds[0].description,/Bag description · Red \/ Blue.*\nEvolves certain kinds/);
+
+ const move=await interact(2,{name:'move',options:[{name:'name',value:'thunderbolt'}]});
+ assert.deepEqual(move,{type:5});
+ assert.equal(responseMessage.embeds.length,1);
+ assert.match(responseMessage.embeds[0].description,/Legends: Z-A.*\nThe user attacks/);
+ assert.ok(responseMessage.embeds[0].fields.some(field=>field.name==='Cooldown'&&field.value==='8 s'));
+ assert.equal((await pick(1,'bundle-b2w2',otherUser)).data.flags,64);
+ assert.deepEqual(await pick(1,'bundle-b2w2'),{type:6});
+ assert.match(responseMessage.embeds[0].description,/Black 2 \/ White 2.*\nA strong electric blast is loosed/);
+ assert.ok(responseMessage.embeds[0].fields.some(field=>field.name==='Power'&&field.value==='95'));
+ assert.deepEqual(await pick(1,'bundle-xy'),{type:6});
+ assert.ok(responseMessage.embeds[0].fields.some(field=>field.name==='Power'&&field.value==='90'));
+ assert.deepEqual(await pick(0,'learners'),{type:6});
+ assert.deepEqual(await pick(1,'bundle-rby'),{type:6});
+ assert.match(responseMessage.embeds[0].description,/Pikachu\*\* · Lv\. 26 \(Yellow\)/);
+ assert.deepEqual(await pick(2,'4'),{type:6});
+ const [learnPages]=responseMessage.components.at(-1).components;
+ assert.ok(learnPages.options.every(option=>!/^(Page |\d+$)/.test(option.label)));
+ const firstLearnPage=responseMessage.embeds[0].description;
+ assert.deepEqual(await pick(3,learnPages.options.at(-1).value),{type:6});
+ assert.notEqual(responseMessage.embeds[0].description,firstLearnPage);
+ assert.deepEqual(await pick(0,'machines'),{type:6});
+ assert.equal(responseMessage.embeds[0].fields[0].name,'TM24');
+ assert.match(responseMessage.embeds[0].fields[0].value,/Vermilion Gym/);
+ assert.deepEqual(await pick(1,'bundle-swsh'),{type:6});
+ assert.equal(responseMessage.embeds[0].fields[0].name,'TR08');
+ assert.deepEqual(await pick(1,'bundle-sv'),{type:6});
+ const [itemLocation]=responseMessage.embeds[0].fields;
+ assert.equal(itemLocation.name,'TM126');
+ assert.match(itemLocation.value,/Chilling Waterhead · The Teal Mask/);
+ assert.match(itemLocation.value,/Defeat Team Star Boss Eri/);
+ assert.match(itemLocation.value,/Pachirisu Fur × 5/);
 });

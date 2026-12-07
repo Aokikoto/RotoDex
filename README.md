@@ -61,6 +61,8 @@ Mauville City now has selected, original game-specific highlights, floor navigat
 
 In Discord, `/item name:thunder-stone` opens **Details** with the latest recorded English bag description and a verified newer-game sprite when available. **Where to Obtain** uses the same main-series game bundles as `/map` and shows documented locations, shops, rewards, and edition or expansion requirements when the source specifies them. [Item sources and coverage](docs/item-coverage.md)
 
+In `/move name:thunderbolt`, choose a game bundle for its in-game description, then select **Who Can Learn It** or **TM Locations** to see recorded learnsets or machine locations. [Move sources and coverage](docs/move-coverage.md)
+
 ## Battle records and machine sprites
 Selected Mauville ORAS Wattson and Wally and RSE Wally records include moves, abilities, items, types, levels and rewards in the website. References remain credited below the relevant content. TM sprites and available HM sprites use PokéAPI's actual type-specific images; unsupported machine images use an explicitly colored or neutral fallback. Historical types may differ in generic API machine results. Scope is video games only; no anime or manga. Embedded map images still need asset rights clearance. Other location guides and trainer records remain incomplete.
 

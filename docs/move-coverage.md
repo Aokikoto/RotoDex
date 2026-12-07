@@ -1,0 +1,9 @@
+# Discord move coverage
+
+`/move name:thunderbolt` opens a game-specific **Details** view. It shows the selected game's English in-game description where recorded. Older statistics apply the PokéAPI version changelog. Where sourced, Legends: Z-A machine moves show cooldown in seconds. Original Red/Blue/Yellow releases predate the in-game move descriptions used in later games. [PokéAPI move fields](https://pokeapi.co/docs/v2#moves) · [Legends: Z-A machine guide](https://www.serebii.net/legendsz-a/tm.shtml)
+
+**Who Can Learn It** groups documented Pokémon and forms by method, including levels, evolution, Egg moves, tutors, and TM/HM/TR compatibility. Levels for mastery or + Moves appear when supplied. The imported PokéAPI records cover 834 moves across 21 main-series bundles. Expansion and special acquisition coverage is partial. [Pinned PokéAPI data](https://github.com/PokeAPI/pokeapi/tree/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv)
+
+**TM Locations** and equivalent HM and TR views show the machine number and documented acquisition instructions, including pickup locations, unlock conditions and crafting materials where recorded. The initial import has acquisition records for 2,170 machine assignments. Some expansion records still have gaps. [Serebii Scarlet/Violet TMs](https://www.serebii.net/scarletviolet/tm.shtml) · [Serebii Sword/Shield TRs](https://www.serebii.net/swordshield/tr.shtml) · [Bulbapedia Generation I machines](https://bulbapedia.bulbagarden.net/wiki/List_of_TM_and_HM_locations_in_Generation_I) · [Bulbapedia Generation II machines](https://bulbapedia.bulbagarden.net/wiki/List_of_TM_and_HM_locations_in_Generation_II) · [Bulbapedia Generation III machines](https://bulbapedia.bulbagarden.net/wiki/List_of_TM_and_HM_locations_in_Generation_III)
+
+Regenerate the static move data with `python scripts/import-move-catalog.py /tmp/rotodex-move-sources` and `lxml` installed.
