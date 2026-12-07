@@ -28,55 +28,61 @@ import {trainerBattleKind} from './trainer-battle-labels.js';
 const slug=s=>String(s??'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const kantoByFile=new Map(Object.entries(kantoTrainerInventory).map(([file,[,rows]])=>
  [file,new Map(rows.map(row=>[row[0],row]))]));
-const index=new Map();
-for(const [file,games,rows] of datasets)for(const game of games){
- const names=index.get(game)||new Map();index.set(game,names);
- const locations=kantoByFile.get(file);
- for(const row of rows){
-  const kanto=locations?.get(row[7]);
-  if(locations&&!kanto&&row[4]==='Unused')continue;
-  const keys=kanto?.[3]?[row[0],slug(kanto[3]),...kanto[3].split(' & ').map(slug)]:[row[0]];
-  for(const key of keys){const list=names.get(key)||[];list.push({file,row,kanto});names.set(key,list);}
- }
-}
-for(const game of Object.keys(japaneseKantoSources))index.set(game,index.get('red'));
-const legacySources = new Map();
-const exclusiveEncounters = new Map();
-for (const [file, games, rows] of datasets) {
- const sinnoh = ['diamond_pearl','platinum'].includes(file);
- const unova = ['black_white','black2_white2'].includes(file);
- if (!sinnoh && !unova) continue;
- const candidates = rows.map(([key,name,,trainerClass,,,party,id,format]) => {
-  const label=String(trainerClass??'').replace(/[♀♂]/g,'').trim();
-  const title=!label||name.startsWith(label+' ') ? name : label+' '+name;
-  return {trainer:unova ? title : key,party,id,format};
- });
- for (const game of games) {
-  const result = reconcileInventory(unova ? unovaTrainerInventory : sinnohTrainerInventory, game, candidates);
-  legacySources.set(game, {file, ...result});
-  for (const [id, encounter] of result.matches) {
-   if (!encounter.exclusive) continue;
-   const key = file+':'+id;
-   const versions = exclusiveEncounters.get(key) ?? new Set();
-   versions.add(game);
-   exclusiveEncounters.set(key, versions);
+let archiveIndex;
+function legacyTrainerIndex(){
+ if(archiveIndex)return archiveIndex;
+ const index=new Map();
+ for(const [file,games,rows] of datasets)for(const game of games){
+  const names=index.get(game)||new Map();index.set(game,names);
+  const locations=kantoByFile.get(file);
+  for(const row of rows){
+   const kanto=locations?.get(row[7]);
+   if(locations&&!kanto&&row[4]==='Unused')continue;
+   const keys=kanto?.[3]?[row[0],slug(kanto[3]),...kanto[3].split(' & ').map(slug)]:[row[0]];
+   for(const key of keys){const list=names.get(key)||[];list.push({file,row,kanto});names.set(key,list);}
   }
  }
+ for(const game of Object.keys(japaneseKantoSources))index.set(game,index.get('red'));
+ const legacySources = new Map();
+ const exclusiveEncounters = new Map();
+ for (const [file, games, rows] of datasets) {
+  const sinnoh = ['diamond_pearl','platinum'].includes(file);
+  const unova = ['black_white','black2_white2'].includes(file);
+  if (!sinnoh && !unova) continue;
+  const candidates = rows.map(([key,name,,trainerClass,,,party,id,format]) => {
+   const label=String(trainerClass??'').replace(/[♀♂]/g,'').trim();
+   const title=!label||name.startsWith(label+' ') ? name : label+' '+name;
+   return {trainer:unova ? title : key,party,id,format};
+  });
+  for (const game of games) {
+   const result = reconcileInventory(unova ? unovaTrainerInventory : sinnohTrainerInventory, game, candidates);
+   legacySources.set(game, {file, ...result});
+   for (const [id, encounter] of result.matches) {
+    if (!encounter.exclusive) continue;
+    const key = file+':'+id;
+    const versions = exclusiveEncounters.get(key) ?? new Set();
+    versions.add(game);
+    exclusiveEncounters.set(key, versions);
+   }
+  }
+ }
+ archiveIndex={index,legacySources,exclusiveEncounters};
+ return archiveIndex;
 }
 
 export const legacySourceCoverage = game => {
- const result = legacySources.get(game);
+ const result = legacyTrainerIndex().legacySources.get(game);
  const kantoFile=game==='yellow'?'yellow':['red','blue'].includes(game)||Object.hasOwn(japaneseKantoSources,game)?'red_blue':null;
  const scriptRecords=kantoByFile.get(kantoFile)?.size??0;
  const unusedArchiveRecords=kantoFile?(kantoFile==='yellow'?yellow:red_blue).length-scriptRecords:0;
  return {matched:(result?.matches.size??0)+scriptRecords,issues:result?.issues??[],scriptRecords,unusedArchiveRecords};
 };
 function supportsVersion({file,row},game) {
- const exclusive=exclusiveEncounters.get(file+':'+row[7]);
+ const exclusive=legacyTrainerIndex().exclusiveEncounters.get(file+':'+row[7]);
  return !exclusive||exclusive.has(game);
 }
 export function archiveNames(game){
- const records=index.get(game);
+ const records=legacyTrainerIndex().index.get(game);
  if(!records)return [];
  return [...records.keys()].filter(name=>records.get(name).some(record=>supportsVersion(record,game)&&
   (!record.kanto?.[3]||name===record.row[0]||name===slug(record.kanto[3]))));
@@ -88,7 +94,7 @@ export function archiveTrainerTitle(name,game){
  return first?titledTrainer(first.row[1],archiveRole(first.file,first.row)):null;
 }
 function archiveLookup(name,game){
- const query=slug(name),names=index.get(game);
+ const query=slug(name),names=legacyTrainerIndex().index.get(game);
  const exact=names?.get(query);
  if(exact)return exact;
  if(!['heartgold','soulsilver'].includes(game)||!query.startsWith('gym-leader-'))return [];
@@ -161,7 +167,7 @@ export function archiveEncounterLabel(file,row,ordinal,count,game){
  const known=file==='heartgold_soulsilver'?hgss[id]:file==='black2_white2'?unova[id]:file==='emerald'&&String(id)==='804'?['Special Battle','Meteor Falls']:null;
  if(known)return {kind:known[0],area:known[1],verified:true,condition:known[2]};
  const pwt=file.endsWith('_pwt'),challenge=file.endsWith('_challenge');
- const inventory=legacySources.get(game);
+ const inventory=legacyTrainerIndex().legacySources.get(game);
  const sourceMatch=inventory?.file===file?inventory.matches.get(String(id)):null;
  if(sourceMatch)return {kind:sourceMatch.kind,area:sourceMatch.location,key:sourceMatch.locationKey,condition:sourceMatch.condition,verified:true,sources:sourceMatch.sources};
  const area=location||'Location unverified';

@@ -6,51 +6,58 @@ import {trainerBattleKind} from './trainer-battle-labels.js';
 
 const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[.’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-const choicesByEdition=new Map();
-const rowsByEdition=new Map();
-const editionByTrainer=new Map();
 const readParty=index=>JSON.parse(trainerPartyData[index]);
 const editionKey=(name,area,kind,party)=>[key(name),key(area),key(kind),partySignature(party)].join('|');
-for(const record of unovaTrainerInventory.filter(record=>record.exclusive)){
- const matching=editionKey(record.trainer,record.locationKey,record.format?record.kind:'Battle',record.party);
- if(!editionByTrainer.has(matching))editionByTrainer.set(matching,new Set());
- editionByTrainer.get(matching).add(record.game);
-}
-for(const row of trainerEncounters){
- const [,editions,name,role,area,kind,,,,party]=row;
- const exact=area.startsWith('Unova Route ')?editionByTrainer.get(editionKey(titledTrainer(name,role),area,kind,
-  readParty(party).map(([name,,level])=>[name,level]))):null;
- for(const edition of editions){
-  if(exact&&!exact.has(edition))continue;
-  if(!rowsByEdition.has(edition))rowsByEdition.set(edition,[]);
-  rowsByEdition.get(edition).push(row);
-  if(!choicesByEdition.has(edition))choicesByEdition.set(edition,new Map());
-  const names=choicesByEdition.get(edition);
-  const aliases=new Set([key(name),key(titledTrainer(name,role))]);
-  if(role==='Galaxy Team’s'){
-   aliases.add(key('s '+name));
-   aliases.add(key('Galaxy Team s '+name));
-  }
-  if(role==='Pokémon Wielder'&&name==='Volo')aliases.add(key('PokÃ©mon Wielder Volo'));
-  if(role==='BB League Elite Four'){
-   aliases.add(key('BB Elite Four '+name));
-   aliases.add(key(name+' of the BB League Elite Four'));
-  }
-  if(name==='Taunie / Urbain'){aliases.add('taunie');aliases.add('urbain');}
-  if(kind==='Battle Tower Doubles')for(const partner of name.split(' & '))aliases.add(key(partner));
-  for(const alias of aliases){
-   if(!names.has(alias))names.set(alias,[]);
-   names.get(alias).push(row);
+
+let referenceIndex;
+function trainerReferenceIndex(){
+ if(referenceIndex)return referenceIndex;
+ const choicesByEdition=new Map();
+ const rowsByEdition=new Map();
+ const editionByTrainer=new Map();
+ for(const record of unovaTrainerInventory.filter(record=>record.exclusive)){
+  const matching=editionKey(record.trainer,record.locationKey,record.format?record.kind:'Battle',record.party);
+  if(!editionByTrainer.has(matching))editionByTrainer.set(matching,new Set());
+  editionByTrainer.get(matching).add(record.game);
+ }
+ for(const row of trainerEncounters){
+  const [,editions,name,role,area,kind,,,,party]=row;
+  const exact=area.startsWith('Unova Route ')?editionByTrainer.get(editionKey(titledTrainer(name,role),area,kind,
+   readParty(party).map(([name,,level])=>[name,level]))):null;
+  for(const edition of editions){
+   if(exact&&!exact.has(edition))continue;
+   if(!rowsByEdition.has(edition))rowsByEdition.set(edition,[]);
+   rowsByEdition.get(edition).push(row);
+   if(!choicesByEdition.has(edition))choicesByEdition.set(edition,new Map());
+   const names=choicesByEdition.get(edition);
+   const aliases=new Set([key(name),key(titledTrainer(name,role))]);
+   if(role==='Galaxy Team’s'){
+    aliases.add(key('s '+name));
+    aliases.add(key('Galaxy Team s '+name));
+   }
+   if(role==='Pokémon Wielder'&&name==='Volo')aliases.add(key('PokÃ©mon Wielder Volo'));
+   if(role==='BB League Elite Four'){
+    aliases.add(key('BB Elite Four '+name));
+    aliases.add(key(name+' of the BB League Elite Four'));
+   }
+   if(name==='Taunie / Urbain'){aliases.add('taunie');aliases.add('urbain');}
+   if(kind==='Battle Tower Doubles')for(const partner of name.split(' & '))aliases.add(key(partner));
+   for(const alias of aliases){
+    if(!names.has(alias))names.set(alias,[]);
+    names.get(alias).push(row);
+   }
   }
  }
+ referenceIndex={choicesByEdition,rowsByEdition};
+ return referenceIndex;
 }
 
 export function referenceTrainerNames(game){
- return [...new Set((rowsByEdition.get(game)??[]).map(([, ,name])=>key(name)))];
+ return [...new Set((trainerReferenceIndex().rowsByEdition.get(game)??[]).map(([, ,name])=>key(name)))];
 }
 
 export function referenceTrainerTitle(name,game){
- const records=choicesByEdition.get(game)?.get(key(name));
+ const records=trainerReferenceIndex().choicesByEdition.get(game)?.get(key(name));
  if(!records?.length)return null;
  const [, ,display,role]=records[0];
  const roles=new Set(records.map(row=>row[3]).filter(Boolean));
@@ -70,8 +77,8 @@ function trainerRecord(row,game){
 }
 
 export const referenceTrainerBattles=(name,game)=>
- (choicesByEdition.get(game)?.get(key(name))??[]).map(row=>trainerRecord(row,game));
-export const referenceTrainerCount=game=>rowsByEdition.get(game)?.length??0;
+ (trainerReferenceIndex().choicesByEdition.get(game)?.get(key(name))??[]).map(row=>trainerRecord(row,game));
+export const referenceTrainerCount=game=>trainerReferenceIndex().rowsByEdition.get(game)?.length??0;
 
 const teamKey=team=>team.map(mon=>key(mon.name)).sort().join('|');
 function compatibleLevels(existing,reference){

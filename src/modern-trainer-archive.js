@@ -23,10 +23,14 @@ const datasets={"x":data0,"y":data1,"omega-ruby":data2,"alpha-sapphire":data3,"s
 const files={"x":"pokemon_x_usa_en_ja_fr_de_es_it_ko_decrypted","y":"pokemon_y_usa_en_ja_fr_de_es_it_ko","omega-ruby":"pokemon_omega_ruby_usa_en_ja_fr_de_es_it_ko_rev_2","alpha-sapphire":"pokemon_alpha_sapphire_usa_en_ja_fr_de_es_it_ko_rev_2","sun":"pokemon_sun_usa_en_ja_fr_de_es_it_zh_ko","moon":"pokemon_moon_usa_en_ja_fr_de_es_it_zh_ko","ultra-sun":"pokemon_ultra_sun_usa_en_ja_fr_de_es_it_zh_ko","ultra-moon":"pokemon_ultra_moon_usa_en_ja_fr_de_es_it_zh_ko","sword":"pokemon_sword_global_en","shield":"pokemon_shield_global_en","scarlet":"pokemon_scarlet_global_en","violet":"pokemon_violet_global_en"};
 const slug=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[.'’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const index=new Map(),canonical=new Map(),unlisted=new Map(),identityCounts=new Map();
+const indexed=new Set();
 const archiveGame=game=>mapExpansions[game]?.[0]??game;
 const internalPaldea=row=>/^(?:area\d+-dlc[12]-|(?:dragon|fairy|hono)challenge-|s2-side-villager|trainer-\d+$)/.test(row[0])||
  Number(row[7])>=529&&/^(?:suguri|sazare|nea|zeiyu|kakitubata|taro|nerine|akamatu|gfather|ggmother)$/.test(row[0]);
-for(const [game,rows] of Object.entries(datasets)){
+function indexTrainers(edition){
+ const game=archiveGame(edition);
+ if(indexed.has(game)||!Object.hasOwn(datasets,game))return;
+ const rows=datasets[game];
  for(const row of rows){
   // Both ROMs retain opponent slots for the opposite version's exclusive gyms.
   if(game==='sword'&&['allister','melony'].includes(row[0]))continue;
@@ -49,12 +53,15 @@ for(const [game,rows] of Object.entries(datasets)){
   if(identity)aliases.add(slug(titledTrainer(identity[0],identity[1])));
   for(const alias of aliases){if(!alias||alias.length>79)continue;const list=map.get(alias)||[];list.push(row);map.set(alias,list);}
  }
+ indexed.add(game);
 }
 export function modernArchiveNames(game,{includeInternal=false}={}){
+ indexTrainers(game);
  const names=canonical.get(game)??[];
  return (includeInternal?[...new Set([...names,...(unlisted.get(game)??[])])]:[...names]).filter(n=>n.length<=79);
 }
 export function modernArchiveTitle(name,game){
+ indexTrainers(game);
  const query=slug(name),rows=index.get(game)?.get(query);if(!rows?.length)return null;
  const roles=[...new Set(rows.map(r=>r[4]).filter(Boolean))],r=rows[0];
  const identity=paldeaTrainerIdentities[archiveGame(game)]?.[r[7]];
@@ -142,11 +149,23 @@ function knownEncounter(game,id,name,role){
  if(!['Hala','Olivia','Nanu','Hapu','Acerola'].includes(name))return null;
  return (ultra?us:sm)[id]||null;
 }
-const reconciled=new Map(Object.entries(datasets).map(([game,rows])=>[game,reconcileInventory(sourceInventory,game,rows.map(r=>({id:r[7],trainer:r[0],party:r[6]})))]));
-export function modernSourceCoverage(game){const r=reconciled.get(game);return {matched:(r?.matches.size??0)+(identityCounts.get(game)??0),issues:r?.issues||[]};}
+const reconciled=new Map();
+function reconciliationFor(game){
+ if(!Object.hasOwn(datasets,game))return null;
+ if(!reconciled.has(game))reconciled.set(game,reconcileInventory(sourceInventory,game,
+  datasets[game].map(row=>({id:row[7],trainer:row[0],party:row[6]}))));
+ return reconciled.get(game);
+}
+export function modernSourceCoverage(game){
+ indexTrainers(game);
+ const result=reconciliationFor(game);
+ return {matched:(result?.matches.size??0)+(identityCounts.get(game)??0),issues:result?.issues||[]};
+}
 export function modernArchivedBattles(name,game){
+ indexTrainers(game);
  const rows=index.get(game)?.get(slug(name))||[];
  const parent=archiveGame(game);
+ const matches=rows.length?reconciliationFor(game)?.matches:null;
  const source='https://github.com/JonatanUHC/PokeFeur/blob/012259145f9f29fb33d64ecc218dff1c966bb1fd/vanilla_exports/'+files[parent]+'.js';
  const results=[];
  const seen=new Set();
@@ -156,7 +175,7 @@ export function modernArchivedBattles(name,game){
   const name=identity?.[0]??rawName,role=identity?.[1]??rawRole;
   const eye=(game==='omega-ruby'||game==='alpha-sapphire')&&trainerEye.get(id)?.name===r[0]?trainerEye.get(id):null;
   const kalos=(game==='x'||game==='y')&&kalosRoutes.get(id)?.name===r[0]?kalosRoutes.get(id):null;
-  const sourced=reconciled.get(game)?.matches.get(id);
+  const sourced=matches?.get(id);
   const verified=(identity?[identity[3],identity[2]]:null)||(sourced?[sourced.kind,sourced.location]:null)||kalos?.label||eye?.label||knownEncounter(game,id,name,role);
   if(verified===false)continue;
   const area=verified?.[1]||location||'Location unverified';
