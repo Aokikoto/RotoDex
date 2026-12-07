@@ -3,6 +3,11 @@ import {commands} from './discord.js';
 const api='https://discord.com/api/v10';
 const commandScope='applications.commands';
 
+export async function discordCommandRevision(){
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(commands)));
+ return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+
 function hasFields(actual,expected){
  if(Array.isArray(expected)){
   return Array.isArray(actual)&&actual.length===expected.length&&expected.every((value,index)=>hasFields(actual[index],value));

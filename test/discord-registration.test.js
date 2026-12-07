@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {commands} from '../src/discord.js';
 import {registerDiscordCommands} from '../src/discord-registration.js';
+import {DiscordPresence} from '../src/discord-presence.js';
 
 const appId='123456789012345678';
 const api='https://discord.com/api/v10';
@@ -12,7 +13,29 @@ test('every slash command supports both installation types and all three interac
   assert.equal(command.type,1,command.name);
   assert.deepEqual(command.integration_types,[0,1],command.name);
   assert.deepEqual(command.contexts,[0,1,2],command.name);
+  for(const option of command.options??[])if(option.type===3)assert.ok(option.autocomplete||option.choices?.length,command.name+' '+option.name);
  }
+});
+
+test('scheduled registration verifies the desired schema once per revision',async t=>{
+ const memory=new Map();
+ const storage={get:async key=>memory.get(key),put:async(key,value)=>memory.set(key,value)};
+ const registered=commands.map((command,index)=>({...command,id:String(index+1)}));
+ const fetcher=t.mock.method(globalThis,'fetch',async(url,{method})=>{
+  assert.equal(method,'GET');
+  if(url===api+'/applications/@me')return Response.json({id:appId,verify_key:'test-key',integration_types_config:{0:{},1:{oauth2_install_params:{scopes:['applications.commands']}}}});
+  assert.equal(url,api+commandPath);
+  return Response.json(registered);
+ });
+ const object=new DiscordPresence({storage},{DISCORD_BOT_TOKEN:'test-token',DISCORD_PUBLIC_KEY:'test-key'});
+ const invoke=async()=>(await object.fetch(new Request('https://presence.internal/register-commands',{method:'POST'}))).json();
+ const [first,concurrent]=await Promise.all([invoke(),invoke()]);
+ assert.equal(first.state,'verified');
+ assert.equal(first.commandCount,commands.length);
+ assert.match(first.revision,/^[0-9a-f]{64}$/);
+ assert.deepEqual(concurrent,first);
+ assert.deepEqual(await invoke(),first);
+ assert.equal(fetcher.mock.callCount(),3);
 });
 
 test('registration retains guild settings and upserts and verifies only global commands',async()=>{

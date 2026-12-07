@@ -16,7 +16,7 @@ const releaseScope={
  version:name=>spinoffVersions.has(name),
  'version-group':name=>spinoffVersions.has(name),
 };
-const outsideReleaseScope=(category,name)=>Object.hasOwn(releaseScope,category)&&releaseScope[category](name);
+export const outsideReleaseScope=(category,name)=>Object.hasOwn(releaseScope,category)&&releaseScope[category](name);
 const fullListPath=category=>category+'/?limit=10000&offset=0';
 const missingResource=category=>new LookupError('No matching '+label(category).toLowerCase()+' found.',404);
 export function categoryOf(value){const c=aliases[value]||value;if(!all.includes(c))throw new LookupError('Choose a supported resource category.',400);return c;}

@@ -9,10 +9,12 @@ const applicationId='123456789012345678';
 const owner='987654321012345678';
 const otherUser='987654321012345679';
 const guild='112233445566778899';
-const moveCatalog=await readFile(new URL('../public/move-data/5.json',import.meta.url),'utf8');
+const catalogs=new Map(await Promise.all(['move-data/5.json','discord-catalog.json','discord-abilities.json'].map(async path=>[
+ '/'+path,await readFile(new URL('../public/'+path,import.meta.url),'utf8'),
+])));
 const assets={fetch:request=>{
- assert.equal(new URL(request.url).pathname,'/move-data/5.json');
- return new Response(moveCatalog);
+ const data=catalogs.get(new URL(request.url).pathname);
+ return new Response(data,{status:data?200:404});
 }};
 const contexts=[
  {name:'guild installation in a guild',context:0,guild_id:guild,authorizing_integration_owners:{0:guild}},
@@ -31,6 +33,12 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
    evolution:{name:'pikachu',conditions:[],children:[{name:'raichu',conditions:[{trigger:'use-item',item:'thunder-stone'}],children:[]}]},
   }),
   dex:createEncyclopedia(async path=>{
+   if(['ability/intimidate/','ability/22/'].includes(path))return {
+    id:22,name:'intimidate',generation:{name:'generation-iii'},
+    flavor_text_entries:[['scarlet-violet','The Pokémon intimidates opposing Pokémon.'],['emerald','Lowers the foe’s ATTACK.']].map(([name,flavor_text])=>({
+     version_group:{name},language:{name:'en'},flavor_text,
+    })),
+   };
    if(['move/thunderbolt/','move/85/'].includes(path))return {
     id:85,name:'thunderbolt',power:90,accuracy:100,pp:15,priority:0,type:{name:'electric'},damage_class:{name:'special'},
     past_values:[{version_group:{name:'x-y'},power:95}],
@@ -88,6 +96,14 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  const mapGame={name:'game',value:'bundle-rby'};
  const completion=await interact(4,{name:'map',options:[mapGame,{name:'name',value:'Silph',focused:true}]});
  assert.deepEqual(completion,{type:8,data:{choices:[{name:'Silph Co.',value:'silph-co'}]}});
+ const complete=(name,field,value,selected=[])=>interact(4,{name,options:[...selected,{name:field,value,focused:true}]});
+ assert.deepEqual((await complete('item','name','thunder st')).data.choices[0],{name:'Thunder Stone',value:'thunder-stone'});
+ assert.equal((await complete('move','name','thunderb')).data.choices[0].value,'thunderbolt');
+ assert.equal((await complete('pokemon','name','nidoran♀')).data.choices[0].value,'nidoran-f');
+ assert.equal((await complete('lookup','category','species')).data.choices[0].value,'pokemon-species');
+ assert.equal((await complete('lookup','name','intim',[{name:'category',value:'ability'}])).data.choices[0].value,'intimidate');
+ assert.equal((await complete('tm','name','tm126')).data.choices[0].value,'2024');
+ assert.equal((await complete('evolution','name','pikachu')).data.choices[0].value,'10');
  assert.equal(webhook.mock.callCount(),0);
  const map=await interact(2,{name:'map',options:[mapGame,{name:'name',value:'silph-co'}]});
  assert.deepEqual(map,{type:5});
@@ -232,4 +248,23 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.match(itemLocation.value,/Chilling Waterhead · The Teal Mask/);
  assert.match(itemLocation.value,/Defeat Team Star Boss Eri/);
  assert.match(itemLocation.value,/Pachirisu Fur × 5/);
+
+ const ability=await interact(2,{name:'ability',options:[{name:'name',value:'intimidate'}]});
+ assert.deepEqual(ability,{type:5});
+ assert.match(responseMessage.embeds[0].description,/Scarlet\/Violet.*\n\n\*\*Scarlet \/ Violet\*\*\nThe Pokémon intimidates/);
+ assert.match(responseMessage.embeds[0].fields.find(field=>field.name==='In Battle').value,/Guard Dog/);
+ assert.match(responseMessage.embeds[0].fields.find(field=>field.name==='Outside Battle').value,/no documented field effect/);
+ assert.equal((await pick(0,'regular',otherUser)).data.flags,64);
+ assert.deepEqual(await pick(0,'regular'),{type:6});
+ assert.match(responseMessage.embeds[0].description,/\*\*Growlithe\*\*/);
+ assert.doesNotMatch(responseMessage.embeds[0].description,/\*\*Litten\*\*/);
+ assert.deepEqual(await pick(0,'hidden'),{type:6});
+ assert.match(responseMessage.embeds[0].description,/\*\*Litten\*\*/);
+ assert.doesNotMatch(responseMessage.embeds[0].description,/\*\*Growlithe\*\*/);
+ assert.deepEqual(await pick(0,'details'),{type:6});
+ assert.deepEqual(await pick(1,'bundle-emerald'),{type:6});
+ assert.match(responseMessage.embeds[0].description,/Lowers the foe’s ATTACK/);
+ assert.match(responseMessage.embeds[0].fields.find(field=>field.name==='Outside Battle').value,/50%.*at least 5 levels lower/);
+ assert.deepEqual(await pick(1,'bundle-gsc'),{type:6});
+ assert.match(responseMessage.embeds[0].description,/predate Abilities/);
 });

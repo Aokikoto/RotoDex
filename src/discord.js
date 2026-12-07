@@ -4,15 +4,16 @@ import {label} from '../public/catalog.js';
 import {locationMessage,locationPicker,readLocationControl} from './discord-locations.js';
 import {guideCommands,readGuideControl,withGuideControls,guideResult,filteredGuidePicker} from './discord-game-picker.js';
 import {nativeCommands,nativeOptions,nativeChoices} from './discord-autocomplete.js';
+import {lookupChoices,shortcuts} from './discord-catalog.js';
 import {mapBundleFor,mapGameSelection,releaseName} from './map-game-bundles.js';
 import {pokemonResult,readPokemonControl} from './discord-pokemon.js';
 import {itemResult,readItemControl} from './discord-item.js';
 import {moveResult,readMoveControl} from './discord-move.js';
+import {abilityResult,readAbilityControl} from './discord-ability.js';
 import {gameTag} from './discord-game-tags.js';
 import {readEditionEmojiIds} from './discord-edition-emojis.js';
 export {locationMessage};
 export {pokemonMessage} from './discord-pokemon.js';
-const shortcuts={move:'move',ability:'ability',item:'item',berry:'berry',area:'location-area',region:'region',game:'version',nature:'nature',type:'type',character:'character',species:'pokemon-species',form:'pokemon-form',breeding:'egg-group',tm:'machine',evolution:'evolution-chain'};
 export const commands=[{name:'pokemon',description:'Look up a main-series Pokémon by name or National Dex ID',type:1,options:[{name:'name',description:'Pokémon name or ID',type:3,required:true}]},...['location','events'].map(name=>({name,description:name==='location'?'Find Pokémon encounters by game':'Find historical Pokémon events by game',type:1,options:[{name:'pokemon',description:'Pokémon name or ID',type:3,required:true}]}))];
 commands.push({name:'search',description:'Search Pokémon encyclopedia names across categories',type:1,options:[{name:'query',description:'Name or partial name',type:3,required:true}]},{name:'lookup',description:'Look up any supported resource by category and name or ID',type:1,options:[{name:'category',description:'Resource category, e.g. item or evolution-chain',type:3,required:true},{name:'name',description:'Name or numeric ID',type:3,required:true}]},...Object.keys(shortcuts).filter(name=>name!=='game').map(name=>({name,description:'Look up '+label(shortcuts[name])+' data by name or ID',type:1,options:[{name:'name',description:'Name or numeric ID',type:3,required:true}]})));
 commands.push(...['map','place','encounters','trainer'].map(name=>({name,description:({map:'View an in-game map',place:'Read a game location guide',encounters:'View wild encounters in a location area',trainer:'Look up a documented trainer battle'})[name],type:1,options:[{name:'name',description:'Location, area or trainer name',type:3,required:true}]})),{name:'game',description:'Choose a game to view its encyclopedia record',type:1},{name:'team',description:'Open the RotoDex team builder',type:1});
@@ -20,6 +21,7 @@ for(const command of commands){
   command.integration_types=[0,1];
   command.contexts=[0,1,2];
   if(nativeCommands.includes(command.name))command.options=nativeOptions(command.name);
+  else for(const option of command.options??[])if(option.type===3)option.autocomplete=true;
 }
 const encoder=new TextEncoder();
 function hex(s,n) {
@@ -43,11 +45,15 @@ export async function handleDiscord(request,env,ctx,api) {
   let i;
   try { i=JSON.parse(raw); } catch { return new Response('Invalid JSON',{status:400}); }
   if(i.type===1) return Response.json({type:1});
-  if(i.type===4)return Response.json({type:8,data:{choices:nativeChoices(i.data?.name,i.data?.options)}});
+  if(i.type===4){
+    const command=i.data?.name,options=i.data?.options;
+    const choices=nativeCommands.includes(command)?nativeChoices(command,options):await lookupChoices(command,options,env.ASSETS,new URL(request.url).origin);
+    return Response.json({type:8,data:{choices}});
+  }
   const owner=i.member?.user?.id??i.user?.id;
   let control=null;
   if(i.type===3){
-    try {control=readPokemonControl(i.data,owner)||readItemControl(i.data,owner)||readMoveControl(i.data,owner)||readLocationControl(i.data,owner)||readGuideControl(i.data,owner,i.message,new URL(request.url).origin);}catch{return Response.json({type:4,data:{content:'Invalid game selection.',flags:64}});}
+    try {control=readPokemonControl(i.data,owner)||readItemControl(i.data,owner)||readMoveControl(i.data,owner)||readAbilityControl(i.data,owner)||readLocationControl(i.data,owner)||readGuideControl(i.data,owner,i.message,new URL(request.url).origin);}catch{return Response.json({type:4,data:{content:'Invalid game selection.',flags:64}});}
     if(control?.forbidden)return Response.json({type:4,data:{content:'Run your own command to browse.',flags:64}});
     if(!control)return Response.json({type:4,data:{content:'Unknown control.',flags:64}});
   }else if(i.type!==2 || !commands.some(c=>c.name===i.data?.name)) return Response.json({type:4,data:{content:'Unknown command.',flags:64}});
@@ -57,16 +63,18 @@ export async function handleDiscord(request,env,ctx,api) {
   ctx.waitUntil((async()=>{
     let payload;
     try { const origin=new URL(request.url).origin; const cmd=i.data.name;
-    const emojiIds=control||guideCommands.includes(cmd)||['pokemon','item','move','location','events'].includes(cmd)?await readEditionEmojiIds(env,i.application_id):undefined;
+    const emojiIds=control||guideCommands.includes(cmd)||['pokemon','item','move','ability','location','events'].includes(cmd)?await readEditionEmojiIds(env,i.application_id):undefined;
     const filters={battle:i.data.options?.find(o=>o.name==='battle')?.value,starter:i.data.options?.find(o=>o.name==='starter')?.value,...control?.filters,emojiIds};
     if(control?.itemId)payload=await itemResult(api,control.itemId,origin,owner,{...control,emojiIds});
     else if(control?.moveId)payload=await moveResult(api,env.ASSETS,control.moveId,origin,owner,{...control,emojiIds});
+    else if(control?.abilityId)payload=await abilityResult(api,env.ASSETS,control.abilityId,origin,owner,{...control,emojiIds});
     else if(control?.view)payload=await pokemonResult(api,control.id,origin,owner,{...control,emojiIds});
     else if(control?.cmd){if(control.action==='menu')payload=await filteredGuidePicker(api,control.cmd,control.name,owner,origin,emojiIds);else {const result=control.cmd==='game'?await gameResult(api,control.game,origin,filters.edition,emojiIds):await guideResult(api,control.cmd,control.name,control.game,origin,control.page,filters);payload=withGuideControls(result,control.cmd,control.name,control.game,owner,origin,filters);}}
     else if(control){const p=await locationsForSelection(api,control.id,control.action==='menu'?null:control.game);payload=control.action==='menu'?locationPicker(p,control.eventOnly,owner,emojiIds):{content:null,...locationMessage(p,origin,control.eventOnly,control.page,owner,emojiIds)};}
     else if(cmd==='pokemon')payload=await pokemonResult(api,name,origin,owner,{emojiIds});
     else if(cmd==='item')payload=await itemResult(api,name,origin,owner,{emojiIds});
     else if(cmd==='move')payload=await moveResult(api,env.ASSETS,name,origin,owner,{emojiIds});
+    else if(cmd==='ability')payload=await abilityResult(api,env.ASSETS,name,origin,owner,{emojiIds});
     else if(cmd==='location'||cmd==='events'){
       const selected=mapGameSelection(game);
       if(cmd==='location'&&!selected)throw new LookupError('Choose a game bundle with recorded locations.',400);

@@ -12,7 +12,11 @@ const api=createPokeAPI();
 api.dex=createEncyclopedia(api.get);
 export default {
   async scheduled(_event,env,ctx){
-    if(env.DISCORD_BOT_TOKEN&&env.PRESENCE)ctx.waitUntil(env.PRESENCE.get(env.PRESENCE.idFromName('rotodex-gateway')).fetch('https://presence.internal/status'));
+    if(env.DISCORD_BOT_TOKEN&&env.PRESENCE){
+      const presence=env.PRESENCE.get(env.PRESENCE.idFromName('rotodex-gateway'));
+      ctx.waitUntil(presence.fetch('https://presence.internal/status'));
+      if(env.DISCORD_PUBLIC_KEY)ctx.waitUntil(presence.fetch('https://presence.internal/register-commands',{method:'POST'}));
+    }
     if(env.DISCORD_BOT_TOKEN&&env.EDITION_EMOJIS)ctx.waitUntil(syncEditionEmojis(env).catch(()=>console.warn('Edition emoji registry unavailable')));
   },
   async fetch(request,env,ctx) {
