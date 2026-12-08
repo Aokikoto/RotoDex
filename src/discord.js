@@ -20,6 +20,7 @@ import {formResult,readFormControl} from './discord-form.js';
 import {pokegearMessage,readPokegearControl} from './discord-pokegear.js';
 import {pokegearKey} from './pokegear-data.js';
 import {gameTag} from './discord-game-tags.js';
+import {typeBadge,typeReferences,typeTag,typeTags} from './discord-type-tags.js';
 import {readEditionEmojiIds} from './discord-edition-emojis.js';
 export {locationMessage};
 export {pokemonMessage} from './discord-pokemon.js';
@@ -80,7 +81,7 @@ export async function handleDiscord(request,env,ctx,api) {
   ctx.waitUntil((async()=>{
     let payload;
     try { const origin=new URL(request.url).origin; const cmd=i.data.name;
-    const emojiIds=control||guideCommands.includes(cmd)||['pokemon','item','move','ability','tm','berry','nature','type','evolution','breeding','form','location','events'].includes(cmd)?await readEditionEmojiIds(env,i.application_id):undefined;
+    const emojiIds=control||guideCommands.includes(cmd)||['pokemon','item','move','ability','tm','berry','nature','type','evolution','breeding','form','location','events','lookup'].includes(cmd)?await readEditionEmojiIds(env,i.application_id):undefined;
     const filters={battle:i.data.options?.find(o=>o.name==='battle')?.value,starter:i.data.options?.find(o=>o.name==='starter')?.value,...control?.filters,emojiIds};
     const itemLookup=cmd==='item'||cmd==='lookup'&&i.data.options?.find(o=>o.name==='category')?.value==='item';
     if(control?.pokegear||itemLookup&&pokegearKey(name))payload=pokegearMessage(origin,owner,{...control,emojiIds});
@@ -117,7 +118,7 @@ export async function handleDiscord(request,env,ctx,api) {
     else if(guideCommands.includes(cmd)){const q=cmd==='game'?'game':name;const selected=mapGameSelection(cmd==='game'?(game||name):game);if(!selected)throw new LookupError('Choose a game bundle in the slash command.',400);const result=cmd==='game'?await gameResult(api,selected,origin,undefined,emojiIds):await guideResult(api,cmd,q,selected,origin,page,filters);payload=withGuideControls(result,cmd,q,selected,owner,origin,filters);}
     else if(cmd==='team')payload={embeds:[{title:'RotoDex Team Builder',description:'Plan six Pokémon, their moves, abilities, items and natures.',url:origin+'/team.html',color:0x27C7E8}],allowed_mentions:{parse:[]}};
     else if(cmd==='search')payload=searchMessage(await api.dex.search(name),name,origin);
-    else {const category=cmd==='lookup'?i.data.options.find(o=>o.name==='category')?.value:shortcuts[cmd];payload=resourceMessage(await api.dex.lookup(category,name),origin);} }
+    else {const category=cmd==='lookup'?i.data.options.find(o=>o.name==='category')?.value:shortcuts[cmd];payload=resourceMessage(await api.dex.lookup(category,name),origin,emojiIds);} }
     catch(e){ const message=e instanceof LookupError?e.message:'Unable to retrieve that entry right now.'; if((control?.cmd||control?.evolutionId)&&(i.message?.flags&32768)){payload={flags:32768,content:null,embeds:null,components:[{type:17,accent_color:0xF08030,components:[{type:10,content:message}]}],allowed_mentions:{parse:[]}};}else payload={content:message,allowed_mentions:{parse:[]}}; }
     try {
       const r=await fetch('https://discord.com/api/v10/webhooks/'+encodeURIComponent(i.application_id)+'/'+encodeURIComponent(i.token)+'/messages/@original',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(6000)});
@@ -153,9 +154,18 @@ async function gameResult(api,game,origin,edition,emojiIds){
  return {embeds:[{title:bundle.name,description,color:0x27C7E8}],allowed_mentions:{parse:[]},editionOptions:bundle.versions};
 }
 
-export function resourceMessage(entry,origin){
+export function resourceMessage(entry,origin,emojiIds){
  const s=summary(entry),url=origin+'/?'+new URLSearchParams({category:entry.category,key:entry.key});
- return {embeds:[{title:clip(entry.name,256),url,description:clip([s.description,entry.coverage,'[Full record and related entries]('+url+')'].filter(Boolean).join('\n\n'),3500),fields:s.fields.slice(0,12).map(f=>({name:clip(f.name,256),value:clip(f.value,512)||'Unknown',inline:true})),color:0x27C7E8,footer:{text:'RotoDex • '+label(entry.category)}}],allowed_mentions:{parse:[]}};
+ const {type,types,natural_gift_type}=entry.data;
+ const singleType=type?.name??(typeof type==='string'?type:null);
+ const fields=s.fields.map(field=>field.name==='Type'&&singleType?{...field,value:typeTag(singleType,emojiIds)}:field);
+ const typings=Array.isArray(types)?types.map(row=>row.type?.name).filter(Boolean):[];
+ if(typings.length)fields.unshift({name:'Types',value:typeTags(typings,emojiIds)});
+ if(natural_gift_type?.name)fields.unshift({name:'Natural Gift Type',value:typeTag(natural_gift_type.name,emojiIds)});
+ const machineType=entry.category==='machine'&&entry.machineDetails?.[0]?.type;
+ if(machineType)fields.unshift({name:'Move Type',value:typeTag(machineType,emojiIds)});
+ const badge=entry.category==='type'&&typeBadge(entry.key,emojiIds);
+ return {embeds:[{title:clip(entry.name,256),url,description:clip([badge,typeReferences(s.description,emojiIds),entry.coverage,'[Full record and related entries]('+url+')'].filter(Boolean).join('\n\n'),3500),fields:fields.slice(0,12).map(f=>({name:clip(f.name,256),value:clip(f.value,512)||'Unknown',inline:true})),color:0x27C7E8,footer:{text:'RotoDex • '+label(entry.category)}}],allowed_mentions:{parse:[]}};
 }
 export function searchMessage(data,q,origin){
  const lines=data.results.slice(0,15).map(r=>'['+r.name+']('+origin+'/?'+new URLSearchParams({category:r.category,key:r.key})+') — '+label(r.category));

@@ -6,6 +6,7 @@ import {encounterIndex} from './encounter-index.js';
 import {spriteIds} from './pokemon-sprite-ids.js';
 import {gameName} from './discord-locations.js';
 import {gameTag} from './discord-game-tags.js';
+import {typeTag,typeTags} from './discord-type-tags.js';
 import {pageSpanLabel} from './discord-page-menu.js';
 import {mapOptionTitle} from './map-game-bundles.js';
 export const ROTOM_ORANGE=0xF08030;
@@ -15,19 +16,19 @@ const chunks=(array,size)=>Array.from({length:Math.ceil(array.length/size)},(_,i
 export const pokemonSprite=(name,id)=>{const n=Number(id||spriteIds[String(name).toLowerCase().replace(/\s+/g,'-')]);return Number.isInteger(n)&&n>0?'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+n+'.png':null;};
 const mini=(title,description,thumbnail)=>({title:clip(title,256),description:clip(description,600),color:ROTOM_ORANGE,...(thumbnail?{thumbnail:{url:thumbnail}}:{})});
 const page=(section,description,{rows=[],fields=[],image,menuLabel=section}={})=>({section,description,rows,fields,image,menuLabel});
-const monDetails=p=>[
- p.types?.length?'**Type:** '+p.types.map(label).join(' / '):'',
+const monDetails=(p,emojiIds)=>[
+ p.types?.length?'**Type:** '+typeTags(p.types,emojiIds):'',
  p.ability?'**Ability:** '+label(p.ability):p.possibleAbilities?.length?'**Possible abilities:** '+p.possibleAbilities.map(label).join(' / '):'',
  p.heldItem?'**Held item:** '+label(p.heldItem):'',
  p.nature?'**Nature:** '+label(p.nature):'',
  p.effortValues?.length?'**EVs:** '+p.effortValues.join(' · '):'',
  p.dvs?.length?'**DVs:** '+p.dvs.map((value,index)=>['Atk','Def','Spe','Special'][index]+' '+value).join(' · '):'',
  p.statExp?.length?'**Stat Exp.:** '+p.statExp.map((value,index)=>['HP','Atk','Def','Spe','Special'][index]+' '+value.toLocaleString('en-US')).join(' · '):'',
- p.teraType?'**Tera type:** '+label(p.teraType):'',
- p.moves?.length?'**Moves**\n'+p.moves.map(m=>'• '+label(m.name)+(m.type?' · '+label(m.type):'')).join('\n'):''
+ p.teraType?'**Tera type:** '+typeTag(p.teraType,emojiIds):'',
+ p.moves?.length?'**Moves**\n'+p.moves.map(m=>'• '+label(m.name)+(m.type?' · '+typeTag(m.type,emojiIds):'')).join('\n'):''
 ].filter(Boolean).join('\n');
-export function trainerTeamEmbeds(team){return team.slice(0,6).map(p=>mini(p.name+(p.level==null?'':' • Lv. '+p.level),monDetails(p),pokemonSprite(p.name,p.id))).map(e=>{if(!e.description)delete e.description;return e;});}
-export function buildPlacePages(entry,game,guide,version,maps=[]){
+export function trainerTeamEmbeds(team,emojiIds){return team.slice(0,6).map(p=>mini(p.name+(p.level==null?'':' • Lv. '+p.level),monDetails(p,emojiIds),pokemonSprite(p.name,p.id))).map(e=>{if(!e.description)delete e.description;return e;});}
+export function buildPlacePages(entry,game,guide,version,maps=[],emojiIds){
  const key=entry.data.name||entry.key,record=worldDirectory[key],regions=entry.data.region?.name||record?.region;
  const areas=version?.areas||[],known=new Set(encounterIndex[game]?.areas||[]),encAreas=(entry.data.areas||[]).filter(a=>!game||known.has(a.name));
  const encounters=Object.entries(worldEncounters[game]?.[key]||{}).sort(([a],[b])=>a.localeCompare(b));
@@ -52,7 +53,7 @@ export function buildPlacePages(entry,game,guide,version,maps=[]){
    const detail=t.starter?t.starter+' starter':condition;
    const menuLabel=[t.name,area,detail,t.team.length>6?pageSpanLabel(team[0].name,team.at(-1).name):null].filter(Boolean).join(' · ');
    const description=['**'+area+'**',t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition||t.requirements||'',t.team.length>6?'Team part '+(i+1):''].filter(Boolean).join('\n');
-   pages.push(page('Battle: '+t.name,description,{rows:trainerTeamEmbeds(team),menuLabel}));
+   pages.push(page('Battle: '+t.name,description,{rows:trainerTeamEmbeds(team,emojiIds),menuLabel}));
   }
  }
  for(const group of chunks(encounters,6)){
@@ -62,7 +63,10 @@ export function buildPlacePages(entry,game,guide,version,maps=[]){
  }
  for(const group of chunks(items,5)){
   const menuLabel='Items · '+pageSpanLabel(group[0].name,group.at(-1).name);
-  const rows=group.map(i=>mini(i.name,'**'+i.area+'**\n'+i.detail,i.key?iconSpec(i.key,i.type).url:null));
+  const rows=group.map(i=>{
+   const details=['**'+i.area+'**',i.detail,i.type&&'**Move type:** '+typeTag(i.type,emojiIds)];
+   return mini(i.name,details.filter(Boolean).join('\n'),i.key?iconSpec(i.key,i.type).url:null);
+  });
   pages.push(page('Obtainable items','Recorded item locations and acquisition methods.',{rows,menuLabel}));
  }
  for(const shop of shops)for(const group of chunks(shop.items,8)){
@@ -73,7 +77,7 @@ export function buildPlacePages(entry,game,guide,version,maps=[]){
  return pages;
 }
 export function renderPlace(entry,game,origin,pageNumber,guide,version,maps,emojiIds){
- const key=entry.data.name||entry.key,pages=buildPlacePages(entry,game,guide,version,maps);
+ const key=entry.data.name||entry.key,pages=buildPlacePages(entry,game,guide,version,maps,emojiIds);
  const index=Math.max(0,Math.min(pages.length-1,Math.floor(Number(pageNumber)||1)-1)),p=pages[index];
  const title=worldDirectory[key]?.names.en||entry.name;
  const description=[game?['**Pokémon '+gameName(game)+'**',gameTag(game,emojiIds)].filter(Boolean).join(' '):'','**'+p.section+'**',p.description,'Page '+(index+1)+' of '+pages.length].filter(Boolean).join('\n\n');

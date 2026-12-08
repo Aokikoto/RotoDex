@@ -9,7 +9,12 @@ const applicationId='123456789012345678';
 const owner='987654321012345678';
 const otherUser='987654321012345679';
 const guild='112233445566778899';
-const emojiIds={'bundle-hgss':'123456789012345601',emerald:'123456789012345602','legends-za':'123456789012345603'};
+const emojiIds={
+ 'bundle-hgss':'123456789012345601',emerald:'123456789012345602','legends-za':'123456789012345603',
+ 'type-electric':'123456789012345604','type-ghost':'123456789012345605','type-water':'123456789012345606',
+ 'type-dragon':'123456789012345607','type-fairy':'123456789012345608',
+};
+const typeEmoji=key=>`<:rd_type_${key}:${emojiIds['type-'+key]}>`;
 const editionEmojis={
  idFromName:name=>name,
  get:()=>({fetch:async()=>Response.json({applicationId,ids:emojiIds})}),
@@ -216,6 +221,7 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
 
  const pokemon=await interact(2,{name:'pokemon',options:[{name:'name',value:'pikachu'}]});
  assert.deepEqual(pokemon,{type:5});
+ assert.equal(responseMessage.embeds[0].fields.find(field=>field.name==='Types').value,typeEmoji('electric')+' Electric');
  assert.equal(responseMessage.embeds[0].thumbnail.url,'https://example.com/home/25.png');
  const [views]=responseMessage.components[0].components;
  const locations={custom_id:views.custom_id,values:['locations']};
@@ -258,6 +264,7 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.deepEqual(move,{type:5});
  assert.equal(responseMessage.embeds.length,1);
  assert.match(responseMessage.embeds[0].description,/Legends: Z-A.*\nThe user attacks/);
+ assert.equal(responseMessage.embeds[0].fields.find(field=>field.name==='Type').value,typeEmoji('electric')+' Electric');
  assert.ok(responseMessage.embeds[0].fields.some(field=>field.name==='Cooldown'&&field.value==='8 s'));
  assert.equal((await pick(1,'bundle-b2w2',otherUser)).data.flags,64);
  assert.deepEqual(await pick(1,'bundle-b2w2'),{type:6});
@@ -292,6 +299,7 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.match(responseMessage.embeds[0].description,/Bag description · Gold \/ Silver \/ Crystal.*\nA strong breath attack/);
  assert.match(responseMessage.embeds[0].fields[0].value,/Dragon Fang.*Gold \/ Silver/);
  assert.match(responseMessage.embeds[0].fields[0].value,/Dragon Shrine elder.*Crystal/);
+ assert.equal(responseMessage.embeds[0].fields.find(field=>field.name==='Move Type').value,typeEmoji('dragon')+' Dragon');
  assert.equal((await pick(0,'learners',otherUser)).data.flags,64);
  assert.deepEqual(await pick(0,'learners'),{type:6});
  assert.equal(responseMessage.embeds.length,1);
@@ -444,6 +452,8 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.deepEqual(await lookupType('fairy'),{type:5});
  assert.equal(responseMessage.embeds.length,1);
  assert.equal(responseMessage.embeds[0].title,'Fairy Type');
+ assert.ok(responseMessage.embeds[0].description.includes(typeEmoji('fairy')));
+ assert.ok(responseMessage.embeds[0].fields[0].value.includes(typeEmoji('dragon')+' Dragon'));
  const [typeGames]=responseMessage.components[1].components;
  assert.equal(typeGames.options[0].value,'bundle-xy');
  assert.deepEqual(typeGames.options.at(-1).emoji,{id:emojiIds['legends-za'],name:'rd_legends_za'});
@@ -519,11 +529,18 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.equal((await pick(0,'bundle-platinum',otherUser)).data.flags,64);
  assert.deepEqual(await pick(0,'bundle-platinum'),{type:6});
  const formFields=()=>Object.fromEntries(responseMessage.embeds[0].fields.map(field=>[field.name,field.value]));
- assert.equal(formFields().Typing,'Electric / Ghost');
+ assert.equal(formFields().Typing,typeEmoji('electric')+' Electric / '+typeEmoji('ghost')+' Ghost');
  assert.match(formFields()['How to Get This Form'],/Secret Key/);
  assert.deepEqual(await pick(0,'bundle-bw'),{type:6});
- assert.equal(formFields().Typing,'Electric / Water');
+ assert.equal(formFields().Typing,typeEmoji('electric')+' Electric / '+typeEmoji('water')+' Water');
  assert.match(formFields()['How to Get This Form'],/Shopping Mall Nine/);
  assert.deepEqual(await pick(0,'bundle-sv'),{type:6});
  assert.match(formFields()['Pokédex Entries'],/Scarlet.*\n.*floods.*\n\n.*Violet.*\n.*discontinued/);
+
+ assert.deepEqual(await interact(2,{name:'lookup',options:[{name:'category',value:'move'},{name:'name',value:'thunderbolt'}]}),{type:5});
+ assert.equal(responseMessage.embeds[0].fields.find(field=>field.name==='Type').value,typeEmoji('electric')+' Electric');
+
+ assert.deepEqual(await interact(2,{name:'trainer',options:[{name:'name',value:'iono'},{name:'game',value:'bundle-sv'}]}),{type:5});
+ assert.equal(responseMessage.flags,32768);
+ assert.ok(responseMessage.components[0].components.some(row=>row.type===9&&row.components[0].content.includes('**Tera type:** '+typeEmoji('electric')+' Electric')));
 });

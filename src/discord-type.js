@@ -1,6 +1,6 @@
-import {label} from '../public/catalog.js';
 import {loadDiscordAsset} from './discord-catalog.js';
 import {gameOptionEmoji,gameTags} from './discord-game-tags.js';
+import {typeBadge,typeName,typeTag,typeTags} from './discord-type-tags.js';
 import {fieldPage,pageMenuRows,selectedPage} from './discord-page-menu.js';
 import {versionGroupVersions} from './game-versions.js';
 import {mapBundleFor,mapGameBundles,releaseName} from './map-game-bundles.js';
@@ -10,7 +10,6 @@ import {LookupError} from './pokeapi.js';
 const views={matchups:'Matchups',pokemon:'Pokémon',moves:'Moves'};
 const filters={all:'All Moves',physical:'Physical',special:'Special',status:'Status'};
 const classes={1:'status',2:'physical',3:'special'};
-const typeName=key=>key==='unknown'?'???':label(key);
 const select=(custom_id,placeholder,options)=>({type:1,components:[{type:3,custom_id,placeholder,min_values:1,max_values:1,options}]});
 const byName=(a,b)=>a.name.localeCompare(b.name,'en',{numeric:true});
 
@@ -20,29 +19,29 @@ function gameHasType(bundle,key,generation,introduced){
  return generation>=introduced;
 }
 
-function matchups(type,key,chart,typeKeys,available){
+function matchups(type,key,chart,typeKeys,available,emojiIds){
  if(key==='stellar')return [
   {name:'Attacking',value:'**2×** against Terastallized targets\n**1×** against other targets'},
   {name:'Defending',value:'A Stellar Tera Pokémon keeps the defenses of its original type(s) and also takes **2×** damage from Stellar moves.'},
  ];
- if(key==='unknown')return [{name:'Battle Effect',value:'Curse used the ??? type through Generation IV. Its effect depends on whether the user is a Ghost-type Pokémon.'}];
+ if(key==='unknown')return [{name:'Battle Effect',value:'Curse used the ??? type through Generation IV. Its effect depends on whether the user is a '+typeTag('ghost',emojiIds)+'-type Pokémon.'}];
 
  return [['Attacking with '+typeName(key)+' moves',0],['Defending · '+typeName(key)+' Pokémon',1]].map(([name,direction])=>{
   const rows=chart.filter(row=>row[direction]===type&&available.has(row[1-direction]));
   const value=[[200,'Super effective','Weak to'],[50,'Resisted by','Resists'],[0,'Has no effect on','Immune to']].map(([factor,attacking,defending])=>{
-   const names=rows.filter(row=>row[2]===factor).map(row=>typeName(typeKeys[row[1-direction]])).sort((a,b)=>a.localeCompare(b));
+   const types=rows.filter(row=>row[2]===factor).map(row=>typeKeys[row[1-direction]]).sort((a,b)=>typeName(a).localeCompare(typeName(b)));
    const multiplier={200:'2×',50:'½×',0:'0×'}[factor];
-   return '**'+(direction?defending:attacking)+' · '+multiplier+'** '+(names.join(', ')||'None');
+   return '**'+(direction?defending:attacking)+' · '+multiplier+'** '+(types.map(type=>typeTag(type,emojiIds)).join(', ')||'None');
   }).join('\n');
   return {name,value};
  });
 }
 
-function pokemonRows(records,type,catalog,typeKeys,origin){
+function pokemonRows(records,type,catalog,typeKeys,origin,emojiIds){
  return records.filter(([, ...types])=>types.includes(type)).map(([id,...types])=>{
   const [name,key]=catalog.pokemon[id];
   const url=origin+'/?'+new URLSearchParams({pokemon:key});
-  return {name,value:'['+name+']('+url+') · '+types.map(id=>typeName(typeKeys[id])).join(' / ')};
+  return {name,value:'['+name+']('+url+') · '+typeTags(types.map(id=>typeKeys[id]),emojiIds)};
  }).sort(byName);
 }
 
@@ -88,11 +87,12 @@ export function typeMessage(catalog,typeKey,origin,owner,{game,view='matchups',f
  const [generation,pokemon,moves]=catalog.games[bundle.id];
  const names=Object.fromEntries(Object.entries(catalog.types).map(([key,[id]])=>[id,key]));
  const name=typeName(typeKey);
+ const header=[typeBadge(typeKey,emojiIds),bundle.name].filter(Boolean).join(' ');
  const id=action=>['rdtype',action,typeKey,owner,bundle.id,view,filter].join(':');
  const embed={
   title:name+' Type'+(view==='matchups'?'':' — '+views[view]),
   url:origin+'/?'+new URLSearchParams({category:'type',key:typeKey}),
-  description:bundle.name,color:0x27C7E8,footer:{text:'RotoDex · PokéAPI · Bulbapedia · Serebii'},
+  description:header,color:0x27C7E8,footer:{text:'RotoDex · PokéAPI · Bulbapedia · Serebii'},
  };
  const components=owner?[
   select(id('view'),'Choose a type view',Object.entries(views).map(([value,label])=>({value,label,default:value===view}))),
@@ -104,9 +104,9 @@ export function typeMessage(catalog,typeKey,origin,owner,{game,view='matchups',f
  if(view==='matchups'){
   const chart=catalog.charts[generation===1?1:generation<=5?5:9];
   const active=new Set(Object.values(catalog.types).filter(([id,introduced])=>id<=18&&introduced<=generation).map(([id])=>id));
-  embed.fields=matchups(type,typeKey,chart,names,active);
+  embed.fields=matchups(type,typeKey,chart,names,active,emojiIds);
  }else{
-  const entries=view==='pokemon'?pokemonRows(pokemon,type,catalog,names,origin):
+  const entries=view==='pokemon'?pokemonRows(pokemon,type,catalog,names,origin,emojiIds):
    moveRows(moves,type,typeKey,catalog,names,origin,bundle,generation,filter,emojiIds);
   const result=fieldPage(entries,page,14);
   const notes=view==='pokemon'&&typeKey==='stellar'?'Stellar is a Tera Type. Terapagos always has Stellar as its Tera Type.':
@@ -115,7 +115,7 @@ export function typeMessage(catalog,typeKey,origin,owner,{game,view='matchups',f
   const total=view==='pokemon'?entries.length+' recorded Pokémon and forms':entries.length+' '+(filter==='all'?'recorded moves':filters[filter].toLowerCase()+' moves');
   const lines=result.fields.map(row=>row.value).join('\n')||
    (view==='pokemon'?'No Pokémon have this type in their regular typing in this bundle.':'No recorded moves for this selection.');
-  embed.description=[bundle.name,total,notes,lines].filter(Boolean).join('\n\n');
+  embed.description=[header,total,notes,lines].filter(Boolean).join('\n\n');
   if(owner&&view==='moves')components.push(select(id('category'),'Choose a move category',Object.entries(filters).map(([value,label])=>({value,label,default:value===filter}))));
   if(owner)components.push(...pageMenuRows(result.index,result.labels,id,view==='pokemon'?'Choose a Pokémon range':'Choose a move range'));
  }

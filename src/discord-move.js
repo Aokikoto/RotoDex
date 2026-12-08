@@ -2,9 +2,10 @@ import {label} from '../public/catalog.js';
 import {summary} from './encyclopedia.js';
 import {versionGroupVersions} from './game-versions.js';
 import {gameOptionEmoji,gameTags} from './discord-game-tags.js';
+import {typeTag} from './discord-type-tags.js';
 import {fieldPage,pageMenuRows,selectedPage} from './discord-page-menu.js';
 import {mapBundleFor,mapGameBundles,releaseName} from './map-game-bundles.js';
-import {moveDamageClass} from './move-mechanics.js';
+import {moveDamageClass,moveStats} from './move-mechanics.js';
 
 const views={details:'Details',learners:'Who Can Learn It',machines:'TM Locations'};
 const methods={1:'Level up',2:'Egg move',3:'Move tutor',4:'TM, HM or TR',6:'Light Ball Egg',10:'Form change',11:'Zygarde Cube',13:'Move reminder'};
@@ -25,21 +26,13 @@ function describes(entry){
  ]);
 }
 
-function moveStats(data,group){
- const currentOrder=releaseOrder.indexOf(group);
- const changes=(data.past_values??[]).map(row=>[releaseOrder.indexOf(row.version_group?.name),row])
-  .filter(([order])=>order>currentOrder).sort(([a],[b])=>b-a);
- const keys=['type','power','accuracy','pp','effect_chance','priority'];
- const stats=Object.fromEntries(keys.map(key=>[key,data[key]]));
- for(const [,row] of changes)for(const key of keys)if(row[key]!=null)stats[key]=row[key];
- return stats;
-}
-
 function describeMove(entry,bundle,groups,flavor,records,emojiIds){
  const data=entry.data;
  if(!bundle){
   const details=summary(entry);
-  return {description:clip(details.description||'No recorded game descriptions.',3500),fields:details.fields.map(field=>({...field,inline:true}))};
+  return {description:clip(details.description||'No recorded game descriptions.',3500),fields:details.fields.map(field=>({
+   ...field,value:field.name==='Type'&&data.type?.name?typeTag(data.type.name,emojiIds):field.value,inline:true,
+  }))};
  }
  const byText=new Map();
  const descriptionGroups=groups.filter(group=>flavor.has(group)||!expansions[group]);
@@ -55,7 +48,7 @@ function describeMove(entry,bundle,groups,flavor,records,emojiIds){
  const category=moveDamageClass(type,data.damage_class?.name,bundle.key,entry.key);
  const isAction=bundle.key==='za'||bundle.key==='pla';
  const actionStats=bundle.key==='za'?groups.flatMap(group=>records[group]?.[0]??[]).find(row=>row[2])?.[2]:null;
- const status={name:'Type',value:type?label(type):'—',inline:true};
+ const status={name:'Type',value:type?typeTag(type,emojiIds):'—',inline:true};
  const kind={name:'Category',value:category?label(category):'—',inline:true};
  const generation=data.generation?.name;
  const editionTags=bundle.editions.length>1&&groups.length===1?gameTags(gameFor(base),emojiIds):'';

@@ -27,7 +27,7 @@ function evolutionRows(catalog,indexes,rules,bundle,origin,emojiIds){
   const details=[...methods].flatMap(([scope,conditions])=>{
    const releases=scope?scope.split(' '):[];
    const suffix=scope?' · **'+releases.map(releaseName).join(' / ')+'** '+gameTags(releases,emojiIds):'';
-   return evolutionMethods(parent[0],target[0],conditions,{manual:bundle.key==='pla'||bundle.key==='za'})
+   return evolutionMethods(parent[0],target[0],conditions,{manual:bundle.key==='pla'||bundle.key==='za',emojiIds})
     .map(line=>line+suffix);
   });
   const title='**'+parent[1]+' → '+pokemonLink(target,origin)+'**';

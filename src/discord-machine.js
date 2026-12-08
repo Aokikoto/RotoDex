@@ -2,9 +2,11 @@ import {machineSprite} from '../public/item-art.js';
 import {loadDiscordAsset,lookupGameBundle,machineEntries,machineSelection} from './discord-catalog.js';
 import {groupName,learnRows,machineRows} from './discord-move.js';
 import {gameTags} from './discord-game-tags.js';
+import {typeTag} from './discord-type-tags.js';
 import {fieldPage,pageMenuRows,selectedPage} from './discord-page-menu.js';
 import {mapBundleFor,mapExpansions,mapGameBundles} from './map-game-bundles.js';
 import {versionGroupVersions} from './game-versions.js';
+import {moveStats} from './move-mechanics.js';
 import {LookupError} from './pokeapi.js';
 
 const views={details:'Details',learners:'Who Can Learn It'};
@@ -83,9 +85,11 @@ export function machineMessage(machine,groups,bundle,item,move,catalog,origin,ow
  }else{
   const text=machineDescriptions(groups,baseGroup,item,move);
   embed.description+='\n\n'+(text||'English in-game description unavailable.');
-  const artwork=machineSprite(code,move?.type?.name)??item?.sprites?.default;
+  const type=move&&moveStats(move,groups[0]).type?.name;
+  const artwork=machineSprite(code,type)??item?.sprites?.default;
   if(artwork)embed.thumbnail={url:artwork};
   embed.fields=[{name:'Where to Get It',value:machineRows(groups,scoped,emojiIds)[0]?.value??'Acquisition location has not been documented.'}];
+  if(type)embed.fields.push({name:'Move Type',value:typeTag(type,emojiIds),inline:true});
  }
  embed.description=clip(embed.description,4000);
  return {content:null,embeds:[embed],components,allowed_mentions:{parse:[]}};

@@ -5,6 +5,7 @@ import {summary} from './encyclopedia.js';
 import {versionGroupVersions} from './game-versions.js';
 import {mapBundleFor,mapGameBundles,releaseName} from './map-game-bundles.js';
 import {gameOptionEmoji,gameTags} from './discord-game-tags.js';
+import {typeTags} from './discord-type-tags.js';
 import {fieldPage,pageMenuRows,selectedPage} from './discord-page-menu.js';
 import {itemCatalog,itemLocationText} from './item-catalog-data.js';
 
@@ -17,9 +18,10 @@ const select=(custom_id,placeholder,options)=>({type:1,components:[{type:3,custo
 function bagDescription(item,game){
  const selected=mapBundleFor(game);
  const candidates=(item.flavor_text_entries??[]).flatMap(entry=>{
-  const games=versionGroupVersions[entry.version_group?.name];
+  const group=entry.version_group?.name;
+  const games=versionGroupVersions[group];
   if(entry.language?.name!=='en'||!entry.text?.trim()||!Array.isArray(games))return [];
-  return [{games,text:entry.text.replace(/\s+/g,' ').trim(),rank:Math.max(...games.map(game=>versions.indexOf(game)))}];
+  return [{group,games,text:entry.text.replace(/\s+/g,' ').trim(),rank:Math.max(...games.map(game=>versions.indexOf(game)))}];
  }).sort((a,b)=>b.rank-a.rank);
  return candidates.find(entry=>entry.games.some(edition=>selected?.versions.includes(edition)))??candidates[0];
 }
@@ -106,6 +108,8 @@ export function itemMessage(entry,origin,owner,{view='details',game=null,page=1,
   const details=summary(entry);
   embed.description=bag?'**Bag description · '+bag.games.map(releaseName).join(' / ')+'**\n'+clip(bag.text,3000):clip(details.description||'No recorded bag description.',3000);
   embed.fields=details.fields.slice(0,12).map(field=>({name:clip(field.name,256),value:clip(field.value,200)||'Unknown',inline:true}));
+  const types=[...new Set((entry.machineDetails??[]).filter(machine=>!bag||machine.game===bag.group).map(machine=>machine.type).filter(Boolean))];
+  if(types.length)embed.fields.push({name:'Move Type',value:typeTags(types,emojiIds),inline:true});
   if(image)embed.fields.push({name:'Item image',value:image.label,inline:true});
  }
  return {content:null,embeds:[embed],components,allowed_mentions:{parse:[]}};

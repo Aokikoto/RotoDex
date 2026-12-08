@@ -21,6 +21,8 @@ test('Eevee uses one card with artwork for each of its eight evolutions',()=>{
  assert.match(text(result),/\[Leafeon\].*\nUse Leaf Stone/);
  assert.match(text(result),/\[Glaceon\].*\nUse Ice Stone/);
  assert.match(text(result),/\[Sylveon\].*\nLevel up · with 160\+ friendship · knowing a Fairy-type move/);
+ const badges=render('eevee','bundle-swsh',{emojiIds:{'type-fairy':'12345'}});
+ assert.match(text(badges),/knowing a <:rd_type_fairy:12345> Fairy-type move/);
  for(const section of sections(result))assert.match(section.accessory.media.url,/sprites\/pokemon\/other\/(home|official-artwork)\/\d+\.png$/);
 });
 

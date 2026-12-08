@@ -4,6 +4,7 @@ import {locationEmbed} from './discord-locations.js';
 import {fieldPage,pageMenuRows,selectedPage} from './discord-page-menu.js';
 import {evolutionFields} from './discord-evolution-view.js';
 import {gameOptionEmoji,gameTag} from './discord-game-tags.js';
+import {typeTags} from './discord-type-tags.js';
 
 const views=['stats','locations','evolutions'];
 const versionOrder=new Map(mapGameBundles.flatMap(bundle=>bundle.versions).map((version,index)=>[version,index]));
@@ -27,7 +28,7 @@ function statsEmbed(p,origin,emojiIds){
  return {
   title:pokemonTitle(p),url:pokemonUrl(p,origin),description:description||'Main-series Pokémon',color,
   fields:[
-   {name:'Types',value:p.types.map(pretty).join(' / ')||'Unknown',inline:true},
+   {name:'Types',value:typeTags(p.types,emojiIds)||'Unknown',inline:true},
    {name:'Size',value:p.heightM+' m · '+p.weightKg+' kg',inline:true},
    {name:'Abilities',value:[normal.join(', '),hidden.length?'**Hidden** '+hidden.join(', '):''].filter(Boolean).join('\n')||'Unknown'},
    {name:'Base stats · '+p.baseStatTotal+' total',value:[stats.slice(0,3).join(' · '),stats.slice(3).join(' · ')].filter(Boolean).join('\n')||'Unknown'},
@@ -36,8 +37,8 @@ function statsEmbed(p,origin,emojiIds){
  };
 }
 
-function evolutionsEmbed(p,origin,page){
- const entries=evolutionFields(p.evolution);
+function evolutionsEmbed(p,origin,page,emojiIds){
+ const entries=evolutionFields(p.evolution,emojiIds);
  const {fields,index,total,labels}=fieldPage(entries,page,8);
  const description=entries.length?'Evolution family starts with **'+pretty(p.evolution.name)+'**.':
   p.evolution?'No evolutions recorded.':'Evolution information is unavailable.';
@@ -73,7 +74,7 @@ export function pokemonMessage(p,origin,owner,{view='stats',game=null,page=1,emo
    components.push(...pageMenuRows(result.index,result.labels,kind=>id('locations-'+kind),'Choose a location'));
   }
  }else if(view==='evolutions'){
-  const result=evolutionsEmbed(p,origin,page);
+  const result=evolutionsEmbed(p,origin,page,emojiIds);
   embed=result.embed;
   if(owner)components.push(...pageMenuRows(result.index,result.labels,kind=>id('evolutions-'+kind),'Choose an evolution'));
  }else embed=statsEmbed(p,origin,emojiIds);

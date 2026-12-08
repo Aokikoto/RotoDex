@@ -1,9 +1,11 @@
-import images from './discord-game-badge-images.js';
+import gameImages from './discord-game-badge-images.js';
+import typeImages from './discord-type-badge-images.js';
 import {editionEmojiName} from './discord-game-tags.js';
 
 const discord='https://discord.com/api/v10';
 const storageKey='edition-emojis';
 const leaseKey='edition-emoji-sync';
+const images={...gameImages,...typeImages};
 const editionNames=new Map(Object.keys(images).map(game=>[editionEmojiName(game),game]));
 const validId=id=>typeof id==='string'&&/^\d{1,22}$/.test(id);
 const total=editionNames.size;

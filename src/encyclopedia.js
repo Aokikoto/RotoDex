@@ -4,6 +4,7 @@ import {supplementalPlaces} from '../public/location-supplement.js';
 import {normalize,LookupError} from './pokeapi.js';
 import {modernEncounterArea,modernEncounterAreaKeys,modernEncounterAreaName} from './modern-encounters.js';
 import {pokegearKey} from './pokegear-data.js';
+import {moveStats} from './move-mechanics.js';
 const all=[...categories,'character'];
 // The upstream geography and release catalogues also contain spin-off records.
 const orreLocations=new Set(('outskirt-stand phenac-city snagem-hideout shadow-pokemon-lab pyrite-town pyrite-bldg '+
@@ -63,7 +64,15 @@ export function createEncyclopedia(get){
  const rows=c==='machine'?[d]:[];
  if(c==='item')for(let i=0;i<Math.min(d.machines.length,20);i+=4)rows.push(...await Promise.all(d.machines.slice(i,i+4).map(async x=>{try{return await get(x.machine.url);}catch{return null;}})));
  const moves=new Map();machineDetails=[];const valid=rows.filter(Boolean);
- for(let i=0;i<valid.length;i+=4)machineDetails.push(...await Promise.all(valid.slice(i,i+4).map(async x=>{let type=null;try{if(!moves.has(x.move.url))moves.set(x.move.url,get(x.move.url));type=(await moves.get(x.move.url)).type?.name??null;}catch{}return {id:x.id,item:x.item?.name,move:x.move?.name,game:x.version_group?.name,type};})));
+ for(let i=0;i<valid.length;i+=4)machineDetails.push(...await Promise.all(valid.slice(i,i+4).map(async x=>{
+  const game=x.version_group?.name;
+  let type=null;
+  try{
+   if(!moves.has(x.move.url))moves.set(x.move.url,get(x.move.url));
+   type=moveStats(await moves.get(x.move.url),game).type?.name??null;
+  }catch{}
+  return {id:x.id,item:x.item?.name,move:x.move?.name,game,type};
+ })));
  }
  return {category:c,key:d.name||String(d.id??q),name:d.name?label(d.name):label(c)+' #'+(d.id??q),data:d,machineDetails,source:'https://pokeapi.co/api/v2/'+c+'/'+q+'/',coverage:'Data may vary by game; fields reflect the upstream resource.'};}
  async function search(value,category=null){const q=queryOf(value);const selected=category?[categoryOf(category)]:all.filter(c=>!unnamed.has(c));const matches=[],unavailable=[];let incomplete=false;

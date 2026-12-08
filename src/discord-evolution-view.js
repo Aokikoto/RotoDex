@@ -1,4 +1,5 @@
 import {pretty} from './pokeapi.js';
+import {typeReferences,typeTag} from './discord-type-tags.js';
 
 const regional={alola:'Alolan',galar:'Galarian',hisui:'Hisuian',paldea:'Paldean'};
 const formName=name=>{
@@ -49,7 +50,7 @@ function expressionText(rule){
  return direction==null?duration:(direction==='0'?'clockwise':'counterclockwise')+' for '+duration;
 }
 
-function methodParts(d,parent,manual){
+function methodParts(d,parent,manual,emojiIds){
  return [
   methodAction(d,manual),
   d.required_pokemon_form&&d.required_pokemon_form!==parent&&'from '+formName(d.required_pokemon_form),
@@ -59,27 +60,27 @@ function methodParts(d,parent,manual){
   d.min_beauty!=null&&'with '+d.min_beauty+'+ Beauty',
   d.time_of_day&&(timeOfDay[d.time_of_day]??'at '+pretty(d.time_of_day)),
   d.known_move&&'knowing '+pretty(d.known_move),
-  d.known_move_type&&'knowing a '+pretty(d.known_move_type)+'-type move',
+  d.known_move_type&&'knowing a '+typeTag(d.known_move_type,emojiIds)+'-type move',
   d.min_steps!=null&&'after walking '+d.min_steps.toLocaleString('en-US')+'+ steps together',
   d.needs_multiplayer&&'in multiplayer',
   d.needs_overworld_rain&&'in overworld rain',
   d.turn_upside_down&&'with the console upside down',
   d.party_species&&'with '+formName(d.party_species)+' in the party',
-  d.party_type&&'with a '+pretty(d.party_type)+'-type Pokémon in the party',
+  d.party_type&&'with a '+typeTag(d.party_type,emojiIds)+'-type Pokémon in the party',
   d.relative_physical_stats!=null&&statRequirement[d.relative_physical_stats],
   d.gender===1&&'female only',
   d.gender===2&&'male only',
-  d.extra,
+  d.extra&&typeReferences(d.extra,emojiIds),
   d.allowed_natures?.length&&'nature: '+d.allowed_natures.map(n=>pretty(n.name??n)).join(', '),
   d.region&&'in '+pretty(d.region),
   expressionText(d.condition_expression),
  ].filter(Boolean);
 }
 
-export function evolutionMethods(parent,target,conditions,{manual=false}={}){
+export function evolutionMethods(parent,target,conditions,{manual=false,emojiIds}={}){
  const methods=new Map();
  for(const d of conditions){
-  const parts=d.note?[d.note,d.gender===1?'female only':d.gender===2?'male only':null].filter(Boolean):methodParts(d,parent,manual);
+  const parts=d.note?[typeReferences(d.note,emojiIds),d.gender===1?'female only':d.gender===2?'male only':null].filter(Boolean):methodParts(d,parent,manual,emojiIds);
   const rock=!d.note&&d.near_special_rock?{leafeon:'a Moss Rock',glaceon:'an Ice Rock'}[target]??'a special rock':null;
   const locationAction=d.trigger==='take-damage'?'then visit ':'at ';
   const location=d.note?null:d.location;
@@ -94,7 +95,7 @@ export function evolutionMethods(parent,target,conditions,{manual=false}={}){
  });
 }
 
-export function evolutionFields(tree){
+export function evolutionFields(tree,emojiIds){
  const fields=[];
  function visit(parent){
   for(const child of parent.children){
@@ -107,7 +108,7 @@ export function evolutionFields(tree){
    if(!targets.size)targets.set(child.name,[]);
    for(const [target,conditions] of targets){
     const title=(parent===tree?'':formName(parent.name)+' → ')+formName(target);
-    const methods=evolutionMethods(parent.name,child.name,conditions);
+    const methods=evolutionMethods(parent.name,child.name,conditions,{emojiIds});
     const lines=methods.length>1?methods.map(method=>'• '+method):methods;
     let value='';
     for(const line of lines.length?lines:['Method unavailable in the source data.']){
