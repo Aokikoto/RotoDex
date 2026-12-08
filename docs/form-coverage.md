@@ -1,6 +1,6 @@
 # Discord form coverage
 
-`/form` accepts a Pokémon form name or form ID. The game picker lists main-series bundles with documented compatibility for that form. The card uses the form’s sprite or official artwork and the selected generation’s type, stat, and ability records. Temporary forms such as Mega Evolution and Gigantamax are labeled on the card. [PokéAPI form data](https://pokeapi.co/docs/v2#pokemon-forms) · [Type catalog coverage](type-coverage.md)
+`/form` accepts a Pokémon form name or form ID. Autocomplete suggests the base form and variants of Pokémon with multiple documented main-series forms. The game picker lists main-series bundles with documented compatibility for that form. The card uses the form’s sprite or official artwork and the selected generation’s type, stat, and ability records. Temporary forms such as Mega Evolution and Gigantamax are labeled on the card. [PokéAPI form data](https://pokeapi.co/docs/v2#pokemon-forms) · [Type catalog coverage](type-coverage.md)
 
 The card prioritizes the selected editions’ form-specific Pokédex entries. It labels a species entry when that is the available record for an edition. The supplemental archive covers Rotom, Deoxys, Oricorio, Ogerpon, Vivillon, Zygarde, and Charizard. [Wash Rotom and its Pokédex entries](https://bulbapedia.bulbagarden.net/wiki/Rotom_(Pok%C3%A9mon)#Pok%C3%A9dex_entries)
 

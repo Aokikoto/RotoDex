@@ -147,9 +147,12 @@ export async function lookupChoices(command,options,assets,origin){
  })),query);
  if(command==='form'&&focused.name==='name'){
   const catalog=await loadDiscordAsset(assets,origin,'discord-forms.json');
-  return rankedChoices(Object.entries(catalog?.forms??{}).map(([value,[id,,,,,,name]])=>({
-   value,name:name||title(value),keys:[id],
-  })),query);
+  const forms=Object.entries(catalog?.forms??{}).filter(([, [,,,,games]])=>games.length);
+  const countBySpecies=new Map();
+  for(const [, [,,species]] of forms)countBySpecies.set(species,(countBySpecies.get(species)??0)+1);
+  const choices=forms.filter(([, [,,species]])=>countBySpecies.get(species)>1)
+   .map(([value,[id,,,,,,name]])=>({value,name:name||title(value),keys:[id]}));
+  return rankedChoices(choices,query);
  }
  if(command==='lookup'&&focused.name==='category'){
   return rankedChoices([...searchable,...unnamed].map(value=>({

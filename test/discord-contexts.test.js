@@ -505,6 +505,12 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.ok(responseMessage.components[2].components[0].options.at(-1).default);
 
  assert.deepEqual((await complete('form','name','wash rotom')).data.choices,[{name:'Wash Rotom',value:'rotom-wash'}]);
+ assert.deepEqual((await complete('form','name','caterpie')).data.choices,[]);
+ assert.equal((await complete('pokemon','name','caterpie')).data.choices[0].value,'caterpie');
+ const rotomForms=(await complete('form','name','rotom')).data.choices;
+ assert.deepEqual(rotomForms.map(choice=>choice.value).sort(),[
+  'rotom','rotom-fan','rotom-frost','rotom-heat','rotom-mow','rotom-wash',
+ ]);
  assert.deepEqual(await interact(2,{name:'form',options:[{name:'name',value:'rotom-wash'}]}),{type:5});
  assert.equal(responseMessage.embeds.length,1);
  assert.equal(responseMessage.embeds[0].title,'#0479 — Wash Rotom');
