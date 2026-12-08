@@ -2,7 +2,7 @@ import {berrySelection,loadDiscordAsset,lookupGameBundle} from './discord-catalo
 import {itemArtwork} from './discord-item.js';
 import {berryEffects} from './berry-effects.js';
 import {gameOptionEmoji,gameTags} from './discord-game-tags.js';
-import {typeReferences} from './discord-type-tags.js';
+import {clipTypeText,typeReferences} from './discord-type-tags.js';
 import {fieldPage,pageMenuRows,selectedPage} from './discord-page-menu.js';
 import {mapBundleFor,mapExpansions,mapGameBundles,releaseName} from './map-game-bundles.js';
 import {LookupError} from './pokeapi.js';
@@ -41,7 +41,7 @@ function detailsFields(record,bundle,details,emojiIds){
  })].filter(Boolean);
  const fields=[
   {name:'In Battle',value:typeReferences(effects.battle,emojiIds)},
-  {name:'Outside Battle',value:clip(typeReferences(outside.join('\n\n'),emojiIds)||'No documented field effect for this Berry.',1024)},
+  {name:'Outside Battle',value:clipTypeText(typeReferences(outside.join('\n\n'),emojiIds)||'No documented field effect for this Berry.',1024)},
  ];
  if(details.growth){
   const [time,yieldText,cycle]=details.growth;

@@ -20,7 +20,7 @@ import {formResult,readFormControl} from './discord-form.js';
 import {pokegearMessage,readPokegearControl} from './discord-pokegear.js';
 import {pokegearKey} from './pokegear-data.js';
 import {gameTag} from './discord-game-tags.js';
-import {typeBadge,typeReferences,typeTag,typeTags} from './discord-type-tags.js';
+import {clipTypeText,typeBadge,typeReferences,typeTag,typeTags} from './discord-type-tags.js';
 import {readEditionEmojiIds} from './discord-edition-emojis.js';
 export {locationMessage};
 export {pokemonMessage} from './discord-pokemon.js';
@@ -165,7 +165,7 @@ export function resourceMessage(entry,origin,emojiIds){
  const machineType=entry.category==='machine'&&entry.machineDetails?.[0]?.type;
  if(machineType)fields.unshift({name:'Move Type',value:typeTag(machineType,emojiIds)});
  const badge=entry.category==='type'&&typeBadge(entry.key,emojiIds);
- return {embeds:[{title:clip(entry.name,256),url,description:clip([badge,typeReferences(s.description,emojiIds),entry.coverage,'[Full record and related entries]('+url+')'].filter(Boolean).join('\n\n'),3500),fields:fields.slice(0,12).map(f=>({name:clip(f.name,256),value:clip(f.value,512)||'Unknown',inline:true})),color:0x27C7E8,footer:{text:'RotoDex • '+label(entry.category)}}],allowed_mentions:{parse:[]}};
+ return {embeds:[{title:badge?'Type':clip(entry.name,256),url,description:clipTypeText([badge,typeReferences(s.description,emojiIds),entry.coverage,'[Full record and related entries]('+url+')'].filter(Boolean).join('\n\n'),3500),fields:fields.slice(0,12).map(f=>({name:clip(f.name,256),value:clipTypeText(f.value,512)||'Unknown',inline:true})),color:0x27C7E8,footer:{text:'RotoDex • '+label(entry.category)}}],allowed_mentions:{parse:[]}};
 }
 export function searchMessage(data,q,origin){
  const lines=data.results.slice(0,15).map(r=>'['+r.name+']('+origin+'/?'+new URLSearchParams({category:r.category,key:r.key})+') — '+label(r.category));

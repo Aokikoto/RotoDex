@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import images from '../src/discord-game-badge-images.js';
 import typeImages from '../src/discord-type-badge-images.js';
+import tiles from '../src/discord-type-badge-tiles.js';
 import {DiscordEditionEmojiRegistry,DiscordEditionEmojis,editionEmojiStatus,readEditionEmojiIds,syncEditionEmojis} from '../src/discord-edition-emojis.js';
 import {editionBadges,editionEmojiName,gameOptionEmoji,gameTag} from '../src/discord-game-tags.js';
+import {typeTag} from '../src/discord-type-tags.js';
 import {mapGameBundles} from '../src/map-game-bundles.js';
 
 test('every edition and multi-edition bundle has a valid 128×128 emoji',()=>{
@@ -51,39 +53,46 @@ test('registry reuses existing emojis and records progress when rate limited',as
  assert.equal(await readEditionEmojiIds(env,'wrong-app'),undefined);
 });
 
-test('the Worker adds all 18 type badges to an existing durable game emoji registry',async t=>{
+test('the Worker adds all 54 tiles over successive syncs and preserves previously registered emojis',async t=>{
  const entries=new Map();
  const tx={get:async k=>entries.get(k),put:async (k,v)=>entries.set(k,v),delete:async k=>entries.delete(k)};
  const durable=new DiscordEditionEmojiRegistry({storage:{...tx,transaction:async fn=>fn(tx)}});
  const stub={fetch:(url,options)=>durable.fetch(new Request(url,options))};
  const env={DISCORD_BOT_TOKEN:'fixture',DISCORD_PUBLIC_KEY:'fixture-key',EDITION_EMOJIS:{idFromName:name=>name,get:()=>stub}};
- const games=Object.keys(images);
- const types='normal fighting flying poison ground rock bug ghost steel fire water grass electric psychic ice dragon dark fairy'.split(' ').map(type=>'type-'+type);
- assert.deepEqual(Object.keys(typeImages),types);
+ const previous=[...Object.keys(images),...Object.keys(typeImages)];
+ const types=Object.keys(typeImages).flatMap(key=>[1,2,3].map(part=>'t-'+key.slice(5)+part));
+ assert.equal(types.length,54);
+ assert.deepEqual(Object.keys(tiles),types);
  const applicationId='12345';
- const gameIds=Object.fromEntries(games.map((game,index)=>[game,String(1000+index)]));
- const existing=games.map(game=>({name:editionEmojiName(game),id:gameIds[game]}));
- entries.set('edition-emojis',{applicationId,ids:gameIds,lastStatus:200,refreshAt:Date.now()+86400000});
+ const existingIds=Object.fromEntries(previous.map((key,index)=>[key,String(1000+index)]));
+ entries.set('edition-emojis',{applicationId,ids:existingIds,lastStatus:200,refreshAt:Date.now()+86400000});
  const typeIds={};
  const discord=t.mock.method(globalThis,'fetch',async (url,options)=>{
   assert.equal(options.headers.Authorization,'Bot fixture');
   if(url.endsWith('/applications/@me'))return Response.json({id:applicationId,verify_key:'fixture-key'});
-  if(options.method==='GET')return Response.json({items:existing});
+  if(options.method==='GET')return Response.json({items:Object.entries({...existingIds,...typeIds}).map(([key,id])=>({name:editionEmojiName(key),id}))});
   const badge=types[Object.keys(typeIds).length];
   const body=JSON.parse(options.body);
   assert.equal(body.name,editionEmojiName(badge));
-  assert.equal(body.image,'data:image/png;base64,'+typeImages[badge]);
-  const png=Buffer.from(typeImages[badge],'base64');
+  assert.equal(body.image,'data:image/png;base64,'+tiles[badge]);
+  const png=Buffer.from(tiles[badge],'base64');
   assert.equal(png.subarray(1,4).toString(),'PNG');
-  assert.equal(png.readUInt32BE(16),48);
-  assert.equal(png.readUInt32BE(20),18);
+  assert.equal(png.readUInt32BE(16),120);
+  assert.equal(png.readUInt32BE(20),120);
   const id=String(9000+Object.keys(typeIds).length);
   typeIds[badge]=id;
   return Response.json({id});
  });
  await syncEditionEmojis(env);
+ assert.equal(Object.keys(typeIds).length,25);
+ assert.equal(typeTag('steel',typeIds),'Steel');
  await syncEditionEmojis(env);
- assert.equal(discord.mock.callCount(),2+types.length);
- assert.equal((await editionEmojiStatus(env)).registered,games.length+types.length);
- assert.deepEqual(await readEditionEmojiIds(env,applicationId),{...gameIds,...typeIds});
+ assert.equal(Object.keys(typeIds).length,50);
+ await syncEditionEmojis(env);
+ await syncEditionEmojis(env);
+ assert.equal(discord.mock.callCount(),6+types.length);
+ assert.equal((await editionEmojiStatus(env)).registered,previous.length+types.length);
+ assert.deepEqual(await readEditionEmojiIds(env,applicationId),{...existingIds,...typeIds});
+ assert.equal(typeTag('water',typeIds),[1,2,3].map(part=>`<:rd_t_water${part}:${typeIds['t-water'+part]}>`).join('\u2060'));
+ assert.equal(typeTag('stellar',typeIds),'Stellar');
 });

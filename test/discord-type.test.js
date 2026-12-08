@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {typeMessage} from '../src/discord-type.js';
 import {mapGameBundles} from '../src/map-game-bundles.js';
+import tiles from '../src/discord-type-badge-tiles.js';
 
 const catalog=JSON.parse(await readFile(new URL('../public/discord-types.json',import.meta.url),'utf8'));
 const render=(type,game,options)=>typeMessage(catalog,type,'https://example.com','12345',{game,...options});
@@ -43,6 +44,20 @@ test('type charts follow the chosen release and special types only list compatib
  assert.equal(menu(fairy)[0],'bundle-xy');
  assert.deepEqual(menu(render('stellar','bundle-sv')),['bundle-sv']);
  assert.match(ranked('unknown','bundle-rs','moves'),/\[Curse\].*· Status/);
+});
+
+test('large type badges fit in the longest type chart and preserve all type matchups',()=>{
+ const emojiIds=Object.fromEntries(Object.keys(tiles).map((key,index)=>[key,String(1234567890123456789000n+BigInt(index))]));
+ const {fields}=render('steel','bundle-bw',{emojiIds}).embeds[0];
+ assert.ok(fields.every(field=>field.value.length<=1024));
+ const contents=fields.map(field=>field.value).join('\n');
+ const badges=[...contents.matchAll(/<:rd_t_([a-z]+)([1-3]):\d+>/g)];
+ for(let i=0;i<badges.length;i+=3){
+  assert.deepEqual(badges.slice(i,i+3).map(match=>[match[1],match[2]]),['1','2','3'].map(part=>[badges[i][1],part]));
+ }
+ assert.match(contents,/Resists · ½×/);
+ assert.match(contents,/<:rd_t_ghost1:\d+>/);
+ assert.doesNotMatch(contents,/\bGhost\b/);
 });
 
 test('Pokémon lists apply historical typing and selected game compatibility',()=>{

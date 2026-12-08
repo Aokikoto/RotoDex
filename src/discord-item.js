@@ -109,7 +109,9 @@ export function itemMessage(entry,origin,owner,{view='details',game=null,page=1,
   embed.description=bag?'**Bag description · '+bag.games.map(releaseName).join(' / ')+'**\n'+clip(bag.text,3000):clip(details.description||'No recorded bag description.',3000);
   embed.fields=details.fields.slice(0,12).map(field=>({name:clip(field.name,256),value:clip(field.value,200)||'Unknown',inline:true}));
   const types=[...new Set((entry.machineDetails??[]).filter(machine=>!bag||machine.game===bag.group).map(machine=>machine.type).filter(Boolean))];
-  if(types.length)embed.fields.push({name:'Move Type',value:typeTags(types,emojiIds),inline:true});
+  for(let offset=0;offset<types.length;offset+=7){
+   embed.fields.push({name:offset?'\u200b':types.length===1?'Move Type':'Move Types',value:typeTags(types.slice(offset,offset+7),emojiIds),inline:types.length===1});
+  }
   if(image)embed.fields.push({name:'Item image',value:image.label,inline:true});
  }
  return {content:null,embeds:[embed],components,allowed_mentions:{parse:[]}};

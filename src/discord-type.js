@@ -26,14 +26,28 @@ function matchups(type,key,chart,typeKeys,available,emojiIds){
  ];
  if(key==='unknown')return [{name:'Battle Effect',value:'Curse used the ??? type through Generation IV. Its effect depends on whether the user is a '+typeTag('ghost',emojiIds)+'-type Pokémon.'}];
 
- return [['Attacking with '+typeName(key)+' moves',0],['Defending · '+typeName(key)+' Pokémon',1]].map(([name,direction])=>{
+ const hasBadge=Boolean(typeBadge(key,emojiIds));
+ const directions=hasBadge?['Attacking','Defending']:['Attacking with '+typeName(key)+' moves','Defending · '+typeName(key)+' Pokémon'];
+ return directions.flatMap((name,direction)=>{
   const rows=chart.filter(row=>row[direction]===type&&available.has(row[1-direction]));
-  const value=[[200,'Super effective','Weak to'],[50,'Resisted by','Resists'],[0,'Has no effect on','Immune to']].map(([factor,attacking,defending])=>{
+  const lines=[[200,'Super effective','Weak to'],[50,'Resisted by','Resists'],[0,'Has no effect on','Immune to']].flatMap(([factor,attacking,defending])=>{
    const types=rows.filter(row=>row[2]===factor).map(row=>typeKeys[row[1-direction]]).sort((a,b)=>typeName(a).localeCompare(typeName(b)));
    const multiplier={200:'2×',50:'½×',0:'0×'}[factor];
-   return '**'+(direction?defending:attacking)+' · '+multiplier+'** '+(types.map(type=>typeTag(type,emojiIds)).join(', ')||'None');
-  }).join('\n');
-  return {name,value};
+   const heading='**'+(direction?defending:attacking)+' · '+multiplier+'** ';
+   const tags=types.map(type=>typeTag(type,emojiIds));
+   if(!tags.length)return [heading+'None'];
+   // Leave room for the heading and keep all three tiles of each badge together.
+   const batches=[];
+   for(let offset=0;offset<tags.length;offset+=7)batches.push(tags.slice(offset,offset+7).join(', '));
+   return [heading+batches[0],...batches.slice(1)];
+  });
+  const fields=[];
+  let value='';
+  for(const line of lines){
+   if(value&&value.length+line.length+1>1024){fields.push({name:fields.length?'\u200b':name,value});value='';}
+   value+=(value?'\n':'')+line;
+  }
+  return [...fields,{name:fields.length?'\u200b':name,value}];
  });
 }
 
@@ -86,11 +100,13 @@ export function typeMessage(catalog,typeKey,origin,owner,{game,view='matchups',f
  if(!bundle)throw new LookupError('No game data is available for this type.',404);
  const [generation,pokemon,moves]=catalog.games[bundle.id];
  const names=Object.fromEntries(Object.entries(catalog.types).map(([key,[id]])=>[id,key]));
- const name=typeName(typeKey);
- const header=[typeBadge(typeKey,emojiIds),bundle.name].filter(Boolean).join(' ');
+ const badge=typeBadge(typeKey,emojiIds);
+ const header=[badge,bundle.name].filter(Boolean).join(' ');
+ const title=badge?(view==='matchups'?'Type Matchups':views[view]+' by Type'):
+  typeName(typeKey)+' Type'+(view==='matchups'?'':' — '+views[view]);
  const id=action=>['rdtype',action,typeKey,owner,bundle.id,view,filter].join(':');
  const embed={
-  title:name+' Type'+(view==='matchups'?'':' — '+views[view]),
+  title,
   url:origin+'/?'+new URLSearchParams({category:'type',key:typeKey}),
   description:header,color:0x27C7E8,footer:{text:'RotoDex · PokéAPI · Bulbapedia · Serebii'},
  };
@@ -108,7 +124,7 @@ export function typeMessage(catalog,typeKey,origin,owner,{game,view='matchups',f
  }else{
   const entries=view==='pokemon'?pokemonRows(pokemon,type,catalog,names,origin,emojiIds):
    moveRows(moves,type,typeKey,catalog,names,origin,bundle,generation,filter,emojiIds);
-  const result=fieldPage(entries,page,14);
+  const result=fieldPage(entries,page,14,3800);
   const notes=view==='pokemon'&&typeKey==='stellar'?'Stellar is a Tera Type. Terapagos always has Stellar as its Tera Type.':
    view==='moves'&&typeKey==='stellar'?'Tera Blast becomes Stellar when the user has the Stellar Tera Type and Terastallizes. Tera Starstorm becomes Stellar when used by Stellar Form Terapagos.':
     view==='moves'&&generation<4?'A damaging move’s type usually determines whether it is Physical or Special in this game.':'';

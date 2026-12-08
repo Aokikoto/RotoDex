@@ -27,8 +27,8 @@ test('location renderer has actual separate visual pages instead of mixed field 
  assert.ok(party.some(row=>row.components[0].content.includes('Leavanny')));
  const item=all.find(p=>p.embeds[0].description.includes('Obtainable items'));
  assert.ok(sections(deliver(item)).some(row=>row.type===9&&row.components[0].content.includes('Fresh Water')&&row.accessory.media.url.includes('fresh-water')));
- const typed=guideMessage(city,'black',origin,4,{'type-bug':'12345'});
- assert.ok(sections(deliver(typed)).some(row=>row.type===9&&row.components[0].content.includes('**Move type:** <:rd_type_bug:12345> Bug')));
+ const typed=guideMessage(city,'black',origin,4,{'t-bug1':'12345','t-bug2':'12346','t-bug3':'12347'});
+ assert.ok(sections(deliver(typed)).some(row=>row.type===9&&row.components[0].content.endsWith('**Move type:** <:rd_t_bug1:12345>\u2060<:rd_t_bug2:12346>\u2060<:rd_t_bug3:12347>')));
  const maps=all.filter(p=>p.embeds[0].description.includes('Map:'));
  assert.ok(maps.length>0);
  assert.ok(maps.every(p=>p.embeds.length===1&&p.embeds[0].image?.url.endsWith('_BW.png')));

@@ -42,12 +42,12 @@ export function selectedPage(data){
  return data.values?.length===1&&typeof value==='string'&&/^[1-9]\d{0,5}$/.test(value)?Number(value):null;
 }
 
-export function fieldPage(fields,page,perPage){
+export function fieldPage(fields,page,perPage,maxLength=4300){
  const pages=[];
  let current=[],length=0;
  for(const field of fields){
   const size=field.name.length+field.value.length;
-  if(current.length&&(current.length>=perPage||length+size>4300)){
+  if(current.length&&(current.length>=perPage||length+size>maxLength)){
    pages.push(current);
    current=[];
    length=0;

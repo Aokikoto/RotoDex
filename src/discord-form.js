@@ -2,7 +2,7 @@ import {label} from '../public/catalog.js';
 import {loadDiscordAsset} from './discord-catalog.js';
 import {evolutionMethods} from './discord-evolution-view.js';
 import {gameOptionEmoji,gameTags} from './discord-game-tags.js';
-import {typeReferences,typeTags} from './discord-type-tags.js';
+import {clipTypeText,typeReferences,typeTags} from './discord-type-tags.js';
 import {formAcquisition} from './form-acquisition.js';
 import {mapBundleFor,mapGameBundles,releaseName} from './map-game-bundles.js';
 import {LookupError,normalize} from './pokeapi.js';
@@ -117,7 +117,7 @@ function formMessage(form,pokemon,species,origin,owner,{record,bundles,selected,
    {name:'Typing',value:typeTags([...(types??[])].sort((a,b)=>a.slot-b.slot).map(row=>row.type.name),emojiIds)||'Unknown',inline:true},
    ...(pokemon.height>0&&pokemon.weight>0?[{name:'Size',value:pokemon.height/10+' m · '+pokemon.weight/10+' kg',inline:true}]:[]),
    formStats(pokemon,generation),dexField(form,species,selected,archive,emojiIds),
-   {name:'How to Get This Form',value:clip(typeReferences(acquisition?.how||'No acquisition method is documented for this form in the selected game.',emojiIds),1024)},
+   {name:'How to Get This Form',value:clipTypeText(typeReferences(acquisition?.how||'No acquisition method is documented for this form in the selected game.',emojiIds),1024)},
   ],
  };
  if(generation>=3&&!['lgpe','pla','za'].includes(selected?.key)){

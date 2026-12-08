@@ -5,7 +5,7 @@ import {mapBundleFor,mapGameBundles,releaseName} from './map-game-bundles.js';
 import {gameOptionEmoji,gameTags} from './discord-game-tags.js';
 import {fieldPage,pageMenuRows,selectedPage} from './discord-page-menu.js';
 import {abilityFieldEffect,battleEffectOverride} from './ability-effects.js';
-import {typeReferences} from './discord-type-tags.js';
+import {clipTypeText,typeReferences} from './discord-type-tags.js';
 
 const views={details:'Details',regular:'Regular Ability',hidden:'Hidden Ability'};
 const generations=['rbg-jp rby','gsc','rs emerald frlg','dp platinum hgss','bw b2w2','xy oras','sm usum lgpe','swsh bdsp pla','sv za'];
@@ -99,8 +99,8 @@ export function abilityMessage(entry,catalog,origin,owner,{view='details',game=n
   const group=groups.find(group=>descriptions.has(group)||records[group])??groups[0];
   const documented=groups.some(group=>descriptions.has(group)||records[group]);
   embed.fields=[
-   {name:'In Battle',value:clip(documented?typeReferences(battleEffect(data,entry.key,group,generation),emojiIds):'No battle effect documented for this game bundle.',1024)},
-   {name:'Outside Battle',value:clip(documented?typeReferences(abilityFieldEffect(entry.key,bundle.key,generation),emojiIds):'No field effect documented for this game bundle.',1024)},
+   {name:'In Battle',value:clipTypeText(documented?typeReferences(battleEffect(data,entry.key,group,generation),emojiIds):'No battle effect documented for this game bundle.',1024)},
+   {name:'Outside Battle',value:clipTypeText(documented?typeReferences(abilityFieldEffect(entry.key,bundle.key,generation),emojiIds):'No field effect documented for this game bundle.',1024)},
   ];
  }else{
   const rows=holderRows(catalog,records,groups,view==='hidden'?1:0,emojiIds);

@@ -1,5 +1,5 @@
 import {pretty} from './pokeapi.js';
-import {typeReferences,typeTag} from './discord-type-tags.js';
+import {clipTypeText,typeReferences,typeTag} from './discord-type-tags.js';
 
 const regional={alola:'Alolan',galar:'Galarian',hisui:'Hisuian',paldea:'Paldean'};
 const formName=name=>{
@@ -113,7 +113,7 @@ export function evolutionFields(tree,emojiIds){
     let value='';
     for(const line of lines.length?lines:['Method unavailable in the source data.']){
      if(value&&value.length+line.length+1>1024){fields.push({name:title,value});value='';}
-     value+=(value?'\n':'')+(line.length>1024?line.slice(0,1023)+'…':line);
+     value+=(value?'\n':'')+clipTypeText(line,1024);
     }
     fields.push({name:title,value});
    }
