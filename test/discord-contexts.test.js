@@ -14,7 +14,7 @@ const editionEmojis={
  idFromName:name=>name,
  get:()=>({fetch:async()=>Response.json({applicationId,ids:emojiIds})}),
 };
-const catalogs=new Map(await Promise.all(['move-data/1.json','move-data/5.json','move-data/9.json','discord-catalog.json','discord-abilities.json','discord-berries.json','discord-types.json','discord-evolutions.json','discord-breeding.json'].map(async path=>[
+const catalogs=new Map(await Promise.all(['move-data/1.json','move-data/5.json','move-data/9.json','discord-catalog.json','discord-abilities.json','discord-berries.json','discord-types.json','discord-evolutions.json','discord-breeding.json','discord-forms.json'].map(async path=>[
  '/'+path,await readFile(new URL('../public/'+path,import.meta.url),'utf8'),
 ])));
 const assets={fetch:request=>{
@@ -33,8 +33,12 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  const hex=value=>Buffer.from(value).toString('hex');
  const publicKey=hex(await crypto.subtle.exportKey('raw',keys.publicKey));
  const english=(version,text,field)=>({version_group:{name:version},language:{name:'en'},[field]:text});
+ const washTypes=['electric','water'].map((name,index)=>({slot:index+1,type:{name}}));
  const api={
   get:async path=>({
+   'pokemon/10009/':{name:'rotom-wash',types:washTypes,past_types:[{generation:{name:'generation-iv'},
+    types:[washTypes[0],{slot:2,type:{name:'ghost'}}]}]},
+   'pokemon-species/rotom/':{id:479},
    'item/328/':{flavor_text_entries:[english('firered-leafgreen','A strong electrical attack that may also leave the foe paralyzed.','text')]},
    'item/1969/':{flavor_text_entries:[english('scarlet-violet','N/A','text')]},
    'move/225/':{type:{name:'dragon'},flavor_text_entries:['gold-silver','crystal'].map(group=>english(group,'A strong breath attack.','flavor_text'))},
@@ -46,6 +50,7 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
    evolution:{name:'pikachu',conditions:[],children:[{name:'raichu',conditions:[{trigger:'use-item',item:'thunder-stone'}],children:[]}]},
   }),
   dex:createEncyclopedia(async path=>{
+   if(path==='pokemon-form/rotom-wash/')return {id:10059,name:'rotom-wash',types:washTypes,names:[{name:'Wash Rotom',language:{name:'en'}}]};
    if(['nature/adamant/','nature/11/'].includes(path))return {
     id:11,name:'adamant',increased_stat:{name:'attack'},decreased_stat:{name:'special-attack'},
     likes_flavor:{name:'spicy'},hates_flavor:{name:'dry'},
@@ -498,4 +503,21 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.ok(breedingPages.options.every(option=>!/^(Page |\d+$)/.test(option.label)));
  assert.deepEqual(await pick(2,breedingPages.options.at(-1).value),{type:6});
  assert.ok(responseMessage.components[2].components[0].options.at(-1).default);
+
+ assert.deepEqual((await complete('form','name','wash rotom')).data.choices,[{name:'Wash Rotom',value:'rotom-wash'}]);
+ assert.deepEqual(await interact(2,{name:'form',options:[{name:'name',value:'rotom-wash'}]}),{type:5});
+ assert.equal(responseMessage.embeds.length,1);
+ assert.equal(responseMessage.embeds[0].title,'#0479 — Wash Rotom');
+ const [formGames]=responseMessage.components[0].components;
+ assert.deepEqual(formGames.options.at(-1).emoji,{id:emojiIds['legends-za'],name:'rd_legends_za'});
+ assert.equal((await pick(0,'bundle-platinum',otherUser)).data.flags,64);
+ assert.deepEqual(await pick(0,'bundle-platinum'),{type:6});
+ const formFields=()=>Object.fromEntries(responseMessage.embeds[0].fields.map(field=>[field.name,field.value]));
+ assert.equal(formFields().Typing,'Electric / Ghost');
+ assert.match(formFields()['How to Get This Form'],/Secret Key/);
+ assert.deepEqual(await pick(0,'bundle-bw'),{type:6});
+ assert.equal(formFields().Typing,'Electric / Water');
+ assert.match(formFields()['How to Get This Form'],/Shopping Mall Nine/);
+ assert.deepEqual(await pick(0,'bundle-sv'),{type:6});
+ assert.match(formFields()['Pokédex Entries'],/Scarlet.*\n.*floods.*\n\n.*Violet.*\n.*discontinued/);
 });

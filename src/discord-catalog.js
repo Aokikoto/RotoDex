@@ -145,6 +145,12 @@ export async function lookupChoices(command,options,assets,origin){
  if(command==='breeding'&&focused.name==='name')return rankedChoices(eggGroups.map(group=>({
   name:group.name,value:group.key,keys:[group.id,...group.aliases,group.name+' Egg Group'],
  })),query);
+ if(command==='form'&&focused.name==='name'){
+  const catalog=await loadDiscordAsset(assets,origin,'discord-forms.json');
+  return rankedChoices(Object.entries(catalog?.forms??{}).map(([value,[id,,,,,,name]])=>({
+   value,name:name||title(value),keys:[id],
+  })),query);
+ }
  if(command==='lookup'&&focused.name==='category'){
   return rankedChoices([...searchable,...unnamed].map(value=>({
    value,name:title(value),keys:Object.keys(aliases).filter(alias=>aliases[alias]===value),

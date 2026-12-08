@@ -71,6 +71,8 @@ In `/evolution`, choose a Pokémon to see its family, a game-bundle picker, and 
 
 `/breeding name:dragon` shows compatible pairs, where to breed, how to hatch Eggs, and which traits can pass down in the selected game. Switch to **Pokémon in This Group** for the roster and each species’ Egg Groups. [Breeding sources and coverage](docs/breeding-coverage.md)
 
+`/form name:rotom-wash` shows a Pokémon form’s typing, base stats, Pokédex entries, artwork, and documented acquisition methods. Choose a game bundle directly on the card. [Form sources and coverage](docs/form-coverage.md)
+
 In `/move name:thunderbolt`, choose a game bundle for its in-game description, then select **Who Can Learn It** or **TM Locations** to see recorded learnsets or machine locations. [Move sources and coverage](docs/move-coverage.md)
 
 Typing in a slash-command field suggests matching resources, including item and move names, Pokédex numbers, and TMs by number or move. In `/ability name:intimidate`, choose a game bundle to see its in-game description, battle and field effects, and Pokémon that have it as a regular or Hidden Ability. [Ability and autocomplete sources](docs/ability-coverage.md)
