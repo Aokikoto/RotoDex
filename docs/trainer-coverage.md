@@ -2,7 +2,7 @@
 
 `/trainer` combines curated guides, game-data archives and a separate archive of documented battles. Location records cover all main-series bundles and each supported DLC. Exact game and DLC membership comes from the source sections and edition notes, with the existing cross-checked overrides for Unova and Galar.
 
-Enter a trainer name and use the card to select a documented game bundle and battle. If the battle has distinct teams for different player starters, the card includes a starter picker. The headline uses one title for a trainer across games. The battle labels identify the event, such as a Gym Battle or rematch.
+Enter a trainer name and choose a game bundle. The battle dropdown appears when there is more than one entry and identifies each fight by its location and stage. The starter dropdown appears when the selected lineup depends on the player's starter. Long lists have navigation entries inside the battle dropdown. Each Pokémon's moves appear on separate lines.
 
 ## Source inventory
 
@@ -42,6 +42,8 @@ Published battle tables supply 224 party variants for Brendan, May, Wally, Barry
 
 The imported tables follow Bulbapedia where Pokéarth lists a different team. Examples include May and Brendan’s Emerald teams on Routes 110 and 119, Barry’s Roselia levels in the Brilliant Diamond and Shining Pearl Pastoria and Canalave battles, and Cheren’s elemental monkeys in the Black 2 and White 2 Memory Link encounter. Some partner and tournament parties appear only in the character tables. [Hoenn Route 110](https://www.serebii.net/pokearth/hoenn/3rd/route110.shtml) · [Hoenn Route 119](https://www.serebii.net/pokearth/hoenn/3rd/route119.shtml) · [Pastoria](https://www.serebii.net/pokearth/sinnoh/pastoriacity.shtml) · [Canalave](https://www.serebii.net/pokearth/sinnoh/canalavecity.shtml) · [Unova Route 5](https://www.serebii.net/pokearth/unova/route5.shtml)
 
+Published character tables also supply 283 party variants for Silver, Bianca, Hugh, N, Calem, Serena, Hau, Gladion, and Trace. Silver has seven documented encounters in Gold, Silver, and Crystal and eight in HeartGold and SoulSilver, including the Dragon’s Den partnership. His Indigo Plateau rematch is available on Mondays and Wednesdays. Trace’s version-specific teams are selectable inside the battle dropdown. [Silver in Gold, Silver, and Crystal](https://bulbapedia.bulbagarden.net/wiki/Silver_(game)/Gold,_Silver,_and_Crystal) · [Silver in HeartGold and SoulSilver](https://www.serebii.net/heartgoldsoulsilver/rival.shtml) · [Character party tables](../public/sourced-rival-battles.js)
+
 An edition can have records even while some battles are missing. Japanese Kanto uses explicitly grouped source tables. Older combined-version archive slots, remaining battle facility pools, exact story or rematch unlocks, source discrepancies and unmapped venue details still require reconciliation. The strict audit continues to fail while every edition's independent inventory is incomplete.
 
 ## Refresh and audit
@@ -55,10 +57,18 @@ node scripts/reconcile-paldea-trainers.mjs
 python scripts/fetch-trainer-references.py --pools /tmp/rotodex-trainer-pools
 python scripts/import-trainer-references.py --pools /tmp/rotodex-trainer-pools
 node scripts/audit-trainer-coverage.mjs --json
+node scripts/audit-trainer-embeds.mjs --json
 npm test
 ```
 
 The audit reports documented reference rows separately from game-data archive records. It also counts visible party variants and Pokémon slots with missing moves in each edition. Review per-edition changes and any parse issues before committing the generated data. A reference record can add a missing battle, verify an existing battle, or corroborate a curated record.
+
+The embed audit enumerates each documented trainer lookup in every edition and renders each distinct card. Its detailed report includes the trainer, venue, party, moves, source, and open issues. Use a cache of Bulbapedia location pages to compare published species and levels with the cards. The comparison uses rows with documented edition membership. It records unreadable pages, unsupported rows, and unmatched parties for review. A matching party verifies the species and levels in that source row. A published citation alone records provenance, and completion also requires an independent encounter inventory for the edition.
+
+```sh
+python scripts/read-bulbapedia-trainer-inventory.py /path/to/cache/manifest.json /tmp/trainer-location-inventory.json
+node scripts/audit-trainer-embeds.mjs --inventory /tmp/trainer-location-inventory.json --json
+```
 
 Refresh the Kanto script inventory using the pinned checkouts linked above.
 

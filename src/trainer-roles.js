@@ -47,20 +47,20 @@ export function curatedRole(t,area,game){
 const prefix=/^(?:gym leader|elite four|champion|leader|rival|pok[eé]mon trainer|pkmntrainer|pok[eé]mon wielder|(?:team )?(?:rocket|aqua|magma|galactic|plasma|flare|skull|yell|star) (?:grunt|admin|boss|leader|executive|commander|king|member)|executive|commander|factory head|arena tycoon|dome ace|palace maven|pike queen|pyramid king|salon maiden|tower tycoon|arcade star|castle valet|hall matron|subway boss|boss trainer|pwt trainer)\s+/i;
 export function titledTrainer(name,role){
  if(!role)return name;
- if(name.toLowerCase()===role.toLowerCase())return role;
+ if(name.toLowerCase().replace(/^team /,'')===role.toLowerCase().replace(/^team /,''))return role;
  if(/^(?:team )?(?:rocket|aqua|magma|galactic|plasma|flare|skull|yell|star) grunt$/i.test(name)&&role.endsWith('Grunt'))return role;
  return role+' '+name.replace(prefix,'');
 }
 
 const primaryTitles={
  barry:'Rival Barry',blue:'Pokémon Trainer Blue',koga:'Gym Leader Koga',larry:'Gym Leader Larry',
- steven:'Champion Steven',trace:'Rival Trace',brendan:'Rival Brendan',may:'Rival May',wally:'Rival Wally',
+ steven:'Champion Steven',trace:'Rival Trace',brendan:'Rival Brendan',may:'Rival May',wally:'Rival Wally',silver:'Rival Silver',
 };
 // These story characters share a name with unrelated route or facility trainers.
 const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],larry:['bundle-sv'],trace:['bundle-lgpe']};
 const sharedNameSuffix='-other-trainers';
 const primaryAliases={
- 'rival-barry':'barry','gym-leader-larry':'larry','elite-four-larry':'larry','rival-trace':'trace',
+ 'rival-barry':'barry','gym-leader-larry':'larry','elite-four-larry':'larry','rival-trace':'trace','rival-silver':'silver',
  '3-brendan':'brendan','3-may':'may','3-wally':'wally','rival-brendan':'brendan','rival-may':'may','rival-wally':'wally',
  'pokemon-trainer-brendan':'brendan','pokemon-trainer-may':'may','pokemon-trainer-wally':'wally','pokémon-trainer-brendan':'brendan',
  'pokémon-trainer-may':'may','pokémon-trainer-wally':'wally',

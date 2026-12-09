@@ -109,10 +109,12 @@ test('Barry and Cheren menus show story order and one option per battle',async()
  assert.equal(trainerMenu(pastoria,'Choose your starter').options.length,3);
  const chimchar=await chooseTrainerOption(pastoria,'Choose your starter','chimchar');
  assert.match(JSON.stringify(chimchar.components),/Roselia • Lv\. 27/);
+ const finalRematch=await chooseTrainerOption(card,'Choose a battle',options[7].value);
+ assert.deepEqual(trainerMenu(finalRematch,'Choose your starter').options.map(option=>option.value).sort(),['chimchar','piplup','turtwig']);
  const platinum=await chooseTrainerOption(barry,'Choose a game','bundle-platinum');
  assert.equal(trainerMenu(platinum,'Choose a battle').options.length,10);
  assert.ok(trainerMenu(platinum,'Choose a battle').options.some(option=>option.label==='Rematch — Route 209'));
- assert.match(JSON.stringify(platinum.components),/Chimchar.*Moves:.*Scratch.*Leer/);
+ assert.match(JSON.stringify(platinum.components),/Chimchar.*\*\*Moves\*\*\\n• Scratch\\n• Leer/);
  const cheren=await chooseTrainerOption(await browseTrainer('cheren'),'Choose a game','bundle-bw');
  const cherenOptions=trainerMenu(cheren,'Choose a battle').options;
  assert.equal(cherenOptions.length,10);
@@ -123,7 +125,7 @@ test('Barry and Cheren menus show story order and one option per battle',async()
  assert.equal(routeThree.length,1);
  const routeThreeCard=await chooseTrainerOption(cheren,'Choose a battle',routeThree[0].value);
  const tepig=await chooseTrainerOption(routeThreeCard,'Choose your starter','tepig');
- assert.match(JSON.stringify(tepig.components),/Oshawott.*Moves:/);
+ assert.match(JSON.stringify(tepig.components),/Oshawott.*\*\*Moves\*\*\\n• /);
 });
 
 test('all published rival parties resolve with their complete moves in each documented edition',()=>{
@@ -139,6 +141,37 @@ test('all published rival parties resolve with their complete moves in each docu
   assert.ok(rows.every(row=>row.t.sourcedRival&&row.t.source.startsWith('https://bulbapedia.bulbagarden.net/')&&
    row.t.team.every(mon=>mon.moves.length&&mon.moves.every(move=>move.name))),name+' in '+game);
  }
+});
+
+test('Silver uses only the documented Johto encounters with one choice per battle',async()=>{
+ let card=await browseTrainer('rival-silver');
+ const menus=()=>trainerMenus(card).map(menu=>menu.placeholder);
+ assert.deepEqual(menus(),['Choose a game','Choose a battle','Choose your starter']);
+ assert.equal(trainerMenu(card,'Choose a battle').options.length,7);
+ card=await chooseTrainerOption(card,'Choose a game','bundle-hgss');
+ const battles=trainerMenu(card,'Choose a battle').options;
+ assert.deepEqual(battles.map(option=>option.label),[
+  'First Battle — Cherrygrove City','Rival Battle — Azalea Town, west exit','Rival Battle — Burned Tower',
+  'Rival Battle — Goldenrod Tunnel','Rival Battle — Victory Road','Postgame Rematch — Mt. Moon',
+  'Multi Battle Partner — Dragon’s Den','League Rematch — Indigo Plateau',
+ ]);
+ card=await chooseTrainerOption(card,'Choose a battle',battles.at(-1).value);
+ card=await chooseTrainerOption(card,'Choose your starter','totodile');
+ assert.match(headline(card),/Mondays and Wednesdays/);
+ assert.match(JSON.stringify(card.components),/Meganium • Lv\. 60.*\*\*Moves\*\*\\n• /);
+ assert.deepEqual(menus(),['Choose a game','Choose a battle','Choose your starter']);
+});
+
+test('version-dependent teams are available from the battle selector without a team or starter menu',async()=>{
+ const card=await browseTrainer('trace');
+ const menus=trainerMenus(card);
+ assert.deepEqual(menus.map(menu=>menu.placeholder),['Choose a game','Choose a battle']);
+ const first=menus[1].options.slice(0,2);
+ assert.match(first[0].label,/Laboratory.*Pikachu/);
+ assert.match(first[1].label,/Laboratory.*Eevee/);
+ const other=await chooseTrainerOption(card,'Choose a battle',first[1].value);
+ assert.match(JSON.stringify(other.components),/Pikachu • Lv\. 6/);
+ assert.equal(trainerMenus(other).length,2);
 });
 
 test('location references retain ROM moves and genuinely missing moves get an explicit label',()=>{
@@ -194,14 +227,15 @@ test('trainer titles stay consistent when a different game or role is selected',
  assert.deepEqual(trainerMenu(trace,'Choose a game').options.map(o=>o.value),['bundle-dp','bundle-bdsp']);
 });
 
-test('large trainer archives can reach battles beyond the first dropdown',async()=>{
- const first=await browseTrainer('nemona');
- const range=trainerMenu(first,'Choose a battle range').options.at(-1);
- const last=await chooseTrainerOption(first,'Choose a battle range',range.value);
+test('large battle lists navigate inside the single battle dropdown',async()=>{
+ const first=await chooseTrainerOption(await browseTrainer('ingo'),'Choose a game','bundle-pla');
+ const range=trainerMenu(first,'Choose a battle').options.find(option=>option.label==='More battles');
+ const last=await chooseTrainerOption(first,'Choose a battle',range.value);
  const battles=trainerMenu(last,'Choose a battle').options;
  assert.equal(battles.find(option=>option.default).value,range.value);
+ assert.ok(battles.some(option=>option.label==='Earlier battles'));
  assert.ok(battles.every(option=>option.label.length<=100&&!/^Page \d/.test(option.label)));
- assert.ok(trainerMenus(last).length<=5);
+ assert.deepEqual(trainerMenus(last).map(menu=>menu.placeholder),['Choose a game','Choose a battle']);
 });
 
 test('FRLG Blue exposes nine distinct fights in order, each with all three starter teams',async()=>{
@@ -246,7 +280,7 @@ test('starter alone preserves the selection across locations',async()=>{
  assert.match(next.embeds[0].description,/Player chose Treecko/);
 });
 
-test('trainer delivers one Components V2 card with compact moves and individual sprites',async()=>{
+test('trainer delivers one Components V2 card with vertical moves and individual sprites',async()=>{
  const filters={battle:'hoenn-route-110:3:route-110',starter:'mudkip'};
  const raw=await guideResult({},'trainer','brendan','emerald',origin,1,filters);
  const payload=withGuideControls(raw,'trainer','brendan','emerald',owner,origin,filters);
@@ -274,7 +308,7 @@ test('trainer delivers one Components V2 card with compact moves and individual 
  assert.deepEqual(sections.map(s=>s.components[0].content.split('\n')[1]),[
   '**Type:** Fire','**Type:** Water / Flying','**Type:** Grass',
  ]);
- assert.match(sections[0].components[0].content,/\*\*Moves:\*\* Yawn · Smog · Ember · Rock Throw/);
+ assert.match(sections[0].components[0].content,/\*\*Moves\*\*\n• Yawn\n• Smog\n• Ember\n• Rock Throw/);
  assert.ok(!card.components.some(c=>c.type===1));
 });
 

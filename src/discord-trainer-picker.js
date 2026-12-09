@@ -10,7 +10,31 @@ function levelRange(records){
  return 'Lv. '+low+(low===high?'':'–'+high);
 }
 
-function trainerBattles(records){
+const oneTeamPerStarter=records=>new Set(records.map(row=>normalize(row.t.starter||'default'))).size===records.length;
+
+function editionBattles(encounter){
+ if(oneTeamPerStarter(encounter.records))return [encounter];
+ const releases=new Map();
+ for(const row of encounter.records)for(const edition of row.editions??[row.v.key]){
+  if(!releases.has(edition))releases.set(edition,[]);
+  releases.get(edition).push({...row,editions:[edition]});
+ }
+ const selections=[];
+ for(const [edition,records] of releases){
+  const label=encounter.label+(releases.size>1?' · '+releaseName(edition):'');
+  if(oneTeamPerStarter(records)){selections.push({label,records});continue;}
+  const byBattle=Map.groupBy(records,row=>row.battle);
+  for(const teams of byBattle.values()){
+   if(oneTeamPerStarter(teams)){selections.push({label,records:teams});continue;}
+   // Imports can reuse a battle ID for distinct team sets. Keep those sets
+   // reachable from the battle menu when the starter alone cannot identify one.
+   for(const row of teams)selections.push({label,records:[row]});
+  }
+ }
+ return selections;
+}
+
+export function trainerBattles(records){
  const groups=new Map();
  for(const row of records){
   const label=(row.choiceLabel||row.battleLabel).replace(/ · Player (?:starter:|chose) .*$/i,'');
@@ -20,7 +44,7 @@ function trainerBattles(records){
   if(!groups.has(key))groups.set(key,{label,records:[]});
   groups.get(key).records.push(row);
  }
- const battles=[...groups.values()];
+ const battles=[...groups.values()].flatMap(editionBattles);
  const counts=new Map();
  for(const {label} of battles)counts.set(label,(counts.get(label)??0)+1);
  return battles.map(battle=>{
@@ -45,7 +69,7 @@ function starterTeams(records){
  return alternatives.size>1?[...starters].map(([value,{label}])=>({value,label})):[];
 }
 
-export function trainerPickerResult(name,game,origin,page,filters){
+export function trainerPickerResult(name,game,origin,filters){
  const key=preferredTrainerKey(normalize(name));
  const recordKey=trainerRecordKey(key);
  const games=new Map();
@@ -63,12 +87,9 @@ export function trainerPickerResult(name,game,origin,page,filters){
  const encounter=battles[battle-1];
  const starters=starterTeams(encounter.records);
  const starter=starters.find(option=>option.value===filters.starter)?.value??starters[0]?.value;
- const variants=starter?encounter.records.filter(row=>row.t.starter&&normalize(row.t.starter)===starter):encounter.records;
- const result=renderTrainerRecords(variants,selected,origin,page,filters.emojiIds);
+ const row=starter?encounter.records.find(row=>row.t.starter&&normalize(row.t.starter)===starter):encounter.records[0];
+ const result=renderTrainerRecords([row],selected,origin,1,filters.emojiIds);
  const titles=[...games.values()].map(records=>records.map(({t})=>titledTrainer(t.name,t.role)));
  result.embeds[0].title=preferredTrainerTitle(key,titles)??result.embeds[0].title;
- if(starter&&variants.length>1)result.pageLabels=variants.map(row=>[
-  (row.editions??[row.v.key]).map(releaseName).join(' / '),levelRange([row]),row.t.team[0]?.name,
- ].filter(Boolean).join(' · '));
  return {...result,trainerSelection:{game:selected,games:[...games.keys()],battle,battles:battles.map(row=>row.label),starter,starters}};
 }

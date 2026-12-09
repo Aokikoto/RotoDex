@@ -18,23 +18,6 @@ for(const [player,opponent] of strong(['Bulbasaur','Charmander','Squirtle'])){
  add('red blue red-japan green-japan blue-japan','pallet-town','Professor Oak’s Laboratory','Blue',1,175,'Blue_(game)/Red,_Green,_and_Blue',[starter(opponent,5,false)],player);
  add('firered leafgreen','pallet-town','Professor Oak’s Laboratory','Blue',1,80,'Blue_(game)/FireRed_and_LeafGreen',[m(opponent,5,abilities[opponent],frlgLabMoves[opponent])],player);
 }
-for(const [player,opponent] of strong(['Chikorita','Cyndaquil','Totodile'])){
- add('gold silver crystal','cherrygrove-city','Town outskirts','Silver',1,300,'Silver_(game)/Gold,_Silver,_and_Crystal',[starter(opponent,5,false)],player);
- add('heartgold soulsilver','cherrygrove-city','Town outskirts','Silver',1,500,'Silver_(game)/HeartGold_and_SoulSilver',[starter(opponent,5)],player);
-}
-const unovaStarter=name=>m(name,5,abilities[name],name==='Snivy'?'Tackle|Leer':name==='Tepig'?'Tackle|Tail Whip':'Tackle|Tail Whip');
-for(const [player,opponent] of strong(['Snivy','Tepig','Oshawott'])){
- add('black-2 white-2','aspertia-city','Aspertia City','Hugh',1,500,'Hugh',[unovaStarter(opponent)],player);
-}
-for(const [player,opponent] of weak(['Snivy','Tepig','Oshawott']))add('black white','nuvema-town','Player’s house','Bianca',1,500,'Bianca_(game)',[unovaStarter(opponent)],player);
-add('black white','accumula-town','Town square','N',1,700,'N',[m('Purrloin',7,'Unburden','Scratch|Growl')]);
-add('black white','nacrene-city','Outside the museum','N',2,1300,'N',[m('Pidove',13,'Big Pecks','Gust|Quick Attack|Leer|Growl'),m('Timburr',13,'Sheer Force','Low Kick|Focus Energy|Bide|Leer'),m('Tympole',13,'Swift Swim','Supersonic|Bubble Beam|Growl|Round')]);
-for(const [player,opponent] of weak(['Rowlet','Litten','Popplio'])){
- add('sun moon','iki-town','Iki Town','Hau',1,100,'Hau',[starter(opponent,5)],player);
- add('ultra-sun ultra-moon','alola-route-1','Route 1','Hau',1,100,'Hau',[starter(opponent,5)],player);
-}
-add('lets-go-pikachu','pallet-town','Professor Oak’s Laboratory','Trace',1,120,'Trace_(game)',[m('Eevee',6,null,'Tackle|Growl')]);
-add('lets-go-eevee','pallet-town','Professor Oak’s Laboratory','Trace',1,120,'Trace_(game)',[m('Pikachu',6)]);
 for(const [player,opponent] of weak(['Grookey','Scorbunny','Sobble']))add('sword shield','postwick','Hop’s house','Hop',1,400,'Hop/Sword_and_Shield',[m('Wooloo',3,'Run Away','Tackle'),starter(opponent,5)],player);
 for(const [player,opponent] of weak(['Sprigatito','Fuecoco','Quaxly']))add('scarlet violet','cabo-poco','Beach battle court','Nemona',1,300,'Nemona',[starter(opponent,5)],player);
 // Isle of Armor story and daily rematches. Parties scale at the Darkest Day.

@@ -3,19 +3,21 @@ import {iconSpec} from '../public/item-art.js';
 import {worldDirectory} from '../public/world-directory.js';
 import {worldEncounters} from './world-encounters.js';
 import {encounterIndex} from './encounter-index.js';
-import {spriteIds} from './pokemon-sprite-ids.js';
 import {gameName} from './discord-locations.js';
 import {gameTag} from './discord-game-tags.js';
 import {clipTypeText,typeTag,typeTags} from './discord-type-tags.js';
 import {pageSpanLabel} from './discord-page-menu.js';
 import {mapOptionTitle} from './map-game-bundles.js';
-import {battlePokemonTypes} from './pokemon-battle-typing.js';
+import {battlePokemonId,battlePokemonTypes} from './pokemon-battle-typing.js';
 import {trainerMoves} from './trainer-team-moves.js';
 export const ROTOM_ORANGE=0xF08030;
 const clip=(value,max)=>String(value??'').length>max?String(value).slice(0,max-1)+'…':String(value??'');
 const field=(name,value,inline=false)=>({name:clip(name,256),value:clip(value,1024),inline});
 const chunks=(array,size)=>Array.from({length:Math.ceil(array.length/size)},(_,i)=>array.slice(i*size,(i+1)*size));
-export const pokemonSprite=(name,id)=>{const n=Number(id||spriteIds[String(name).toLowerCase().replace(/\s+/g,'-')]);return Number.isInteger(n)&&n>0?'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+n+'.png':null;};
+export const pokemonSprite=(name,id)=>{
+ const nationalId=battlePokemonId(name,id);
+ return nationalId?'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+nationalId+'.png':null;
+};
 const mini=(title,description,thumbnail,limit=600)=>({title:clip(title,256),description:clipTypeText(description,limit),color:ROTOM_ORANGE,...(thumbnail?{thumbnail:{url:thumbnail}}:{})});
 const page=(section,description,{rows=[],fields=[],image,menuLabel=section}={})=>({section,description,rows,fields,image,menuLabel});
 function monDetails(p,emojiIds,game){

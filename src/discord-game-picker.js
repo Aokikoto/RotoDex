@@ -74,7 +74,7 @@ export const resultCard=(embed,children,allowed_mentions)=>({
 });
 function spriteRows(embeds){
  return embeds.flatMap((mon,index)=>{
-  const details=(mon.description||'').replace(/\*\*Moves\*\*\n((?:• [^\n]+\n?)+)/g,(_,moves)=>'**Moves:** '+moves.trim().split('\n').map(line=>line.replace(/^• /,'')).join(' · '));
+  const details=mon.description||'';
   const row=spriteRow('**'+mon.title+'**'+(details?'\n'+details:''),mon.thumbnail?.url);
   return index?[separator(),row]:[row];
  });
@@ -196,9 +196,18 @@ function trainerControlRows(selection,owner,emojiIds){
  const rows=[select('trainer-game','Choose a game',games.map(value=>({
   value,label:mapBundleFor(value).name,default:value===game,...gameOptionEmoji(value,emojiIds),
  })))];
- const battleRows=pageMenuRows(battle,battles,kind=>cid('trainer',owner,'trainer-battle',kind==='range'?0:1),'Choose a battle');
- if(battleRows.length>1)battleRows[0].components[0].placeholder='Choose a battle range';
- rows.push(...battleRows);
+ if(battles.length>1){
+  // Reserve two slots for navigation in the same Discord select menu.
+  const size=battles.length>25?23:25;
+  const start=Math.floor((battle-1)/size)*size;
+  const end=Math.min(start+size,battles.length);
+  const options=battles.slice(start,end).map((label,i)=>({
+   label:label.length>100?label.slice(0,99)+'…':label,value:String(start+i+1),default:start+i+1===battle,
+  }));
+  if(start>0)options.unshift({label:'Earlier battles',value:String(start-size+1)});
+  if(end<battles.length)options.push({label:'More battles',value:String(end+1)});
+  rows.push(select('trainer-battle','Choose a battle',options));
+ }
  if(starters.length)rows.push(select('trainer-starter','Choose your starter',starters.map(option=>({...option,default:option.value===starter}))));
  return rows;
 }
@@ -218,7 +227,7 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
  }
  const pageUnit=cmd==='trainer'&&!trainerRoster?(trainerSelection?'Team':'Battle'):'Page';
  const pagePrompt=cmd==='trainer'?(trainerRoster?'Choose Pokémon sets':trainerSelection?'Choose a team':'Choose a battle'):cmd==='encounters'?'Choose Pokémon':'Choose a section';
- const pageRows=pageMenuRows(page,pageLabels,kind=>cid(cmd,owner,'browse',kind==='range'?0:1),pagePrompt);
+ const pageRows=trainerSelection?[]:pageMenuRows(page,pageLabels,kind=>cid(cmd,owner,'browse',kind==='range'?0:1),pagePrompt);
  const components=[];
  if(editionOptions?.length>1)components.push({type:1,components:[{
   type:3,custom_id:cid(cmd,owner,'edition'),min_values:1,max_values:1,placeholder:'Choose an edition',
@@ -274,7 +283,7 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
  return {...message,content:null,components};
 }
 export async function guideResult(api,cmd,name,game,origin,page=1,filters={}){
- if(cmd==='trainer')return !game||filters.trainerBattle?trainerPickerResult(name,game,origin,page,filters):trainerMessage(name,game,origin,page,filters);
+ if(cmd==='trainer')return !game||filters.trainerBattle?trainerPickerResult(name,game,origin,filters):trainerMessage(name,game,origin,page,filters);
  const category=cmd==='encounters'?'location-area':'location';
  let entry;
  if(game){

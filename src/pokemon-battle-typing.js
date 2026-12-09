@@ -18,6 +18,12 @@ function nameId(name){
  return spriteIds[key]??typing.aliases[key];
 }
 const family=id=>speciesByForm.get(id)??id;
+export function battlePokemonId(name,id){
+ const named=nameId(name),supplied=Number(id);
+ // Some tables supply local Pokédex numbers instead of National Pokédex IDs.
+ const matchingId=typing.current[supplied]&&(!named||family(supplied)===family(named));
+ return speciesByForm.has(named)||!matchingId?named:supplied;
+}
 function typeSnapshot(id,generation){
  const historical=typing.past[id]?.find(([lastGeneration])=>lastGeneration>=generation)?.slice(1);
  return (historical??typing.current[id]??[]).map(type=>typing.names[type]).filter(Boolean);
@@ -27,10 +33,7 @@ export function battlePokemonTypes(mon,game){
  const recorded=[...new Set((mon.types??[]).flatMap(type=>String(type).split('/')).map(speciesKey).filter(type=>knownTypes.has(type)))];
  const generation=generationByGame.get(game);
  if(!generation&&recorded.length)return recorded;
- const named=nameId(mon.name),supplied=Number(mon.id);
- // Some tables use local Pokédex numbers. A form ID only applies to the correct species.
- const matchingId=typing.current[supplied]&&(!named||family(supplied)===family(named));
- const id=speciesByForm.has(named)||!matchingId?named:supplied;
+ const id=battlePokemonId(mon.name,mon.id);
  if(family(id)===spriteIds.silvally){
   const memory=speciesKey(mon.heldItem).match(/^([a-z]+)-memory$/)?.[1];
   if(knownTypes.has(memory))return [memory];
