@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {typeMessage} from '../src/discord-type.js';
 import {mapGameBundles} from '../src/map-game-bundles.js';
-import tiles from '../src/discord-type-badge-tiles.js';
+import tiles from '../src/discord-swsh-type-badge-tiles.js';
 
 const catalog=JSON.parse(await readFile(new URL('../public/discord-types.json',import.meta.url),'utf8'));
 const render=(type,game,options)=>typeMessage(catalog,type,'https://example.com','12345',{game,...options});
@@ -51,12 +51,12 @@ test('compact type badges fit in the longest type chart and preserve all type ma
  const {fields}=render('steel','bundle-bw',{emojiIds}).embeds[0];
  assert.ok(fields.every(field=>field.value.length<=1024));
  const contents=fields.map(field=>field.value).join('\n');
- const badges=[...contents.matchAll(/<:rd_t_([a-z]+)_(left|right):\d+>/g)];
+ const badges=[...contents.matchAll(/<:rd_t_swsh_([a-z]+)_(left|right):\d+>/g)];
  for(let i=0;i<badges.length;i+=2){
   assert.deepEqual(badges.slice(i,i+2).map(match=>[match[1],match[2]]),['left','right'].map(part=>[badges[i][1],part]));
  }
  assert.match(contents,/Resists · ½×/);
- assert.match(contents,/<:rd_t_ghost_left:\d+>/);
+ assert.match(contents,/<:rd_t_swsh_ghost_left:\d+>/);
  assert.doesNotMatch(contents,/\bGhost\b/);
 });
 
