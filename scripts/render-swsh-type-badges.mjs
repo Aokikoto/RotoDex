@@ -11,18 +11,24 @@ const englishRows=[
  ['bug','ghost','steel','fire','water','grass'],
  ['electric','psychic','ice','dragon','dark','fairy'],
 ];
+const layouts=[
+ {resize:'240x88!',width:240,suffixes:['-left','-right']}, // Keep the previously registered images for older embeds.
+ {resize:'350x77',width:360,suffixes:['1','2','3']}, // Both 200×44 and 350×77 have a 50:11 aspect ratio.
+];
 const lines=[];
-for(const [row,types] of englishRows.entries()){
- for(const [column,type] of types.entries()){
-  const x=1+column*201;
-  const y=15+row*45;
-  // Resize across the entire badge before cutting the two adjacent emoji tiles.
-  const badge=execFileSync('magick',[sheet,'-crop',`200x44+${x}+${y}`,'+repage',
-   '-filter','Lanczos','-resize','240x88!','png:-']);
-  for(const [side,left] of [['left',0],['right',120]]){
-   const tile=execFileSync('magick',['png:-','-crop',`120x88+${left}+0`,'+repage',
-    '-background','none','-gravity','center','-extent','120x120','+dither','-colors','128','-strip','png8:-'],{input:badge});
-   lines.push(` 't-swsh-${type}-${side}':'${tile.toString('base64')}',`);
+for(const {resize,width,suffixes} of layouts){
+ for(const [row,types] of englishRows.entries()){
+  for(const [column,type] of types.entries()){
+   const x=1+column*201;
+   const y=15+row*45;
+   // Resize the full badge before splitting it, so letters line up across tile edges.
+   const badge=execFileSync('magick',[sheet,'-crop',`200x44+${x}+${y}`,'+repage',
+    '-filter','Lanczos','-resize',resize,'-background','none','-gravity','center','-extent',`${width}x120`,'png:-']);
+   for(const [part,suffix] of suffixes.entries()){
+    const tile=execFileSync('magick',['png:-','-crop',`120x120+${120*part}+0`,'+repage',
+     '+dither','-colors','128','-strip','png8:-'],{input:badge});
+    lines.push(` 't-swsh-${type}${suffix}':'${tile.toString('base64')}',`);
+   }
   }
  }
 }

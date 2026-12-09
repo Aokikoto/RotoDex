@@ -54,7 +54,7 @@ test('registry reuses existing emojis and records progress when rate limited',as
  assert.equal(await readEditionEmojiIds(env,'wrong-app'),undefined);
 });
 
-test('the Worker registers all Sword/Shield badge halves alongside the previously registered emojis',async t=>{
+test('the Worker registers proportional Sword/Shield badge tiles alongside previously registered emojis',async t=>{
  const entries=new Map();
  const tx={get:async k=>entries.get(k),put:async (k,v)=>entries.set(k,v),delete:async k=>entries.delete(k)};
  const durable=new DiscordEditionEmojiRegistry({storage:{...tx,transaction:async fn=>fn(tx)}});
@@ -63,10 +63,11 @@ test('the Worker registers all Sword/Shield badge halves alongside the previousl
  const wide=Object.keys(typeImages).flatMap(key=>[1,2,3].map(part=>'t-'+key.slice(5)+part));
  const compact=Object.keys(typeImages).flatMap(key=>['left','right'].map(side=>'t-'+key.slice(5)+'-'+side));
  assert.deepEqual(Object.keys(tiles),[...wide,...compact]);
- const previous=[...Object.keys(images),...Object.keys(typeImages),...Object.keys(tiles)];
- const types=compact.map(key=>'t-swsh-'+key.slice(2));
- assert.equal(types.length,36);
- assert.deepEqual(Object.keys(swshTiles),types);
+ const swshCompact=compact.map(key=>'t-swsh-'+key.slice(2));
+ const previous=[...Object.keys(images),...Object.keys(typeImages),...Object.keys(tiles),...swshCompact];
+ const types=wide.map(key=>'t-swsh-'+key.slice(2));
+ assert.equal(types.length,54);
+ assert.deepEqual(Object.keys(swshTiles),[...swshCompact,...types]);
  const applicationId='12345';
  const existingIds=Object.fromEntries(previous.map((key,index)=>[key,String(1000+index)]));
  entries.set('edition-emojis',{applicationId,ids:existingIds,lastStatus:200,refreshAt:Date.now()+86400000});
@@ -90,18 +91,19 @@ test('the Worker registers all Sword/Shield badge halves alongside the previousl
  await syncEditionEmojis(env);
  assert.equal(Object.keys(typeIds).length,25);
  const partial=await readEditionEmojiIds(env,applicationId);
- assert.ok(partial['t-swsh-electric-left']);
- assert.equal(typeTag('electric',partial),['left','right'].map(side=>`<:rd_t_electric_${side}:${existingIds['t-electric-'+side]}>`).join('\u2060'));
+ assert.ok(partial['t-swsh-steel1']);
+ assert.equal(typeTag('steel',partial),['left','right'].map(side=>`<:rd_t_swsh_steel_${side}:${existingIds['t-swsh-steel-'+side]}>`).join('\u2060'));
  const legacyWide=Object.fromEntries(wide.map(key=>[key,existingIds[key]]));
  assert.equal(typeTag('electric',legacyWide),[1,2,3].map(part=>`<:rd_t_electric${part}:${existingIds['t-electric'+part]}>`).join('\u2060'));
- assert.equal(typeTag('electric',typeIds),'Electric');
+ assert.equal(typeTag('steel',typeIds),'Steel');
  await syncEditionEmojis(env);
  await syncEditionEmojis(env);
- assert.equal(discord.mock.callCount(),4+types.length);
+ await syncEditionEmojis(env);
+ assert.equal(discord.mock.callCount(),6+types.length);
  assert.equal((await editionEmojiStatus(env)).registered,previous.length+types.length);
  assert.deepEqual(await readEditionEmojiIds(env,applicationId),{...existingIds,...typeIds});
  const water=typeTag('water',{...existingIds,...typeIds});
- assert.equal(water,['left','right'].map(side=>`<:rd_t_swsh_water_${side}:${typeIds['t-swsh-water-'+side]}>`).join('\u2060'));
- assert.equal(clipTypeText('Typing '+water,42),'Typing…');
+ assert.equal(water,[1,2,3].map(part=>`<:rd_t_swsh_water${part}:${typeIds['t-swsh-water'+part]}>`).join('\u2060'));
+ assert.equal(clipTypeText('Typing '+water,water.length),'Typing…');
  assert.equal(typeTag('stellar',typeIds),'Stellar');
 });

@@ -46,17 +46,25 @@ test('type charts follow the chosen release and special types only list compatib
  assert.match(ranked('unknown','bundle-rs','moves'),/\[Curse\].*· Status/);
 });
 
-test('compact type badges fit in the longest type chart and preserve all type matchups',()=>{
+test('proportional type badges fit in every main-series chart and preserve all type matchups',()=>{
  const emojiIds=Object.fromEntries(Object.keys(tiles).map((key,index)=>[key,String(1234567890123456789000n+BigInt(index))]));
- const {fields}=render('steel','bundle-bw',{emojiIds}).embeds[0];
- assert.ok(fields.every(field=>field.value.length<=1024));
- const contents=fields.map(field=>field.value).join('\n');
- const badges=[...contents.matchAll(/<:rd_t_swsh_([a-z]+)_(left|right):\d+>/g)];
- for(let i=0;i<badges.length;i+=2){
-  assert.deepEqual(badges.slice(i,i+2).map(match=>[match[1],match[2]]),['left','right'].map(part=>[badges[i][1],part]));
+ for(const [type,[id,introduced]] of Object.entries(catalog.types)){
+  if(id>18)continue;
+  for(const [game,[generation]] of Object.entries(catalog.games)){
+   if(generation<introduced)continue;
+   const {fields}=render(type,game,{emojiIds}).embeds[0];
+   assert.ok(fields.every(field=>field.value.length<=1024),`${type} in ${game}`);
+   for(const {value} of fields){
+    const badges=[...value.matchAll(/<:rd_t_swsh_([a-z]+)([1-3]):\d+>/g)];
+    for(let i=0;i<badges.length;i+=3){
+     assert.deepEqual(badges.slice(i,i+3).map(match=>[match[1],match[2]]),['1','2','3'].map(part=>[badges[i][1],part]));
+    }
+   }
+  }
  }
+ const contents=render('steel','bundle-bw',{emojiIds}).embeds[0].fields.map(field=>field.value).join('\n');
  assert.match(contents,/Resists · ½×/);
- assert.match(contents,/<:rd_t_swsh_ghost_left:\d+>/);
+ assert.match(contents,/<:rd_t_swsh_ghost1:\d+>/);
  assert.doesNotMatch(contents,/\bGhost\b/);
 });
 
