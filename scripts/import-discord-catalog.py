@@ -28,6 +28,16 @@ HELD_ITEM_EXCLUSIONS = {
     'blank-plate', 'legend-plate', 'fairy-gem', 'pass-orb',
     'red-nectar', 'yellow-nectar', 'pink-nectar', 'purple-nectar',
 }
+# Ultra Sun and Ultra Moon added these Z-Crystals to the Alola item pool.
+# https://bulbapedia.bulbagarden.net/wiki/Z-Crystal#Pok%C3%A9mon-specific_Z-Crystals
+ULTRA_Z_CRYSTALS = {'kommonium', 'lycanium', 'mimikium', 'solganium', 'lunalium', 'ultranecrozium'}
+# Documented Generation II items missing from the acquisition rows or the modern item index.
+# https://bulbapedia.bulbagarden.net/wiki/List_of_items_by_index_number_in_Generation_II
+GSC_HELD_ITEMS = {
+    'bright-powder', 'light-ball', 'lucky-egg', 'lucky-punch', 'metal-powder', 'scope-lens',
+    'silver-powder', 'soft-sand', 'stick', 'thick-club', 'twisted-spoon',
+}
+GSC_EXTRA_ITEMS = [['berserk-gene', '', 'Berserk Gene'], ['pink-bow', '', 'Pink Bow'], ['polkadot-bow', '', 'Polkadot Bow']]
 
 
 def cached(cache, filename, url):
@@ -113,8 +123,73 @@ def team_held_items(cache, item_rows):
         if categories[row['category_id']] in HELD_ITEM_CATEGORIES
         or (categories[row['category_id']] == 'evolution' and row['id'] in evolution_items)
     }
+    eligible.update(crystal + '-z--held' for crystal in ULTRA_Z_CRYSTALS)
     eligible -= HELD_ITEM_EXCLUSIONS
     return list(dict.fromkeys(key for key, *_ in item_rows if key in eligible))
+
+
+def team_games(cache, groups, held_items, legacy_items):
+    registry = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', '''
+        import {readFileSync} from 'node:fs';
+        import {mapGameBundles} from './src/map-game-bundles.js';
+        import {versionGroupVersions} from './src/game-versions.js';
+        import {itemCatalog} from './src/item-catalog-data.js';
+        const keys=JSON.parse(readFileSync(0,'utf8'));
+        const items=Object.fromEntries(keys.map(key=>[key,Object.keys(JSON.parse(itemCatalog[key]?.[1]??'{}'))]));
+        console.log(JSON.stringify({bundles:mapGameBundles,versions:versionGroupVersions,items}));
+    '''], cwd=ROOT, input=json.dumps(held_items), text=True))
+    item_keys = {row['id']: row['identifier'] for row in csv_rows(cache, 'items')}
+    editions = {row['id']: row['identifier'] for row in csv_rows(cache, 'versions')}
+    group_ids = {row['identifier']: group_id for group_id, row in groups.items()}
+    wild = defaultdict(set)
+    for row in csv_rows(cache, 'pokemon_items'):
+        if int(row['rarity']) > 0:
+            wild[editions[row['version_id']]].add(item_keys[row['item_id']])
+    descriptions = defaultdict(set)
+    category_ids = {row['id'] for row in csv_rows(cache, 'item_categories') if row['identifier'] == 'all-mail'}
+    mail_ids = {row['id'] for row in csv_rows(cache, 'items') if row['category_id'] in category_ids}
+    for row in csv_rows(cache, 'item_flavor_text'):
+        group = row['version_group_id']
+        # The original Hoenn and Kanto remake acquisition lists have gaps. Their bag
+        # entries supply evidence for held items supported by those games via trade.
+        if (row['item_id'] in mail_ids or groups.get(group, {}).get('generation_id') == '3') \
+                and row['language_id'] == '9' and row['flavor_text'].strip(' -\n').lower() not in {'', 'n/a'}:
+            descriptions[group].add(item_keys[row['item_id']])
+
+    result = {}
+    for bundle in registry['bundles']:
+        key, bundle_id = bundle['key'], bundle['id']
+        versions = set(bundle['versions'])
+        release_groups = [group for group, editions in registry['versions'].items() if versions.intersection(editions)]
+        generation = min(int(groups[group_ids[group]]['generation_id']) for group in release_groups if group in group_ids)
+        can_hold = generation >= 2 and key not in {'lgpe', 'pla'}
+        items = set()
+        if can_hold:
+            items.update(item for item, locations in registry['items'].items() if bundle_id in locations)
+            for edition in versions:
+                items.update(wild[edition])
+            for group in release_groups:
+                items.update(descriptions[group_ids.get(group)])
+            if key == 'gsc':
+                items.update(GSC_HELD_ITEMS)
+                items.update(item[0] for item in legacy_items)
+            if key in {'sm', 'usum'}:
+                items.update(item for item in held_items if item.endswith('-z--held')
+                             and (key == 'usum' or item.removesuffix('-z--held') not in ULTRA_Z_CRYSTALS))
+            # Shell Bells are made at Shoal Cave in the original Hoenn releases.
+            # https://bulbapedia.bulbagarden.net/wiki/Shell_Bell#Acquisition
+            if key in {'rs', 'emerald'}:
+                items.add('shell-bell')
+            if generation >= 6:
+                items.discard('exp-share')  # The later Exp. Share is a Key Item.
+            if key != 'oras':
+                items.difference_update({'red-orb', 'blue-orb'})
+        result[bundle_id] = {
+            'name': bundle['name'], 'groups': release_groups, 'generation': generation,
+            'abilities': generation >= 3 and any(group not in ABILITY_INACTIVE for group in release_groups),
+            'canHoldItems': can_hold, 'items': [item for item in [*held_items, *(row[0] for row in legacy_items)] if item in items],
+        }
+    return result
 
 
 def search_catalog(cache, groups, species, forms, pokemon):
@@ -157,6 +232,10 @@ def search_catalog(cache, groups, species, forms, pokemon):
         output[category] = rows
     print(f"Autocomplete covers {sum(map(len, output.values()))} entries across {len(categories)} upstream categories.")
     output['team-held-items'] = team_held_items(cache, output['item'])
+    berries = json.loads((ROOT / 'public/discord-berries.json').read_text())
+    legacy_items = GSC_EXTRA_ITEMS + [[key, '', row['name']] for key, row in berries.items() if 'gsc' in row['games']]
+    output['team-legacy-items'] = legacy_items
+    output['team-games'] = team_games(cache, groups, output['team-held-items'], legacy_items)
     write_asset('discord-catalog.json', output)
 
 

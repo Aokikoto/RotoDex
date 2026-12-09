@@ -1,13 +1,15 @@
-import {emptySlot,moveOptions,formatName,exportTeam,teamTypes,teamChoices,teamHeldItemChoices} from './team-model.js';
+import {emptySlot,moveOptions,formatName,exportTeam,teamTypes,teamChoices,teamHeldItemChoices,
+ teamGameId,teamGameScope,gameTeamSlot,abilityOptions} from './team-model.js';
 import {teamPicker} from './team-picker.js';
 import {colors} from './item-art.js';
 
 const $=selector=>document.querySelector(selector);
 const root=$('#slots'),game=$('#game'),message=$('#message'),out=$('#export');
+const clear=$('#clear'),copy=$('#copy');
 const store='rotodex-team-v1';
 const levels=Array.from({length:100},(_,index)=>String(index+1));
 const clampLevel=value=>Math.max(1,Math.min(100,Math.round(Number(value)||50)));
-let slots=Array.from({length:6},emptySlot),version='',tokens=Array(6).fill(0),catalogRequest;
+let slots=Array.from({length:6},emptySlot),version='',tokens=Array(6).fill(0),catalogData,scope,gameRequest,gameRevision=0;
 try{
  const saved=JSON.parse(localStorage.getItem(store)||'null');
  if(saved?.slots?.length===6){
@@ -34,10 +36,11 @@ function badge(type,count){
 function persist(){
  try{localStorage.setItem(store,JSON.stringify({slots,version}));}
  catch{message.textContent='Browser storage unavailable. Export your team before leaving.';}
- out.value=exportTeam(slots);
+ const team=slots.map(slot=>gameTeamSlot(slot,scope));
+ out.value=exportTeam(team);
  const types=$('#types');
- types.replaceChildren(...Object.entries(teamTypes(slots)).sort().map(([type,count])=>badge(type,count)));
- if(!slots.some(slot=>slot.pokemon))types.append(el('p','Add Pokémon to see their types.'));
+ types.replaceChildren(...Object.entries(teamTypes(team)).sort().map(([type,count])=>badge(type,count)));
+ if(!team.some(slot=>slot.pokemon))types.append(el('p','Add Pokémon to see their types.'));
 }
 
 function option(value,name){
@@ -69,13 +72,10 @@ function selectField(parent,label,choices,current,placeholder,change){
 
 const namedOptions=values=>values.map(value=>({value,name:formatName(value)}));
 
-function catalog(){
- if(!catalogRequest)catalogRequest=fetch('/discord-catalog.json').then(async response=>{
-  if(!response.ok)throw Error('Team choices unavailable');
-  const data=await response.json();
-  return {pokemon:teamChoices(data.pokemon),item:teamHeldItemChoices(data),nature:teamChoices(data.nature)};
- }).catch(error=>{catalogRequest=undefined;throw error;});
- return catalogRequest;
+async function asset(filename){
+ const response=await fetch('/'+filename);
+ if(!response.ok)throw Error('Team choices unavailable');
+ return response.json();
 }
 
 async function api(path,params){
@@ -86,14 +86,15 @@ async function api(path,params){
 }
 
 function draw(i,focus=false){
- const slot=slots[i],card=root.children[i];
+ const slot=slots[i],card=root.children[i],activeGame=scope;
+ const active=gameTeamSlot(slot,activeGame);
  card.replaceChildren(el('h2','Slot '+(i+1)));
  const note=el('p',null,'team-slot-status');
  note.setAttribute('role','status');
- const pokemon=slot.pokemon;
+ const pokemon=active.pokemon;
  const picker=teamPicker({
-  el,label:'Pokémon in slot '+(i+1),value:pokemon?'Change Pokémon':'Choose a Pokémon',searchLabel:'Search Pokémon or ID',
-  load:async()=>(await catalog()).pokemon,
+  el,label:'Pokémon in slot '+(i+1),value:slot.pokemon?'Change Pokémon':'Choose a Pokémon',searchLabel:'Search Pokémon or ID',
+  load:async()=>activeGame?catalogData.pokemon.filter(choice=>activeGame.pokemon.has(choice.value)):catalogData.pokemon,
   onChoose:async({value})=>{
    // Selecting the current Pokémon also invalidates an earlier in-flight replacement.
    const token=++tokens[i];
@@ -111,7 +112,20 @@ function draw(i,focus=false){
  });
  card.append(picker.node,note);
  if(focus)picker.trigger.focus({preventScroll:true});
- if(!pokemon)return;
+ if(!slot.pokemon)return;
+ const remove=el('button','Remove Pokémon','secondary');
+ remove.type='button';
+ remove.addEventListener('click',()=>{
+  tokens[i]++;
+  slots[i]=emptySlot();
+  draw(i,true);
+  persist();
+ });
+ if(!pokemon){
+  note.textContent='No '+activeGame.name+' record for '+formatName(slot.pokemon.name)+'.';
+  card.append(remove);
+  return;
+ }
 
  const hero=el('div',null,'team-hero');
  if(pokemon.sprite){
@@ -130,62 +144,89 @@ function draw(i,focus=false){
  card.append(hero);
 
  selectField(card,'Level',namedOptions(levels),slot.level,'',value=>{slot.level=Number(value);});
- selectField(card,'Ability',namedOptions((pokemon.abilities??[]).map(row=>row.ability.name)),slot.ability,'Choose an ability',value=>{slot.ability=value;});
+ if(!activeGame||activeGame.abilities){
+  selectField(card,'Ability',namedOptions(abilityOptions(pokemon,activeGame)),active.ability,'Choose an ability',value=>{slot.ability=value;});
+ }
 
- const itemField=el('div',null,'team-field');
- const item=teamPicker({
-  el,label:'Held item',value:slot.item||'No held item',searchLabel:'Search held items',load:async()=>(await catalog()).item,
-  onChoose:choice=>{
-   slot.item=choice.value?choice.name:'';
-   item.setValue(choice.name);
-   persist();
-  },
- });
- itemField.append(el('span','Held item'),item.node);
- card.append(itemField);
+ if(!activeGame||activeGame.canHoldItems){
+  const itemField=el('div',null,'team-field');
+  const item=teamPicker({
+   el,label:'Held item',value:active.item||'No held item',searchLabel:'Search held items',load:async()=>activeGame?.items??catalogData.itemChoices,
+   onChoose:choice=>{
+    slot.item=choice.value?choice.name:'';
+    item.setValue(choice.name);
+    persist();
+   },
+  });
+  itemField.append(el('span','Held item'),item.node);
+  card.append(itemField);
+ }
 
- const nature=selectField(card,'Nature',[],slot.nature,'Choose a nature',value=>{slot.nature=value;});
- catalog().then(({nature:choices})=>{
-  if(nature.isConnected)fillSelect(nature,choices,slot.nature,'Choose a nature');
- }).catch(()=>{if(nature.isConnected)note.textContent='Could not load the nature list.';});
-
- const moves=moveOptions(pokemon,version);
- const options=namedOptions(moves);
- slot.moves.forEach((move,index)=>selectField(card,'Move '+(index+1),options,move,'Choose a move',value=>{slot.moves[index]=value;}));
- if(slot.moves.some(move=>move&&!moves.includes(move)))card.append(el('p','Some selected moves are not recorded for this version group.'));
- const remove=el('button','Remove Pokémon','secondary');
- remove.type='button';
- remove.addEventListener('click',()=>{
-  tokens[i]++;
-  slots[i]=emptySlot();
-  draw(i,true);
-  persist();
- });
+ if(!activeGame||activeGame.generation>=3){
+  selectField(card,'Nature',catalogData.nature,active.nature,'Choose a nature',value=>{slot.nature=value;});
+ }
+ const options=namedOptions(moveOptions(pokemon,activeGame));
+ active.moves.forEach((move,index)=>selectField(card,'Move '+(index+1),options,move,'Choose a move',value=>{slot.moves[index]=value;}));
+ if((slot.item&&!active.item)||(slot.ability&&!active.ability)||(slot.nature&&!active.nature)||slot.moves.some((move,index)=>move&&!active.moves[index])){
+  card.append(el('p','Some saved choices are hidden for this game.'));
+ }
  card.append(remove);
 }
 
-for(let i=0;i<6;i++){
- root.append(el('article',null,'team-slot'));
- draw(i);
+async function selectGame(next){
+ const revision=++gameRevision;
+ const key=teamGameId(catalogData.games,next);
+ const selected=catalogData.games[key];
+ version=key;
+ game.value=key;
+ tokens=tokens.map(token=>token+1);
+ root.hidden=true;
+ clear.disabled=copy.disabled=true;
+ out.value='';
+ $('#types').replaceChildren();
+ if(selected)message.textContent='Loading game choices…';
+ try{
+  let nextScope;
+  if(selected){
+   gameRequest??=Promise.all([asset('discord-types.json'),asset('discord-abilities.json')]).catch(error=>{
+    gameRequest=undefined;
+    throw error;
+   });
+   const [types,abilities]=await gameRequest;
+   if(revision!==gameRevision)return;
+   nextScope=teamGameScope(key,selected,types,abilities,catalogData);
+  }
+  scope=nextScope;
+  slots.forEach((_,i)=>draw(i));
+  root.hidden=false;
+  clear.disabled=copy.disabled=false;
+  message.textContent='';
+  persist();
+ }catch{
+  if(revision===gameRevision)message.textContent='Could not load choices for this game.';
+ }
 }
-persist();
+
+for(let i=0;i<6;i++)root.append(el('article',null,'team-slot'));
+game.disabled=true;
+root.hidden=true;
+clear.disabled=copy.disabled=true;
+asset('discord-catalog.json').then(data=>{
+ catalogData={games:data['team-games'],pokemon:teamChoices(data.pokemon),itemChoices:teamHeldItemChoices(data),
+  nature:teamChoices(data.nature),ability:data.ability};
+ fillSelect(game,Object.entries(catalogData.games).map(([value,entry])=>({value,name:entry.name})),teamGameId(catalogData.games,version),'All recorded games');
+ game.disabled=false;
+ return selectGame(version);
+}).catch(()=>{message.textContent='Could not load team choices.';});
 
 document.addEventListener('pointerdown',event=>{
  const open=root.querySelector('.team-picker[open]');
  if(open&&!open.contains(event.target))open.open=false;
 });
 
-api('browse',{category:'version-group',limit:100}).then(({results})=>{
- fillSelect(game,results.map(row=>({value:row.key,name:row.name})),version,'All recorded games');
-}).catch(error=>{message.textContent='Version list unavailable: '+error.message;});
+game.addEventListener('change',()=>selectGame(game.value));
 
-game.addEventListener('change',()=>{
- version=game.value;
- slots.forEach((_,i)=>{tokens[i]++;draw(i);});
- persist();
-});
-
-$('#clear').addEventListener('click',()=>{
+clear.addEventListener('click',()=>{
  if(!confirm('Clear all six team slots?'))return;
  slots=Array.from({length:6},emptySlot);
  tokens=tokens.map(token=>token+1);
@@ -193,7 +234,7 @@ $('#clear').addEventListener('click',()=>{
  persist();
 });
 
-$('#copy').addEventListener('click',async()=>{
+copy.addEventListener('click',async()=>{
  try{await navigator.clipboard.writeText(out.value);message.textContent='Team export copied.';}
  catch{out.select();message.textContent='Select and copy the export below.';}
 });

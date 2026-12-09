@@ -2,6 +2,7 @@
 .team-controls label,.team-slot label,.team-field{display:grid;gap:6px;font-size:13px;color:#b8c9de}
 .team-controls p{width:100%;margin:0}
 .team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:16px}
+.team-grid[hidden]{display:none}
 .team-slot{background:#182a49;border:1px solid #344a69;border-radius:16px;padding:16px;display:grid;align-content:start;min-width:0;gap:10px}
 .team-slot h2{margin:0;font-size:19px}
 .team-slot p{margin:0;font-size:13px}
