@@ -208,7 +208,7 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
 
  const events=await interact(2,{name:'events',options:[{name:'pokemon',value:'pikachu'},{name:'game',value:'bundle-sv'}]});
  assert.deepEqual(events,{type:5});
- assert.match(responseMessage.embeds[0].fields[0].name,/Scarlet \/ Violet/);
+ assert.match(responseMessage.embeds[0].description,/Scarlet \/ Violet/);
 
  const trainer=await interact(2,{name:'trainer',options:[{name:'name',value:'may'},{name:'game',value:'bundle-emerald'}]});
  assert.deepEqual(trainer,{type:5});

@@ -76,21 +76,27 @@ test('event cards show documented distribution stats and keep raids distinct',()
  const game='bundle-sv';
  const p={id:151,name:'mew',displayName:'Mew',game,homeArtwork,locations:[],events:eventsFor('mew','scarlet')};
  const [embed]=locationMessage(p,origin,true).embeds;
+ assert.equal(embed.title,'Mew — Mystery Gift');
  assert.equal(embed.thumbnail.url,homeArtwork);
- assert.equal(embed.fields.length,1);
- const [{value}]=embed.fields;
- assert.match(value,/Ended · <t:1695049140:F>/);
- assert.match(value,/GETY0URMEW/);
- assert.match(value,/Lv\. 5.*Psychic.*Synchronize/);
- assert.match(value,/Tera Type\*\* Random .*\n.*Swift · Light Screen · Life Dew · One move varies by Tera Type/);
- assert.match(value,/Nature\*\* Random · \*\*EVs\*\* 0 in every stat/);
- assert.match(value,/Three guaranteed perfect IVs \(31\)\. The others vary\./);
- assert.match(value,/Player’s trainer name and ID.*Held item\*\* None/);
- assert.match(value,/Classic Ribbon · Shiny-locked/);
- assert.match(value,/Base stats · 600 total\*\*\n\*\*HP\*\* 100 · \*\*Attack\*\* 100 · \*\*Defense\*\* 100\n\*\*Sp\. Atk\*\* 100 · \*\*Sp\. Def\*\* 100 · \*\*Speed\*\* 100/);
+ assert.match(embed.description,/^Scarlet\b.*\nEnded · <t:1695049140:f>$/);
+ assert.doesNotMatch(embed.description,/\b(?:Page|recorded)\b/);
+ assert.deepEqual(embed.fields.map(field=>field.name),[
+  'Get Mew & Mewtwo!','Gift Pokémon','Starting moves','Base stats · 600 total','Gift traits',
+ ]);
+ const [distribution,gift,moves,stats,traits]=embed.fields.map(field=>field.value);
+ assert.equal(distribution,'Password `GETY0URMEW` · One per save file');
+ assert.match(gift,/Lv\. 5.*Psychic.*Synchronize/);
+ assert.match(gift,/Tera Type\*\* Random .*\nClassic Ribbon · Shiny-locked/);
+ assert.equal(moves,'Swift · Light Screen · Life Dew\n*One move varies by Tera Type*');
+ assert.equal(stats,'HP **100** · Atk **100** · Def **100**\nSp. Atk **100** · Sp. Def **100** · Spe **100**');
+ assert.match(traits,/Nature\*\* Random · \*\*EVs\*\* 0 in every stat/);
+ assert.match(traits,/IVs\*\* Three at 31\. Others vary\./);
+ assert.match(traits,/Player’s.*Held item\*\* None/);
  const raid=locationMessage({name:'mewtwo',displayName:'Mewtwo',game,locations:[],events:eventsFor('mewtwo','violet')},origin,true).embeds[0];
- assert.match(raid.fields[0].value,/Limited-time Tera Raid.*\nEnded · <t:1694995140:F>/);
- assert.doesNotMatch(raid.fields[0].value,/Mystery Gift|IVs|Base stats/);
+ assert.equal(raid.title,'Mewtwo — Limited-time Tera Raid');
+ assert.match(raid.description,/Ended · <t:1694995140:f>/);
+ assert.match(raid.fields[0].value,/Special Tera Raid Battles/);
+ assert.equal(raid.fields.length,1);
 });
 
 test('event pagination exposes every page through ranges and preserves older messages',()=>{
@@ -106,7 +112,8 @@ test('event pagination exposes every page through ranges and preserves older mes
  assert.equal(jump.game,'bundle-sv');
  assert.equal(jump.eventOnly,true);
  const last=locationMessage(p,origin,true,jump.page,owner);
- assert.match(last.embeds[0].description,/Page 26 of 26/);
+ assert.match(last.embeds[0].description,/130 recorded events/);
+ assert.deepEqual(last.embeds[0].fields.map(field=>field.name),['Gift 125','Gift 126','Gift 127','Gift 128','Gift 129']);
  assert.deepEqual(last.components[1].components[0].options,[{label:'Gift 125 – Gift 129',value:'26',default:true}]);
  assert.equal(readLocationControl({custom_id:'rdloc:page:e:151:'+owner+':bundle-sv:2'},owner).page,2);
 });

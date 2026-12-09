@@ -37,52 +37,72 @@ export function groupedEncounterFields(rows,selectedGame,options){
  return groupedEncounterRecords(rows,selectedGame,options).map(({menuLabel,...field})=>field);
 }
 
-function giftLines(gift,emojiIds){
+function giftFields(gift,emojiIds){
  if(!gift)return [];
  const label=(name,value)=>value?'**'+name+'** '+value:'';
- const moves=[...(gift.moves??[]),gift.moveVariation].filter(Boolean).join(' · ');
  const stats=Object.entries(gift.baseStats??{});
- const statLabels={hp:'HP','special-attack':'Sp. Atk','special-defense':'Sp. Def'};
- const formatted=stats.map(([stat,value])=>label(statLabels[stat]??pretty(stat),value));
+ const statLabels={hp:'HP',attack:'Atk',defense:'Def','special-attack':'Sp. Atk','special-defense':'Sp. Def',speed:'Spe'};
+ const formatted=stats.map(([stat,value])=>(statLabels[stat]??pretty(stat))+' **'+value+'**');
  const total=stats.reduce((sum,[,value])=>sum+value,0);
  return [
-  [gift.level?'**Lv. '+gift.level+'**':'',typeTags(gift.types??[],emojiIds),label('Ability',gift.ability)].filter(Boolean).join(' · '),
-  label('Tera Type',gift.teraType),
-  label('Moves',moves),
-  [label('Nature',gift.nature),label('EVs',gift.evs)].filter(Boolean).join(' · '),
-  label('IVs',gift.ivs),
-  [label('OT/ID',gift.originalTrainer),label('Held item',gift.heldItem===null?'None':gift.heldItem)].filter(Boolean).join(' · '),
-  [gift.ribbon,gift.shiny].filter(Boolean).join(' · '),
-  stats.length?'**Base stats · '+total+' total**':'',
-  formatted.slice(0,3).join(' · '),
-  formatted.slice(3).join(' · '),
- ].filter(Boolean);
+  {name:'Gift Pokémon',lines:[
+   [gift.level?'**Lv. '+gift.level+'**':'',typeTags(gift.types??[],emojiIds),gift.ability].filter(Boolean).join(' · '),
+   label('Tera Type',gift.teraType),
+   [gift.ribbon,gift.shiny].filter(Boolean).join(' · '),
+  ]},
+  {name:'Starting moves',lines:[(gift.moves??[]).join(' · '),gift.moveVariation?'*'+gift.moveVariation+'*':'']},
+  {name:'Base stats · '+total+' total',lines:[formatted.slice(0,3).join(' · '),formatted.slice(3).join(' · ')]},
+  {name:'Gift traits',lines:[
+   [label('Nature',gift.nature),label('EVs',gift.evs)].filter(Boolean).join(' · '),
+   label('IVs',gift.ivs),
+   [label('OT/ID',gift.originalTrainer),label('Held item',gift.heldItem===null?'None':gift.heldItem)].filter(Boolean).join(' · '),
+  ]},
+ ].map(({name,lines})=>({name,value:lines.filter(Boolean).join('\n')})).filter(field=>field.value);
 }
 
-function eventFields(event,emojiIds){
+function eventCard(event,emojiIds){
  const editions=[event.games.map(releaseName).join(' / '),gameTags(event.games,emojiIds)].filter(Boolean).join(' ');
- const name=(editions+' — '+event.title).slice(0,256);
  const end=Date.parse(event.endsAt);
- const lines=[
-  [...new Set([event.method,event.location])].filter(Boolean).join(' · '),
-  [event.status,Number.isFinite(end)?'<t:'+Math.floor(end/1000)+':F>':''].filter(Boolean).join(' · '),
-  event.details,
-  ...giftLines(event.gift,emojiIds),
- ];
- const body=lines.filter(Boolean).join('\n');
- const fields=[];
- for(let i=0;i<body.length;i+=900)fields.push({name,value:body.slice(i,i+900),menuLabel:event.title});
- return fields;
+ const status=[event.status,Number.isFinite(end)?'<t:'+Math.floor(end/1000)+':f>':''].filter(Boolean).join(' · ');
+ const summary=[editions,status].filter(Boolean).join('\n');
+ const location=event.location===event.method+' menu'||event.location===event.method?'':event.location;
+ const details=event.code?event.details?.replace(event.code,'`'+event.code+'`'):event.details;
+ const distribution=[location,details].filter(Boolean).join('\n');
+ const fields=giftFields(event.gift,emojiIds);
+ // Measure whole events so that all of a gift’s sections stay on the same page.
+ const value=[summary,event.method,distribution,...fields.map(field=>field.name+field.value)].filter(Boolean).join('\n');
+ return {name:event.title,value,menuLabel:event.title,event,summary,distribution,fields};
+}
+
+function eventsEmbed(p,url,page,emojiIds){
+ const {fields:cards,index,total,labels}=fieldPage(p.events.map(event=>eventCard(event,emojiIds)),page,5);
+ const current=cards.length===1?cards[0]:null;
+ const title=p.displayName+' — '+(current?.event.method??'Events');
+ const selection=p.game?selectionName(p.game):'All recorded games';
+ const count=p.events.length;
+ const archive=count?count+' recorded '+(count===1?'event':'events'):'No recorded events for this selection.';
+ const description=current?.summary||selection+'\n'+archive;
+ const fields=cards.flatMap(card=>{
+  const name=current?card.event.promotion??card.name:card.name;
+  const distribution=current?card.distribution:[card.summary,card.event.method,card.distribution].filter(Boolean).join('\n');
+  return [...(distribution?[{name:name.slice(0,256),value:distribution.slice(0,1024)}]:[]),...card.fields];
+ });
+ const artwork=p.homeArtwork??p.artwork;
+ const embed={title,url,description,color:0x27C7E8,fields,footer:{text:'RotoDex · Partial event archive'}};
+ if(artwork)embed.thumbnail={url:artwork};
+ return {embed,index,total,labels};
 }
 
 export function locationEmbed(p,origin,eventOnly=false,page=1,options){
  const q=new URLSearchParams({pokemon:p.name,tab:eventOnly?'events':'all'});if(p.game&&!mapBundleFor(p.game))q.set('game',p.game);
- const records=eventOnly?p.events.flatMap(event=>eventFields(event,options?.emojiIds)):groupedEncounterRecords(p.locations,p.game,options);
+ const url=origin+'/?'+q;
+ if(eventOnly)return eventsEmbed(p,url,page,options?.emojiIds);
+ const records=groupedEncounterRecords(p.locations,p.game,options);
  const {fields,index,total,labels}=fieldPage(records,page,5);
- const description=(p.game?selectionName(p.game):'All games')+' • '+(eventOnly?p.events.length+' recorded events':new Set(p.locations.map(r=>JSON.stringify([r.game,r.location]))).size+' game/location combinations')+(records.length?'\nPage '+index+' of '+total:'\nNo records in the selected data.');
- const embed={title:p.displayName+' — '+(eventOnly?'Events':'Locations'),url:origin+'/?'+q,description,color:0x27C7E8,fields,footer:{text:'RotoDex • Partial coverage; missing records do not mean unavailable.'}};
- const artwork=eventOnly?p.homeArtwork??p.artwork:p.artwork;
- if(artwork)embed.thumbnail={url:artwork};
+ const count=new Set(p.locations.map(r=>JSON.stringify([r.game,r.location]))).size;
+ const description=(p.game?selectionName(p.game):'All games')+' • '+count+' game/location combinations'+(records.length?'\nPage '+index+' of '+total:'\nNo records in the selected data.');
+ const embed={title:p.displayName+' — Locations',url,description,color:0x27C7E8,fields,footer:{text:'RotoDex • Partial coverage; missing records do not mean unavailable.'}};
+ if(p.artwork)embed.thumbnail={url:p.artwork};
  return {embed,index,total,labels};
 }
 
