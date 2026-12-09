@@ -54,13 +54,16 @@ export function titledTrainer(name,role){
 
 const primaryTitles={
  barry:'Rival Barry',blue:'Pokémon Trainer Blue',koga:'Gym Leader Koga',larry:'Gym Leader Larry',
- steven:'Champion Steven',trace:'Rival Trace',
+ steven:'Champion Steven',trace:'Rival Trace',brendan:'Rival Brendan',may:'Rival May',wally:'Rival Wally',
 };
 // These story characters share a name with unrelated route or facility trainers.
 const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],larry:['bundle-sv'],trace:['bundle-lgpe']};
 const sharedNameSuffix='-other-trainers';
 const primaryAliases={
  'rival-barry':'barry','gym-leader-larry':'larry','elite-four-larry':'larry','rival-trace':'trace',
+ '3-brendan':'brendan','3-may':'may','3-wally':'wally','rival-brendan':'brendan','rival-may':'may','rival-wally':'wally',
+ 'pokemon-trainer-brendan':'brendan','pokemon-trainer-may':'may','pokemon-trainer-wally':'wally','pokémon-trainer-brendan':'brendan',
+ 'pokémon-trainer-may':'may','pokémon-trainer-wally':'wally',
  'rival-blue':'blue','champion-blue':'blue','gym-leader-blue':'blue','pokemon-trainer-blue':'blue','pokémon-trainer-blue':'blue',
  'gym-leader-koga':'koga','elite-four-koga':'koga',
  'champion-steven':'steven','pokemon-trainer-steven':'steven','pokémon-trainer-steven':'steven','steven-stone':'steven',

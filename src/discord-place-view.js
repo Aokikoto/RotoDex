@@ -10,6 +10,7 @@ import {clipTypeText,typeTag,typeTags} from './discord-type-tags.js';
 import {pageSpanLabel} from './discord-page-menu.js';
 import {mapOptionTitle} from './map-game-bundles.js';
 import {battlePokemonTypes} from './pokemon-battle-typing.js';
+import {trainerMoves} from './trainer-team-moves.js';
 export const ROTOM_ORANGE=0xF08030;
 const clip=(value,max)=>String(value??'').length>max?String(value).slice(0,max-1)+'…':String(value??'');
 const field=(name,value,inline=false)=>({name:clip(name,256),value:clip(value,1024),inline});
@@ -19,6 +20,7 @@ const mini=(title,description,thumbnail,limit=600)=>({title:clip(title,256),desc
 const page=(section,description,{rows=[],fields=[],image,menuLabel=section}={})=>({section,description,rows,fields,image,menuLabel});
 function monDetails(p,emojiIds,game){
  const types=battlePokemonTypes(p,game);
+ const moves=trainerMoves(p);
  return [
   types.length?'**Type:** '+typeTags(types,emojiIds):'',
   p.ability?'**Ability:** '+label(p.ability):p.possibleAbilities?.length?'**Possible abilities:** '+p.possibleAbilities.map(label).join(' / '):'',
@@ -28,7 +30,7 @@ function monDetails(p,emojiIds,game){
   p.dvs?.length?'**DVs:** '+p.dvs.map((value,index)=>['Atk','Def','Spe','Special'][index]+' '+value).join(' · '):'',
   p.statExp?.length?'**Stat Exp.:** '+p.statExp.map((value,index)=>['HP','Atk','Def','Spe','Special'][index]+' '+value.toLocaleString('en-US')).join(' · '):'',
   p.teraType?'**Tera type:** '+typeTag(p.teraType,emojiIds):'',
-  p.moves?.length?'**Moves**\n'+p.moves.map(m=>'• '+label(m.name)+(m.type?' · '+typeTag(m.type,emojiIds):'')).join('\n'):''
+  moves.length?'**Moves**\n'+moves.map(m=>'• '+label(m.name)+(m.type?' · '+typeTag(m.type,emojiIds):'')).join('\n'):'**Moves:** Unrecorded'
  ].filter(Boolean).join('\n');
 }
 export function trainerTeamEmbeds(team,emojiIds,game){

@@ -4,6 +4,9 @@ import {unovaTrainerInventory} from './unova-trainer-inventory.js';
 import {partySignature} from './trainer-source-reconcile.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
 import {frlgBlueReferenceBattle,isFrlg} from './frlg-blue-battles.js';
+import {restoreTrainerMoves} from './trainer-team-moves.js';
+import {hoennRivalNames} from './hoenn-rival-battles.js';
+import {storyRivalStage} from './story-rival-battles.js';
 
 const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[.’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -27,7 +30,13 @@ function trainerReferenceIndex(){
    readParty(party).map(([name,,level])=>[name,level]))):null;
   for(const edition of editions){
    if(exact&&!exact.has(edition))continue;
-   const row=isFrlg(edition)&&rawName==='Rival Blue'?[entry[0],editions,'Blue','Rival',...entry.slice(4)]:entry;
+   // The Platinum scripts never call the Lv. 75 Survival Area variant.
+   if(edition==='platinum'&&rawName==='Barry'&&area==='Survival Area'&&Math.max(...readParty(party).map(mon=>mon[2]))===75)continue;
+   const hoenn=(edition==='ruby'||edition==='sapphire')&&Object.hasOwn(hoennRivalNames,rawName);
+   // This Route 110 citation repeats May's Route 119 team, which the game scripts place only on Route 119.
+   if(hoenn&&entry[0]==='693ef6cd514120e7')continue;
+   const alias=isFrlg(edition)&&rawName==='Rival Blue'?'Blue':hoenn?hoennRivalNames[rawName]:null;
+   const row=alias?[entry[0],editions,alias,'Rival',...entry.slice(4)]:entry;
    const [, ,name,role]=row;
    if(!rowsByEdition.has(edition))rowsByEdition.set(edition,[]);
    rowsByEdition.get(edition).push(row);
@@ -73,12 +82,12 @@ function trainerRecord(row,game){
   name,id,level,ability,heldItem,types,moves:moves.map(name=>({name})),
  }));
  const sourceUrl=trainerSources[source];
- const stage=isFrlg(game)&&name==='Blue'?frlgBlueReferenceBattle(sourceUrl,team):null;
+ const stage=isFrlg(game)&&name==='Blue'?frlgBlueReferenceBattle(sourceUrl,team):storyRivalStage(name,game,team);
  const area=stage?.area??rawArea,kind=stage?.kind??rawKind,note=stage?.note??condition;
  const battleLabel=trainerBattleKind(kind,note)+' — '+area;
  const choiceLabel=note?battleLabel+' · '+note:battleLabel;
  return {key:stage?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
-  t:{name,role,team,condition:note,starter,reward,source:sourceUrl,encounterLocation:area},
+  t:{name,role,team,condition:note,starter:starter||stage?.starter,reward,source:sourceUrl,encounterLocation:area},
   battle:'reference:'+id,battleLabel,choiceLabel,verified:true};
 }
 
@@ -98,7 +107,7 @@ function compatiblePlace(record,reference){
  const old=areaKey(battleArea(record)),current=areaKey(battleArea(reference));
  if(record.referenceArea&&reference.t.role==='Gym Leader'&&current===areaKey(record.referenceArea))return true;
  // A broad Pokéarth location can match a specific room in a curated guide or Kanto script.
- if((!record.t.archive||/^archive:(?:red_blue|yellow):/.test(record.battle))&&record.key===reference.key&&current===areaKey(reference.key))return true;
+ if((!record.t.archive||/^archive:(?:red_blue|yellow):/.test(record.battle))&&areaKey(record.key)===areaKey(reference.key)&&current===areaKey(reference.key))return true;
  return old===current||current.startsWith(old+'-')||old.startsWith(current+'-');
 }
 
@@ -121,8 +130,9 @@ export function reconcileTrainerReferences(existing,references){
   const reference=atPlace.find(r=>r.battle===record.reference)??(atPlace.length===1?atPlace[0]:!record.verified&&record.t.archive&&matches.length===1?matches[0]:null);
   if(!reference)return record;
   used.add(reference);
+  const team=restoreTrainerMoves(record.t.team,[reference.t.team]);
   if(record.reference===reference.battle&&record.verified){
-   const t=reference.t.reward==null||record.t.reward!=null?record.t:{...record.t,reward:reference.t.reward};
+   const t={...record.t,team,reward:record.t.reward??reference.t.reward};
    // Pokéarth puts these battles under the League Club Room heading on its academy page.
    const alternateReferences=reference.t.encounterLocation==='League Club Room'?matches.filter(candidate=>
     candidate.t.encounterLocation==='Blueberry Academy'&&candidate.t.name===reference.t.name&&candidate.t.role===reference.t.role&&
@@ -130,12 +140,20 @@ export function reconcileTrainerReferences(existing,references){
    for(const candidate of alternateReferences)used.add(candidate);
    return {...record,t,...(alternateReferences.length?{battleAliases:alternateReferences.map(candidate=>candidate.battle)}:{})};
   }
-  if(record.verified||!record.t.archive)return {...record,reference:reference.battle};
+  if(record.verified||!record.t.archive)return {...record,t:{...record.t,team},reference:reference.battle};
   const {t,choiceLabel,battleLabel}=reference;
   return {...record,key:reference.key,verified:true,choiceLabel,battleLabel,reference:reference.battle,t:{
-   ...t,role:record.t.role||t.role,reward:t.reward??record.t.reward,
+   ...t,team:restoreTrainerMoves(t.team,[record.t.team]),role:record.t.role||t.role,reward:t.reward??record.t.reward,
    starter:t.starter??record.t.starter,extraSources:[record.t.source].filter(Boolean),
   }};
  });
- return [...records,...references.filter(reference=>!used.has(reference))];
+ const remaining=references.filter(reference=>!used.has(reference)).map(reference=>{
+  if(reference.t.team.every(mon=>mon.moves.length))return reference;
+  const sources=records.filter(record=>compatiblePlace(record,reference)&&
+   teamKey(record.t.team)===teamKey(reference.t.team)&&compatibleLevels(record.t.team,reference.t.team)&&
+   (!record.t.starter||!reference.t.starter||key(record.t.starter)===key(reference.t.starter)));
+  const team=restoreTrainerMoves(reference.t.team,sources.map(record=>record.t.team));
+  return {...reference,t:{...reference.t,team}};
+ });
+ return [...records,...remaining];
 }

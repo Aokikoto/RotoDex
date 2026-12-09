@@ -67,6 +67,20 @@ for(const [player,opponent] of strong(['Turtwig','Chimchar','Piplup'])){
  add('platinum','sinnoh-route-201','Route 201','Barry',1,500,'Barry_(game)/Platinum',[starter(opponent,5)],player);
  add('platinum','sinnoh-route-203','Route 203','Barry',2,900,'Sinnoh_Route_203#Trainers',[m('Starly',7,'Keen Eye','Quick Attack|Growl'),starter(opponent,9)],player);
 }
+// Barry fights alongside the player here. The three parties vary with the player's starter.
+{
+ const lead=[m('Munchlax',42,'Thick Fat','Lick|Covet|Bite|Body Slam'),m('Staraptor',41,'Intimidate','Close Combat|Quick Attack|Double Team|Pluck')];
+ const buizel=m('Buizel',42,'Swift Swim','Tail Whip|Bite|Swift|Brine');
+ const heracross=m('Heracross',43,'Swarm','Leer|Brick Break|Pin Missile|Thief');
+ const ponyta=move=>m('Ponyta',42,'Flash Fire',move+'|Agility|Flame Wheel|Stomp');
+ const variants=[
+  ['Turtwig',buizel,m('Roselia',42,'Poison Point','Sweet Scent|Giga Drain|Toxic|Grass Knot'),m('Infernape',45,'Blaze','Close Combat|Flame Wheel|U-turn|Shadow Claw')],
+  ['Chimchar',m('Roselia',42,'Natural Cure','Growth|Stun Spore|Leech Seed|Giga Drain'),ponyta('Growl'),m('Empoleon',45,'Torrent','Metal Claw|Charm|Grass Knot|Brine')],
+  ['Piplup',buizel,ponyta('Tail Whip'),m('Torterra',45,'Overgrow','Razor Leaf|Bite|Leech Seed|Stealth Rock')],
+ ];
+ for(const [player,third,fifth,last] of variants)add('brilliant-diamond shining-pearl','spear-pillar','Multi Battle Partner','Barry',5,null,
+  'Barry_(game)#Multi_Battle_with_the_player',[...lead,third,heracross,fifth,last],player,'Partner against Mars and Jupiter');
+}
 const unovaStarter=name=>m(name,5,abilities[name],name==='Snivy'?'Tackle|Leer':name==='Tepig'?'Tackle|Tail Whip':'Tackle|Tail Whip');
 for(const [player,opponent] of strong(['Snivy','Tepig','Oshawott'])){
  add('black white','nuvema-town','Player’s house','Cheren',1,500,'Cheren',[unovaStarter(opponent)],player);

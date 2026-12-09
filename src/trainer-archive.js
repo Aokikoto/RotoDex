@@ -27,6 +27,8 @@ import {archiveRole,titledTrainer} from './trainer-roles.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
 import {hgssCallHours,hgssCallPeriod,hgssGymRematches,hgssRematchSources} from './hgss-gym-rematches.js';
 import {frlgBlueArchiveBattle} from './frlg-blue-battles.js';
+import {hoennRivalBattle} from './hoenn-rival-battles.js';
+import {storyRivalStage} from './story-rival-battles.js';
 const slug=s=>String(s??'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const kantoByFile=new Map(Object.entries(kantoTrainerInventory).map(([file,[,rows]])=>
  [file,new Map(rows.map(row=>[row[0],row]))]));
@@ -40,10 +42,14 @@ function legacyTrainerIndex(){
   for(const row of rows){
    const kanto=locations?.get(row[7]);
    const frlgBlue=file==='firered_leafgreen'?frlgBlueArchiveBattle(row[7]):null;
+   const hoenn=hoennRivalBattle(file,row[7]);
+   // Emerald's protagonist placeholders and Barry's Lv. 75 party are unused.
+   if(file==='emerald'&&['853','854'].includes(row[7]))continue;
+   if(file==='platinum'&&row[0]==='barry'&&['840','841','842'].includes(row[7]))continue;
    if(locations&&!kanto&&row[4]==='Unused')continue;
-   const keys=kanto?.[3]?[row[0],slug(kanto[3]),...kanto[3].split(' & ').map(slug)]:[row[0]];
+   const keys=hoenn?[slug(hoenn.alias)]:kanto?.[3]?[row[0],slug(kanto[3]),...kanto[3].split(' & ').map(slug)]:[row[0]];
    if(frlgBlue)keys.push('blue');
-   for(const key of keys){const list=names.get(key)||[];list.push({file,row,kanto,frlgBlue});names.set(key,list);}
+   for(const key of keys){const list=names.get(key)||[];list.push({file,row,kanto,frlgBlue,hoenn});names.set(key,list);}
   }
  }
  for(const game of Object.keys(japaneseKantoSources))index.set(game,index.get('red'));
@@ -95,6 +101,7 @@ export function archiveTrainerTitle(name,game){
  const records=archiveLookup(name,game).filter(record=>supportsVersion(record,game));
  const first=records.find(({file,row})=>archiveRole(file,row))||records[0];
  if(first?.frlgBlue)return titledTrainer(first.frlgBlue.alias,first.frlgBlue.role);
+ if(first?.hoenn)return titledTrainer(first.hoenn.alias,first.hoenn.role);
  if(first?.kanto?.[3])return first.kanto[3];
  return first?titledTrainer(first.row[1],archiveRole(first.file,first.row)):null;
 }
@@ -133,6 +140,12 @@ export function archiveEncounterLabel(file,row,ordinal,count,game){
  const [,display,rawName,trainerClass,location,,party,id,battleType]=row;
  const frlgBlue=file==='firered_leafgreen'?frlgBlueArchiveBattle(id):null;
  if(frlgBlue)return frlgBlue;
+ const hoenn=hoennRivalBattle(file,id);
+ if(hoenn)return hoenn;
+ if(display==='Barry'||display==='Cheren'){
+  const stage=storyRivalStage(display,game,party.map(([name,level])=>({name,level})));
+  if(stage)return {...stage,condition:stage.note,verified:true,encounterLocation:stage.area,sources:[stage.source]};
+ }
  const kanto=kantoByFile.get(file)?.get(id);
  if(kanto){
   const [,areaIndex,kind,alias,variant]=kanto;
@@ -171,7 +184,7 @@ export function archivedBattles(name,game){
   if(file==='black_white'&&['ingo','emmet'].includes(row[0])&&row[6].length===1&&row[6][0][1]===10)return false;
   return true;
  });
- return results.map(({file,row},ordinal)=>{
+ return results.map(({file,row,hoenn},ordinal)=>{
   const [key,display,rawName,trainerClass,location,reward,party,id,battleType]=row;
   const pwt=file.endsWith('_pwt'),challenge=file.endsWith('_challenge');
   const encounter=archiveEncounterLabel(file,row,ordinal,results.length,game);
@@ -194,6 +207,7 @@ export function archivedBattles(name,game){
   const battleLabel=trainerBattleKind(encounter.kind,encounter.condition)+' — '+area;
   const window=encounter.callWindow;
   return {key:encounter.key||slug(area)||'unknown',v:{key:game,name:game},t,battle:'archive:'+file+':'+id,battleLabel,verified:encounter.verified,
+   ...(hoenn?{sharedBattle:'hoenn-rival:'+id}:{}),
    ...(window?{callWindow:window,choiceLabel:battleLabel+' · '+window.day+' '+window.period}:{}),
    ...(encounter.referenceArea?{referenceArea:encounter.referenceArea}:{}),
    ...(kantoByFile.has(file)&&encounter.condition?{choiceLabel:battleLabel+' · '+encounter.condition}:{})};

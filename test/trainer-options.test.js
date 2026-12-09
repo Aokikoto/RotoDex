@@ -78,6 +78,57 @@ async function chooseTrainerOption(payload,placeholder,value){
  return browseTrainer(control.name,control.game,control.filters,control.page);
 }
 
+test('Ruby and Sapphire rival lookups combine old aliases and group the playable battles',async()=>{
+ const suggest=name=>choices([],'name',name).filter(option=>['brendan','may','wally'].includes(option.value)||/^3 /.test(option.name));
+ for(const name of ['brendan','may','wally']){
+  assert.deepEqual(suggest('3 '+name),[{name:'Rival '+name[0].toUpperCase()+name.slice(1),value:name}]);
+  const rows=trainerRecords('3-'+name,'bundle-rs');
+  assert.equal(rows.length,name==='wally'?6:12);
+  assert.ok(rows.every(row=>row.editions.join('/')==='ruby/sapphire'&&row.t.team.every(mon=>mon.moves.length)));
+  const card=await chooseTrainerOption(await browseTrainer(name),'Choose a game','bundle-rs');
+  assert.equal(trainerMenu(card,'Choose a battle').options.length,name==='wally'?6:4);
+  assert.equal(trainerMenu(card,'Choose your starter')?.options.length,name==='wally'?undefined:3);
+ }
+ assert.ok(!choices([],'name','brendan').some(option=>/^rs-protag|^pokemon-trainer/.test(option.value)));
+});
+
+test('Barry and Cheren menus show story order and one option per battle',async()=>{
+ const barry=await browseTrainer('barry');
+ const card=await chooseTrainerOption(barry,'Choose a game','bundle-bdsp');
+ const options=trainerMenu(card,'Choose a battle').options;
+ assert.deepEqual(options.slice(0,8).map(option=>option.label),[
+  'First Battle — Route 203','Rematch — Hearthome City','Rematch — Pastoria City','Rematch — Canalave City',
+  'Multi Battle Partner — Spear Pillar','Rematch — Pokémon League','Weekend Rematch — Fight Area',
+  'Weekend Rematch — Fight Area (20 Hall of Fame entries)',
+ ]);
+ const partner=await chooseTrainerOption(card,'Choose a battle',options[4].value);
+ assert.equal(trainerMenu(partner,'Choose your starter').options.length,3);
+ assert.match(JSON.stringify(partner.components),/Munchlax.*Body Slam/);
+ const platinum=await chooseTrainerOption(barry,'Choose a game','bundle-platinum');
+ assert.equal(trainerMenu(platinum,'Choose a battle').options.length,10);
+ assert.ok(trainerMenu(platinum,'Choose a battle').options.some(option=>option.label==='Rematch — Route 209'));
+ assert.match(JSON.stringify(platinum.components),/Chimchar.*Moves:.*Scratch.*Leer/);
+ const cheren=await chooseTrainerOption(await browseTrainer('cheren'),'Choose a game','bundle-bw');
+ const cherenOptions=trainerMenu(cheren,'Choose a battle').options;
+ assert.equal(cherenOptions.length,8);
+ assert.equal(cherenOptions[1].label,'Rematch — Striaton City');
+ const routeThree=cherenOptions.filter(option=>option.label==='Rematch — Route 3');
+ assert.equal(routeThree.length,1);
+ const routeThreeCard=await chooseTrainerOption(cheren,'Choose a battle',routeThree[0].value);
+ const tepig=await chooseTrainerOption(routeThreeCard,'Choose your starter','tepig');
+ assert.match(JSON.stringify(tepig.components),/Oshawott.*Moves:/);
+});
+
+test('location references retain ROM moves and genuinely missing moves get an explicit label',()=>{
+ const falkner=trainerRecords('falkner','gold').find(row=>row.reference&&row.key==='violet-city');
+ assert.deepEqual(falkner.t.team[0].moves.map(move=>move.name),['Tackle','Mud-Slap']);
+ const lise=trainerRecords('lise','x').find(row=>row.key==='santalune-forest');
+ assert.deepEqual(lise.t.team[0].moves.map(move=>move.name),['Poison Sting','String Shot']);
+ const bugCatcher=trainerRecords('bug-catcher','red').find(row=>row.battle==='reference:b1551686f6948ddb');
+ const result=trainerMessage('bug-catcher','red',origin,1,{battle:bugCatcher.battle});
+ assert.match(result.embeds[1].description,/\*\*Moves:\*\* Unrecorded/);
+});
+
 test('the trainer card filters by game, then battle, then the player’s starter',async()=>{
  let card=await browseTrainer('may');
  assert.deepEqual(trainerMenu(card,'Choose a game').options.map(o=>o.value),['bundle-rs','bundle-emerald','bundle-oras']);
