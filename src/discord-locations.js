@@ -4,6 +4,7 @@ import {mapBundlesForVersions,mapBundleFor,mapGameSelection,releaseName,selectio
 import {fieldPage,pageMenuRows,pageSpanLabel,selectedPage} from './discord-page-menu.js';
 import {combineEncounterRows,encounterConditionText,encounterSlotText} from '../public/encounter-slots.js';
 import {gameOptionEmoji,gameSquare,gameTags} from './discord-game-tags.js';
+import {typeTags} from './discord-type-tags.js';
 export {gameVersions,gameName,gameChoices,encounterGame} from './game-versions.js';
 
 const locationName=s=>pretty(s).replace(/ Area$/,'');
@@ -35,18 +36,53 @@ function groupedEncounterRecords(rows,selectedGame,{fullEditionNames=false,emoji
 export function groupedEncounterFields(rows,selectedGame,options){
  return groupedEncounterRecords(rows,selectedGame,options).map(({menuLabel,...field})=>field);
 }
+
+function giftLines(gift,emojiIds){
+ if(!gift)return [];
+ const label=(name,value)=>value?'**'+name+'** '+value:'';
+ const moves=[...(gift.moves??[]),gift.moveVariation].filter(Boolean).join(' · ');
+ const stats=Object.entries(gift.baseStats??{});
+ const statLabels={hp:'HP','special-attack':'Sp. Atk','special-defense':'Sp. Def'};
+ const formatted=stats.map(([stat,value])=>label(statLabels[stat]??pretty(stat),value));
+ const total=stats.reduce((sum,[,value])=>sum+value,0);
+ return [
+  [gift.level?'**Lv. '+gift.level+'**':'',typeTags(gift.types??[],emojiIds),label('Ability',gift.ability)].filter(Boolean).join(' · '),
+  label('Tera Type',gift.teraType),
+  label('Moves',moves),
+  [label('Nature',gift.nature),label('EVs',gift.evs)].filter(Boolean).join(' · '),
+  label('IVs',gift.ivs),
+  [label('OT/ID',gift.originalTrainer),label('Held item',gift.heldItem===null?'None':gift.heldItem)].filter(Boolean).join(' · '),
+  [gift.ribbon,gift.shiny].filter(Boolean).join(' · '),
+  stats.length?'**Base stats · '+total+' total**':'',
+  formatted.slice(0,3).join(' · '),
+  formatted.slice(3).join(' · '),
+ ].filter(Boolean);
+}
+
+function eventFields(event,emojiIds){
+ const editions=[event.games.map(releaseName).join(' / '),gameTags(event.games,emojiIds)].filter(Boolean).join(' ');
+ const name=(editions+' — '+event.title).slice(0,256);
+ const end=Date.parse(event.endsAt);
+ const lines=[
+  [...new Set([event.method,event.location])].filter(Boolean).join(' · '),
+  [event.status,Number.isFinite(end)?'<t:'+Math.floor(end/1000)+':F>':''].filter(Boolean).join(' · '),
+  event.details,
+  ...giftLines(event.gift,emojiIds),
+ ];
+ const body=lines.filter(Boolean).join('\n');
+ const fields=[];
+ for(let i=0;i<body.length;i+=900)fields.push({name,value:body.slice(i,i+900),menuLabel:event.title});
+ return fields;
+}
+
 export function locationEmbed(p,origin,eventOnly=false,page=1,options){
  const q=new URLSearchParams({pokemon:p.name,tab:eventOnly?'events':'all'});if(p.game&&!mapBundleFor(p.game))q.set('game',p.game);
- const records=eventOnly?p.events.flatMap(e=>{
-  const editions=[e.games.map(releaseName).join(' / '),gameTags(e.games,options?.emojiIds)].filter(Boolean).join(' ');
-  const title=(editions+' — '+e.title).slice(0,256);
-  const body=e.status+' • '+e.location+'\n'+e.details;
-  const out=[];for(let i=0;i<body.length;i+=900)out.push({name:title,value:body.slice(i,i+900),menuLabel:e.title});return out;
- }):groupedEncounterRecords(p.locations,p.game,options);
+ const records=eventOnly?p.events.flatMap(event=>eventFields(event,options?.emojiIds)):groupedEncounterRecords(p.locations,p.game,options);
  const {fields,index,total,labels}=fieldPage(records,page,5);
  const description=(p.game?selectionName(p.game):'All games')+' • '+(eventOnly?p.events.length+' recorded events':new Set(p.locations.map(r=>JSON.stringify([r.game,r.location]))).size+' game/location combinations')+(records.length?'\nPage '+index+' of '+total:'\nNo records in the selected data.');
  const embed={title:p.displayName+' — '+(eventOnly?'Events':'Locations'),url:origin+'/?'+q,description,color:0x27C7E8,fields,footer:{text:'RotoDex • Partial coverage; missing records do not mean unavailable.'}};
- if(p.artwork)embed.thumbnail={url:p.artwork};
+ const artwork=eventOnly?p.homeArtwork??p.artwork:p.artwork;
+ if(artwork)embed.thumbnail={url:artwork};
  return {embed,index,total,labels};
 }
 

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {commands} from '../src/discord.js';
 import {gameChoices,encounterGame,groupedEncounterFields,locationMessage,locationPicker,readLocationControl} from '../src/discord-locations.js';
+import {eventsFor} from '../src/events.js';
 test('location and events use native Pokemon and game autocomplete',()=>{
  for(const name of ['location','events']){
   const c=commands.find(c=>c.name===name);
@@ -68,6 +69,28 @@ test('location pagination names the locations inside each selection',()=>{
  assert.deepEqual(menu.options.map(option=>option.label),['Route 0 – Route 4','Route 5 – Route 9','Route 10 – Route 11']);
  assert.equal(menu.options[0].default,true);
  assert.equal(readLocationControl({custom_id:menu.custom_id,values:['3']},owner).page,3);
+});
+
+test('event cards show documented distribution stats and keep raids distinct',()=>{
+ const origin='https://example.com',homeArtwork=origin+'/home/151.png';
+ const game='bundle-sv';
+ const p={id:151,name:'mew',displayName:'Mew',game,homeArtwork,locations:[],events:eventsFor('mew','scarlet')};
+ const [embed]=locationMessage(p,origin,true).embeds;
+ assert.equal(embed.thumbnail.url,homeArtwork);
+ assert.equal(embed.fields.length,1);
+ const [{value}]=embed.fields;
+ assert.match(value,/Ended · <t:1695049140:F>/);
+ assert.match(value,/GETY0URMEW/);
+ assert.match(value,/Lv\. 5.*Psychic.*Synchronize/);
+ assert.match(value,/Tera Type\*\* Random .*\n.*Swift · Light Screen · Life Dew · One move varies by Tera Type/);
+ assert.match(value,/Nature\*\* Random · \*\*EVs\*\* 0 in every stat/);
+ assert.match(value,/Three guaranteed perfect IVs \(31\)\. The others vary\./);
+ assert.match(value,/Player’s trainer name and ID.*Held item\*\* None/);
+ assert.match(value,/Classic Ribbon · Shiny-locked/);
+ assert.match(value,/Base stats · 600 total\*\*\n\*\*HP\*\* 100 · \*\*Attack\*\* 100 · \*\*Defense\*\* 100\n\*\*Sp\. Atk\*\* 100 · \*\*Sp\. Def\*\* 100 · \*\*Speed\*\* 100/);
+ const raid=locationMessage({name:'mewtwo',displayName:'Mewtwo',game,locations:[],events:eventsFor('mewtwo','violet')},origin,true).embeds[0];
+ assert.match(raid.fields[0].value,/Limited-time Tera Raid.*\nEnded · <t:1694995140:F>/);
+ assert.doesNotMatch(raid.fields[0].value,/Mystery Gift|IVs|Base stats/);
 });
 
 test('event pagination exposes every page through ranges and preserves older messages',()=>{

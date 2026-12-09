@@ -46,7 +46,9 @@ In Discord `/pokemon`, **Locations** opens on the first game bundle with recorde
 
 First-partner encounters appear as **Starter**. **Gift** and **Gift Egg** identify other handouts. Guaranteed handouts show their recorded levels and requirements without a percentage. [First-partner reference](https://bulbapedia.bulbagarden.net/wiki/First_partner_Pok%C3%A9mon)
 
-The website, `/location` and `/encounters` use PokéAPI and the shared modern encounter archive, with game, method, level, chance and condition filters. The archive covers documented encounters in Brilliant Diamond/Shining Pearl, Legends: Arceus, Scarlet/Violet and Legends: Z-A, including DLC. `/events pokemon:mew` searches a separate historical archive. [Modern encounter sources and coverage](docs/modern-encounter-sources.md)
+The website, `/location` and `/encounters` use PokéAPI and the shared modern encounter archive, with game, method, level, chance and condition filters. The archive covers documented encounters in Brilliant Diamond/Shining Pearl, Legends: Arceus, Scarlet/Violet and Legends: Z-A, including DLC. [Modern encounter sources and coverage](docs/modern-encounter-sources.md)
+
+`/events pokemon:mew` shows the Scarlet/Violet Mystery Gift’s end date, level, ability, starting moves, base stats, and which traits vary between recipients. The historical event archive currently covers this gift and the associated Mewtwo Tera Raid. [Mew distribution](https://bulbapedia.bulbagarden.net/wiki/List_of_event_Pok%C3%A9mon_distributions_in_Pok%C3%A9mon_Scarlet_and_Violet#My_very_own_Mew) · [Scarlet/Violet base stats](https://www.serebii.net/pokedex-sv/mew/)
 ## Future RotoDex Maps
 Encounter records retain the PokéAPI location-area ID for future joins to game-specific map coordinates. Plan: original or permission-cleared regional maps, SVG overlays or image-coordinate pins, region and game selection, clickable routes, encounter filtering, later dungeon layers. Coordinates and artwork are not supplied by PokéAPI. PokeMMO remains deferred.
 
