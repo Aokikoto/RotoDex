@@ -1,15 +1,17 @@
-import {emptySlot,moveOptions,formatName,exportTeam,teamTypes,teamChoices,teamHeldItemChoices,
+import {emptySlot,moveOptions,formatName,exportTeam,teamChoices,teamHeldItemChoices,
  teamGameId,teamGameScope,gameTeamSlot,abilityOptions} from './team-model.js';
 import {teamPicker} from './team-picker.js';
 import {colors} from './item-art.js';
+import {teamMatchups} from './team-matchups.js';
+import {renderTeamMatchups} from './team-matchups-view.js';
 
 const $=selector=>document.querySelector(selector);
-const root=$('#slots'),game=$('#game'),message=$('#message'),out=$('#export');
+const root=$('#slots'),game=$('#game'),message=$('#message'),matchups=$('#matchups');
 const clear=$('#clear'),copy=$('#copy');
 const store='rotodex-team-v1';
 const levels=Array.from({length:100},(_,index)=>String(index+1));
 const clampLevel=value=>Math.max(1,Math.min(100,Math.round(Number(value)||50)));
-let slots=Array.from({length:6},emptySlot),version='',tokens=Array(6).fill(0),catalogData,scope,gameRequest,gameRevision=0;
+let slots=Array.from({length:6},emptySlot),version='',tokens=Array(6).fill(0),catalogData,typeCatalog,scope,abilityRequest,gameRevision=0,exportText='';
 try{
  const saved=JSON.parse(localStorage.getItem(store)||'null');
  if(saved?.slots?.length===6){
@@ -27,8 +29,9 @@ function el(tag,text,cls){
  return node;
 }
 
-function badge(type,count){
- const chip=el('span',formatName(type)+(count?' × '+count:''),'type-chip');
+function badge(type){
+ const chip=el('span',formatName(type),'type-chip');
+ chip.dataset.type=type;
  chip.style.backgroundColor=colors[type]||'#8296ad';
  return chip;
 }
@@ -37,10 +40,9 @@ function persist(){
  try{localStorage.setItem(store,JSON.stringify({slots,version}));}
  catch{message.textContent='Browser storage unavailable. Export your team before leaving.';}
  const team=slots.map(slot=>gameTeamSlot(slot,scope));
- out.value=exportTeam(team);
- const types=$('#types');
- types.replaceChildren(...Object.entries(teamTypes(team)).sort().map(([type,count])=>badge(type,count)));
- if(!team.some(slot=>slot.pokemon))types.append(el('p','Add Pokémon to see their types.'));
+ exportText=exportTeam(team);
+ copy.disabled=!exportText;
+ renderTeamMatchups(matchups,teamMatchups(team,typeCatalog,version),{el,badge});
 }
 
 function option(value,name){
@@ -182,19 +184,22 @@ async function selectGame(next){
  tokens=tokens.map(token=>token+1);
  root.hidden=true;
  clear.disabled=copy.disabled=true;
- out.value='';
- $('#types').replaceChildren();
+ exportText='';
+ matchups.replaceChildren();
  if(selected)message.textContent='Loading game choices…';
  try{
   let nextScope;
   if(selected){
-   gameRequest??=Promise.all([asset('discord-types.json'),asset('discord-abilities.json')]).catch(error=>{
-    gameRequest=undefined;
-    throw error;
-   });
-   const [types,abilities]=await gameRequest;
+   let abilities;
+   if(selected.abilities){
+    abilityRequest??=asset('discord-abilities.json').catch(error=>{
+     abilityRequest=undefined;
+     throw error;
+    });
+    abilities=await abilityRequest;
+   }
    if(revision!==gameRevision)return;
-   nextScope=teamGameScope(key,selected,types,abilities,catalogData);
+   nextScope=teamGameScope(key,selected,typeCatalog,abilities,catalogData);
   }
   scope=nextScope;
   slots.forEach((_,i)=>draw(i));
@@ -211,7 +216,8 @@ for(let i=0;i<6;i++)root.append(el('article',null,'team-slot'));
 game.disabled=true;
 root.hidden=true;
 clear.disabled=copy.disabled=true;
-asset('discord-catalog.json').then(data=>{
+Promise.all([asset('discord-catalog.json'),asset('discord-types.json')]).then(([data,types])=>{
+ typeCatalog=types;
  catalogData={games:data['team-games'],pokemon:teamChoices(data.pokemon),itemChoices:teamHeldItemChoices(data),
   nature:teamChoices(data.nature),ability:data.ability};
  fillSelect(game,Object.entries(catalogData.games).map(([value,entry])=>({value,name:entry.name})),teamGameId(catalogData.games,version),'All recorded games');
@@ -235,6 +241,12 @@ clear.addEventListener('click',()=>{
 });
 
 copy.addEventListener('click',async()=>{
- try{await navigator.clipboard.writeText(out.value);message.textContent='Team export copied.';}
- catch{out.select();message.textContent='Select and copy the export below.';}
+ try{await navigator.clipboard.writeText(exportText);message.textContent='Team export copied.';}
+ catch{
+  const dialog=$('#copy-export');
+  const text=$('#export-fallback');
+  text.value=exportText;
+  dialog.showModal();
+  text.select();
+ }
 });

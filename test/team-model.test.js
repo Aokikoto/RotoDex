@@ -1,6 +1,7 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {emptySlot,moveOptions,exportTeam,teamTypes,teamChoices,teamHeldItemChoices,searchTeamChoices,teamGameId,teamGameScope,gameTeamSlot,abilityOptions} from '../public/team-model.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {emptySlot,moveOptions,exportTeam,teamChoices,teamHeldItemChoices,searchTeamChoices,teamGameId,teamGameScope,gameTeamSlot,abilityOptions} from '../public/team-model.js';
+import {teamMatchups} from '../public/team-matchups.js';
 test('team slots are independent',()=>{const a=emptySlot(),b=emptySlot();a.moves[0]='surf';assert.equal(b.moves[0],'');});
-test('game filtered moves and export',()=>{const s=emptySlot();s.pokemon={name:'rotom',types:[{type:{name:'electric'}},{type:{name:'ghost'}}],moves:[{move:{name:'thunderbolt'},version_group_details:[{version_group:{name:'platinum'}}]},{move:{name:'protect'},version_group_details:[{version_group:{name:'scarlet-violet'}}]}]};s.moves[0]='thunderbolt';assert.deepEqual(moveOptions(s.pokemon,'platinum'),['thunderbolt']);assert.deepEqual(teamTypes([s]),{electric:1,ghost:1});assert.match(exportTeam([s]),/Rotom\nLevel: 50\n- Thunderbolt/);});
+test('game filtered moves and export',()=>{const s=emptySlot();s.pokemon={name:'rotom',types:[{type:{name:'electric'}},{type:{name:'ghost'}}],moves:[{move:{name:'thunderbolt'},version_group_details:[{version_group:{name:'platinum'}}]},{move:{name:'protect'},version_group_details:[{version_group:{name:'scarlet-violet'}}]}]};s.moves[0]='thunderbolt';assert.deepEqual(moveOptions(s.pokemon,'platinum'),['thunderbolt']);assert.match(exportTeam([s]),/Rotom\nLevel: 50\n- Thunderbolt/);});
 
 test('team dropdown search matches display names, IDs and canonical names',()=>{
  const options=teamChoices([
@@ -29,6 +30,47 @@ test('the team held-item menu excludes event crystals and keeps documented held 
 });
 
 const readCatalog=file=>JSON.parse(readFileSync(new URL('../public/'+file,import.meta.url),'utf8'));
+const partyMember=(name,types,moves=[])=>({pokemon:{name,types:types.map(type=>({type:{name:type}}))},moves});
+
+test('team matchups count selected super-effective attacks and multiply dual typings',()=>{
+ const catalog=readCatalog('discord-types.json');
+ const pikachu=partyMember('pikachu',['electric'],['thunderbolt','brick-break','double-team','iron-tail']);
+ const absol=partyMember('absol',['dark']);
+ const data=teamMatchups([pikachu,absol],catalog);
+ const row=type=>data.rows.find(row=>row.type===type);
+ assert.equal(data.covered,8);
+ assert.deepEqual(row('rock').attacks.map(move=>move.move),['Brick Break','Iron Tail']);
+ assert.deepEqual(row('ground').weak.map(p=>p.name),['Pikachu']);
+ assert.deepEqual(row('psychic').immune.map(p=>p.name),['Absol']);
+ assert.ok(data.uncoveredWeaknesses.some(row=>row.type==='ground'));
+ assert.equal(teamMatchups([partyMember('pikachu',['electric'],['double-team'])],catalog).covered,0);
+
+ const defense=teamMatchups([partyMember('charizard',['fire','flying']),partyMember('golem',['rock','ground'])],catalog);
+ const rock=defense.rows.find(row=>row.type==='rock');
+ assert.equal(rock.weak[0].multiplier,4);
+ assert.equal(rock.resist[0].multiplier,.5);
+ assert.equal(defense.rows.find(row=>row.type==='ground').immune[0].multiplier,0);
+ assert.equal(defense.rows.find(row=>row.type==='ice').weak.length,1);
+ assert.ok(defense.sharedWeaknesses.some(row=>row.type==='water'&&row.weak.length===2));
+ assert.equal(defense.uncoveredWeaknesses.some(row=>row.type==='rock'),false);
+});
+
+test('team coverage respects historical move types and special attack effects',()=>{
+ const catalog=readCatalog('discord-types.json');
+ const persian=partyMember('persian',['normal'],['bite']);
+ const kanto=teamMatchups([persian],catalog,'bundle-rby');
+ const johto=teamMatchups([persian],catalog,'bundle-gsc');
+ assert.equal(kanto.rows.length,15);
+ assert.equal(kanto.covered,0);
+ assert.deepEqual(johto.rows.find(row=>row.type==='psychic').attacks.map(move=>move.move),['Bite']);
+
+ const lapras=partyMember('lapras',['water','ice'],['freeze-dry']);
+ const hawlucha=partyMember('hawlucha',['fighting','flying'],['flying-press','flying-press','seismic-toss']);
+ const coverage=teamMatchups([lapras,hawlucha],catalog,'bundle-sv');
+ assert.deepEqual(coverage.rows.find(row=>row.type==='water').attacks.map(move=>move.move),['Freeze-Dry']);
+ assert.deepEqual(coverage.rows.find(row=>row.type==='normal').attacks.map(move=>move.move),['Flying Press']);
+ assert.equal(coverage.rows.find(row=>row.type==='flying').attacks.some(move=>move.move==='Flying Press'),false);
+});
 
 test('game bundles show documented Pokémon, game mechanics and held items',()=>{
  const raw=readCatalog('discord-catalog.json');

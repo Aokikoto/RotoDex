@@ -85,4 +85,3 @@ export function searchTeamChoices(choices,input){
 }
 
 export function exportTeam(slots){return slots.filter(s=>s.pokemon).map(s=>[formatName(s.pokemon.name)+(s.item?' @ '+s.item:''),s.ability?'Ability: '+formatName(s.ability):'', 'Level: '+s.level,s.nature?formatName(s.nature)+' Nature':'',...s.moves.filter(Boolean).map(m=>'- '+formatName(m))].filter(Boolean).join('\n')).join('\n\n');}
-export function teamTypes(slots){const counts={};for(const s of slots)for(const t of s.pokemon?.types??[]){const key=t.type.name;counts[key]=(counts[key]??0)+1;}return counts;}

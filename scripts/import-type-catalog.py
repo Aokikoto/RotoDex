@@ -201,7 +201,7 @@ def build(cache):
     used_moves = {row[0] for _, _, entries in games.values() for row in entries}
     output = {'types': types, 'charts': type_charts(cache), 'games': games,
               'pokemon': {id: pokemon[id] for id in sorted(used_pokemon)},
-              'moves': {id: moves[id][:2] for id in sorted(used_moves)}}
+              'moves': {id: [*moves[id][:2], move_types[id], moves[id][2]] for id in sorted(used_moves)}}
     (ROOT / 'public/discord-types.json').write_text(json.dumps(output, ensure_ascii=False, separators=(',', ':')) + '\n')
 
 
