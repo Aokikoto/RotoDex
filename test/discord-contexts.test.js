@@ -210,15 +210,22 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.deepEqual(events,{type:5});
  assert.match(responseMessage.embeds[0].description,/Scarlet \/ Violet/);
 
- const trainer=await interact(2,{name:'trainer',options:[{name:'name',value:'may'},{name:'game',value:'bundle-emerald'}]});
+ assert.equal((await complete('trainer','name','May')).data.choices[0].value,'may');
+ const trainer=await interact(2,{name:'trainer',options:[{name:'name',value:'may'}]});
  assert.deepEqual(trainer,{type:5});
  assert.equal(responseMessage.flags,32768);
  const [container]=responseMessage.components;
  assert.equal(container.type,17);
- const [trainerPages]=container.components.at(-1).components;
- assert.deepEqual(await interact(3,{custom_id:trainerPages.custom_id,values:['2']},{message:responseMessage}),{type:6});
+ const trainerMenu=placeholder=>responseMessage.components[0].components.filter(c=>c.type===1).map(c=>c.components[0]).find(menu=>menu.placeholder===placeholder);
+ const trainerClick=(placeholder,value)=>({custom_id:trainerMenu(placeholder).custom_id,values:[value]});
+ const trainerGame=trainerClick('Choose a game','bundle-emerald');
+ assert.equal((await interact(3,trainerGame,{userId:otherUser,message:responseMessage})).data.flags,64);
+ assert.deepEqual(await interact(3,trainerGame,{message:responseMessage}),{type:6});
+ const emeraldBattle=trainerMenu('Choose a battle').options.find(option=>option.label==='Rematch — Route 110');
+ assert.deepEqual(await interact(3,trainerClick('Choose a battle',emeraldBattle.value),{message:responseMessage}),{type:6});
+ assert.deepEqual(await interact(3,trainerClick('Choose your starter','torchic'),{message:responseMessage}),{type:6});
  assert.equal(responseMessage.components[0].type,17);
- assert.ok(responseMessage.components[0].components.some(component=>component.content?.includes('Battle 2 of')));
+ assert.ok(responseMessage.components[0].components.some(component=>component.components?.[0].content?.includes('Marshtomp')));
 
  const pokemon=await interact(2,{name:'pokemon',options:[{name:'name',value:'pikachu'}]});
  assert.deepEqual(pokemon,{type:5});
@@ -541,7 +548,9 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.deepEqual(await interact(2,{name:'lookup',options:[{name:'category',value:'move'},{name:'name',value:'thunderbolt'}]}),{type:5});
  assert.equal(responseMessage.embeds[0].fields.find(field=>field.name==='Type').value,typeEmoji('electric'));
 
- assert.deepEqual(await interact(2,{name:'trainer',options:[{name:'name',value:'iono'},{name:'game',value:'bundle-sv'}]}),{type:5});
+ assert.deepEqual(await interact(2,{name:'trainer',options:[{name:'name',value:'iono'}]}),{type:5});
  assert.equal(responseMessage.flags,32768);
+ assert.deepEqual(trainerMenu('Choose a game').options.map(option=>option.value),['bundle-sv']);
+ assert.equal(trainerMenu('Choose your starter'),undefined);
  assert.ok(responseMessage.components[0].components.some(row=>row.type===9&&row.components[0].content.includes('**Tera type:** '+typeEmoji('electric')+'\n')));
 });

@@ -5,8 +5,8 @@ import {guidePicker,readGuideControl,resolvePlace,withGuideControls,availableGui
 import {mapMessage} from '../src/discord-guides.js';
 import {LookupError} from '../src/pokeapi.js';
 const origin='https://example.com',owner='123456789012345678';
-test('every game-dependent slash command has native game suggestions and no page option',()=>{
- for(const name of ['map','place','encounters','trainer','location','events','game']){
+test('commands that take a game on the slash form have native suggestions and no page option',()=>{
+ for(const name of ['map','place','encounters','location','events','game']){
   const c=commands.find(c=>c.name===name);
   assert.ok(c);
   assert.ok(c.options.find(o=>o.name==='game').autocomplete);

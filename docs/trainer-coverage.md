@@ -2,6 +2,8 @@
 
 `/trainer` combines curated guides, game-data archives and a separate archive of documented battles. Location records cover all main-series bundles and each supported DLC. Exact game and DLC membership comes from the source sections and edition notes, with the existing cross-checked overrides for Unova and Galar.
 
+Enter a trainer name and use the card to select a documented game bundle and battle. If the battle has distinct teams for different player starters, the card includes a starter picker. The headline uses one title for a trainer across games. The battle labels identify the event, such as a Gym Battle or rematch.
+
 ## Source inventory
 
 | Scope | References |

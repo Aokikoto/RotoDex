@@ -51,3 +51,38 @@ export function titledTrainer(name,role){
  if(/^(?:team )?(?:rocket|aqua|magma|galactic|plasma|flare|skull|yell|star) grunt$/i.test(name)&&role.endsWith('Grunt'))return role;
  return role+' '+name.replace(prefix,'');
 }
+
+const primaryTitles={
+ barry:'Rival Barry',blue:'Pokémon Trainer Blue',koga:'Gym Leader Koga',larry:'Gym Leader Larry',
+ steven:'Champion Steven',trace:'Rival Trace',
+};
+// These story characters share a name with unrelated route or facility trainers.
+const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],larry:['bundle-sv'],trace:['bundle-lgpe']};
+const sharedNameSuffix='-other-trainers';
+const primaryAliases={
+ 'rival-barry':'barry','gym-leader-larry':'larry','elite-four-larry':'larry','rival-trace':'trace',
+ 'rival-blue':'blue','champion-blue':'blue','gym-leader-blue':'blue','pokemon-trainer-blue':'blue','pokémon-trainer-blue':'blue',
+ 'gym-leader-koga':'koga','elite-four-koga':'koga',
+ 'champion-steven':'steven','pokemon-trainer-steven':'steven','pokémon-trainer-steven':'steven','steven-stone':'steven',
+};
+export const preferredTrainerKey=key=>Object.hasOwn(primaryAliases,key)?primaryAliases[key]:key;
+
+export function trainerRecordKey(key){
+ if(!key.endsWith(sharedNameSuffix))return key;
+ const name=key.slice(0,-sharedNameSuffix.length);
+ return Object.hasOwn(namedTrainerGames,name)?name:key;
+}
+
+export function trainerNameFitsBundle(key,bundle){
+ const name=trainerRecordKey(key);
+ return !Object.hasOwn(namedTrainerGames,name)||namedTrainerGames[name].includes(bundle)===(key===name);
+}
+
+export const trainerChoiceKey=(name,bundle)=>trainerNameFitsBundle(name,bundle)?name:name+sharedNameSuffix;
+
+export function preferredTrainerTitle(key,byGame){
+ if(Object.hasOwn(primaryTitles,key))return primaryTitles[key];
+ const counts=new Map();
+ for(const titles of byGame)for(const title of new Set(titles))counts.set(title,(counts.get(title)??0)+1);
+ return [...counts].reduce((best,entry)=>best&&best[1]>=entry[1]?best:entry,null)?.[0];
+}

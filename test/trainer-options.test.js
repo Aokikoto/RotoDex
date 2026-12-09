@@ -9,11 +9,15 @@ import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
 const origin='https://example.com',owner='123456789012345678';
 const base=[{name:'game',value:'emerald'},{name:'name',value:'may'}];
 const choices=(options,name,value='')=>nativeChoices('trainer',[...options,{name,value,focused:true}]);
-test('trainer registers two optional native autocomplete options after required game and name',()=>{
+test('trainer registers only the required trainer name and searches across games',()=>{
  const opts=commands.find(c=>c.name==='trainer').options;
- assert.deepEqual(opts.map(o=>o.name),['game','name','battle','starter']);
- assert.deepEqual(opts.map(o=>o.required),[true,true,false,false]);
- assert.ok(opts.every(o=>o.autocomplete));
+ assert.deepEqual(opts.map(o=>[o.name,o.required,o.autocomplete]),[['name',true,true]]);
+ assert.deepEqual(choices([],'name','may')[0],{name:'Rival May',value:'may'});
+ for(const [name,title] of [['steven','Champion Steven'],['koga','Gym Leader Koga'],['blue','Pokémon Trainer Blue']]){
+  assert.deepEqual(choices([],'name',name)[0],{name:title,value:name});
+ }
+ const joey=choices([],'name','joey');
+ assert.equal(joey.filter(choice=>choice.name==='Youngster Joey').length,1);
 });
 test('battle choices deduplicate starter variants and depend on game and trainer',()=>{
  const battles=choices(base,'battle');
@@ -56,6 +60,75 @@ test('the battle dropdown preserves the selected encounter when browsing starter
  assert.match(next.embeds[0].description,/Hoenn Route 110/);
  assert.match(next.embeds[0].description,/Battle 2 of 3/);
  assert.deepEqual(readGuideControl(data,'1',payload,origin),{forbidden:true});
+});
+
+const trainerMenus=payload=>payload.components[0].components.filter(row=>row.type===1).map(row=>row.components[0]);
+const trainerMenu=(payload,placeholder)=>trainerMenus(payload).find(menu=>menu.placeholder===placeholder);
+const headline=payload=>{
+ const [header]=payload.components[0].components;
+ return header.components?.[0].content??header.content;
+};
+async function browseTrainer(name,game=null,filters={},page=1){
+ const result=await guideResult({},'trainer',name,game,origin,page,filters);
+ return withGuideControls(result,'trainer',name,game,owner,origin,filters);
+}
+async function chooseTrainerOption(payload,placeholder,value){
+ const menu=trainerMenu(payload,placeholder);
+ const control=readGuideControl({custom_id:menu.custom_id,values:[value]},owner,payload,origin);
+ return browseTrainer(control.name,control.game,control.filters,control.page);
+}
+
+test('the trainer card filters by game, then battle, then the player’s starter',async()=>{
+ let card=await browseTrainer('may');
+ assert.deepEqual(trainerMenu(card,'Choose a game').options.map(o=>o.value),['bundle-rs','bundle-emerald','bundle-oras']);
+ card=await chooseTrainerOption(card,'Choose a game','bundle-emerald');
+ const battle=trainerMenu(card,'Choose a battle').options.find(option=>option.label==='Rematch — Route 110');
+ card=await chooseTrainerOption(card,'Choose a battle',battle.value);
+ assert.deepEqual(trainerMenu(card,'Choose your starter').options.map(o=>o.value),['treecko','torchic','mudkip']);
+ card=await chooseTrainerOption(card,'Choose your starter','torchic');
+ assert.match(headline(card),/Hoenn Route 110[\s\S]+Player chose Torchic/);
+ assert.match(JSON.stringify(card.components[0].components),/Marshtomp/);
+ assert.doesNotMatch(JSON.stringify(card.components[0].components),/Combusken/);
+ assert.equal(trainerMenu(card,'Choose a battle').options.find(o=>o.default).value,battle.value);
+ assert.equal(trainerMenu(card,'Choose your starter').options.find(o=>o.default).value,'torchic');
+ card=await chooseTrainerOption(card,'Choose a game','bundle-oras');
+ assert.match(headline(card),/Hoenn Route 103/);
+ const route103=trainerMenu(card,'Choose a battle').options.filter(o=>o.label.includes('Route 103'));
+ assert.ok(route103.some(o=>o.label.includes('Lv. 5'))&&route103.some(o=>o.label.includes('Lv. 48–50')));
+ assert.ok(route103.every(o=>!o.label.includes('starter')));
+});
+
+test('trainer titles stay consistent when a different game or role is selected',async()=>{
+ let blue=await browseTrainer('rival-blue');
+ assert.match(headline(blue),/^## \[Pokémon Trainer Blue\]/);
+ assert.ok(trainerMenu(blue,'Choose your starter'));
+ blue=await chooseTrainerOption(blue,'Choose a game','bundle-hgss');
+ assert.match(headline(blue),/^## \[Pokémon Trainer Blue\]/);
+ assert.equal(trainerMenu(blue,'Choose your starter'),undefined);
+ const battle=trainerMenu(blue,'Choose a battle').options.find(o=>o.label.includes('Fighting Dojo'));
+ blue=await chooseTrainerOption(blue,'Choose a battle',battle.value);
+ assert.match(headline(blue),/Pokégear call window.*Sunday night/);
+ assert.equal(trainerMenu(blue,'Choose your starter'),undefined);
+ const steven=await chooseTrainerOption(await browseTrainer('champion-steven'),'Choose a game','bundle-emerald');
+ assert.match(headline(steven),/^## \[Champion Steven\]/);
+ const koga=await chooseTrainerOption(await browseTrainer('koga'),'Choose a game','bundle-hgss');
+ assert.match(headline(koga),/^## \[Gym Leader Koga\]/);
+ const larry=await browseTrainer('larry');
+ assert.deepEqual(trainerMenu(larry,'Choose a game').options.map(o=>o.value),['bundle-sv']);
+ assert.equal(trainerMenu(larry,'Choose your starter'),undefined);
+ const facilityTrace=choices([],'name','trace').find(option=>option.value==='trace-other-trainers');
+ const trace=await browseTrainer(facilityTrace.value);
+ assert.deepEqual(trainerMenu(trace,'Choose a game').options.map(o=>o.value),['bundle-dp','bundle-bdsp']);
+});
+
+test('large trainer archives can reach battles beyond the first dropdown',async()=>{
+ const first=await browseTrainer('nemona');
+ const range=trainerMenu(first,'Choose a battle range').options.at(-1);
+ const last=await chooseTrainerOption(first,'Choose a battle range',range.value);
+ const battles=trainerMenu(last,'Choose a battle').options;
+ assert.equal(battles.find(option=>option.default).value,range.value);
+ assert.ok(battles.every(option=>option.label.length<=100&&!/^Page \d/.test(option.label)));
+ assert.ok(trainerMenus(last).length<=5);
 });
 test('starter alone preserves the selection across locations',async()=>{
  const filters={starter:'treecko'};

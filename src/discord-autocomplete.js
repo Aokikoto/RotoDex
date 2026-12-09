@@ -12,7 +12,7 @@ import {archiveNames,archiveTrainerTitle} from './trainer-archive.js';
 import {modernArchiveNames,modernArchiveTitle} from './modern-trainer-archive.js';
 import {referenceTrainerNames,referenceTrainerTitle} from './trainer-references.js';
 import {facilityTrainerNames,facilityTrainerTitle} from './trainer-facilities.js';
-import {curatedRole,titledTrainer} from './trainer-roles.js';
+import {curatedRole,preferredTrainerKey,preferredTrainerTitle,titledTrainer,trainerChoiceKey,trainerRecordKey} from './trainer-roles.js';
 import {modernEncounterAreaKeys,modernEncounterAreaName,modernEncounterGames,modernEncounterPokemon} from './modern-encounters.js';
 const geography=['place','map','encounters','trainer'];
 export const nativeCommands=[...geography,'game','location','events'];
@@ -60,6 +60,61 @@ function trainersFor(game){
  const out=[];for(const guide of Object.values(guides))for(const v of guide.versions)if(group(game)===v.key||game===v.key)for(const a of v.areas)for(const t of a.trainers||[])out.push(normalize(t.name));
  return unique([...out,...archiveNames(game).filter(n=>n.length<=79),...modernArchiveNames(game),...referenceTrainerNames(game),...facilityTrainerNames(game)]);
 }
+function curatedTrainerLabels(versions){
+ const labels=new Map();
+ for(const guide of Object.values(guides))for(const v of guide.versions)for(const version of versions.filter(version=>group(version)===v.key||version===v.key))for(const a of v.areas)for(const t of a.trainers||[]){
+  const key=normalize(t.name),role=curatedRole(t,a.name,version);
+  if(!labels.has(key))labels.set(key,{name:t.name,roles:new Set()});
+  if(role)labels.get(key).roles.add(role);
+ }
+ return labels;
+}
+function trainerTitle(key,versions,entry,primary=false){
+ if(entry?.roles.size>1&&!primary)return entry.name+' — '+[...entry.roles].join(' / ');
+ if(entry?.roles.size)return titledTrainer(entry.name,[...entry.roles][0]);
+ for(const game of versions){
+  const title=archiveTrainerTitle(key,game)||modernArchiveTitle(key,game)||referenceTrainerTitle(key,game)||facilityTrainerTitle(key,game);
+  if(title)return title;
+ }
+ return entry?.name||pretty(key);
+}
+const bundleByEdition=new Map(mapGameBundles.flatMap(bundle=>bundle.versions.map(game=>[game,bundle.id])));
+let trainerDirectory;
+function allTrainerChoices(query){
+ if(!trainerDirectory){
+  const editions=new Map();
+  for(const game of gameVersions)for(const name of trainersFor(game)){
+   const key=trainerChoiceKey(preferredTrainerKey(name),bundleByEdition.get(game));
+   if(!editions.has(key))editions.set(key,[]);
+   if(!editions.get(key).includes(game))editions.get(key).push(game);
+  }
+  const labels=new Map(gameVersions.map(game=>[game,curatedTrainerLabels([game])]));
+  const titles=new Map([...editions].map(([key,games])=>{
+   const votes=new Map();
+   const recordKey=trainerRecordKey(key);
+   for(const game of games){
+    const bundle=bundleByEdition.get(game);
+    if(!votes.has(bundle))votes.set(bundle,[]);
+    const title=trainerTitle(recordKey,[game],labels.get(game).get(recordKey),true);
+    const [name,roles]=title.split(' — ');
+    votes.get(bundle).push(...(roles?roles.split(' / ').map(role=>titledTrainer(name,role)):[title]));
+   }
+   return [key,preferredTrainerTitle(key,votes.values())];
+  }));
+  trainerDirectory=titles;
+ }
+ let lookup=query;
+ try{lookup=preferredTrainerKey(normalize(query));}catch{ /* Partial trainer names can include punctuation. */ }
+ const exact=clean(lookup);
+ const matches=matchingChoices([...trainerDirectory.keys()],lookup,key=>trainerDirectory.get(key));
+ matches.sort((a,b)=>Number(clean(b.value)===exact)-Number(clean(a.value)===exact));
+ const names=new Set();
+ return matches.filter(choice=>{
+  if(names.has(choice.name))return false;
+  names.add(choice.name);
+  return true;
+ }).slice(0,25);
+}
 export function namesFor(command,game){
  if(command==='map')return unique(mapAssets.filter(a=>mapMatchesSelection(a,game)).flatMap(mapLocationKeys));
  const versions=selectionVersions(game);
@@ -78,7 +133,7 @@ export function nativeOptions(command){
  const game={name:'game',description:'Select a Pokémon game',type:3,required:true,autocomplete:true};
  const name={name:'name',description:command==='trainer'?'Choose a trainer':'Choose a location in the selected game',type:3,required:true,autocomplete:true};
  if(command==='place')return [game,{name:'category',description:'Choose the kind of location',type:3,required:true,choices:[{name:'Cities and towns',value:'towns'},{name:'Routes',value:'routes'},{name:'Landmarks and other locations',value:'landmarks'}]},name];
- if(command==='trainer')return [game,name,{name:'battle',description:'Choose a specific documented battle (optional)',type:3,required:false,autocomplete:true},{name:'starter',description:'Choose your own starter Pokémon (optional)',type:3,required:false,autocomplete:true}];
+ if(command==='trainer')return [name];
  if(geography.includes(command))return [game,name];
  if(command==='game')return [game];
  return [{name:'pokemon',description:'Choose a Pokémon',type:3,required:true,autocomplete:true},game];
@@ -113,21 +168,11 @@ export function nativeChoices(command,options=[]){
  if(focused.name==='name'&&geography.includes(command)){
   let game;try{game=mapGameSelection(value('game'));}catch{return [];}
   const category=value('category');
-  if(command==='trainer'&&game){
+  if(command==='trainer'){
+   if(!game)return allTrainerChoices(focused.value);
    const versions=selectionVersions(game);
-   const labels=new Map();
-   for(const guide of Object.values(guides))for(const v of guide.versions)for(const version of versions.filter(version=>group(version)===v.key||version===v.key))for(const a of v.areas)for(const t of a.trainers||[]){
-    const key=normalize(t.name),role=curatedRole(t,a.name,version);
-    if(!labels.has(key))labels.set(key,{name:t.name,roles:new Set()});
-    if(role)labels.get(key).roles.add(role);
-   }
-   const trainerLabel=key=>{
-    const entry=labels.get(key);
-    if(entry?.roles.size>1)return entry.name+' — '+[...entry.roles].join(' / ');
-    if(entry?.roles.size)return titledTrainer(entry.name,[...entry.roles][0]);
-    return versions.map(version=>archiveTrainerTitle(key,version)||modernArchiveTitle(key,version)||referenceTrainerTitle(key,version)||facilityTrainerTitle(key,version)).find(Boolean)||entry?.name||placeName(key);
-   };
-   return trainerChoices(namesFor(command,game),focused.value,trainerLabel,game);
+   const labels=curatedTrainerLabels(versions);
+   return trainerChoices(namesFor(command,game),focused.value,key=>trainerTitle(key,versions,labels.get(key)),game);
   }
   const locationLabel=command==='map'?key=>{
    const edition=mapLocationEditionLabel(key,game);

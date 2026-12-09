@@ -14,6 +14,7 @@ import {encounterIndex} from './encounter-index.js';
 import {extraPlaces,excludedPlace} from './place-catalog.js';
 import {pageMenuRows,pageSpanLabel,selectedPage} from './discord-page-menu.js';
 import {gameOptionEmoji} from './discord-game-tags.js';
+import {trainerPickerResult} from './discord-trainer-picker.js';
 export const guideCommands=['map','place','encounters','trainer','game'];
 const regions=[
  ['kanto','red blue yellow red-japan green-japan blue-japan firered leafgreen lets-go-pikachu lets-go-eevee'],
@@ -51,7 +52,12 @@ export async function resolvePlace(dex,category,name,game){
 // Keep query state in a bot-authored title link (legacy embed or trainer container), leaving custom IDs below Discord's 100-character limit.
 function stateUrl(origin,cmd,name,game,page,base,filters={}){
  const u=new URL(base||origin+'/',origin);
- if(cmd==='trainer'){for(const [key,value] of [['rdbattle',filters.battle],['rdstarter',filters.starter]]){if(value)u.searchParams.set(key,value);else u.searchParams.delete(key);}}
+ if(cmd==='trainer'){
+  for(const [key,value] of [['rdbattle',filters.battle],['rdstarter',filters.starter],['rdtrainer',filters.trainerBattle]]){
+   if(value)u.searchParams.set(key,value);
+   else u.searchParams.delete(key);
+  }
+ }
  if(filters.edition)u.searchParams.set('rdedition',filters.edition);
  if(filters.method)u.searchParams.set('rdmethod',filters.method);
  u.searchParams.set('rdcmd',cmd);u.searchParams.set('rdname',name);u.searchParams.set('rdgame',game||'all');u.searchParams.set('rdpage',String(page));
@@ -131,7 +137,8 @@ export function readGuideControl(data,owner,message,origin){
  if(parts.length!==5||parts[0]!=='rdguide')return null;
  const [,cmd,expectedOwner,action,page]=parts;
  if(!guideCommands.includes(cmd)||!/^\d{1,22}$/.test(expectedOwner))return null;
- if(!(/^(menu|prev|next|pick\d+)$/.test(action)||cmd!=='map'&&action==='browse'||cmd==='map'&&action==='map'||cmd==='encounters'&&action==='method'||['place','game'].includes(cmd)&&action==='edition'))return null;
+ const trainerAction=cmd==='trainer'&&['trainer-game','trainer-battle','trainer-starter'].includes(action);
+ if(!(/^(menu|prev|next|pick\d+)$/.test(action)||cmd!=='map'&&action==='browse'||cmd==='map'&&action==='map'||cmd==='encounters'&&action==='method'||['place','game'].includes(cmd)&&action==='edition'||trainerAction))return null;
  if(owner!==expectedOwner)return {forbidden:true};
  const container=message?.components?.find(c=>c.type===17);
  const header=container?.components?.[0];
@@ -140,9 +147,24 @@ export function readGuideControl(data,owner,message,origin){
  const url=new URL(message?.embeds?.[0]?.url||containerUrl||'/',origin);
  if(url.origin!==origin||url.searchParams.get('rdcmd')!==cmd)return null;
  const name=normalize(url.searchParams.get('rdname'));
- const game=mapGameSelection(action.startsWith('pick')?data.values?.[0]:url.searchParams.get('rdgame'));
- if(action.startsWith('pick')&&!data.values?.[0])return null;
- const filters={};if(cmd==='trainer'){const battle=url.searchParams.get('rdbattle'),starter=url.searchParams.get('rdstarter');if(battle)filters.battle=battle;if(starter)filters.starter=starter;}
+ const pickingGame=action.startsWith('pick')||action==='trainer-game';
+ const game=mapGameSelection(pickingGame?data.values?.[0]:url.searchParams.get('rdgame'));
+ if(pickingGame&&!data.values?.[0])return null;
+ const filters={};
+ if(cmd==='trainer'){
+  const browsing=url.searchParams.has('rdtrainer');
+  if(trainerAction&&(!browsing||data.values?.length!==1||!mapBundleFor(game)))return null;
+  const starter=action==='trainer-starter'?data.values[0]:url.searchParams.get('rdstarter');
+  if(action==='trainer-starter'&&!/^[a-z0-9-]{1,79}$/.test(starter??''))return null;
+  if(browsing){
+   filters.trainerBattle=action==='trainer-game'?1:action==='trainer-battle'?selectedPage(data):Number(url.searchParams.get('rdtrainer'))||1;
+   if(filters.trainerBattle===null)return null;
+  }else{
+   const battle=url.searchParams.get('rdbattle');
+   if(battle)filters.battle=battle;
+  }
+  if(starter&&action!=='trainer-game')filters.starter=starter;
+ }
  if(action==='map'){
   const mapId=data.values?.[0];
   if(data.values?.length!==1||typeof mapId!=='string'||mapId.length===0||mapId.length>100)return null;
@@ -165,17 +187,37 @@ export function readGuideControl(data,owner,message,origin){
  if(target===null)return null;
  return {cmd,name,action,game,page:target,...(Object.keys(filters).length?{filters}:{})};
 }
+
+function trainerControlRows(selection,owner,emojiIds){
+ const {game,games,battle,battles,starter,starters}=selection;
+ const select=(action,placeholder,options)=>({type:1,components:[{
+  type:3,custom_id:cid('trainer',owner,action),placeholder,min_values:1,max_values:1,options,
+ }]});
+ const rows=[select('trainer-game','Choose a game',games.map(value=>({
+  value,label:mapBundleFor(value).name,default:value===game,...gameOptionEmoji(value,emojiIds),
+ })))];
+ const battleRows=pageMenuRows(battle,battles,kind=>cid('trainer',owner,'trainer-battle',kind==='range'?0:1),'Choose a battle');
+ if(battleRows.length>1)battleRows[0].components[0].placeholder='Choose a battle range';
+ rows.push(...battleRows);
+ if(starters.length)rows.push(select('trainer-starter','Choose your starter',starters.map(option=>({...option,default:option.value===starter}))));
+ return rows;
+}
+
 export function withGuideControls(payload,cmd,name,game,owner,origin,filters={}){
- const {editionOptions,selectedEdition,encounterOptions,encounterMethod,encounterRows=[],placeRows=[],trainerRoster,pageLabels=[],...message}=payload;
+ const {editionOptions,selectedEdition,encounterOptions,encounterMethod,encounterRows=[],placeRows=[],trainerRoster,trainerSelection,pageLabels=[],...message}=payload;
  const embed=message.embeds[0],match=embed.description?.match(/(?:Map|Guide page|Battle|Page)\s+(\d+)\s*(?:of|\/)\s*(\d+)/i),page=Number(match?.[1]||1),total=Number(match?.[2]||1);
+ if(trainerSelection){
+  game=trainerSelection.game;
+  filters={...filters,battle:undefined,trainerBattle:trainerSelection.battle,starter:trainerSelection.starter};
+ }
  embed.url=stateUrl(origin,cmd,name,game,page,embed.url,{...filters,edition:selectedEdition??filters.edition,method:encounterMethod});
  if(cmd==='map'){
   const location=new URL(embed.url).searchParams.get('key');
   const components=total>1?mapControlRows(mapsForGame(location,game),page,owner,location,game,filters.emojiIds):[];
   return {...payload,content:null,components};
  }
- const pageUnit=cmd==='trainer'&&!trainerRoster?'Battle':'Page';
- const pagePrompt=cmd==='trainer'?(trainerRoster?'Choose Pokémon sets':'Choose a battle'):cmd==='encounters'?'Choose Pokémon':'Choose a section';
+ const pageUnit=cmd==='trainer'&&!trainerRoster?(trainerSelection?'Team':'Battle'):'Page';
+ const pagePrompt=cmd==='trainer'?(trainerRoster?'Choose Pokémon sets':trainerSelection?'Choose a team':'Choose a battle'):cmd==='encounters'?'Choose Pokémon':'Choose a section';
  const pageRows=pageMenuRows(page,pageLabels,kind=>cid(cmd,owner,'browse',kind==='range'?0:1),pagePrompt);
  const components=[];
  if(editionOptions?.length>1)components.push({type:1,components:[{
@@ -221,6 +263,7 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
   const summary=[shortBattle,reward?.replace('Prize money: ','**Prize:** ')].filter(Boolean).join(' · ');
   const heading=['## ['+embed.title+']('+embed.url+')','-# '+location,summary,...conditions].filter(Boolean).join('\n');
   const children=[spriteRow(heading,embed.thumbnail?.url,embed.title+' trainer sprite')];
+  if(trainerSelection)children.push(...trainerControlRows(trainerSelection,owner,filters.emojiIds));
   const team=spriteRows(message.embeds.slice(1));
   if(team.length)children.push(separator(),...team);
   children.push(separator(),display('-# '+(embed.footer?.text||'RotoDex • Trainer battles')+(total>1?' · '+pageUnit+' '+page+' of '+total:'')));
@@ -231,7 +274,7 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
  return {...message,content:null,components};
 }
 export async function guideResult(api,cmd,name,game,origin,page=1,filters={}){
- if(cmd==='trainer')return trainerMessage(name,game,origin,page,filters);
+ if(cmd==='trainer')return !game||filters.trainerBattle?trainerPickerResult(name,game,origin,page,filters):trainerMessage(name,game,origin,page,filters);
  const category=cmd==='encounters'?'location-area':'location';
  let entry;
  if(game){

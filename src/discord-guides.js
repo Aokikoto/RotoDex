@@ -104,9 +104,13 @@ export function selectedTrainerRecords(name,game,battle,starter){
 export function trainerMessage(name,game,origin,page=1,filters={}){
  const matches=selectedTrainerRecords(name,game,filters.battle,filters.starter);
  if(!matches.length)throw new LookupError('No recorded trainer battle matches this selection. Choose a battle and starter from the suggestions, or leave them blank.',404);
+ return renderTrainerRecords(matches,game,origin,page,filters.emojiIds);
+}
+
+export function renderTrainerRecords(matches,game,origin,page,emojiIds){
  const index=Math.min(matches.length-1,Math.max(0,Math.floor(Number(page)||1)-1));
  const current=matches[index],{key,v,t,battleLabel,editions,callWindow}=current;
- const gameLabel=[editions?.map(releaseName).join(' / ')||label(game||v.name),gameTags(editions??[game],filters.emojiIds)].filter(Boolean).join(' ');
+ const gameLabel=[editions?.map(releaseName).join(' / ')||label(game||v.name),gameTags(editions??[game],emojiIds)].filter(Boolean).join(' ');
  const shownLabel=current.headerLabel??(t.encounterLocation&&!current.reference&&!current.battle.startsWith('reference:')?current.choiceLabel:battleLabel);
  const pageLabel=t.roster?'Page':'Battle';
  const callTime=callWindow?'**Pokégear call window** · '+callWindow.day+' '+callWindow.period+' ('+callWindow.hours+' in-game)':'';
@@ -132,6 +136,6 @@ export function trainerMessage(name,game,origin,page=1,filters={}){
  const portrait=trainerSprite(t.name,battleGame);
  if(portrait)result.embeds[0].thumbnail={url:portrait};
  delete result.embeds[0].fields;
- result.embeds.push(...trainerTeamEmbeds(t.team,filters.emojiIds,battleGame));
+ result.embeds.push(...trainerTeamEmbeds(t.team,emojiIds,battleGame));
  return result;
 }
