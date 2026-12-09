@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#101d37">
+ <title>Trainer Card Maker · RotoDex</title>
+ <link rel="stylesheet" href="/style.css?v=3.0.8">
+ <link rel="stylesheet" href="/team.css">
+ <link rel="stylesheet" href="/trainer-card.css">
+ <script type="module" src="/trainer-card.js"></script>
+</head>
+<body class="trainer-page">
+ <header>
+  <a href="/" class="brand">Roto<span>Dex</span></a>
+  <nav aria-label="Main navigation">
+   <a href="/">Encyclopedia</a>
+   <a href="/team.html">Team builder</a>
+   <a href="/trainer-card.html" aria-current="page">Trainer cards</a>
+  </nav>
+ </header>
+ <main>
+  <div class="card-intro">
+   <h1>Trainer Card Maker</h1>
+   <p>Make a shareable card with your trainer name, portrait, and up to six Pokémon.</p>
+  </div>
+  <div class="card-workspace">
+   <section class="card-preview" aria-labelledby="card-preview-heading">
+    <div class="card-toolbar">
+     <h2 id="card-preview-heading">Preview</h2>
+     <button id="card-download" type="button" disabled>Download PNG</button>
+    </div>
+    <canvas id="trainer-preview" width="1200" height="750" role="img" aria-label="Trainer card preview"></canvas>
+    <p id="card-status" class="card-status" role="status"></p>
+   </section>
+   <div class="card-editor">
+    <section class="card-options" aria-labelledby="card-appearance-heading">
+     <h2 id="card-appearance-heading">Appearance</h2>
+     <label>Trainer name <input id="trainer-name" type="text" maxlength="32" placeholder="Trainer" autocomplete="off"></label>
+     <div class="card-options-pair">
+      <label>Card style <select id="card-style"></select></label>
+      <div id="card-portrait" class="card-portrait-field"><span>Trainer portrait</span></div>
+     </div>
+    </section>
+    <section class="card-options" aria-labelledby="card-roster-heading">
+     <div class="card-roster-heading">
+      <h2 id="card-roster-heading">Pokémon team</h2>
+      <button id="import-team" class="secondary" type="button">Use Team Builder roster</button>
+     </div>
+     <ol id="card-roster" class="card-roster" aria-label="Six Pokémon slots"></ol>
+    </section>
+   </div>
+  </div>
+  <noscript>JavaScript is required to create and download a trainer card.</noscript>
+ </main>
+ <footer>RotoDex is an unofficial fan project. Pokémon sprites are supplied by PokéAPI. <a href="https://archives.bulbagarden.net/wiki/Category:Pok%C3%A9mon_Masters_Trainer_sprites">Pokémon Masters EX portraits via Bulbagarden Archives</a>.</footer>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import {emptySlot,moveOptions,formatName,exportTeam,teamChoices,teamHeldItemChoices,
+import {teamStorageKey,emptySlot,moveOptions,formatName,exportTeam,teamChoices,teamHeldItemChoices,
  teamGameId,teamGameScope,gameTeamSlot,abilityOptions} from './team-model.js';
 import {teamPicker} from './team-picker.js';
 import {colors} from './item-art.js';
@@ -8,12 +8,11 @@ import {renderTeamMatchups} from './team-matchups-view.js';
 const $=selector=>document.querySelector(selector);
 const root=$('#slots'),game=$('#game'),message=$('#message'),matchups=$('#matchups');
 const clear=$('#clear'),copy=$('#copy');
-const store='rotodex-team-v1';
 const levels=Array.from({length:100},(_,index)=>String(index+1));
 const clampLevel=value=>Math.max(1,Math.min(100,Math.round(Number(value)||50)));
 let slots=Array.from({length:6},emptySlot),version='',tokens=Array(6).fill(0),catalogData,typeCatalog,scope,abilityRequest,gameRevision=0,exportText='';
 try{
- const saved=JSON.parse(localStorage.getItem(store)||'null');
+ const saved=JSON.parse(localStorage.getItem(teamStorageKey)||'null');
  if(saved?.slots?.length===6){
   slots=saved.slots.map(slot=>({
    ...emptySlot(),...slot,level:clampLevel(slot?.level),moves:Array.from({length:4},(_,i)=>slot?.moves?.[i]||''),
@@ -37,7 +36,7 @@ function badge(type){
 }
 
 function persist(){
- try{localStorage.setItem(store,JSON.stringify({slots,version}));}
+ try{localStorage.setItem(teamStorageKey,JSON.stringify({slots,version}));}
  catch{message.textContent='Browser storage unavailable. Export your team before leaving.';}
  const team=slots.map(slot=>gameTeamSlot(slot,scope));
  exportText=exportTeam(team);

@@ -1,0 +1,42 @@
+.trainer-page>header,.trainer-page>main,.trainer-page>footer{max-width:1180px}
+.trainer-page>header{display:flex;flex-wrap:wrap;gap:12px}
+.trainer-page nav{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px}
+.trainer-page nav [aria-current=page]{font-weight:700;color:#f6f8ff;text-decoration:none}
+.card-intro{margin:12px 0 25px}
+.card-intro h1{font-size:clamp(30px,4.5vw,48px);line-height:1.14;margin:0 0 8px}
+.card-intro p{color:#b8c9de;margin:0;line-height:1.55}
+.card-workspace{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:20px;align-items:start}
+.card-preview,.card-options{min-width:0;background:#182a49;border:1px solid #344a69;border-radius:16px;padding:16px}
+.card-preview{position:sticky;top:20px}
+.card-preview canvas{display:block;width:100%;height:auto;border-radius:12px;background:#101d37}
+.card-preview h2,.card-options h2{margin:0;font-size:18px;color:#f6f8ff}
+.card-toolbar,.card-roster-heading{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.card-toolbar{margin-bottom:14px}
+.card-toolbar button,.card-roster-heading button{padding:9px 12px;font-size:13px;min-height:40px}
+.card-toolbar button:disabled{cursor:default;opacity:.55}
+.card-status{font-size:13px;color:#b8c9de;margin:10px 0 0}
+.card-status:empty{display:none}
+.card-editor{display:grid;gap:14px}
+.card-options{display:grid;gap:12px}
+.card-options label,.card-portrait-field{display:grid;gap:6px;min-width:0;color:#b8c9de;font-size:13px}
+.card-options input,.card-options select{width:100%;min-width:0;min-height:42px;font-size:16px;padding:9px 10px}
+.card-options-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card-portrait-field .team-picker summary{min-height:42px}
+.card-roster{list-style:none;display:grid;gap:8px;padding:0;margin:0}
+.card-roster-slot{display:flex;align-items:center;gap:8px;min-width:0}
+.card-roster-slot .team-picker{flex:1}
+.card-roster-slot .team-picker summary{min-height:42px}
+.card-roster-slot .team-picker-panel input{font-size:16px}
+.card-roster-remove{padding:8px 6px;background:transparent;color:#b8c9de;font-size:12px;min-height:34px}
+.card-roster-remove:hover{color:#fff;background:#29415f}
+.trainer-page button:focus-visible,.trainer-page input:focus-visible,.trainer-page select:focus-visible{outline:2px solid #48d8f4;outline-offset:2px}
+
+@media (max-width:800px){
+ .card-workspace{grid-template-columns:minmax(0,1fr)}
+ .card-preview{position:static}
+}
+
+@media (max-width:420px){
+ .trainer-page>main,.trainer-page>header,.trainer-page>footer{padding-inline:16px}
+ .card-preview,.card-options{padding:12px}
+}

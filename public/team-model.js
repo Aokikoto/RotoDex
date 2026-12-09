@@ -1,3 +1,4 @@
+export const teamStorageKey='rotodex-team-v1';
 export const emptySlot=()=>({pokemon:null,level:50,ability:'',item:'',nature:'',moves:['','','','']});
 export function moveOptions(pokemon,game){
  const groups=typeof game==='string'?new Set([game]):game?.groups;
