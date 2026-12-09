@@ -1,7 +1,7 @@
 import {renderTrainerRecords,trainerRecords} from './discord-guides.js';
 import {mapGameBundles,releaseName} from './map-game-bundles.js';
 import {LookupError,normalize} from './pokeapi.js';
-import {preferredTrainerTitle,titledTrainer,trainerLookupKey,trainerNameFitsBundle,trainerRecordKey} from './trainer-roles.js';
+import {trainerLookupKey,trainerNameFitsBundle,trainerRecordKey} from './trainer-roles.js';
 
 function levelRange(records){
  const levels=records.flatMap(row=>row.t.team.map(mon=>mon.level)).filter(Number.isFinite);
@@ -11,17 +11,24 @@ function levelRange(records){
 }
 
 const oneTeamPerStarter=records=>new Set(records.map(row=>normalize(row.t.starter||'default'))).size===records.length;
+const isFacility=({battle,t})=>t.roster||t.encounterLocation==='Battle Tower'||battle.startsWith('facility:');
 
 function editionBattles(encounter){
  if(oneTeamPerStarter(encounter.records))return [encounter];
  const releases=new Map();
+ const indices=new Map(encounter.records.map((row,index)=>[row,index]));
  for(const row of encounter.records)for(const edition of row.editions??[row.v.key]){
   if(!releases.has(edition))releases.set(edition,[]);
-  releases.get(edition).push({...row,editions:[edition]});
+  releases.get(edition).push(row);
  }
+ // Keep editions that use the same lineups together, even if another edition
+ // in the bundle needs its own option.
+ const shared=Map.groupBy(releases,([,rows])=>rows.map(row=>indices.get(row)).join(','));
  const selections=[];
- for(const [edition,records] of releases){
-  const label=encounter.label+(releases.size>1?' · '+releaseName(edition):'');
+ for(const group of shared.values()){
+  const editions=group.map(([edition])=>edition);
+  const records=group[0][1].map(row=>({...row,editions}));
+  const label=encounter.label+(shared.size>1?' · '+editions.map(releaseName).join(' / '):'');
   if(oneTeamPerStarter(records)){selections.push({label,records});continue;}
   const byBattle=Map.groupBy(records,row=>row.battle);
   for(const teams of byBattle.values()){
@@ -44,14 +51,16 @@ export function trainerBattles(records){
   if(!groups.has(key))groups.set(key,{label,records:[]});
   groups.get(key).records.push(row);
  }
- const battles=[...groups.values()].flatMap(editionBattles);
+ const battles=[...groups.values()].flatMap(editionBattles)
+  .sort((a,b)=>Number(Boolean(isFacility(a.records[0])))-Number(Boolean(isFacility(b.records[0]))));
  const counts=new Map();
  for(const {label} of battles)counts.set(label,(counts.get(label)??0)+1);
  return battles.map(battle=>{
   if(counts.get(battle.label)===1)return battle;
   const [first]=battle.records;
-  const editions=[...new Set(battle.records.flatMap(row=>row.editions??[row.v.key]))];
-  const detail=[levelRange(battle.records),editions.map(releaseName).join(' / '),first.t.starter?'':first.t.team[0]?.name].filter(Boolean).join(' · ');
+  const editions=[...new Set(battle.records.flatMap(row=>row.editions??[row.v.key]))].map(releaseName).join(' / ');
+  const detail=[levelRange(battle.records),battle.label.endsWith(' · '+editions)?'':editions,
+   first.t.starter?'':first.t.team[0]?.name].filter(Boolean).join(' · ');
   return {...battle,label:detail?battle.label+' · '+detail:battle.label};
  });
 }
@@ -62,7 +71,7 @@ function starterTeams(records){
   if(!t.starter)continue;
   const value=normalize(t.starter);
   if(!starters.has(value))starters.set(value,{label:t.starter,lineups:new Set()});
-  const lineup=t.team.map(mon=>[mon.name.toLowerCase(),mon.id??null,mon.level,mon.form??null]);
+  const lineup=t.team.map(mon=>[mon.name.toLowerCase(),mon.id,mon.level,mon.form,mon.ability,mon.heldItem,mon.moves]);
   starters.get(value).lineups.add(JSON.stringify(lineup));
  }
  const alternatives=new Set([...starters.values()].map(({lineups})=>JSON.stringify([...lineups].sort())));
@@ -89,7 +98,5 @@ export function trainerPickerResult(name,game,origin,filters){
  const starter=starters.find(option=>option.value===filters.starter)?.value??starters[0]?.value;
  const row=starter?encounter.records.find(row=>row.t.starter&&normalize(row.t.starter)===starter):encounter.records[0];
  const result=renderTrainerRecords([row],selected,origin,1,filters.emojiIds);
- const titles=[...games.values()].map(records=>records.map(({t})=>titledTrainer(t.name,t.role)));
- result.embeds[0].title=preferredTrainerTitle(key,titles)??result.embeds[0].title;
  return {...result,trainerSelection:{game:selected,games:[...games.keys()],battle,battles:battles.map(row=>row.label),starter,starters}};
 }

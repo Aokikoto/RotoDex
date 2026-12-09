@@ -15,7 +15,7 @@ const abilities={Bulbasaur:'Overgrow',Charmander:'Blaze',Squirtle:'Torrent',Groo
 const starter=(name,level)=>m(name,level,abilities[name]);
 const frlgLabMoves={Bulbasaur:'Tackle|Growl',Charmander:'Scratch|Growl',Squirtle:'Tackle|Tail Whip'};
 for(const [player,opponent] of strong(['Bulbasaur','Charmander','Squirtle'])){
- add('firered leafgreen','pallet-town','Professor Oak’s Laboratory','Blue',1,80,'Blue_(game)/FireRed_and_LeafGreen',[m(opponent,5,abilities[opponent],frlgLabMoves[opponent])],player);
+ add('firered leafgreen','pallet-town','Professor Oak’s Laboratory','Blue',1,80,'Blue_(game)/FireRed_and_LeafGreen',[m(opponent,5,abilities[opponent],frlgLabMoves[opponent])],player,null,{role:'Pokémon Trainer'});
 }
 for(const [player,opponent] of weak(['Grookey','Scorbunny','Sobble']))add('sword shield','postwick','Hop’s house','Hop',1,400,'Hop/Sword_and_Shield',[m('Wooloo',3,'Run Away','Tackle'),starter(opponent,5)],player);
 for(const [player,opponent] of weak(['Sprigatito','Fuecoco','Quaxly']))add('scarlet violet','cabo-poco','Beach battle court','Nemona',1,300,'Nemona',[starter(opponent,5)],player);

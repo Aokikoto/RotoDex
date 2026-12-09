@@ -24,7 +24,7 @@ const bySlot=new Map();
 const byReference=new Map();
 for(const [first,map,key,area,kind,page,level,note] of stages){
  const source=pokearth+page+'.shtml';
- const role=kind.startsWith('Champion')?'Champion':'Rival';
+ const role=kind.startsWith('Champion')?'Champion':'Pokémon Trainer';
  const common={key,area,kind,role,note,sources:[scripts+map+'/scripts.inc',guide,source]};
  byReference.set(source+'|'+level,common);
  for(const [offset,starter] of starters.entries()){

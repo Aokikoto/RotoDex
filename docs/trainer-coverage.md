@@ -2,7 +2,7 @@
 
 `/trainer` combines curated guides, game-data archives and a separate archive of documented battles. Location records cover all main-series bundles and each supported DLC. Exact game and DLC membership comes from the source sections and edition notes, with the existing cross-checked overrides for Unova and Galar.
 
-Enter a trainer name and choose a game bundle. The battle dropdown appears when there is more than one entry and identifies each fight by its location and stage. The starter dropdown appears when the selected lineup depends on the player's starter. Long lists have navigation entries inside the battle dropdown. Each Pokémon's moves appear on separate lines.
+Enter a trainer name and choose a game bundle. Autocomplete uses the character's usual title, and the battle header uses the title for the selected fight. The battle dropdown appears when there is more than one entry and identifies each fight by its location and stage. The starter dropdown appears when the selected lineup depends on the player's starter. Long lists have navigation entries inside the battle dropdown. Each Pokémon's moves appear on separate lines.
 
 ## Source inventory
 
@@ -17,6 +17,8 @@ Enter a trainer name and choose a game bundle. The battle dropdown appears when 
 | Lumiose and Mega Dimension | [Lumiose area battles](https://www.serebii.net/pokearth/lumiosecity/), [Z-A Royale ranks and reward matches](https://www.serebii.net/legendsz-a/z-aroyale.shtml), [mission opponents](https://bulbapedia.bulbagarden.net/wiki/Mission_(Legends:_Z-A)/Trainers) |
 
 BDSP Battle Tower results label alternative Singles teams and Doubles lineups as possible teams. A two-Pokémon Doubles entry describes one opponent's contribution. Paired lineups can be found by either trainer's name.
+
+The Brilliant Diamond and Shining Pearl League results list the first battle, the Hall of Fame rematch, and the second rematch after winning the first rematch and catching Heatran. Cynthia's three Rank 9 Master Class Singles teams follow her League fights. [Pokémon League](https://www.serebii.net/brilliantdiamondshiningpearl/elitefour.shtml) · [Cynthia's Battle Tower teams](https://bulbapedia.bulbagarden.net/wiki/Cynthia#Master_Class_Single_Battles_(Rank_9))
 
 Trainer-specific Pokémon sets from the Battle Subway, Battle Tree, Battle Agency and Galar Battle Tower appear as paginated rosters. Each set keeps its documented moves, held item, nature, ability and EVs when the source supplies them. Battle Agency levels vary by grade. The coverage audit counts these rosters separately from fixed encounters. [Battle Subway](https://www.serebii.net/blackwhite/subway/) · [B2W2 Battle Subway](https://www.serebii.net/black2white2/subway/) · [Battle Tree](https://www.serebii.net/sunmoon/battletree/) · [USUM Battle Tree and Agency](https://www.serebii.net/ultrasunultramoon/battle/) · [Galar Battle Tower](https://www.serebii.net/swordshield/battletower/)
 
@@ -45,6 +47,8 @@ The imported tables follow Bulbapedia where Pokéarth lists a different team. Ex
 Published character tables also supply 283 party variants for Silver, Bianca, Hugh, N, Calem, Serena, Hau, Gladion, and Trace. Silver has seven documented encounters in Gold, Silver, and Crystal and eight in HeartGold and SoulSilver, including the Dragon’s Den partnership. His Indigo Plateau rematch is available on Mondays and Wednesdays. Trace’s version-specific teams are selectable inside the battle dropdown. [Silver in Gold, Silver, and Crystal](https://bulbapedia.bulbagarden.net/wiki/Silver_(game)/Gold,_Silver,_and_Crystal) · [Silver in HeartGold and SoulSilver](https://www.serebii.net/heartgoldsoulsilver/rival.shtml) · [Character party tables](../public/sourced-rival-battles.js)
 
 An additional 104 variants come from published profiles for Blue, Blaine, Agatha, Clair, Lance, Roxanne, Sidney, Phoebe, Tate & Liza, Diantha, Archie, and Maxie. Blue’s Yellow teams are identified by Eevee’s evolution in the battle dropdown. The Hoenn bosses follow the edition in which the player faces them. [Blue in Yellow](https://bulbapedia.bulbagarden.net/wiki/Blue_(game)/Yellow) · [Diantha](https://bulbapedia.bulbagarden.net/wiki/Diantha) · [Archie](https://bulbapedia.bulbagarden.net/wiki/Archie) · [Maxie](https://bulbapedia.bulbagarden.net/wiki/Maxie)
+
+Shauna's X and Y battles in Aquacorde Town and on Route 19 each have three starter teams. Giovanni's published parties cover the Rocket Hideout, Silph Co., Viridian Gym, the Pokémon World Tournament, the Celebi event at Tohjo Falls and the version-specific Episode RR battles. The two Ilex Forest shrine events have different triggers. Event Celebi unlocks the Giovanni fight, and Pikachu-colored Pichu unlocks the Spiky-eared Pichu encounter. [Shauna](https://bulbapedia.bulbagarden.net/wiki/Shauna) · [Giovanni](https://bulbapedia.bulbagarden.net/wiki/Giovanni) · [Ilex Forest](https://bulbapedia.bulbagarden.net/wiki/Ilex_Forest)
 
 An edition can have records even while some battles are missing. Japanese Kanto uses explicitly grouped source tables. Older combined-version archive slots, remaining battle facility pools, exact story or rematch unlocks, source discrepancies and unmapped venue details still require reconciliation. The strict audit continues to fail while every edition's independent inventory is incomplete.
 

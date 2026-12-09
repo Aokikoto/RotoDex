@@ -136,7 +136,7 @@ test('all published rival parties resolve with their complete moves in each docu
   versions.get(key).count++;
  }
  for(const {name,game,count} of versions.values()){
-  const rows=trainerRecords(name,game).filter(row=>row.t.name.toLowerCase()===name);
+  const rows=trainerRecords(name,game).filter(row=>row.t.name.toLowerCase()===name&&!row.t.roster);
   assert.equal(rows.length,count,name+' in '+game);
   assert.ok(rows.every(row=>row.t.sourcedRival&&row.t.source.startsWith('https://bulbapedia.bulbagarden.net/')&&
    row.t.team.every(mon=>mon.moves.length&&mon.moves.every(move=>move.name))),name+' in '+game);
@@ -220,23 +220,27 @@ test('the trainer card filters by game, then battle, then the player’s starter
  assert.ok(route103.every(o=>!o.label.includes('starter')));
 });
 
-test('trainer titles stay consistent when a different game or role is selected',async()=>{
+test('battle headers use the selected role and autocomplete keeps the usual title',async()=>{
  let blue=await browseTrainer('rival-blue');
- assert.match(headline(blue),/^## \[Pokémon Trainer Blue\]/);
+ assert.match(headline(blue),/^## \[Rival Blue\]/);
  assert.ok(trainerMenu(blue,'Choose your starter'));
  blue=await chooseTrainerOption(blue,'Choose a game','bundle-hgss');
- assert.match(headline(blue),/^## \[Pokémon Trainer Blue\]/);
+ assert.match(headline(blue),/^## \[Gym Leader Blue\]/);
  assert.equal(trainerMenu(blue,'Choose your starter'),undefined);
  const battle=trainerMenu(blue,'Choose a battle').options.find(o=>o.label.includes('Fighting Dojo'));
  blue=await chooseTrainerOption(blue,'Choose a battle',battle.value);
  assert.match(headline(blue),/Pokégear call window.*Sunday night/);
  assert.equal(trainerMenu(blue,'Choose your starter'),undefined);
  const steven=await chooseTrainerOption(await browseTrainer('champion-steven'),'Choose a game','bundle-emerald');
- assert.match(headline(steven),/^## \[Champion Steven\]/);
+ assert.match(headline(steven),/^## \[Pokémon Trainer Steven\]/);
  const koga=await chooseTrainerOption(await browseTrainer('koga'),'Choose a game','bundle-hgss');
- assert.match(headline(koga),/^## \[Gym Leader Koga\]/);
- const larry=await browseTrainer('larry');
+ assert.match(headline(koga),/^## \[Elite Four Koga\]/);
+ let larry=await browseTrainer('larry');
  assert.deepEqual(trainerMenu(larry,'Choose a game').options.map(o=>o.value),['bundle-sv']);
+ assert.match(headline(larry),/^## \[Gym Leader Larry\]/);
+ const eliteFour=trainerMenu(larry,'Choose a battle').options.find(o=>o.label.includes('Elite Four'));
+ larry=await chooseTrainerOption(larry,'Choose a battle',eliteFour.value);
+ assert.match(headline(larry),/^## \[Elite Four Larry\]/);
  assert.equal(trainerMenu(larry,'Choose your starter'),undefined);
  const facilityTrace=choices([],'name','trace').find(option=>option.value==='trace-other-trainers');
  const trace=await browseTrainer(facilityTrace.value);
@@ -277,6 +281,7 @@ test('FRLG Blue exposes nine distinct fights in order, each with all three start
   'Champion Rematch (after completing Celio’s Network Machine on the Sevii Islands) — Indigo Plateau',
  ]);
  card=await chooseTrainerOption(card,'Choose a battle',options[1].value);
+ assert.match(headline(card),/^## \[Pokémon Trainer Blue\]/);
  assert.match(headline(card),/Optional Early Battle[\s\S]+West of Viridian City[\s\S]+Boulder Badge/);
  card=await chooseTrainerOption(card,'Choose your starter','squirtle');
  assert.match(JSON.stringify(card.components[0].components),/Bulbasaur • Lv. 9/);
@@ -284,6 +289,101 @@ test('FRLG Blue exposes nine distinct fights in order, each with all three start
  assert.match(headline(card),/Mandatory Battle \(after the Earth Badge\)/);
  assert.equal(trainerMenu(card,'Choose your starter').options.find(o=>o.default).value,'squirtle');
  assert.match(JSON.stringify(card.components[0].components),/Venusaur • Lv. 53/);
+ for(const battle of options.slice(7)){
+  card=await chooseTrainerOption(card,'Choose a battle',battle.value);
+  assert.match(headline(card),/^## \[Champion Blue\]/);
+  assert.equal(trainerMenu(card,'Choose your starter').options.find(o=>o.default).value,'squirtle');
+ }
+});
+
+test('BDSP Cynthia opens at the League and retains both rematches and all three Tower teams',async()=>{
+ const bundles=['brilliant-diamond','shining-pearl','bundle-bdsp'];
+ const levels=[66,78,88,50,50,50];
+ for(const game of bundles){
+  const rows=trainerRecords('cynthia',game);
+  assert.deepEqual(rows.map(row=>Math.max(...row.t.team.map(mon=>mon.level))),levels);
+  assert.ok(rows.every(row=>row.t.team.every(mon=>mon.moves.length)));
+ }
+ let card=await chooseTrainerOption(await browseTrainer('cynthia'),'Choose a game','bundle-bdsp');
+ const options=trainerMenu(card,'Choose a battle').options;
+ assert.deepEqual(options.map(row=>row.label),[
+  'Champion Battle — Pokémon League','First Rematch — Pokémon League','Second Rematch — Pokémon League',
+  'Rank 9 Singles — Battle Tower · Team 1','Rank 9 Singles — Battle Tower · Team 2','Rank 9 Singles — Battle Tower · Team 3',
+ ]);
+ assert.equal(options[0].default,true);
+ assert.match(headline(card),/^## \[Champion Cynthia\][\s\S]+• Pokémon League\n\*\*Champion Battle\*\*/);
+ const headings=[/Champion Battle/,/After entering the Hall of Fame/,/catching Heatran at Stark Mountain/,
+  /Possible team 1/,/Possible team 2/,/Possible team 3/];
+ for(const [i,battle] of options.entries()){
+  card=await chooseTrainerOption(card,'Choose a battle',battle.value);
+  assert.match(headline(card),headings[i]);
+  assert.match(JSON.stringify(card.components),new RegExp('Garchomp • Lv\\. '+levels[i]));
+  assert.deepEqual(trainerMenus(card).map(menu=>menu.placeholder),['Choose a game','Choose a battle']);
+ }
+ assert.deepEqual(choices([],'name','lucaian'),[{name:'Elite Four Lucian',value:'lucian'}]);
+ for(const trainer of ['aaron','bertha','flint','lucian']){
+  const result=await chooseTrainerOption(await browseTrainer(trainer),'Choose a game','bundle-bdsp');
+  assert.deepEqual(trainerMenu(result,'Choose a battle').options.slice(0,3).map(row=>row.label),[
+   'First Battle — Pokémon League','First Rematch — Pokémon League','Second Rematch — Pokémon League',
+  ]);
+ }
+});
+
+test('XY Shauna shows two battles and the player starter controls each lineup',async()=>{
+ const first=await browseTrainer('shauna');
+ assert.deepEqual(trainerMenu(first,'Choose a game').options.map(row=>row.value),['bundle-xy']);
+ const battles=trainerMenu(first,'Choose a battle').options;
+ assert.deepEqual(battles.map(row=>row.label),['First Battle — Aquacorde Town','Rematch — Route 19']);
+ for(const [key,party,move] of [['chespin',['Froakie','Greninja'],'Water Shuriken'],
+  ['fennekin',['Chespin','Chesnaught'],'Spiky Shield'],['froakie',['Fennekin','Delphox'],'Mystical Fire']]){
+  for(const [i,battle] of battles.entries()){
+   let card=await chooseTrainerOption(first,'Choose a battle',battle.value);
+   assert.deepEqual(trainerMenus(card).map(menu=>menu.placeholder),['Choose a game','Choose a battle','Choose your starter']);
+   card=await chooseTrainerOption(card,'Choose your starter',key);
+   assert.match(headline(card),new RegExp('Player chose '+key,'i'));
+   const rendered=JSON.stringify(card.components);
+   assert.match(rendered,new RegExp(party[i]+' • Lv\\. '+(i===0?5:51)));
+   assert.match(rendered,/\*\*Moves\*\*\\n• /);
+   if(i===1)assert.ok(rendered.includes(move),key);
+  }
+ }
+});
+
+test('Giovanni has one autocomplete entry and includes the HGSS Celebi event',async()=>{
+ for(const query of ['giov','boss-giovanni','rocket-boss-giovanni','Team Rocket Boss Giovanni']){
+  assert.deepEqual(choices([],'name',query),[{name:'Team Rocket Boss Giovanni',value:'giovanni'}]);
+ }
+ const card=await browseTrainer('giovanni');
+ assert.deepEqual(trainerMenu(card,'Choose a game').options.map(row=>row.value),[
+  'bundle-rby','bundle-rbg-jp','bundle-frlg','bundle-hgss','bundle-b2w2','bundle-usum','bundle-lgpe',
+ ]);
+ const rby=trainerMenu(card,'Choose a battle').options;
+ assert.equal(rby.length,6);
+ assert.ok(rby[0].label.endsWith(' · Red / Blue'));
+ const hgss=await chooseTrainerOption(card,'Choose a game','bundle-hgss');
+ assert.match(headline(hgss),/^## \[Team Rocket Boss Giovanni\][\s\S]+• Tohjo Falls\n\*\*Celebi Event Battle\*\*[\s\S]+shrine in Ilex Forest/);
+ assert.deepEqual(trainerMenus(hgss).map(menu=>menu.placeholder),['Choose a game']);
+ for(const game of ['heartgold','soulsilver']){
+  const rows=trainerRecords('rocket-boss-giovanni',game);
+  assert.equal(rows.length,1);
+  assert.deepEqual(rows[0].t.team.map(mon=>[mon.name,mon.level]),[
+   ['Nidoking',42],['Honchkrow',43],['Nidoqueen',46],['Kangaskhan',40],
+  ]);
+  assert.ok(rows[0].t.team.every(mon=>mon.moves.length===4));
+ }
+ const frlg=await chooseTrainerOption(card,'Choose a game','bundle-frlg');
+ const gym=trainerMenu(frlg,'Choose a battle').options.at(-1);
+ assert.match(headline(await chooseTrainerOption(frlg,'Choose a battle',gym.value)),/^## \[Gym Leader Giovanni\]/);
+ const lgpe=await chooseTrainerOption(card,'Choose a game','bundle-lgpe');
+ assert.equal(trainerMenu(lgpe,'Choose a battle').options.length,3);
+ const usum=await chooseTrainerOption(card,'Choose a game','bundle-usum');
+ for(const [edition,stone] of [['Ultra Sun','X'],['Ultra Moon','Y']]){
+  const option=trainerMenu(usum,'Choose a battle').options.find(row=>row.label.startsWith('Episode RR')&&row.label.endsWith(edition));
+  const chosen=await chooseTrainerOption(usum,'Choose a battle',option.value);
+  assert.match(headline(chosen),/^## \[Team Rainbow Rocket Boss Giovanni\]/);
+  assert.match(JSON.stringify(chosen.components),new RegExp('Mewtwonite '+stone));
+  assert.equal(trainerMenu(chosen,'Choose your starter'),undefined);
+ }
 });
 test('starter alone preserves the selection across locations',async()=>{
  const filters={starter:'treecko'};

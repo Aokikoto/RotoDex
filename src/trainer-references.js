@@ -11,6 +11,21 @@ const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,
 const readParty=index=>JSON.parse(trainerPartyData[index]);
 const hoennRivalNames={'Pokemon Trainer Brendan':'Brendan','Pokemon Trainer May':'May','Pokemon Trainer Wally':'Wally'};
 const editionKey=(name,area,kind,party)=>[key(name),key(area),key(kind),partySignature(party)].join('|');
+const bdsp = new Set(['brilliant-diamond','shining-pearl']);
+// The League upgrades all five parties at the same milestones in both editions.
+// https://www.serebii.net/brilliantdiamondshiningpearl/elitefour.shtml
+const bdspLeagueOrder=new Map([
+ ['19ba51a9aafa2f8a','a27180f3c578e266','50cf16ffd9477d2e'], // Aaron
+ ['f70a25e8e2a20dfc','3fe8f0faba655ead','4cd2b0bf48efba19'], // Bertha
+ ['a1be598c903de226','3bae7d565bdd1c8a','1a96b0fe234d5506'], // Flint
+ ['012cb9d90383cc85','b4d39226f318b566','995a23627d214070'], // Lucian
+ ['da781650b3553dfc','4fb299509c69a6de','fd1d5f00d7780d4e'], // Cynthia
+].flatMap(ids=>ids.map((id,stage)=>[id,stage+1])));
+const bdspLeagueLabels=[
+ null,
+ ['First Rematch','After entering the Hall of Fame'],
+ ['Second Rematch','After winning the first rematch and catching Heatran at Stark Mountain'],
+];
 
 let referenceIndex;
 function trainerReferenceIndex(){
@@ -29,6 +44,8 @@ function trainerReferenceIndex(){
    readParty(party).map(([name,,level])=>[name,level]))):null;
   for(const edition of editions){
    if(exact&&!exact.has(edition))continue;
+   // The unnumbered Pokéarth URL repeats the HGSS event on a Let's Go route.
+   if(entry[0]==='8e0382b90e5f5816')continue;
    // Bulbapedia documents the Lv. 75 Survival Area variant as unused.
    if(edition==='platinum'&&rawName==='Barry'&&area==='Survival Area'&&Math.max(...readParty(party).map(mon=>mon[2]))===75)continue;
    const hoenn=(edition==='ruby'||edition==='sapphire')&&Object.hasOwn(hoennRivalNames,rawName);
@@ -37,7 +54,8 @@ function trainerReferenceIndex(){
    const kantoRival=['red','blue','yellow','red-japan','green-japan','blue-japan'].includes(edition)&&
     (rawName==='Rival Gary'||rawName==='Gary'&&rawRole==='Champion');
    const kalosChampion=(edition==='x'||edition==='y')&&rawName==='Dianthe'&&rawRole==='Champion';
-   const alias=(isFrlg(edition)&&rawName==='Rival Blue')||kantoRival?'Blue':hoenn?hoennRivalNames[rawName]:kalosChampion?'Diantha':null;
+   const alias=(isFrlg(edition)&&rawName==='Rival Blue')||kantoRival?'Blue':hoenn?hoennRivalNames[rawName]:
+    kalosChampion?'Diantha':bdsp.has(edition)&&rawName==='Lucaian'?'Lucian':null;
    const row=alias?[entry[0],editions,alias,rawRole||'Rival',...entry.slice(4)]:entry;
    const [, ,name,role]=row;
    if(!rowsByEdition.has(edition))rowsByEdition.set(edition,[]);
@@ -85,16 +103,22 @@ function trainerRecord(row,game){
  }));
  const sourceUrl=trainerSources[source];
  const stage=isFrlg(game)&&name==='Blue'?frlgBlueReferenceBattle(sourceUrl,team):null;
- const area=stage?.area??rawArea,kind=stage?.kind??rawKind,note=stage?.note??condition;
- const battleLabel=trainerBattleKind(kind,note)+' — '+area;
- const choiceLabel=note?battleLabel+' · '+note:battleLabel;
+ const leagueStage=bdsp.has(game)?bdspLeagueOrder.get(id):undefined;
+ const towerTeam=bdsp.has(game)&&name==='Cynthia'&&rawKind==='Battle Tower Singles'?condition.match(/^Possible team (\d+)$/)?.[1]:null;
+ const league=leagueStage===1?[role==='Champion'?'Champion Battle':'First Battle','']:
+  leagueStage?bdspLeagueLabels[leagueStage-1]:null;
+ const area=stage?.area??rawArea,kind=league?.[0]??stage?.kind??rawKind,note=league?.[1]??stage?.note??condition;
+ const battleLabel=(towerTeam?'Rank 9 Singles':league?kind:trainerBattleKind(kind,note))+' — '+area;
+ const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league?battleLabel:note?battleLabel+' · '+note:battleLabel;
  return {key:stage?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
-  t:{name,role,team,condition:note,starter,reward,source:sourceUrl,encounterLocation:area},
-  battle:'reference:'+id,battleLabel,choiceLabel,verified:true};
+  t:{name,role:stage?.role??role,team,condition:note,starter,reward,source:sourceUrl,encounterLocation:area},
+  battle:'reference:'+id,battleLabel,choiceLabel,verified:true,
+  ...(leagueStage||towerTeam?{battleOrder:leagueStage??Number(towerTeam)+3}:{})};
 }
 
 export const referenceTrainerBattles=(name,game)=>
- (trainerReferenceIndex().choicesByEdition.get(game)?.get(key(name))??[]).map(row=>trainerRecord(row,game));
+ (trainerReferenceIndex().choicesByEdition.get(game)?.get(key(name))??[]).map(row=>trainerRecord(row,game))
+  .sort((a,b)=>(a.battleOrder??0)-(b.battleOrder??0));
 export const referenceTrainerCount=game=>trainerReferenceIndex().rowsByEdition.get(game)?.length??0;
 
 const teamKey=team=>team.map(mon=>key(mon.name)).sort().join('|');

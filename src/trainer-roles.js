@@ -57,6 +57,7 @@ export function titledTrainer(name,role){
 const primaryTitles={
  barry:'Rival Barry',blue:'Pokémon Trainer Blue',koga:'Gym Leader Koga',larry:'Gym Leader Larry',
  steven:'Champion Steven',trace:'Rival Trace',brendan:'Rival Brendan',may:'Rival May',wally:'Rival Wally',silver:'Rival Silver',
+ giovanni:'Team Rocket Boss Giovanni',
 };
 // These story characters share a name with unrelated route or facility trainers.
 const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],larry:['bundle-sv'],trace:['bundle-lgpe']};
@@ -70,6 +71,9 @@ const primaryAliases={
  'rival-gary':'blue','champion-gary':'blue',dianthe:'diantha','tate-liza':'tate-and-liza','liza-and-tate':'tate-and-liza','liza-tate':'tate-and-liza',
  'gym-leader-koga':'koga','elite-four-koga':'koga',
  'champion-steven':'steven','pokemon-trainer-steven':'steven','pokémon-trainer-steven':'steven','steven-stone':'steven',
+ 'boss-giovanni':'giovanni','rocket-boss-giovanni':'giovanni','team-rocket-boss-giovanni':'giovanni',
+ 'team-rainbow-rocket-boss-giovanni':'giovanni','gym-leader-giovanni':'giovanni','pokemon-trainer-giovanni':'giovanni',
+ lucaian:'lucian',
 };
 export const preferredTrainerKey=key=>Object.hasOwn(primaryAliases,key)?primaryAliases[key]:key;
 export const trainerLookupKey=value=>preferredTrainerKey(normalize(String(value??'').replace(/\s*&\s*/g,' ')));
