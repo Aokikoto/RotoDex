@@ -86,6 +86,36 @@ def pokemon_types(cache):
     return current, past
 
 
+def write_battle_typing(cache, types, games, groups, current, past):
+    def slots(typing):
+        return [typing[slot] for slot in sorted(typing)]
+
+    species = {int(row['id']): row['identifier'] for row in rows(cache, 'pokemon_species')}
+    debut = {int(row['pokemon_id']): int(groups[row['introduced_in_version_group_id']]['generation_id'])
+             for row in rows(cache, 'pokemon_forms') if row['is_default'] == '1'}
+    aliases, forms = {}, defaultdict(list)
+    for row in rows(cache, 'pokemon'):
+        pokemon, family = int(row['id']), int(row['species_id'])
+        if row['is_default'] == '1':
+            if species[family] != row['identifier']:
+                aliases[species[family]] = pokemon
+        elif pokemon in current and pokemon in debut:
+            forms[family].append([pokemon, debut[pokemon]])
+
+    lookup = {
+        'names': {value[0]: key for key, value in types.items() if value[0] <= 18},
+        'generations': {bundle: data[0] for bundle, data in games.items()},
+        'aliases': aliases,
+        'forms': forms,
+        'current': {pokemon: slots(typing) for pokemon, typing in sorted(current.items())},
+        'past': {pokemon: [[generation, *slots(typing)] for generation, typing in sorted(history.items())]
+                 for pokemon, history in sorted(past.items()) if history},
+    }
+    output = '// Generated from the pinned PokéAPI type tables by scripts/import-type-catalog.py.\n'
+    output += 'export default ' + json.dumps(lookup, separators=(',', ':')) + ';\n'
+    (ROOT / 'src/pokemon-battle-typing-data.js').write_text(output)
+
+
 def group_learnsets(cache):
     pokemon, moves = defaultdict(set), defaultdict(set)
     for row in rows(cache, 'pokemon_moves'):
@@ -203,6 +233,7 @@ def build(cache):
               'pokemon': {id: pokemon[id] for id in sorted(used_pokemon)},
               'moves': {id: [*moves[id][:2], move_types[id], moves[id][2]] for id in sorted(used_moves)}}
     (ROOT / 'public/discord-types.json').write_text(json.dumps(output, ensure_ascii=False, separators=(',', ':')) + '\n')
+    write_battle_typing(cache, types, games, groups, current_types, past_types)
 
 
 if __name__ == '__main__':

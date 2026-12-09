@@ -5,6 +5,7 @@ import {nativeChoices} from '../src/discord-autocomplete.js';
 import {guideResult,withGuideControls,readGuideControl} from '../src/discord-game-picker.js';
 import {trainerMessage,trainerRecords,selectedTrainerRecords} from '../src/discord-guides.js';
 import {trainerSprite} from '../src/trainer-sprites.js';
+import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
 const origin='https://example.com',owner='123456789012345678';
 const base=[{name:'game',value:'emerald'},{name:'name',value:'may'}];
 const choices=(options,name,value='')=>nativeChoices('trainer',[...options,{name,value,focused:true}]);
@@ -92,8 +93,29 @@ test('trainer delivers one Components V2 card with compact moves and individual 
  assert.equal(sections.length,3);
  assert.deepEqual(sections.map(s=>s.components[0].content.match(/^\*\*([^*]+)\*\*/)[1]),['Slugma • Lv. 18','Wingull • Lv. 18','Grovyle • Lv. 20']);
  assert.ok(sections.every(s=>s.accessory.type===11&&s.accessory.media.url.endsWith('.png')));
+ assert.deepEqual(sections.map(s=>s.components[0].content.split('\n')[1]),[
+  '**Type:** Fire','**Type:** Water / Flying','**Type:** Grass',
+ ]);
  assert.match(sections[0].components[0].content,/\*\*Moves:\*\* Yawn · Smog · Ember · Rock Throw/);
  assert.ok(!card.components.some(c=>c.type===1));
+});
+
+test('trainer typings follow the selected generation and form, with separate Tera typing',()=>{
+ const fire=Object.fromEntries([1,2,3].map(part=>['t-swsh-fire'+part,String(12344+part)]));
+ const may=trainerMessage('may','emerald',origin,1,{emojiIds:fire});
+ assert.equal(may.embeds[1].description.split('\n')[0],'**Type:** '+[1,2,3].map(part=>`<:rd_t_swsh_fire${part}:${12344+part}>`).join('\u2060'));
+ const magnemite={name:'Magnemite',id:81,types:['electric','steel','na']};
+ assert.deepEqual(battlePokemonTypes(magnemite,'bundle-rby'),['electric']);
+ assert.deepEqual(battlePokemonTypes(magnemite,'crystal'),['electric','steel']);
+ assert.deepEqual(battlePokemonTypes({name:'Baxcalibur',id:951},'bundle-sv'),['dragon','ice']);
+ assert.deepEqual(battlePokemonTypes({name:'Slowpoke',form:1,types:['Psychic']},'the-indigo-disk-violet'),['psychic']);
+ assert.deepEqual(battlePokemonTypes({name:'Ninetales (Alolan)'},'ultra-moon'),['ice','fairy']);
+ assert.deepEqual(battlePokemonTypes({name:'Silvally',heldItem:'Water Memory'},'sun'),['water']);
+ assert.deepEqual(battlePokemonTypes({name:'Rotom',id:10009},'platinum'),['electric','ghost']);
+ assert.deepEqual(battlePokemonTypes({name:'Rotom',id:10009},'brilliant-diamond'),['electric','water']);
+ const teddiursa=trainerMessage('katy','scarlet',origin).embeds[3].description;
+ assert.match(teddiursa,/^\*\*Type:\*\* Normal\n/);
+ assert.match(teddiursa,/\*\*Tera type:\*\* Bug/);
 });
 
 test('trainer portrait chooses game variant and omits unknown art',()=>{

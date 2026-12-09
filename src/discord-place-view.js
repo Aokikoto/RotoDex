@@ -9,6 +9,7 @@ import {gameTag} from './discord-game-tags.js';
 import {clipTypeText,typeTag,typeTags} from './discord-type-tags.js';
 import {pageSpanLabel} from './discord-page-menu.js';
 import {mapOptionTitle} from './map-game-bundles.js';
+import {battlePokemonTypes} from './pokemon-battle-typing.js';
 export const ROTOM_ORANGE=0xF08030;
 const clip=(value,max)=>String(value??'').length>max?String(value).slice(0,max-1)+'…':String(value??'');
 const field=(name,value,inline=false)=>({name:clip(name,256),value:clip(value,1024),inline});
@@ -16,20 +17,23 @@ const chunks=(array,size)=>Array.from({length:Math.ceil(array.length/size)},(_,i
 export const pokemonSprite=(name,id)=>{const n=Number(id||spriteIds[String(name).toLowerCase().replace(/\s+/g,'-')]);return Number.isInteger(n)&&n>0?'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+n+'.png':null;};
 const mini=(title,description,thumbnail,limit=600)=>({title:clip(title,256),description:clipTypeText(description,limit),color:ROTOM_ORANGE,...(thumbnail?{thumbnail:{url:thumbnail}}:{})});
 const page=(section,description,{rows=[],fields=[],image,menuLabel=section}={})=>({section,description,rows,fields,image,menuLabel});
-const monDetails=(p,emojiIds)=>[
- p.types?.length?'**Type:** '+typeTags(p.types,emojiIds):'',
- p.ability?'**Ability:** '+label(p.ability):p.possibleAbilities?.length?'**Possible abilities:** '+p.possibleAbilities.map(label).join(' / '):'',
- p.heldItem?'**Held item:** '+label(p.heldItem):'',
- p.nature?'**Nature:** '+label(p.nature):'',
- p.effortValues?.length?'**EVs:** '+p.effortValues.join(' · '):'',
- p.dvs?.length?'**DVs:** '+p.dvs.map((value,index)=>['Atk','Def','Spe','Special'][index]+' '+value).join(' · '):'',
- p.statExp?.length?'**Stat Exp.:** '+p.statExp.map((value,index)=>['HP','Atk','Def','Spe','Special'][index]+' '+value.toLocaleString('en-US')).join(' · '):'',
- p.teraType?'**Tera type:** '+typeTag(p.teraType,emojiIds):'',
- p.moves?.length?'**Moves**\n'+p.moves.map(m=>'• '+label(m.name)+(m.type?' · '+typeTag(m.type,emojiIds):'')).join('\n'):''
-].filter(Boolean).join('\n');
-export function trainerTeamEmbeds(team,emojiIds){
+function monDetails(p,emojiIds,game){
+ const types=battlePokemonTypes(p,game);
+ return [
+  types.length?'**Type:** '+typeTags(types,emojiIds):'',
+  p.ability?'**Ability:** '+label(p.ability):p.possibleAbilities?.length?'**Possible abilities:** '+p.possibleAbilities.map(label).join(' / '):'',
+  p.heldItem?'**Held item:** '+label(p.heldItem):'',
+  p.nature?'**Nature:** '+label(p.nature):'',
+  p.effortValues?.length?'**EVs:** '+p.effortValues.join(' · '):'',
+  p.dvs?.length?'**DVs:** '+p.dvs.map((value,index)=>['Atk','Def','Spe','Special'][index]+' '+value).join(' · '):'',
+  p.statExp?.length?'**Stat Exp.:** '+p.statExp.map((value,index)=>['HP','Atk','Def','Spe','Special'][index]+' '+value.toLocaleString('en-US')).join(' · '):'',
+  p.teraType?'**Tera type:** '+typeTag(p.teraType,emojiIds):'',
+  p.moves?.length?'**Moves**\n'+p.moves.map(m=>'• '+label(m.name)+(m.type?' · '+typeTag(m.type,emojiIds):'')).join('\n'):''
+ ].filter(Boolean).join('\n');
+}
+export function trainerTeamEmbeds(team,emojiIds,game){
  return team.slice(0,6).map(p=>{
-  const card=mini(p.name+(p.level==null?'':' • Lv. '+p.level),monDetails(p,emojiIds),pokemonSprite(p.name,p.id),980);
+  const card=mini(p.name+(p.level==null?'':' • Lv. '+p.level),monDetails(p,emojiIds,game),pokemonSprite(p.name,p.id),980);
   if(!card.description)delete card.description;
   return card;
  });
@@ -59,7 +63,7 @@ export function buildPlacePages(entry,game,guide,version,maps=[],emojiIds){
    const detail=t.starter?t.starter+' starter':condition;
    const menuLabel=[t.name,area,detail,t.team.length>6?pageSpanLabel(team[0].name,team.at(-1).name):null].filter(Boolean).join(' · ');
    const description=['**'+area+'**',t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition||t.requirements||'',t.team.length>6?'Team part '+(i+1):''].filter(Boolean).join('\n');
-   pages.push(page('Battle: '+t.name,description,{rows:trainerTeamEmbeds(team,emojiIds),menuLabel}));
+   pages.push(page('Battle: '+t.name,description,{rows:trainerTeamEmbeds(team,emojiIds,game??version?.key),menuLabel}));
   }
  }
  for(const group of chunks(encounters,6)){

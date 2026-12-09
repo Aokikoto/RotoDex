@@ -1,0 +1,48 @@
+import typing from './pokemon-battle-typing-data.js';
+import {spriteIds} from './pokemon-sprite-ids.js';
+import {mapGameBundles} from './map-game-bundles.js';
+
+const generationByGame=new Map(mapGameBundles.flatMap(({id,key,versions})=>
+ [id,key,...versions].map(game=>[game,typing.generations[id]])));
+const knownTypes=new Set(Object.values(typing.names));
+const speciesByForm=new Map(Object.entries(typing.forms).flatMap(([species,forms])=>
+ forms.map(([id])=>[id,Number(species)])));
+const speciesKey=name=>String(name??'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
+ .replace(/♀/g,'-f').replace(/♂/g,'-m').replace(/[.’']/g,'')
+ .replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const regionForms={alolan:'alola',galarian:'galar',hisuian:'hisui',paldean:'paldea'};
+function nameId(name){
+ const key=speciesKey(name)
+  .replace(/^(alolan|galarian|hisuian|paldean)-(.+)$/,(match,region,species)=>species+'-'+regionForms[region])
+  .replace(/-(alolan|galarian|hisuian|paldean)$/,(match,region)=>'-'+regionForms[region]);
+ return spriteIds[key]??typing.aliases[key];
+}
+const family=id=>speciesByForm.get(id)??id;
+function typeSnapshot(id,generation){
+ const historical=typing.past[id]?.find(([lastGeneration])=>lastGeneration>=generation)?.slice(1);
+ return (historical??typing.current[id]??[]).map(type=>typing.names[type]).filter(Boolean);
+}
+
+export function battlePokemonTypes(mon,game){
+ const recorded=[...new Set((mon.types??[]).flatMap(type=>String(type).split('/')).map(speciesKey).filter(type=>knownTypes.has(type)))];
+ const generation=generationByGame.get(game);
+ if(!generation&&recorded.length)return recorded;
+ const named=nameId(mon.name),supplied=Number(mon.id);
+ // Some tables use local Pokédex numbers. A form ID only applies to the correct species.
+ const matchingId=typing.current[supplied]&&(!named||family(supplied)===family(named));
+ const id=speciesByForm.has(named)||!matchingId?named:supplied;
+ if(family(id)===spriteIds.silvally){
+  const memory=speciesKey(mon.heldItem).match(/^([a-z]+)-memory$/)?.[1];
+  if(knownTypes.has(memory))return [memory];
+ }
+ const types=typeSnapshot(id,generation);
+ if(!types.length)return recorded;
+ const sameTyping=recorded.length===types.length&&recorded.every(type=>types.includes(type));
+ if(speciesByForm.has(id)||mon.form===0||!recorded.length||sameTyping)return types;
+ // Some sources name the species with its form's typing but omit a form ID.
+ for(const [form,debut] of typing.forms[family(id)]??[]){
+  const alternate=typeSnapshot(form,generation);
+  if(debut<=generation&&alternate.length===recorded.length&&alternate.every(type=>recorded.includes(type)))return alternate;
+ }
+ return types;
+}

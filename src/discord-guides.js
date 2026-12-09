@@ -128,9 +128,10 @@ export function trainerMessage(name,game,origin,page=1,filters={}){
    return detail?title+' · '+detail:title;
   });
  }
- const portrait=trainerSprite(t.name,editions?.[0]||game||v.key);
+ const battleGame=editions?.[0]||game||v.key;
+ const portrait=trainerSprite(t.name,battleGame);
  if(portrait)result.embeds[0].thumbnail={url:portrait};
  delete result.embeds[0].fields;
- result.embeds.push(...trainerTeamEmbeds(t.team,filters.emojiIds));
+ result.embeds.push(...trainerTeamEmbeds(t.team,filters.emojiIds,battleGame));
  return result;
 }
