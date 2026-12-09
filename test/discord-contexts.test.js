@@ -11,11 +11,11 @@ const otherUser='987654321012345679';
 const guild='112233445566778899';
 const emojiIds={
  'bundle-hgss':'123456789012345601',emerald:'123456789012345602','legends-za':'123456789012345603',
- ...Object.fromEntries(['electric','ghost','water','dragon','fairy'].flatMap((type,index)=>[1,2,3].map(part=>[
-  't-'+type+part,String(123456789012345603n+BigInt(3*index+part)),
+ ...Object.fromEntries(['electric','ghost','water','dragon','fairy'].flatMap((type,index)=>['left','right'].map((side,part)=>[
+  't-'+type+'-'+side,String(123456789012345604n+BigInt(2*index+part)),
  ]))),
 };
-const typeEmoji=key=>[1,2,3].map(part=>`<:rd_t_${key}${part}:${emojiIds['t-'+key+part]}>`).join('\u2060');
+const typeEmoji=key=>['left','right'].map(side=>`<:rd_t_${key}_${side}:${emojiIds['t-'+key+'-'+side]}>`).join('\u2060');
 const editionEmojis={
  idFromName:name=>name,
  get:()=>({fetch:async()=>Response.json({applicationId,ids:emojiIds})}),

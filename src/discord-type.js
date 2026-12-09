@@ -36,7 +36,7 @@ function matchups(type,key,chart,typeKeys,available,emojiIds){
    const heading='**'+(direction?defending:attacking)+' · '+multiplier+'** ';
    const tags=types.map(type=>typeTag(type,emojiIds));
    if(!tags.length)return [heading+'None'];
-   // Leave room for the heading and keep all three tiles of each badge together.
+   // Leave room for the heading and keep each badge together.
    const batches=[];
    for(let offset=0;offset<tags.length;offset+=7)batches.push(tags.slice(offset,offset+7).join(', '));
    return [heading+batches[0],...batches.slice(1)];

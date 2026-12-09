@@ -2,25 +2,33 @@ import {execFileSync} from 'node:child_process';
 import {writeFileSync} from 'node:fs';
 import originals from '../src/discord-type-badge-images.js';
 
-// Keep each cut between letters of the 48×18 artwork, as close as possible to thirds.
-const cuts={
+// Keep the original three-part assets available for older messages and during the update.
+const wideCuts={
  normal:[18,32],fighting:[18,32],flying:[13,34],poison:[19,28],ground:[15,35],rock:[17,32],
  bug:[19,28],ghost:[18,34],steel:[16,33],fire:[17,30],water:[18,33],grass:[15,27],
  electric:[13,35],psychic:[16,34],ice:[19,28],dragon:[17,36],dark:[17,32],fairy:[15,31],
 };
+// Cut near the center between letters to preserve legibility at Discord's inline size.
+const compactCuts={
+ normal:[24],fighting:[25],flying:[23],poison:[22],ground:[24],rock:[24],bug:[27],ghost:[21],
+ steel:[27],fire:[23],water:[23],grass:[27],electric:[23],psychic:[27],ice:[27],dragon:[23],dark:[25],fairy:[25],
+};
 
 const lines=[];
-for(const [key,image] of Object.entries(originals)){
- const edges=[0,...cuts[key.slice(5)],48];
- for(let index=0;index<3;index++){
-  const left=edges[index];
-  const width=edges[index+1]-left;
-  const tile=execFileSync('magick',[
-   '-quiet','png:-','-crop',`${width}x18+${left}+0`,'+repage',
-   '-filter','point','-resize','120x100!','-background','none','-gravity','center',
-   '-extent','120x120','-strip','png:-',
-  ],{input:Buffer.from(image,'base64')});
-  lines.push(` 't-${key.slice(5)}${index+1}':'${tile.toString('base64')}',`);
+for(const [cuts,suffixes,height] of [[wideCuts,['1','2','3'],100],[compactCuts,['-left','-right'],96]]){
+ for(const [key,image] of Object.entries(originals)){
+  const type=key.slice(5);
+  const edges=[0,...cuts[type],48];
+  for(const [index,suffix] of suffixes.entries()){
+   const left=edges[index];
+   const width=edges[index+1]-left;
+   const tile=execFileSync('magick',[
+    '-quiet','png:-','-crop',`${width}x18+${left}+0`,'+repage',
+    '-filter','point','-resize',`120x${height}!`,'-background','none','-gravity','center',
+    '-extent','120x120','-strip','png:-',
+   ],{input:Buffer.from(image,'base64'),stdio:['pipe','pipe','pipe']});
+   lines.push(` 't-${type}${suffix}':'${tile.toString('base64')}',`);
+  }
  }
 }
 writeFileSync(new URL('../src/discord-type-badge-tiles.js',import.meta.url),[

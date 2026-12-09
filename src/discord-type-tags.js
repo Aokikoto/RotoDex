@@ -7,10 +7,10 @@ export const typeName=type=>type==='unknown'?'???':label(type);
 
 export function typeBadge(type,ids){
  const prefix='t-'+String(type).toLowerCase();
- if(!ids||!Object.hasOwn(tiles,prefix+'1'))return '';
- const parts=[1,2,3].map(number=>prefix+number);
- if(parts.some(key=>typeof ids[key]!=='string'||!/^\d{1,22}$/.test(ids[key])))return '';
- return parts.map(key=>`<:${editionEmojiName(key)}:${ids[key]}>`).join(wordJoiner);
+ if(!ids||!Object.hasOwn(tiles,prefix+'-left'))return '';
+ const parts=[['-left','-right'],['1','2','3']].map(suffixes=>suffixes.map(suffix=>prefix+suffix))
+  .find(keys=>keys.every(key=>typeof ids[key]==='string'&&/^\d{1,22}$/.test(ids[key])));
+ return parts?.map(key=>`<:${editionEmojiName(key)}:${ids[key]}>`).join(wordJoiner)??'';
 }
 
 export function typeTag(type,ids){
@@ -27,7 +27,7 @@ export function typeReferences(text,ids){
 export function clipTypeText(text,limit){
  if(text.length<=limit)return text;
  let end=limit-1;
- for(const badge of text.matchAll(/<:rd_t_[a-z]+1:\d+>(?:\u2060<:rd_t_[a-z]+[23]:\d+>){2}/g)){
+ for(const badge of text.matchAll(/<:rd_t_[a-z]+_left:\d+>\u2060<:rd_t_[a-z]+_right:\d+>|<:rd_t_[a-z]+1:\d+>(?:\u2060<:rd_t_[a-z]+[23]:\d+>){2}/g)){
   if(badge.index>=end)break;
   if(badge.index+badge[0].length>end){end=badge.index;break;}
  }
