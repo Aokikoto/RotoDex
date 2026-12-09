@@ -38,6 +38,10 @@ International Red and Blue and Japanese Red, Green and Blue each have 356 map or
 
 Blue’s nine FireRed/LeafGreen fights include all three starter branches. The early Route 22 fight is optional, and the mandatory return to Route 22 follows the Earth Badge. The FireRed scripts match the 27 party slots to the game’s locations and conditions. [FireRed trainer IDs](https://github.com/pret/pokefirered/blob/ce6406d8c2eaf46d543c8a2606de0c3cb1951982/include/constants/opponents.h) · [Blue’s battle tables](https://bulbapedia.bulbagarden.net/wiki/Blue_(game)/FireRed_and_LeafGreen) · [Serebii rival guide](https://www.serebii.net/fireredleafgreen/rival.shtml)
 
+Published battle tables supply 224 party variants for Brendan, May, Wally, Barry and Cheren across the Hoenn, Sinnoh and Unova releases covered in `public/sourced-rival-battles.js`. The data includes moves, levels, abilities and held items, plus distinct story battles where the rival partners with the player. Pokéarth corroborates the species and levels of 183 variants. Rows with an exact party match link to both sources. [Brendan](https://bulbapedia.bulbagarden.net/wiki/Brendan_(game)) · [May](https://bulbapedia.bulbagarden.net/wiki/May_(game)) · [Wally](https://bulbapedia.bulbagarden.net/wiki/Wally) · [Barry](https://bulbapedia.bulbagarden.net/wiki/Barry_(game)) · [Cheren](https://bulbapedia.bulbagarden.net/wiki/Cheren)
+
+The imported tables follow Bulbapedia where Pokéarth lists a different team. Examples include May and Brendan’s Emerald teams on Routes 110 and 119, Barry’s Roselia levels in the Brilliant Diamond and Shining Pearl Pastoria and Canalave battles, and Cheren’s elemental monkeys in the Black 2 and White 2 Memory Link encounter. Some partner and tournament parties appear only in the character tables. [Hoenn Route 110](https://www.serebii.net/pokearth/hoenn/3rd/route110.shtml) · [Hoenn Route 119](https://www.serebii.net/pokearth/hoenn/3rd/route119.shtml) · [Pastoria](https://www.serebii.net/pokearth/sinnoh/pastoriacity.shtml) · [Canalave](https://www.serebii.net/pokearth/sinnoh/canalavecity.shtml) · [Unova Route 5](https://www.serebii.net/pokearth/unova/route5.shtml)
+
 An edition can have records even while some battles are missing. Japanese Kanto uses explicitly grouped source tables. Older combined-version archive slots, remaining battle facility pools, exact story or rematch unlocks, source discrepancies and unmapped venue details still require reconciliation. The strict audit continues to fail while every edition's independent inventory is incomplete.
 
 ## Refresh and audit
@@ -54,7 +58,7 @@ node scripts/audit-trainer-coverage.mjs --json
 npm test
 ```
 
-The audit reports documented reference rows separately from game-data archive records. Review per-edition changes and any parse issues before committing the generated data. A reference record can add a missing battle, verify an existing battle, or corroborate a curated record.
+The audit reports documented reference rows separately from game-data archive records. It also counts visible party variants and Pokémon slots with missing moves in each edition. Review per-edition changes and any parse issues before committing the generated data. A reference record can add a missing battle, verify an existing battle, or corroborate a curated record.
 
 Refresh the Kanto script inventory using the pinned checkouts linked above.
 

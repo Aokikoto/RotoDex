@@ -15,10 +15,15 @@ test('encounter summaries remain exact-version records',()=>{
  assert.ok(!worldEncounters.emerald['unova-route-4']);
  assert.ok(Object.keys(worldEncounters).length>=30);
  const e={key:'unova-route-4',name:'Route 4',data:{name:'unova-route-4',region:{name:'unova'},areas:[]}};
- const result=guideMessage(e,'black','https://example.com').embeds[0];
+ const guide=guideMessage(e,'black','https://example.com');
+ const result=guide.embeds[0];
  assert.ok(result.fields.some(f=>f.name.includes('Recorded Pokémon')));
  assert.match(result.description,/Overview/);
- const next=guideMessage(e,'black','https://example.com',2);assert.match(next.embeds[0].description,/Pokémon encounters/);assert.ok(next.placeRows.length&&next.placeRows.every(e=>e.thumbnail?.url));
+ const encounterPage=guide.pageLabels.findIndex(label=>label.startsWith('Wild Pokémon'))+1;
+ assert.ok(encounterPage>1);
+ const next=guideMessage(e,'black','https://example.com',encounterPage);
+ assert.match(next.embeds[0].description,/Pokémon encounters/);
+ assert.ok(next.placeRows.length&&next.placeRows.every(e=>e.thumbnail?.url));
 });
 test('localized aliases do not create duplicate location identities',()=>{
  const record=Object.entries(worldDirectory).find(([key,r])=>placesFor('red').includes(key)&&r.names['ja-hrkt']);

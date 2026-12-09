@@ -5,12 +5,11 @@ import {partySignature} from './trainer-source-reconcile.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
 import {frlgBlueReferenceBattle,isFrlg} from './frlg-blue-battles.js';
 import {restoreTrainerMoves} from './trainer-team-moves.js';
-import {hoennRivalNames} from './hoenn-rival-battles.js';
-import {storyRivalStage} from './story-rival-battles.js';
 
 const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[.’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const readParty=index=>JSON.parse(trainerPartyData[index]);
+const hoennRivalNames={'Pokemon Trainer Brendan':'Brendan','Pokemon Trainer May':'May','Pokemon Trainer Wally':'Wally'};
 const editionKey=(name,area,kind,party)=>[key(name),key(area),key(kind),partySignature(party)].join('|');
 
 let referenceIndex;
@@ -30,10 +29,10 @@ function trainerReferenceIndex(){
    readParty(party).map(([name,,level])=>[name,level]))):null;
   for(const edition of editions){
    if(exact&&!exact.has(edition))continue;
-   // The Platinum scripts never call the Lv. 75 Survival Area variant.
+   // Bulbapedia documents the Lv. 75 Survival Area variant as unused.
    if(edition==='platinum'&&rawName==='Barry'&&area==='Survival Area'&&Math.max(...readParty(party).map(mon=>mon[2]))===75)continue;
    const hoenn=(edition==='ruby'||edition==='sapphire')&&Object.hasOwn(hoennRivalNames,rawName);
-   // This Route 110 citation repeats May's Route 119 team, which the game scripts place only on Route 119.
+   // Pokéarth repeats May's Route 119 team in its Route 110 table.
    if(hoenn&&entry[0]==='693ef6cd514120e7')continue;
    const alias=isFrlg(edition)&&rawName==='Rival Blue'?'Blue':hoenn?hoennRivalNames[rawName]:null;
    const row=alias?[entry[0],editions,alias,'Rival',...entry.slice(4)]:entry;
@@ -82,12 +81,12 @@ function trainerRecord(row,game){
   name,id,level,ability,heldItem,types,moves:moves.map(name=>({name})),
  }));
  const sourceUrl=trainerSources[source];
- const stage=isFrlg(game)&&name==='Blue'?frlgBlueReferenceBattle(sourceUrl,team):storyRivalStage(name,game,team);
+ const stage=isFrlg(game)&&name==='Blue'?frlgBlueReferenceBattle(sourceUrl,team):null;
  const area=stage?.area??rawArea,kind=stage?.kind??rawKind,note=stage?.note??condition;
  const battleLabel=trainerBattleKind(kind,note)+' — '+area;
  const choiceLabel=note?battleLabel+' · '+note:battleLabel;
  return {key:stage?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
-  t:{name,role,team,condition:note,starter:starter||stage?.starter,reward,source:sourceUrl,encounterLocation:area},
+  t:{name,role,team,condition:note,starter,reward,source:sourceUrl,encounterLocation:area},
   battle:'reference:'+id,battleLabel,choiceLabel,verified:true};
 }
 

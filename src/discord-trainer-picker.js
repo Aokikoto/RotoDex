@@ -16,7 +16,7 @@ function trainerBattles(records){
   const label=(row.choiceLabel||row.battleLabel).replace(/ · Player (?:starter:|chose) .*$/i,'');
   // Imports may assign different IDs to starter branches of one encounter.
   // Levels keep separate versions of recurring fights at the same venue selectable.
-  const key=row.t.starter?JSON.stringify([row.key,label,levelRange([row])]):row.battle;
+  const key=row.t.starter&&!row.t.sourcedRival?JSON.stringify([row.key,label,levelRange([row])]):row.battle;
   if(!groups.has(key))groups.set(key,{label,records:[]});
   groups.get(key).records.push(row);
  }

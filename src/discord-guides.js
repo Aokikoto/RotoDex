@@ -15,7 +15,6 @@ import {gameTags} from './discord-game-tags.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
 import {pageSpanLabel} from './discord-page-menu.js';
 import {restoreTrainerMoves,trainerMoves} from './trainer-team-moves.js';
-import {storyRivalStage} from './story-rival-battles.js';
 const clip=(s,n)=>String(s).length>n?String(s).slice(0,n-1)+'…':String(s);
 const href=(origin,c,k)=>origin+'/?'+new URLSearchParams({category:c,key:k});
 const groups={oras:['oras','omega-ruby','alpha-sapphire','omega-ruby-alpha-sapphire'],rse:['rse','ruby','sapphire','emerald','ruby-sapphire'],hgss:['hgss','heartgold','soulsilver','heartgold-soulsilver'],frlg:['frlg','firered','leafgreen','firered-leafgreen']};
@@ -57,7 +56,7 @@ export function trainerRecords(name,game){
  if(bundle){
   const records=new Map();
   for(const edition of bundle.versions)for(const record of trainerRecords(name,edition)){
-   const sharedReference=record.sharedBattle||(record.verified&&record.battle.startsWith('modern:')&&record.reference);
+   const sharedReference=record.verified&&record.battle.startsWith('modern:')&&record.reference;
    const {source,extraSources,...trainer}=record.t;
    const identity=JSON.stringify([sharedReference||record.battle,record.key,record.battleLabel,record.choiceLabel,
     sharedReference?trainer:record.t,trainerSprite(record.t.name,edition)]);
@@ -80,13 +79,20 @@ export function trainerRecords(name,game){
   const loc=t.encounterLocation||(/^gym(?: battle)?$/i.test(a.name)?label(key)+' Gym':
    /^(?:Town|First Battle|Rematch)$/i.test(a.name)?label(key):a.name.replace(/ rematch$/i,''));
   const phase=/phase\s*\d|Giratina/i.test(t.condition||'')||/Giratina/i.test(a.name);
-  const kind=phase?'Special Battle':/double battle/i.test(t.condition||'')?'Double Battle':/rematch/i.test(a.name)?'Rematch':t.order===1||t.order==null?'First Battle':'Rematch';
+  const kind=t.battleKind??(phase?'Special Battle':/double battle/i.test(t.condition||'')?'Double Battle':/rematch/i.test(a.name)?'Rematch':t.order===1||t.order==null?'First Battle':'Rematch');
   const partner=(t.condition||'').match(/double battle with (?:a )?([^;•]+)/i)?.[1];
-  const choiceLabel=trainerBattleKind(partner?'Double Battle with '+partner:kind,t.condition)+' — '+loc;
-  matches.push({key,v,t:{...t,role:curatedRole(t,a.name,game||v.key)},battle,battleLabel,choiceLabel,headerLabel:choiceLabel});
+  const hallOfFame=t.sourcedRival&&kind==='Weekend Rematch'&&t.condition.includes('20 times');
+  const labelKind=hallOfFame||kind==='Postgame Rematch'?kind:trainerBattleKind(partner?'Double Battle with '+partner:kind,t.condition);
+  const choiceLabel=labelKind+' — '+loc+(hallOfFame?' (20 Hall of Fame entries)':'');
+  matches.push({key,v,t:{...t,role:curatedRole(t,a.name,game||v.key)},battle,battleLabel,choiceLabel,headerLabel:choiceLabel,...(t.sourcedRival?{verified:true}:{})});
  }
  const curated=matches.sort((a,b)=>(a.t.order??0)-(b.t.order??0)||a.key.localeCompare(b.key)||a.battle.localeCompare(b.battle));
  if(!game)return curated;
+ const sourced=curated.filter(record=>record.t.sourcedRival&&record.v.key===game);
+ if(sourced.length){
+  const pairs=referenceTrainerBattles(q,game).filter(record=>record.t.name!==sourced[0].t.name);
+  return [...sourced,...pairs,...facilityTrainerBattles(q,game)];
+ }
  const signature=t=>t.team.map(p=>String(p.name).toLowerCase().replace(/[^a-z0-9]+/g,'-')+':'+p.level).sort().join('|');
  const curatedTeams=new Set(curated.map(r=>signature(r.t)));
  const archive=[...archivedBattles(q,game),...modernArchivedBattles(q,game)];
@@ -101,24 +107,11 @@ export function trainerRecords(name,game){
   const team=restoreTrainerMoves(record.t.team,sources.map(row=>row.t.team));
   return {...record,t:{...record.t,team}};
  });
- // Preserve the carefully ordered, starter-aware Emerald rival records.
- if(game==='emerald'&&['may','brendan'].includes(q))return withMoves;
  const extra=archive.filter(r=>{
   if(r.battle.startsWith('archive:black2_white2_pwt:')||r.battle.startsWith('archive:black2_white2_challenge:'))return true;
   return !curatedTeams.has(signature(r.t));
  });
- const records=[...reconcileTrainerReferences([...withMoves,...extra],referenceTrainerBattles(q,game)),...facilityTrainerBattles(q,game)];
- if(q!=='barry'&&q!=='cheren')return records;
- return records.map(record=>{
-  const stage=storyRivalStage(record.t.name,game,record.t.team);
-  if(!stage)return record;
-  const {key,area,kind,note,starter,order,menuNote,source}=stage;
-  const label=kind+' — '+area+(menuNote?' ('+menuNote+')':'');
-  const condition=[(record.t.condition??'').split(' • ').filter(detail=>detail&&!/^Player chose /i.test(detail)&&detail!==note).join(' • '),
-   'Player chose '+starter,note].filter(Boolean).join(' • ');
-  const t={...record.t,role:'Rival',starter,encounterLocation:area,condition,extraSources:[...new Set([...(record.t.extraSources??[]),source])]};
-  return {...record,key,t,stageOrder:order,battleLabel:label,choiceLabel:label,headerLabel:label};
- }).sort((a,b)=>(a.stageOrder??Infinity)-(b.stageOrder??Infinity));
+ return [...reconcileTrainerReferences([...withMoves,...extra],referenceTrainerBattles(q,game)),...facilityTrainerBattles(q,game)];
 }
 export function selectedTrainerRecords(name,game,battle,starter){
  let records=trainerRecords(name,game);
@@ -140,7 +133,9 @@ export function renderTrainerRecords(matches,game,origin,page,emojiIds){
  const pageLabel=t.roster?'Page':'Battle';
  const callTime=callWindow?'**Pokégear call window** · '+callWindow.day+' '+callWindow.period+' ('+callWindow.hours+' in-game)':'';
  const learned=t.team.some(mon=>mon.learnset)&&!t.condition?.includes('derived from level-up learnsets')?'Some moves derived from level-up learnsets':null;
- const description=[gameLabel+' • '+(t.encounterLocation|| (t.archive?(battleLabel.split(' — ').slice(1).join(' — ')||'Archive record'):label(key))),'**'+shownLabel+'**',callTime,t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition,learned,pageLabel+' '+(index+1)+' of '+matches.length].filter(Boolean).join('\n');
+ const location=t.sourcedRival&&key.startsWith('hoenn-route-')?'Hoenn '+t.encounterLocation:
+  t.encounterLocation||(t.archive?(battleLabel.split(' — ').slice(1).join(' — ')||'Archive record'):label(key));
+ const description=[gameLabel+' • '+location,'**'+shownLabel+'**',callTime,t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition,learned,pageLabel+' '+(index+1)+' of '+matches.length].filter(Boolean).join('\n');
  const result=response(titledTrainer(t.name,t.role),description,[],{url:href(origin,'location',key),footer:{text:(t.roster?'RotoDex • Trainer rosters':'RotoDex • Trainer battles')+(t.archive?' • ROM archive':'')}});
  if(t.roster)result.trainerRoster=true;
  if(matches.length>1){

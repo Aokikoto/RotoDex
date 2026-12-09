@@ -6,6 +6,7 @@ import {guideResult,withGuideControls,readGuideControl} from '../src/discord-gam
 import {trainerMessage,trainerRecords,selectedTrainerRecords} from '../src/discord-guides.js';
 import {trainerSprite} from '../src/trainer-sprites.js';
 import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
+import {sourcedRivalBattles} from '../public/sourced-rival-battles.js';
 const origin='https://example.com',owner='123456789012345678';
 const base=[{name:'game',value:'emerald'},{name:'name',value:'may'}];
 const choices=(options,name,value='')=>nativeChoices('trainer',[...options,{name,value,focused:true}]);
@@ -22,7 +23,7 @@ test('trainer registers only the required trainer name and searches across games
 test('battle choices deduplicate starter variants and depend on game and trainer',()=>{
  const battles=choices(base,'battle');
  assert.equal(battles.length,5);
- assert.deepEqual(battles.map(c=>c.name.split(' — ')[0]),['First Battle','Rematch (after rescuing Peeko)','Rematch','Rematch','Rematch']);
+ assert.deepEqual(battles.map(c=>c.name.split(' — ')[0]),['First Battle','Rematch (after rescuing Peeko)','Rematch','Rematch','Optional Rematch']);
  assert.ok(battles.every(c=>c.name.length<=100&&c.value.length<=100));
  assert.equal(choices(base,'battle','110').length,1);
  assert.deepEqual(choices([{name:'game',value:'black'},{name:'name',value:'may'}],'battle'),[]);
@@ -104,19 +105,40 @@ test('Barry and Cheren menus show story order and one option per battle',async()
  const partner=await chooseTrainerOption(card,'Choose a battle',options[4].value);
  assert.equal(trainerMenu(partner,'Choose your starter').options.length,3);
  assert.match(JSON.stringify(partner.components),/Munchlax.*Body Slam/);
+ const pastoria=await chooseTrainerOption(card,'Choose a battle',options[2].value);
+ assert.equal(trainerMenu(pastoria,'Choose your starter').options.length,3);
+ const chimchar=await chooseTrainerOption(pastoria,'Choose your starter','chimchar');
+ assert.match(JSON.stringify(chimchar.components),/Roselia • Lv\. 27/);
  const platinum=await chooseTrainerOption(barry,'Choose a game','bundle-platinum');
  assert.equal(trainerMenu(platinum,'Choose a battle').options.length,10);
  assert.ok(trainerMenu(platinum,'Choose a battle').options.some(option=>option.label==='Rematch — Route 209'));
  assert.match(JSON.stringify(platinum.components),/Chimchar.*Moves:.*Scratch.*Leer/);
  const cheren=await chooseTrainerOption(await browseTrainer('cheren'),'Choose a game','bundle-bw');
  const cherenOptions=trainerMenu(cheren,'Choose a battle').options;
- assert.equal(cherenOptions.length,8);
+ assert.equal(cherenOptions.length,10);
  assert.equal(cherenOptions[1].label,'Rematch — Striaton City');
+ assert.ok(cherenOptions.some(option=>option.label==='Multi Battle Partner — Wellspring Cave'));
+ assert.ok(cherenOptions.some(option=>option.label==='Multi Battle Partner — Route 5'));
  const routeThree=cherenOptions.filter(option=>option.label==='Rematch — Route 3');
  assert.equal(routeThree.length,1);
  const routeThreeCard=await chooseTrainerOption(cheren,'Choose a battle',routeThree[0].value);
  const tepig=await chooseTrainerOption(routeThreeCard,'Choose your starter','tepig');
  assert.match(JSON.stringify(tepig.components),/Oshawott.*Moves:/);
+});
+
+test('all published rival parties resolve with their complete moves in each documented edition',()=>{
+ const versions=new Map();
+ for(const source of sourcedRivalBattles)for(const game of source.games){
+  const name=source.name.toLowerCase(),key=name+'|'+game;
+  if(!versions.has(key))versions.set(key,{name,game,count:0});
+  versions.get(key).count++;
+ }
+ for(const {name,game,count} of versions.values()){
+  const rows=trainerRecords(name,game).filter(row=>row.t.name.toLowerCase()===name);
+  assert.equal(rows.length,count,name+' in '+game);
+  assert.ok(rows.every(row=>row.t.sourcedRival&&row.t.source.startsWith('https://bulbapedia.bulbagarden.net/')&&
+   row.t.team.every(mon=>mon.moves.length&&mon.moves.every(move=>move.name))),name+' in '+game);
+ }
 });
 
 test('location references retain ROM moves and genuinely missing moves get an explicit label',()=>{
@@ -145,7 +167,7 @@ test('the trainer card filters by game, then battle, then the player’s starter
  card=await chooseTrainerOption(card,'Choose a game','bundle-oras');
  assert.match(headline(card),/Hoenn Route 103/);
  const route103=trainerMenu(card,'Choose a battle').options.filter(o=>o.label.includes('Route 103'));
- assert.ok(route103.some(o=>o.label.includes('Lv. 5'))&&route103.some(o=>o.label.includes('Lv. 48–50')));
+ assert.deepEqual(route103.map(o=>o.label),['First Battle — Route 103','Rematch (after the credits) — Route 103']);
  assert.ok(route103.every(o=>!o.label.includes('starter')));
 });
 
