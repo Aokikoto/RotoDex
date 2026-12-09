@@ -56,9 +56,12 @@ export function teamPicker({el,label,value,searchLabel,load,onChoose}){
 
  setValue(value);
  node.addEventListener('toggle',async()=>{
-  if(!node.open){options.replaceChildren();return;}
-  search.value='';
-  limit=pageSize;
+  if(!node.open){
+   search.value='';
+   limit=pageSize;
+   options.replaceChildren();
+   return;
+  }
   search.focus({preventScroll:true});
   if(!choices){
    status.textContent='Loading…';
