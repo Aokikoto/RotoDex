@@ -3,6 +3,7 @@ import {titledTrainer} from './trainer-roles.js';
 import {unovaTrainerInventory} from './unova-trainer-inventory.js';
 import {partySignature} from './trainer-source-reconcile.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
+import {frlgBlueReferenceBattle,isFrlg} from './frlg-blue-battles.js';
 
 const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[.’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -20,12 +21,14 @@ function trainerReferenceIndex(){
   if(!editionByTrainer.has(matching))editionByTrainer.set(matching,new Set());
   editionByTrainer.get(matching).add(record.game);
  }
- for(const row of trainerEncounters){
-  const [,editions,name,role,area,kind,,,,party]=row;
-  const exact=area.startsWith('Unova Route ')?editionByTrainer.get(editionKey(titledTrainer(name,role),area,kind,
+ for(const entry of trainerEncounters){
+  const [,editions,rawName,rawRole,area,kind,,,,party]=entry;
+  const exact=area.startsWith('Unova Route ')?editionByTrainer.get(editionKey(titledTrainer(rawName,rawRole),area,kind,
    readParty(party).map(([name,,level])=>[name,level]))):null;
   for(const edition of editions){
    if(exact&&!exact.has(edition))continue;
+   const row=isFrlg(edition)&&rawName==='Rival Blue'?[entry[0],editions,'Blue','Rival',...entry.slice(4)]:entry;
+   const [, ,name,role]=row;
    if(!rowsByEdition.has(edition))rowsByEdition.set(edition,[]);
    rowsByEdition.get(edition).push(row);
    if(!choicesByEdition.has(edition))choicesByEdition.set(edition,new Map());
@@ -65,14 +68,17 @@ export function referenceTrainerTitle(name,game){
 }
 
 function trainerRecord(row,game){
- const [id,,name,role,area,kind,condition,starter,reward,party,source]=row;
+ const [id,,name,role,rawArea,rawKind,condition,starter,reward,party,source]=row;
  const team=readParty(party).map(([name,id,level,ability,heldItem,types,moves])=>({
   name,id,level,ability,heldItem,types,moves:moves.map(name=>({name})),
  }));
- const battleLabel=trainerBattleKind(kind,condition)+' — '+area;
- const choiceLabel=condition?battleLabel+' · '+condition:battleLabel;
- return {key:key(area.split(' — ')[0]),v:{key:game,name:game},
-  t:{name,role,team,condition,starter,reward,source:trainerSources[source],encounterLocation:area},
+ const sourceUrl=trainerSources[source];
+ const stage=isFrlg(game)&&name==='Blue'?frlgBlueReferenceBattle(sourceUrl,team):null;
+ const area=stage?.area??rawArea,kind=stage?.kind??rawKind,note=stage?.note??condition;
+ const battleLabel=trainerBattleKind(kind,note)+' — '+area;
+ const choiceLabel=note?battleLabel+' · '+note:battleLabel;
+ return {key:stage?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
+  t:{name,role,team,condition:note,starter,reward,source:sourceUrl,encounterLocation:area},
   battle:'reference:'+id,battleLabel,choiceLabel,verified:true};
 }
 

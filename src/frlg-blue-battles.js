@@ -1,0 +1,37 @@
+// Each row starts at the Squirtle-opponent slot in pret/pokefirered's opponents.h.
+const scripts='https://github.com/pret/pokefirered/blob/ce6406d8c2eaf46d543c8a2606de0c3cb1951982/data/maps/';
+const guide='https://bulbapedia.bulbagarden.net/wiki/Blue_(game)/FireRed_and_LeafGreen';
+const pokearth='https://www.serebii.net/pokearth/kanto/3rd/';
+const stages=[
+ [326,'PalletTown_ProfessorOaksLab','pallet-town','Professor Oak’s Laboratory','First Battle','pallettown',5],
+ [329,'Route22','kanto-route-22','Kanto Route 22','Optional Early Battle','route22',9,
+  'West of Viridian City. Available before the Boulder Badge and until you battle Blue in Cerulean City.'],
+ [332,'CeruleanCity','cerulean-city','Cerulean City','Nugget Bridge Battle','route24',18],
+ [426,'SSAnne_2F_Corridor','ss-anne','S.S. Anne, 2F','Rival Battle','ssanne',20,
+  'This fight becomes unavailable if you reach Lavender Town before battling Blue here.'],
+ [429,'PokemonTower_2F','pokemon-tower','Pokémon Tower, 2F','Rival Battle','pokemontower',25],
+ [432,'SilphCo_7F','silph-co','Silph Co., 7F','Rival Battle','silphco',40],
+ [435,'Route22','kanto-route-22','Kanto Route 22','Mandatory Battle (after the Earth Badge)','route22',53,
+  'West of Viridian City. Required on the way to the Pokémon League after you defeat Giovanni at Viridian Gym.'],
+ [438,'PokemonLeague_ChampionsRoom','indigo-plateau','Indigo Plateau','Champion Battle','indigoplateau',63],
+ [739,'PokemonLeague_ChampionsRoom','indigo-plateau','Indigo Plateau','Champion Rematch','indigoplateau',75,
+  'After completing Celio’s Network Machine on the Sevii Islands'],
+];
+
+export const isFrlg=game=>game==='firered'||game==='leafgreen';
+const starters=['Charmander','Squirtle','Bulbasaur'];
+const bySlot=new Map();
+const byReference=new Map();
+for(const [first,map,key,area,kind,page,level,note] of stages){
+ const source=pokearth+page+'.shtml';
+ const role=kind.startsWith('Champion')?'Champion':'Rival';
+ const common={key,area,kind,role,note,sources:[scripts+map+'/scripts.inc',guide,source]};
+ byReference.set(source+'|'+level,common);
+ for(const [offset,starter] of starters.entries()){
+  const condition=['Player chose '+starter,note].filter(Boolean).join(' • ');
+  bySlot.set(String(first+offset),{...common,condition,starter,alias:'Blue',encounterLocation:area,verified:true});
+ }
+}
+
+export const frlgBlueArchiveBattle=id=>bySlot.get(String(id));
+export const frlgBlueReferenceBattle=(source,team)=>byReference.get(source+'|'+Math.max(...team.map(mon=>mon.level)));

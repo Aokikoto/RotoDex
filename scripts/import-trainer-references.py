@@ -106,6 +106,8 @@ def field(value):
 def trainer(title, region, group, place):
     title = title.replace('PKMN Trainer ', 'Pokémon Trainer ').replace('Pkmn Trainer ', 'Pokémon Trainer ')
     title = re.sub(r'\s*[♀♂]\s*', ' ', title).strip()
+    if group == 'FireRed & LeafGreen' and title == 'Rival Blue':
+        return 'Blue', 'Rival'
     prefix = next((r for r in ROLES if title.startswith(r+' ')), '')
     if prefix:
         name = title[len(prefix)+1:]

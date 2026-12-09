@@ -130,6 +130,38 @@ test('large trainer archives can reach battles beyond the first dropdown',async(
  assert.ok(battles.every(option=>option.label.length<=100&&!/^Page \d/.test(option.label)));
  assert.ok(trainerMenus(last).length<=5);
 });
+
+test('FRLG Blue exposes nine distinct fights in order, each with all three starter teams',async()=>{
+ const locations=['pallet-town','kanto-route-22','cerulean-city','ss-anne','pokemon-tower','silph-co','kanto-route-22','indigo-plateau','indigo-plateau'];
+ const starters={Bulbasaur:['Charmander','Charmeleon','Charizard'],Charmander:['Squirtle','Wartortle','Blastoise'],Squirtle:['Bulbasaur','Ivysaur','Venusaur']};
+ for(const game of ['firered','leafgreen','bundle-frlg']){
+  const records=trainerRecords('blue',game);
+  assert.equal(records.length,27,game);
+  assert.ok(records.every(row=>row.t.name==='Blue'&&row.reference));
+  for(const [starter,[first,middle,last]] of Object.entries(starters)){
+   const route=records.filter(row=>row.t.starter===starter);
+   assert.deepEqual(route.map(row=>row.key),locations);
+   assert.deepEqual(route.map(row=>row.t.team.at(-1).name),[first,first,first,middle,middle,last,last,last,last]);
+   assert.deepEqual(route.map(row=>row.t.reward),[80,144,288,720,900,1440,1908,6300,7500]);
+  }
+ }
+ let card=await chooseTrainerOption(await browseTrainer('blue'),'Choose a game','bundle-frlg');
+ const options=trainerMenu(card,'Choose a battle').options;
+ assert.deepEqual(options.map(o=>o.label),[
+  'First Battle — Professor Oak’s Laboratory','Optional Early Battle — Kanto Route 22','Nugget Bridge Battle — Cerulean City',
+  'Rival Battle — S.S. Anne, 2F','Rival Battle — Pokémon Tower, 2F','Rival Battle — Silph Co., 7F',
+  'Mandatory Battle (after the Earth Badge) — Kanto Route 22','Champion Battle — Indigo Plateau',
+  'Champion Rematch (after completing Celio’s Network Machine on the Sevii Islands) — Indigo Plateau',
+ ]);
+ card=await chooseTrainerOption(card,'Choose a battle',options[1].value);
+ assert.match(headline(card),/Optional Early Battle[\s\S]+West of Viridian City[\s\S]+Boulder Badge/);
+ card=await chooseTrainerOption(card,'Choose your starter','squirtle');
+ assert.match(JSON.stringify(card.components[0].components),/Bulbasaur • Lv. 9/);
+ card=await chooseTrainerOption(card,'Choose a battle',options[6].value);
+ assert.match(headline(card),/Mandatory Battle \(after the Earth Badge\)/);
+ assert.equal(trainerMenu(card,'Choose your starter').options.find(o=>o.default).value,'squirtle');
+ assert.match(JSON.stringify(card.components[0].components),/Venusaur • Lv. 53/);
+});
 test('starter alone preserves the selection across locations',async()=>{
  const filters={starter:'treecko'};
  const raw=await guideResult({},'trainer','may','emerald',origin,1,filters);

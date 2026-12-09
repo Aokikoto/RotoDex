@@ -26,6 +26,7 @@ import {japaneseKantoSources,kantoTrainerAreas,kantoTrainerInventory} from './ka
 import {archiveRole,titledTrainer} from './trainer-roles.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
 import {hgssCallHours,hgssCallPeriod,hgssGymRematches,hgssRematchSources} from './hgss-gym-rematches.js';
+import {frlgBlueArchiveBattle} from './frlg-blue-battles.js';
 const slug=s=>String(s??'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const kantoByFile=new Map(Object.entries(kantoTrainerInventory).map(([file,[,rows]])=>
  [file,new Map(rows.map(row=>[row[0],row]))]));
@@ -38,9 +39,11 @@ function legacyTrainerIndex(){
   const locations=kantoByFile.get(file);
   for(const row of rows){
    const kanto=locations?.get(row[7]);
+   const frlgBlue=file==='firered_leafgreen'?frlgBlueArchiveBattle(row[7]):null;
    if(locations&&!kanto&&row[4]==='Unused')continue;
    const keys=kanto?.[3]?[row[0],slug(kanto[3]),...kanto[3].split(' & ').map(slug)]:[row[0]];
-   for(const key of keys){const list=names.get(key)||[];list.push({file,row,kanto});names.set(key,list);}
+   if(frlgBlue)keys.push('blue');
+   for(const key of keys){const list=names.get(key)||[];list.push({file,row,kanto,frlgBlue});names.set(key,list);}
   }
  }
  for(const game of Object.keys(japaneseKantoSources))index.set(game,index.get('red'));
@@ -86,11 +89,12 @@ export function archiveNames(game){
  const records=legacyTrainerIndex().index.get(game);
  if(!records)return [];
  return [...records.keys()].filter(name=>records.get(name).some(record=>supportsVersion(record,game)&&
-  (!record.kanto?.[3]||name===record.row[0]||name===slug(record.kanto[3]))));
+  (!record.frlgBlue||name==='blue')&&(!record.kanto?.[3]||name===record.row[0]||name===slug(record.kanto[3]))));
 }
 export function archiveTrainerTitle(name,game){
  const records=archiveLookup(name,game).filter(record=>supportsVersion(record,game));
  const first=records.find(({file,row})=>archiveRole(file,row))||records[0];
+ if(first?.frlgBlue)return titledTrainer(first.frlgBlue.alias,first.frlgBlue.role);
  if(first?.kanto?.[3])return first.kanto[3];
  return first?titledTrainer(first.row[1],archiveRole(first.file,first.row)):null;
 }
@@ -127,6 +131,8 @@ for(const [first,rematch,,gym,city,day,period] of hgssGymRematches){
 }
 export function archiveEncounterLabel(file,row,ordinal,count,game){
  const [,display,rawName,trainerClass,location,,party,id,battleType]=row;
+ const frlgBlue=file==='firered_leafgreen'?frlgBlueArchiveBattle(id):null;
+ if(frlgBlue)return frlgBlue;
  const kanto=kantoByFile.get(file)?.get(id);
  if(kanto){
   const [,areaIndex,kind,alias,variant]=kanto;
@@ -173,13 +179,18 @@ export function archivedBattles(name,game){
   const tag=pwt?'PWT roster (tentative name match)':challenge?'Challenge Mode':'ROM archive';
   const source='https://github.com/Scotts-Thoughts/pokemon-data/blob/96107bb60fc031b699602483ce67fe201443af1d/trainers/'+file+'.js';
   const crossBenga=file==='black2_white2'&&row[0]==='benga'&&String(id)!==(game==='black-2'?'202':'201');
-  const condition=[encounter.referenceArea?null:tag+' • '+(trainerClass||rawName),encounter.condition,
+  const genericArchive=!encounter.referenceArea&&!encounter.encounterLocation;
+  const condition=[genericArchive?tag+' • '+(trainerClass||rawName):null,encounter.condition,
    crossBenga?'Requires exchanged facility key; first Area 10 visit before clearing the native facility':null,
-   !encounter.referenceArea&&rawName!==display?rawName:null,battleType&&battleType!=='single'?'Format: '+battleType:null,
+   genericArchive&&rawName!==display?rawName:null,battleType&&battleType!=='single'?'Format: '+battleType:null,
    pwt?'Pool, not a fixed party; trainer attribution provisional':null,
    !pwt&&!encounter.verified&&['red_blue','gold_silver','firered_leafgreen','diamond_pearl','heartgold_soulsilver','black_white','black2_white2','black2_white2_challenge'].includes(file)?'Combined-version data; individual version availability not confirmed':null,
    !pwt&&!location&&!encounter.verified?'Exact encounter location / availability not confirmed':null].filter(Boolean).join(' • ');
-  const t={name:encounter.alias||display,role:encounter.alias?null:archiveRole(file,row),reward,team:party.slice(0,6).map(([name,level,ability,heldItem,moves,id])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),...(id?{id}:{})})),condition,source,archive:true,...(encounter.starter?{starter:encounter.starter}:{}),...(encounter.sources?{extraSources:encounter.sources}:{}),...(encounter.verified&&file==='black2_white2'?{extraSources:[row[0]==='benga'?(String(id)==='201'?'https://bulbapedia.bulbagarden.net/wiki/White_Treehollow':'https://bulbapedia.bulbagarden.net/wiki/Black_Tower'):'https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City',row[0]==='benga'?'https://www.serebii.net/black2white2/bswth/':'https://bulbapedia.bulbagarden.net/wiki/Battle_Subway']}: {})};
+  const t={name:encounter.alias||display,role:encounter.role??(encounter.alias?null:archiveRole(file,row)),reward,
+   team:party.slice(0,6).map(([name,level,ability,heldItem,moves,id])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),...(id?{id}:{})})),
+   condition,source,archive:true,...(encounter.starter?{starter:encounter.starter}:{}),
+   ...(encounter.encounterLocation?{encounterLocation:encounter.encounterLocation}:{}),
+   ...(encounter.sources?{extraSources:encounter.sources}:{}),...(encounter.verified&&file==='black2_white2'?{extraSources:[row[0]==='benga'?(String(id)==='201'?'https://bulbapedia.bulbagarden.net/wiki/White_Treehollow':'https://bulbapedia.bulbagarden.net/wiki/Black_Tower'):'https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City',row[0]==='benga'?'https://www.serebii.net/black2white2/bswth/':'https://bulbapedia.bulbagarden.net/wiki/Battle_Subway']}: {})};
   const battleLabel=trainerBattleKind(encounter.kind,encounter.condition)+' — '+area;
   const window=encounter.callWindow;
   return {key:encounter.key||slug(area)||'unknown',v:{key:game,name:game},t,battle:'archive:'+file+':'+id,battleLabel,verified:encounter.verified,

@@ -11,9 +11,10 @@ const strong=(starters)=>starters.map((s,i)=>[s,starters[(i+1)%3]]);
 const weak=(starters)=>starters.map((s,i)=>[s,starters[(i+2)%3]]);
 const abilities={Bulbasaur:'Overgrow',Charmander:'Blaze',Squirtle:'Torrent',Chikorita:'Overgrow',Cyndaquil:'Blaze',Totodile:'Torrent',Treecko:'Overgrow',Torchic:'Blaze',Mudkip:'Torrent',Turtwig:'Overgrow',Chimchar:'Blaze',Piplup:'Torrent',Snivy:'Overgrow',Tepig:'Blaze',Oshawott:'Torrent',Rowlet:'Overgrow',Litten:'Blaze',Popplio:'Torrent',Grookey:'Overgrow',Scorbunny:'Blaze',Sobble:'Torrent',Sprigatito:'Overgrow',Fuecoco:'Blaze',Quaxly:'Torrent'};
 const starter=(name,level,modern=true)=>m(name,level,modern?abilities[name]:null);
+const frlgLabMoves={Bulbasaur:'Tackle|Growl',Charmander:'Scratch|Growl',Squirtle:'Tackle|Tail Whip'};
 for(const [player,opponent] of strong(['Bulbasaur','Charmander','Squirtle'])){
  add('red blue red-japan green-japan blue-japan','pallet-town','Professor Oak’s Laboratory','Blue',1,175,'Blue_(game)/Red,_Green,_and_Blue',[starter(opponent,5,false)],player);
- add('firered leafgreen','pallet-town','Professor Oak’s Laboratory','Blue',1,80,'Blue_(game)/FireRed_and_LeafGreen',[starter(opponent,5)],player);
+ add('firered leafgreen','pallet-town','Professor Oak’s Laboratory','Blue',1,80,'Blue_(game)/FireRed_and_LeafGreen',[m(opponent,5,abilities[opponent],frlgLabMoves[opponent])],player);
 }
 for(const [player,opponent] of strong(['Chikorita','Cyndaquil','Totodile'])){
  add('gold silver crystal','cherrygrove-city','Town outskirts','Silver',1,300,'Silver_(game)/Gold,_Silver,_and_Crystal',[starter(opponent,5,false)],player);
