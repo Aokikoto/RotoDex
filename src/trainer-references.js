@@ -34,8 +34,11 @@ function trainerReferenceIndex(){
    const hoenn=(edition==='ruby'||edition==='sapphire')&&Object.hasOwn(hoennRivalNames,rawName);
    // Pokéarth repeats May's Route 119 team in its Route 110 table.
    if(hoenn&&entry[0]==='693ef6cd514120e7')continue;
-   const alias=isFrlg(edition)&&rawName==='Rival Blue'?'Blue':hoenn?hoennRivalNames[rawName]:null;
-   const row=alias?[entry[0],editions,alias,'Rival',...entry.slice(4)]:entry;
+   const kantoRival=['red','blue','yellow','red-japan','green-japan','blue-japan'].includes(edition)&&
+    (rawName==='Rival Gary'||rawName==='Gary'&&rawRole==='Champion');
+   const kalosChampion=(edition==='x'||edition==='y')&&rawName==='Dianthe'&&rawRole==='Champion';
+   const alias=(isFrlg(edition)&&rawName==='Rival Blue')||kantoRival?'Blue':hoenn?hoennRivalNames[rawName]:kalosChampion?'Diantha':null;
+   const row=alias?[entry[0],editions,alias,rawRole||'Rival',...entry.slice(4)]:entry;
    const [, ,name,role]=row;
    if(!rowsByEdition.has(edition))rowsByEdition.set(edition,[]);
    rowsByEdition.get(edition).push(row);

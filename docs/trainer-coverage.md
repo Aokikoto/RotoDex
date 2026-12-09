@@ -44,6 +44,8 @@ The imported tables follow Bulbapedia where Pokéarth lists a different team. Ex
 
 Published character tables also supply 283 party variants for Silver, Bianca, Hugh, N, Calem, Serena, Hau, Gladion, and Trace. Silver has seven documented encounters in Gold, Silver, and Crystal and eight in HeartGold and SoulSilver, including the Dragon’s Den partnership. His Indigo Plateau rematch is available on Mondays and Wednesdays. Trace’s version-specific teams are selectable inside the battle dropdown. [Silver in Gold, Silver, and Crystal](https://bulbapedia.bulbagarden.net/wiki/Silver_(game)/Gold,_Silver,_and_Crystal) · [Silver in HeartGold and SoulSilver](https://www.serebii.net/heartgoldsoulsilver/rival.shtml) · [Character party tables](../public/sourced-rival-battles.js)
 
+An additional 104 variants come from published profiles for Blue, Blaine, Agatha, Clair, Lance, Roxanne, Sidney, Phoebe, Tate & Liza, Diantha, Archie, and Maxie. Blue’s Yellow teams are identified by Eevee’s evolution in the battle dropdown. The Hoenn bosses follow the edition in which the player faces them. [Blue in Yellow](https://bulbapedia.bulbagarden.net/wiki/Blue_(game)/Yellow) · [Diantha](https://bulbapedia.bulbagarden.net/wiki/Diantha) · [Archie](https://bulbapedia.bulbagarden.net/wiki/Archie) · [Maxie](https://bulbapedia.bulbagarden.net/wiki/Maxie)
+
 An edition can have records even while some battles are missing. Japanese Kanto uses explicitly grouped source tables. Older combined-version archive slots, remaining battle facility pools, exact story or rematch unlocks, source discrepancies and unmapped venue details still require reconciliation. The strict audit continues to fail while every edition's independent inventory is incomplete.
 
 ## Refresh and audit

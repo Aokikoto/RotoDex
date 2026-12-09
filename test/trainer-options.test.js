@@ -174,6 +174,22 @@ test('version-dependent teams are available from the battle selector without a t
  assert.equal(trainerMenus(other).length,2);
 });
 
+test('published profiles replace duplicate aliases and exclude opposing-version boss fights',async()=>{
+ assert.deepEqual(trainerRecords('rival-gary','red'),trainerRecords('blue','red'));
+ assert.equal(trainerRecords('blue','red').length,24);
+ assert.equal(trainerRecords('blue','yellow').length,16);
+ assert.ok(trainerRecords('blue','yellow').every(row=>!row.t.starter));
+ assert.deepEqual(trainerRecords('dianthe','x'),trainerRecords('diantha','x'));
+ assert.equal(trainerRecords('diantha','x').length,6);
+ assert.deepEqual(trainerRecords('archie','ruby'),[]);
+ assert.deepEqual(trainerRecords('maxie','sapphire'),[]);
+ assert.equal(trainerRecords('archie','sapphire').length,2);
+ assert.equal(trainerRecords('maxie','ruby').length,2);
+ const tateAndLiza=await browseTrainer('Tate & Liza');
+ assert.match(headline(tateAndLiza),/Tate & Liza/);
+ assert.equal(trainerMenu(tateAndLiza,'Choose your starter'),undefined);
+});
+
 test('location references retain ROM moves and genuinely missing moves get an explicit label',()=>{
  const falkner=trainerRecords('falkner','gold').find(row=>row.reference&&row.key==='violet-city');
  assert.deepEqual(falkner.t.team[0].moves.map(move=>move.name),['Tackle','Mud-Slap']);

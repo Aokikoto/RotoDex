@@ -3,7 +3,7 @@ import {sourcedRivalBattles} from './sourced-rival-battles.js';
 // Selected independently structured game facts. Each starter alternative is a separate battle record.
 // Sources identify the specific game's battle tables; this is not a complete rival archive.
 const bulb='https://bulbapedia.bulbagarden.net/wiki/';
-const ids={"Lotad":270,"Torkoal":324,"Pelipper":279,"Ludicolo":272,"Tropius":357,"Wingull":278,"Lombre":271,"Slugma":218,"Combusken":256,"Marshtomp":259,"Grovyle":253,"Starly":396,"Purrloin":509,"Pidove":519,"Timburr":532,"Tympole":535,"Eevee":133,"Pikachu":25,"Wooloo":831,"Bulbasaur":1,"Charmander":4,"Squirtle":7,"Chikorita":152,"Cyndaquil":155,"Totodile":158,"Treecko":252,"Torchic":255,"Mudkip":258,"Turtwig":387,"Chimchar":390,"Piplup":393,"Snivy":495,"Tepig":498,"Oshawott":501,"Rowlet":722,"Litten":725,"Popplio":728,"Grookey":810,"Scorbunny":813,"Sobble":816,"Sprigatito":906,"Fuecoco":909,"Quaxly":912};
+const ids={Bulbasaur:1,Charmander:4,Squirtle:7,Wooloo:831,Grookey:810,Scorbunny:813,Sobble:816,Sprigatito:906,Fuecoco:909,Quaxly:912};
 const m=(name,level,ability,moves)=>({name,id:ids[name],level,...(ability?{ability}:{}),...(moves?{moves:moves.split('|').map(name=>({name}))}:{})});
 const records=[];
 const add=(games,location,area,name,order,reward,source,team,starter=null,condition=null,extra={})=>{
@@ -11,11 +11,10 @@ const add=(games,location,area,name,order,reward,source,team,starter=null,condit
 };
 const strong=(starters)=>starters.map((s,i)=>[s,starters[(i+1)%3]]);
 const weak=(starters)=>starters.map((s,i)=>[s,starters[(i+2)%3]]);
-const abilities={Bulbasaur:'Overgrow',Charmander:'Blaze',Squirtle:'Torrent',Chikorita:'Overgrow',Cyndaquil:'Blaze',Totodile:'Torrent',Treecko:'Overgrow',Torchic:'Blaze',Mudkip:'Torrent',Turtwig:'Overgrow',Chimchar:'Blaze',Piplup:'Torrent',Snivy:'Overgrow',Tepig:'Blaze',Oshawott:'Torrent',Rowlet:'Overgrow',Litten:'Blaze',Popplio:'Torrent',Grookey:'Overgrow',Scorbunny:'Blaze',Sobble:'Torrent',Sprigatito:'Overgrow',Fuecoco:'Blaze',Quaxly:'Torrent'};
-const starter=(name,level,modern=true)=>m(name,level,modern?abilities[name]:null);
+const abilities={Bulbasaur:'Overgrow',Charmander:'Blaze',Squirtle:'Torrent',Grookey:'Overgrow',Scorbunny:'Blaze',Sobble:'Torrent',Sprigatito:'Overgrow',Fuecoco:'Blaze',Quaxly:'Torrent'};
+const starter=(name,level)=>m(name,level,abilities[name]);
 const frlgLabMoves={Bulbasaur:'Tackle|Growl',Charmander:'Scratch|Growl',Squirtle:'Tackle|Tail Whip'};
 for(const [player,opponent] of strong(['Bulbasaur','Charmander','Squirtle'])){
- add('red blue red-japan green-japan blue-japan','pallet-town','Professor Oak’s Laboratory','Blue',1,175,'Blue_(game)/Red,_Green,_and_Blue',[starter(opponent,5,false)],player);
  add('firered leafgreen','pallet-town','Professor Oak’s Laboratory','Blue',1,80,'Blue_(game)/FireRed_and_LeafGreen',[m(opponent,5,abilities[opponent],frlgLabMoves[opponent])],player);
 }
 for(const [player,opponent] of weak(['Grookey','Scorbunny','Sobble']))add('sword shield','postwick','Hop’s house','Hop',1,400,'Hop/Sword_and_Shield',[m('Wooloo',3,'Run Away','Tackle'),starter(opponent,5)],player);

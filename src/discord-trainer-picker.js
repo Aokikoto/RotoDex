@@ -1,7 +1,7 @@
 import {renderTrainerRecords,trainerRecords} from './discord-guides.js';
 import {mapGameBundles,releaseName} from './map-game-bundles.js';
 import {LookupError,normalize} from './pokeapi.js';
-import {preferredTrainerKey,preferredTrainerTitle,titledTrainer,trainerNameFitsBundle,trainerRecordKey} from './trainer-roles.js';
+import {preferredTrainerTitle,titledTrainer,trainerLookupKey,trainerNameFitsBundle,trainerRecordKey} from './trainer-roles.js';
 
 function levelRange(records){
  const levels=records.flatMap(row=>row.t.team.map(mon=>mon.level)).filter(Number.isFinite);
@@ -70,7 +70,7 @@ function starterTeams(records){
 }
 
 export function trainerPickerResult(name,game,origin,filters){
- const key=preferredTrainerKey(normalize(name));
+ const key=trainerLookupKey(name);
  const recordKey=trainerRecordKey(key);
  const games=new Map();
  for(const {id} of mapGameBundles){

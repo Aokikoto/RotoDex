@@ -1,3 +1,5 @@
+import {normalize} from './pokeapi.js';
+
 // Roles describe the encounter, not a character's permanent occupation.
 const frontier=['Factory Head','Arena Tycoon','Dome Ace','Palace Maven','Pike Queen','Pyramid King','Salon Maiden','Tower Tycoon','Arcade Star','Castle Valet','Hall Matron'];
 const gen1Gyms=new Set(['brock','misty','lt.surge','erika','koga','sabrina','blaine']);
@@ -65,10 +67,17 @@ const primaryAliases={
  'pokemon-trainer-brendan':'brendan','pokemon-trainer-may':'may','pokemon-trainer-wally':'wally','pokémon-trainer-brendan':'brendan',
  'pokémon-trainer-may':'may','pokémon-trainer-wally':'wally',
  'rival-blue':'blue','champion-blue':'blue','gym-leader-blue':'blue','pokemon-trainer-blue':'blue','pokémon-trainer-blue':'blue',
+ 'rival-gary':'blue','champion-gary':'blue',dianthe:'diantha','tate-liza':'tate-and-liza','liza-and-tate':'tate-and-liza','liza-tate':'tate-and-liza',
  'gym-leader-koga':'koga','elite-four-koga':'koga',
  'champion-steven':'steven','pokemon-trainer-steven':'steven','pokémon-trainer-steven':'steven','steven-stone':'steven',
 };
 export const preferredTrainerKey=key=>Object.hasOwn(primaryAliases,key)?primaryAliases[key]:key;
+export const trainerLookupKey=value=>preferredTrainerKey(normalize(String(value??'').replace(/\s*&\s*/g,' ')));
+
+// The opposing faction's leader is an ally in these editions. Published
+// character tables list their playable opposing battles in the other game.
+const allyEditions={archie:['ruby','omega-ruby'],maxie:['sapphire','alpha-sapphire']};
+export const trainerBattlesInEdition=(name,game)=>!(Object.hasOwn(allyEditions,name)&&allyEditions[name].includes(game));
 
 export function trainerRecordKey(key){
  if(!key.endsWith(sharedNameSuffix))return key;
