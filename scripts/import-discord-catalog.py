@@ -15,6 +15,20 @@ CSV = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/5787c890a4d0650e4c624bf
 SPINOFF = {'colosseum', 'xd', 'champions'}
 ABILITY_INACTIVE = {'lets-go-pikachu-lets-go-eevee', 'legends-arceus', 'legends-za', 'mega-dimension'}
 
+# Item classes documented as held in the core games.
+# https://bulbapedia.bulbagarden.net/wiki/Held_item#List_of_held_items
+HELD_ITEM_CATEGORIES = {
+    'effort-drop', 'medicine', 'other', 'in-a-pinch', 'picky-healing', 'type-protection', 'baking-only',
+    'held-items', 'choice', 'effort-training', 'bad-held-items', 'training', 'plates', 'species-specific',
+    'type-enhancement', 'all-mail', 'scarves', 'jewels', 'mega-stones', 'memories', 'z-crystals',
+}
+# PokéAPI groups these with consumables or Key Items, but they work when held in documented games.
+HELD_ITEM_ADDITIONS = {'berry-juice', 'adamant-crystal', 'lustrous-globe', 'griseous-core'}
+HELD_ITEM_EXCLUSIONS = {
+    'blank-plate', 'legend-plate', 'fairy-gem', 'pass-orb',
+    'red-nectar', 'yellow-nectar', 'pink-nectar', 'purple-nectar',
+}
+
 
 def cached(cache, filename, url):
     target = cache / filename
@@ -91,6 +105,18 @@ def machine_names(cache, moves, groups):
     return names
 
 
+def team_held_items(cache, item_rows):
+    categories = {row['id']: row['identifier'] for row in csv_rows(cache, 'item_categories')}
+    evolution_items = {row['held_item_id'] for row in csv_rows(cache, 'pokemon_evolution') if row['held_item_id']}
+    eligible = HELD_ITEM_ADDITIONS | {
+        row['identifier'] for row in csv_rows(cache, 'items')
+        if categories[row['category_id']] in HELD_ITEM_CATEGORIES
+        or (categories[row['category_id']] == 'evolution' and row['id'] in evolution_items)
+    }
+    eligible -= HELD_ITEM_EXCLUSIONS
+    return list(dict.fromkeys(key for key, *_ in item_rows if key in eligible))
+
+
 def search_catalog(cache, groups, species, forms, pokemon):
     categories = subprocess.check_output(['node', '--input-type=module', '-e',
         "import {categories} from './public/catalog.js'; console.log(JSON.stringify(categories));"], cwd=ROOT)
@@ -129,8 +155,9 @@ def search_catalog(cache, groups, species, forms, pokemon):
             id_alias = identifier if key != identifier else ''
             rows.append([key, id_alias, display] if display else [key, id_alias])
         output[category] = rows
-    write_asset('discord-catalog.json', output)
     print(f"Autocomplete covers {sum(map(len, output.values()))} entries across {len(categories)} upstream categories.")
+    output['team-held-items'] = team_held_items(cache, output['item'])
+    write_asset('discord-catalog.json', output)
 
 
 def ability_catalog(cache, groups, pokemon):

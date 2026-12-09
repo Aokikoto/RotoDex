@@ -1,4 +1,4 @@
-import {emptySlot,moveOptions,formatName,exportTeam,teamTypes,teamChoices,searchTeamChoices} from './team-model.js';
+import {emptySlot,moveOptions,formatName,exportTeam,teamTypes,teamChoices,teamHeldItemChoices} from './team-model.js';
 import {teamPicker} from './team-picker.js';
 import {colors} from './item-art.js';
 
@@ -73,8 +73,7 @@ function catalog(){
  if(!catalogRequest)catalogRequest=fetch('/discord-catalog.json').then(async response=>{
   if(!response.ok)throw Error('Team choices unavailable');
   const data=await response.json();
-  const [noItem]=teamChoices([['',null,'No held item','none']]);
-  return {pokemon:teamChoices(data.pokemon),item:[noItem,...teamChoices(data.item)],nature:teamChoices(data.nature)};
+  return {pokemon:teamChoices(data.pokemon),item:teamHeldItemChoices(data),nature:teamChoices(data.nature)};
  }).catch(error=>{catalogRequest=undefined;throw error;});
  return catalogRequest;
 }

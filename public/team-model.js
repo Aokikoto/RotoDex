@@ -10,6 +10,13 @@ export function teamChoices(rows){
  })).sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true}));
 }
 
+export function teamHeldItemChoices(catalog){
+ const keys=new Set(catalog['team-held-items']);
+ const items=catalog.item.filter(([key])=>keys.delete(key));
+ const [noItem]=teamChoices([['',null,'No held item','none']]);
+ return [noItem,...teamChoices(items)];
+}
+
 export function searchTeamChoices(choices,input){
  const query=searchKey(input);
  if(!query)return choices;
