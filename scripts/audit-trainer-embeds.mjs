@@ -20,6 +20,7 @@ const trainerKey=value=>nameKey(String(value??'').replace(/^(.+) the (.+)$/i,'$2
  .replace(/^(?:gym leader|elite four|champion|rival|pokémon trainer|team rocket boss)\s+/i,'')
  .replace(/^(Jr\.? Trainer|Cooltrainer)\s+([MF])\b/i,(_,role,sex)=>role+(sex.toUpperCase()==='M'?'♂':'♀'))
  .replace(/^Fisher$/i,'Fisherman').replace(/\bSwimmer\s+(?:[MF]\b|[♀♂])/i,'Swimmer')
+ .replace(/^(?:Businessman|Office Lady)\s+/i,'Office Worker ')
  .replace(/\bSwimmer\s*[♀♂]/i,'Swimmer').replace(/\s+and\s+/gi,' & '));
 const hisuiName=value=>trainerLookupKey(value.replace(/^Survey Corps[’']? |^Clan Leader /i,''));
 const areaKey=value=>nameKey(String(value??'')
@@ -77,7 +78,8 @@ const editions=games.map(game=>{
   }
  }
  const visible=[...cards.values()];
- const identity=game==='legends-arceus'?hisuiName:trainerKey;
+ const identity=game==='legends-arceus'?hisuiName:game.startsWith('the-indigo-disk-')?
+  value=>trainerKey(value.replace(/^(.*) the Student$/i,'$1').replace(/^(?:League Club|Student)\s+/i,'')):trainerKey;
  const visibleByTrainer=Map.groupBy(visible,card=>identity(card.trainer));
  const pending=visible.filter(card=>card.flags.length);
  const flags={};

@@ -356,8 +356,8 @@ test('Paldea DLC trainer slots use their documented names, venues and edition ba
  const card=trainerMessage('imani','bundle-sv',origin,1,{emojiIds:{'the-indigo-disk-scarlet':'101','the-indigo-disk-violet':'102'}});
  assert.match(card.embeds[0].description,/<:rd_the_indigo_disk_scarlet:101> <:rd_the_indigo_disk_violet:102>/);
  assert.equal(trainerRecords('perrin','bundle-sv')[0].t.name,'Perrin');
- assert.deepEqual(trainerRecords('crispin','bundle-sv').map(row=>row.battleLabel),
-  ['Double Battle — Savanna Biome','Special Coach Battle — League Club Room']);
+ assert.deepEqual(trainerRecords('crispin','bundle-sv').map(row=>row.choiceLabel),
+  ['BB League Elite Four Battle — Savanna Plaza','Daily Rematch — League Club Room']);
 });
 
 test('Paldea trainers preserve starter, academy edition, tournament progression and raid scaling',()=>{
@@ -424,6 +424,33 @@ test('Kitakami story stages, clan battles and Mochi Mayhem pairings retain the p
  const search=name=>nativeChoices('trainer',[{name:'game',value:'bundle-sv'},{name:'name',value:name,focused:true}]);
  assert.deepEqual(search('yukito'),[{name:'Yukito & Hideko',value:'yukito-hideko'}]);
  assert.deepEqual(search('shige'),[{name:'Shige & Aya',value:'shige-aya'}]);
+});
+
+test('Blueberry battles preserve the trial venues, daily rematches and secret director battle',()=>{
+ for(const game of ['the-indigo-disk-scarlet','the-indigo-disk-violet']){
+  const lacey=trainerRecords('lacey',game);
+  assert.deepEqual(lacey.map(row=>row.t.encounterLocation),[
+   'Blueberry Academy, Entrance','Coastal Plaza','League Club Room',
+  ]);
+  assert.deepEqual(lacey.map(row=>row.t.team.at(-1).level),[70,80,85]);
+  assert.match(lacey[2].t.condition,/once per day/);
+  for(const [name,plaza] of [['crispin','Savanna'],['amarys','Canyon'],['drayton','Polar']]){
+   const rows=trainerRecords(name,game);
+   assert.equal(rows[0].t.encounterLocation,plaza+' Plaza');
+   assert.equal(rows[1].t.encounterLocation,'League Club Room');
+   assert.ok(rows.every(row=>row.t.team.every(mon=>mon.moves.length)));
+  }
+  const kieran=trainerRecords('kieran',game);
+  assert.deepEqual(kieran.map(row=>row.t.team.length),[6,1,5,6]);
+  assert.equal(kieran[1].t.team[0].name,'Terapagos');
+  assert.match(kieran[2].choiceLabel,/Terapagos Multi Battle Partner/);
+  const [cyrano]=trainerRecords('saffron',game);
+  assert.match(cyrano.choiceLabel,/Secret Double Battle \(as Saffron\)/);
+  assert.match(cyrano.t.condition,/Trade with ten other special coaches/);
+  assert.equal(cyrano.t.team.at(-1).teraType,'Rock');
+  assert.equal(trainerRecords('nemona',game).length,3);
+ }
+ assert.deepEqual(trainerRecords('cyrano','scarlet'),[]);
 });
 
 test('Legends Z-A and DLC opponents are searchable through the existing trainer menus',()=>{

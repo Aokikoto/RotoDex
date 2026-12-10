@@ -127,6 +127,9 @@ const primaryAliases={
  'grandfather-yukito':'yukito-hideko','grandpa-yukito':'yukito-hideko',
  'grandmother-hideko':'yukito-hideko','grandma-hideko':'yukito-hideko',gfather:'yukito-hideko',ggmother:'yukito-hideko',
  kunitua:'kunitsuna',munetika:'munechika',kanemitu:'kanemitsu',kotetu:'kotetsu',
+ shiano:'cyrano',saffron:'cyrano','blueberry-academy-director-cyrano':'cyrano',
+ 'bb-league-elite-four-lacey':'lacey','bb-league-elite-four-crispin':'crispin',
+ 'bb-league-elite-four-amarys':'amarys','bb-league-elite-four-drayton':'drayton',
 };
 export const trainerClassKey=key=>key.replace(/^cool-trainer(?=-|$)/,'cooltrainer')
  .replace(/^(pokefan|swimmer|cooltrainer)[mf](?=-)/,'$1');

@@ -30,6 +30,8 @@ const slug=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const index=new Map(),canonical=new Map(),unlisted=new Map(),identityCounts=new Map();
 const indexed=new Set();
 const kitakamiLegacySlots=new Set(['493','596','598','609','610','611','612','613','614','615','616']);
+// Published Blueberry coach profiles replace these entries, which lacked DLC membership.
+const blueberryCoachSlots=new Set(['709','717','719','720','721','722','725','726','728','729','743']);
 const archiveGame=game=>mapExpansions[game]?.[0]??game;
 const internalPaldea=row=>/^(?:area\d+-dlc[12]-|(?:dragon|fairy|hono)challenge-|s2-side-villager|trainer-\d+$)/.test(row[0])||
  Number(row[7])>=529&&/^(?:suguri|sazare|nea|zeiyu|kakitubata|taro|nerine|akamatu|gfather|ggmother)$/.test(row[0]);
@@ -45,7 +47,7 @@ function indexTrainers(edition){
   if(game==='alpha-sapphire'&&['maxie','tabitha','courtney'].includes(row[0])&&/^Team Magma/.test(row[4]||''))continue;
   if(game.startsWith('ultra-')&&row[0]==='grunt'&&!row[4]&&row[6].every(([,level])=>level===61||level===62))continue;
   if(Object.hasOwn(paldeaTrainerIdentities,game)&&
-   (/^raid-partner-\d{2}$/.test(row[0])||kitakamiLegacySlots.has(row[7])))continue;
+   (/^raid-partner-\d{2}$/.test(row[0])||kitakamiLegacySlots.has(row[7])||blueberryCoachSlots.has(row[7])))continue;
   const identity=paldeaTrainerIdentities[game]?.[row[7]];
   const edition=identity?.[6]??game;
   if(!index.has(edition))index.set(edition,new Map());
