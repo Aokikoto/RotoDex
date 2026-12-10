@@ -25,8 +25,9 @@ GAMES = {
     'diamond and pearl': 'diamond pearl', 'platinum': 'platinum', 'heartgold and soulsilver': 'heartgold soulsilver',
     'black and white': 'black white', 'black': 'black', 'white': 'white',
     'black 2 and white 2': 'black-2 white-2', 'x and y': 'x y',
-    'omega ruby and alpha sapphire': 'omega-ruby alpha-sapphire', 'sun and moon': 'sun moon',
+    'omega ruby and alpha sapphire': 'omega-ruby alpha-sapphire', 'sun and moon': 'sun moon', 'sun': 'sun', 'moon': 'moon',
     'ultra sun and ultra moon': 'ultra-sun ultra-moon', 'let\'s go, pikachu! and let\'s go, eevee!': 'lets-go-pikachu lets-go-eevee',
+    'ultra sun': 'ultra-sun', 'ultra moon': 'ultra-moon',
     'let\'s go, pikachu!': 'lets-go-pikachu', 'let\'s go, eevee!': 'lets-go-eevee',
     'sword and shield': 'sword shield', 'brilliant diamond and shining pearl': 'brilliant-diamond shining-pearl',
     'legends: arceus': 'legends-arceus', 'scarlet and violet': 'scarlet violet', 'legends: z-a': 'legends-za',
@@ -121,7 +122,7 @@ def trainer_details(cell, region):
         rematches = [label for label in labels if re.search(r'\brematch(?: onwards?)?$', label, re.I)]
         restrictions = [text(node) for node in cell.xpath('.//small') if text(node).startswith(('Requires ', 'Potential Double Battle ', 'Potential Multi or Double Battle '))]
         condition = ' • '.join(filter(None, [condition, *restrictions])) or None
-    partners = cell.xpath('.//sup[a[@title="Double Battle"]]') if region == 'sinnoh' else []
+    partners = cell.xpath('.//sup[a[@title="Double Battle"]] | .//small[a[@title="Double Battle"]]') if region in ('sinnoh','alola') else []
     return {'unused':'Unused' in labels,'rematches':rematches,'condition':condition,
             'callWindow':' '.join((days[0],periods[0])) if days and periods else None,
             'partner':text(partners[0]).removeprefix('Double Battle with ') if partners else None}
@@ -133,12 +134,15 @@ def encounter_rows(table, issues, region):
     edition_marks = []
     details = {}
     day = None
+    room = None
     for row in direct_rows(table)[1:]:
         cells = row.xpath('./td')
         if not cells:
             heading = text(row)
             if region == 'sinnoh' and heading in ('Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'):
                 day = heading
+            if region == 'alola' and not remaining and row.xpath('./th[@colspan="2"]'):
+                room = heading or None
             continue
         if remaining == 0:
             if len(cells) != 2:
@@ -149,7 +153,7 @@ def encounter_rows(table, issues, region):
             edition_marks = []
             if heading:
                 edition_marks = [(text(mark), mark.get('title', '')) for mark in heading[0].xpath('.//sup[contains(@class,"noexcerpt")]/a')]
-                details = trainer_details(cells[0], region) if region in ('johto', 'hoenn', 'sinnoh') else {}
+                details = trainer_details(cells[0], region) if region in ('johto', 'hoenn', 'sinnoh', 'alola') else {}
                 for mark in heading[0].xpath('.//sup'):
                     mark.drop_tree()
                 name = text(heading[0]).rstrip('*')
@@ -184,7 +188,7 @@ def encounter_rows(table, issues, region):
             for variant in range(variants):
                 roster = [[species, levels[variant] if len(levels)>1 else levels[0]] for species, levels in party]
                 stage = stages[variant] if variant < len(stages) else None
-                yield name, roster, edition_marks, {**details,'stage':stage,'day':day}
+                yield name, roster, edition_marks, {**details,'stage':stage,'day':day,'room':room}
 
 
 def read_location(file, title, paths, issues):
@@ -196,7 +200,11 @@ def read_location(file, title, paths, issues):
         issues['page without a Trainers heading'] += 1
         return
     for heading in encounter_headings:
-        directories = {0: UNOVA_EXCLUSIVE_AREAS.get(title) if region == 'unova' else REGION_DEFAULTS.get(region)}
+        default_games = UNOVA_EXCLUSIVE_AREAS.get(title) if region == 'unova' else REGION_DEFAULTS.get(region)
+        rocket_castle = title == "Team_Rocket's_Castle"
+        if rocket_castle:
+            default_games = 'ultra-sun ultra-moon'
+        directories = {0: default_games}
         floors = {}
         voyages = {}
         segments = {}
@@ -227,6 +235,8 @@ def read_location(file, title, paths, issues):
                         segments[depth] = text(element)
                     elif depth == rank+2 and depth not in floors:
                         floors[depth] = text(element)
+                if (rocket_castle and depth == rank+1) or (title == 'Aether_Paradise' and depth == rank+2):
+                    segments[depth] = text(element)
                 if area == 'SS Aqua' and section in ('first voyage','olivine city to vermilion city','vermilion city to olivine city'):
                     voyages[depth] = text(element)
                 continue

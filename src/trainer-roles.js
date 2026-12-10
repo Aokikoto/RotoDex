@@ -64,6 +64,7 @@ const primaryTitles={
  shelly:'Team Aqua Admin Shelly',matt:'Team Aqua Admin Matt',
  mars:'Team Galactic Commander Mars',jupiter:'Team Galactic Commander Jupiter',
  saturn:'Team Galactic Commander Saturn',cyrus:'Team Galactic Boss Cyrus',
+ guzma:'Team Skull Boss Guzma',plumeria:'Team Skull Admin Plumeria',ilima:'Trial Captain Ilima',
 };
 // These story characters share a name with unrelated route or facility trainers.
 const hoennAdminGames=['bundle-rs','bundle-emerald','bundle-oras'];
@@ -94,6 +95,8 @@ const primaryAliases={
  'commander-saturn':'saturn','leader-saturn':'saturn','team-galactic-commander-saturn':'saturn','team-galactic-saturn':'saturn',
  'galactic-boss-cyrus':'cyrus','boss-cyrus':'cyrus','team-galactic-boss-cyrus':'cyrus','team-galactic-cyrus':'cyrus',
  'pokemon-ranger-m-cyrus':'pokemon-ranger-cyrus',
+ 'team-skull-boss-guzma':'guzma','team-skull-admin-plumeria':'plumeria','trial-captain-ilima':'ilima','captain-ilima':'ilima',
+ 'ultra-recon-squad-dulse':'dulse','ultra-recon-squad-soliera':'soliera',
 };
 export const trainerClassKey=key=>key.replace(/^cool-trainer(?=-|$)/,'cooltrainer')
  .replace(/^(pokefan|swimmer|cooltrainer)[mf](?=-)/,'$1');
@@ -105,6 +108,7 @@ export const curatedTrainerKey=t=>trainerLookupKey(t.trainerKey??t.name);
 const nonBattleEditions={
  archie:['ruby','omega-ruby'],maxie:['sapphire','alpha-sapphire'],tabitha:['sapphire','alpha-sapphire'],
  courtney:['sapphire','emerald','alpha-sapphire'],shelly:['ruby','omega-ruby'],matt:['ruby','omega-ruby'],
+ dulse:['ultra-moon'],soliera:['ultra-sun'],
 };
 // Johto's six class-only slots are now indexed by their documented counterparts.
 const johtoExecutiveSlots=new Set(['executivem','executivef','rocket-executive']);

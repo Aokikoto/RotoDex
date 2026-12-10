@@ -104,6 +104,35 @@ test('Kalos Chateau teams use their titles, ranks, moves and form sprites',()=>{
  }
 });
 
+test('Alola story profiles preserve edition, stage, and starter-dependent moves',()=>{
+ const places=['Seaward Cave','Paniola Ranch','Aether Paradise','Vast Poni Canyon'];
+ for(const [game,opponent,other] of [['ultra-sun','dulse','soliera'],['ultra-moon','soliera','dulse']]){
+  assert.deepEqual(trainerRecords(opponent,game).map(row=>row.t.encounterLocation),places);
+  assert.deepEqual(trainerRecords(other,game),[]);
+  const grunts=trainerRecords('team-rainbow-rocket-grunt',game).filter(row=>row.t.sourcedRival);
+  assert.equal(grunts.length,35);
+  const entrance=grunts.find(row=>row.battleLabel.includes('Entrance Room'));
+  assert.match(entrance.choiceLabel,/Double Battle/);
+  assert.deepEqual(entrance.t.team.map(mon=>[mon.name,mon.trainer,mon.moves.length]),[
+   ['Raticate','First Grunt',4],['Fearow','Second Grunt',4],
+  ]);
+  const guzma=trainerRecords('guzma',game).filter(row=>row.t.sourcedRival);
+  assert.equal(guzma.length,5);
+  assert.equal(guzma[0].t.role,'Team Skull Boss');
+  assert.match(guzma[3].choiceLabel,/Multi Battle Partner/);
+  assert.equal(guzma[4].t.role,'Pokémon Trainer');
+ }
+ for(const [starter,move] of [['rowlet','Ember'],['litten','Water Gun'],['popplio','Leafage']]){
+  const selected=trainerPickerResult('ilima','bundle-sm',origin,{starter});
+  assert.equal(selected.trainerSelection.battles.length,2);
+  assert.equal(selected.trainerSelection.starters.length,3);
+  assert.match(selected.embeds.at(-1).description,new RegExp(move));
+ }
+ const rematch=trainerPickerResult('ilima','bundle-sm',origin,{trainerBattle:2});
+ assert.deepEqual(rematch.trainerSelection.starters,[]);
+ assert.match(rematch.embeds[0].description,/Hala/);
+});
+
 test('the references cover every main-series edition and DLC with valid source teams',()=>{
  for(const game of gameVersions)assert.ok(referenceTrainerCount(game)>0,game);
  for(const [id,editions,name,,area,kind,,,,team,source] of trainerEncounters){

@@ -9,6 +9,7 @@ import {trainerBattleKind} from './trainer-battle-labels.js';
 import {paldeaTrainerIdentities} from './paldea-trainer-identities.js';
 import {hoennTrainerReview} from '../public/hoenn-trainer-review.js';
 import {kalosTrainerReview} from '../public/kalos-trainer-review.js';
+import {alolaTrainerReview} from '../public/alola-trainer-review.js';
 import {battlePokemonName} from './pokemon-battle-typing.js';
 import data0 from './modern-archive/x.js';
 import data1 from './modern-archive/y.js';
@@ -40,6 +41,7 @@ function indexTrainers(edition){
   if(game==='shield'&&['bea','gordie'].includes(row[0]))continue;
   if(game==='omega-ruby'&&['archie','shelly','matt'].includes(row[0])&&/^Team Aqua/.test(row[4]||''))continue;
   if(game==='alpha-sapphire'&&['maxie','tabitha','courtney'].includes(row[0])&&/^Team Magma/.test(row[4]||''))continue;
+  if(game.startsWith('ultra-')&&row[0]==='grunt'&&!row[4]&&row[6].every(([,level])=>level===61||level===62))continue;
   const identity=paldeaTrainerIdentities[game]?.[row[7]];
   const edition=identity?.[6]??game;
   if(!index.has(edition))index.set(edition,new Map());
@@ -54,7 +56,7 @@ function indexTrainers(edition){
   if(identity)identityCounts.set(edition,(identityCounts.get(edition)??0)+1);
   const aliases=new Set([key,original,row[0]]);
   if(identity)aliases.add(slug(titledTrainer(identity[0],identity[1])));
-  const review=hoennTrainerReview(game,'modern:'+row[7])??kalosTrainerReview(game,row[7]);
+  const review=hoennTrainerReview(game,'modern:'+row[7])??kalosTrainerReview(game,row[7])??alolaTrainerReview(game,row[7]);
   if(review?.alias)aliases.add(slug(review.alias));
   for(const alias of aliases){if(!alias||alias.length>79)continue;const list=map.get(alias)||[];list.push(row);map.set(alias,list);}
  }
@@ -187,7 +189,8 @@ export function modernArchivedBattles(name,game){
   const existing=(identity?[identity[3],identity[2]]:null)||(sourced?[sourced.kind,sourced.location]:null)||
    kalos?.label||eye?.label||knownEncounter(game,id,named,knownRole);
   const kalosReview=kalosTrainerReview(game,id);
-  const reviewed=hoenn??(!existing||kalosReview?.key==='battle-chateau'?kalosReview:null);
+  const alolaReview=alolaTrainerReview(game,id);
+  const reviewed=hoenn??(!existing||kalosReview?.key==='battle-chateau'||alolaReview?.key==='aether-paradise'?kalosReview??alolaReview:null);
   const name=reviewed?.alias??named,role=reviewed?.alias?null:knownRole;
   const verified=reviewed?[reviewed.kind,reviewed.area]:existing;
   if(verified===false)continue;

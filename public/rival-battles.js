@@ -1,4 +1,6 @@
 import {sourcedRivalBattles} from './sourced-rival-battles.js';
+import {alolaTrainerProfiles} from './alola-trainer-profiles.js';
+import {rainbowRocketGrunts} from './alola-rocket-grunts.js';
 
 // Selected independently structured game facts. Each starter alternative is a separate battle record.
 // Sources identify the specific game's battle tables; this is not a complete rival archive.
@@ -113,6 +115,6 @@ for (const [trainer, game, battles] of armorRivals) {
   }
 }
 
-export const rivalBattles=Object.freeze([...records,...sourcedRivalBattles]);
+export const rivalBattles=Object.freeze([...records,...sourcedRivalBattles,...alolaTrainerProfiles,...rainbowRocketGrunts]);
 export const rivalsAt=(location,game)=>rivalBattles.filter(r=>(r.location===location||r.alternateLocations?.includes(location))&&r.games.includes(game));
 export const rivalGamesAt=location=>[...new Set(rivalBattles.filter(r=>r.location===location||r.alternateLocations?.includes(location)).flatMap(r=>r.games))];
