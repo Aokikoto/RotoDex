@@ -110,6 +110,7 @@ const primaryAliases={
  'secret-base-expert-aarune':'aarune','sootopolitan-wallace':'wallace','gym-leader-wallace':'wallace','champion-wallace':'wallace',
  'galactic-grunt':'team-galactic-grunt',
  essentia:'emma','pokemon-trainer-essentia':'emma','team-flare-lysandre':'lysandre','team-flare-boss-lysandre':'lysandre',
+ l:'lysandre','pokemon-trainer-l':'lysandre','pokémon-trainer-l':'lysandre',
  'lorekeeper-zinnia':'zinnia','pokemon-trainer-zinnia':'zinnia',
  'magma-admin-tabitha':'tabitha','team-magma-admin-tabitha':'tabitha',
  'magma-admin-courtney':'courtney','team-magma-admin-courtney':'courtney',

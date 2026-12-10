@@ -306,6 +306,11 @@ def read_location(file, title, paths, issues):
                 segments = {level: label for level, label in segments.items() if level < depth}
                 inactive_sections = {level for level in inactive_sections if level < depth}
                 section = re.sub(r'^pokémon[: ]+', '', text(element).lower())
+                if region == 'lumiosecity' and (
+                    section.startswith('hyperspace mission ') or
+                    ((side := re.match(r'^side mission (\d+)', section)) and int(side[1]) >= 120)
+                ):
+                    directories[depth] = 'mega-dimension'
                 if re.fullmatch(r'(?:demo-only|unused)(?: trainers)?', section):
                     inactive_sections.add(depth)
                 if section.startswith('generation '):
@@ -343,6 +348,8 @@ def read_location(file, title, paths, issues):
                 result = detailed_encounter(element, region, title)
                 if result:
                     games, trainer, parties, moves = result
+                    if region == 'lumiosecity' and directories[max(directories)] == 'mega-dimension':
+                        games = ['mega-dimension' if game == 'legends-za' else game for game in games]
                     for game in games:
                         for party in parties:
                             yield [game, battle_area, trainer, party, source, {

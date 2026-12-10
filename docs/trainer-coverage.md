@@ -214,6 +214,12 @@ The follow-up matched all 158 parsed parties and 102 detailed move comparisons a
 
 The follow-up matched all 202 parsed party rows and 76 detailed move comparisons across both editions, including the entire published League Club trainer table. The cards give the required trade counts for Rika, Poppy, Geeta and the Paldea academy staff, plus the staff bond requirement where applicable. Carmine and Kieran’s club rematches require completing Mochi Mayhem. Cyrano’s card includes the League Club PC request and retains the eligible-trade condition described in his character guide. Five area table rows remain unsupported. [League Club Room](https://bulbapedia.bulbagarden.net/wiki/League_Club_Room) · [League Club trainer teams](https://bulbapedia.bulbagarden.net/wiki/League_Club_Room/Trainers) · [Cyrano](https://bulbapedia.bulbagarden.net/wiki/Cyrano)
 
+### Lumiose City
+
+The follow-up matched all 456 parsed base-game parties and their detailed moves, including 428 published Z-A Royale parties. Lebanne and L have their Hotel Z fights and published portraits. L is searchable through the same trainer identity as Lysandre and displays his in-game name for the Hotel Z encounter. Canari, Ivor, Corbeau, Jacinthe and Grisham have their ranked promotion stages. Tarragon’s fixed fourth reward match and later rematch are at Quasartico Inc. [Hotel Z](https://bulbapedia.bulbagarden.net/wiki/Hotel_Z#Trainers) · [Lysandre](https://bulbapedia.bulbagarden.net/wiki/Lysandre) · [Infinite Z-A Royale](https://www.serebii.net/legendsz-a/z-aroyale/rankinfinity.shtml)
+
+The area parser assigns Hyperspace and later expansion side missions to Mega Dimension. The shared Lumiose manifest still includes nine unsupported trainer-table rows and one unsupported detailed party. [Mission list](https://bulbapedia.bulbagarden.net/wiki/Mission_(Legends:_Z-A)) · [Mega Dimension](https://bulbapedia.bulbagarden.net/wiki/Mega_Dimension)
+
 ## Refresh and audit
 
 Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.

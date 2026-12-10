@@ -234,6 +234,15 @@ const editions=games.map(game=>{
   if((game==='scarlet'||game==='violet')&&locationId==='southprovinceareaone'&&trainer==='Pokémon Trainer Nemona'){
    return matchingParties('Poco Path',trainer,party,details);
   }
+  if((game==='legends-za'||game==='mega-dimension')&&details?.royaleStage){
+   const candidates=/^Team MZ Taunie\s*\/\s*Urbain$/i.test(trainer)?
+    ['taunie','urbain'].flatMap(name=>visibleByTrainer.get(name)??[]):visibleByTrainer.get(identity(trainer))??[];
+   const matches=candidates.filter(row=>
+    (details.royaleStage==='Promotion Match'&&row.label.startsWith('Rank '+details.royaleRank+' Promotion Match')||
+     details.royaleRank==='INFINITY'&&row.locationKey==='quasartico-inc'&&row.label.startsWith('Infinite Z-A Royale')))
+    .map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));
+   if(matches.length)return {matches,reason:'party differs'};
+  }
   const matchingLocation=areaKey(location);
   const listed=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>
    [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey),...(row.alternateLocations??[]).map(areaKey)].includes(matchingLocation)&&

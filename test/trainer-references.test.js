@@ -507,6 +507,24 @@ test('Blueberry battles preserve the trial venues, daily rematches and secret di
  assert.deepEqual(trainerRecords('cyrano','scarlet'),[]);
 });
 
+test('Lumiose uses published Hotel Z battles and correct Tarragon reward stages',()=>{
+ const game='legends-za';
+ const lebanne=trainerRecords('lebanne',game);
+ assert.equal(lebanne[0].key,'hotel-z');
+ assert.deepEqual(lebanne[0].t.team.map(mon=>mon.name),['Noivern','Tyrantrum','Garchomp','Dragalge (Mega)']);
+ assert.match(lebanne[0].t.condition,/Main Mission 26/);
+ const [l]=trainerRecords('lysandre',game);
+ assert.equal(l.t.name,'L');
+ assert.equal(l.key,'hotel-z');
+ assert.equal(l.t.team.length,6);
+ assert.equal(l.t.team.at(-1).heldItem,'Gyaradosite');
+ assert.deepEqual(trainerRecords('l',game),[l]);
+ const tarragon=trainerRecords('tarragon',game);
+ assert.deepEqual(tarragon.map(row=>row.key),['racine-construction','quasartico-inc','quasartico-inc']);
+ assert.deepEqual(tarragon.map(row=>row.t.team[0].level),[36,69,73]);
+ assert.match(tarragon[1].choiceLabel,/Reward Match 4/);
+});
+
 test('Legends Z-A and DLC opponents are searchable through the existing trainer menus',()=>{
  const choices=nativeChoices('trainer',[{name:'game',value:'bundle-za'},{name:'name',value:'Jacinthe',focused:true}]);
  assert.ok(choices.some(choice=>choice.value==='jacinthe'));
