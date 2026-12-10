@@ -22,6 +22,9 @@ const trainerKey=value=>nameKey(String(value??'').replace(/^(.+) the (.+)$/i,'$2
  .replace(/^(?:pkmn|pokemon) ranger\b/i,'Pokémon Ranger')
  .replace(/^pkmn breeder\b/i,'Pokémon Breeder')
  .replace(/^(?:team )?rocket(?: grunt)?$/i,'Team Rocket Grunt')
+ .replace(/^(?:team )?galactic grunt$/i,'Team Galactic Grunt')
+ .replace(/^police officer\b/i,'Policeman')
+ .replace(/^madame\b/i,'Madam')
  .replace(/^Tuber\s+[FM]\s+/i,'Tuber ')
  .replace(/^(Jr\.? Trainer|Cooltrainer)\s+([MF])\b/i,(_,role,sex)=>role+(sex.toUpperCase()==='M'?'♂':'♀'))
  .replace(/^Cooltrainer(?:[♂♀]| [MF])$/i,'Cooltrainer')
@@ -50,7 +53,7 @@ const areaKey=value=>nameKey(String(value??'')
  .replace(/^mount mortar$/i,'Mt. Mortar')
  .replace(/^underground path\s*\((?:kanto routes|rt\.)\s*(\d)[–-](\d)\)$/i,'Underground Path $1-$2')
  .replace(/^jubilife tv lobby$/i,'Jubilife TV'));
-const venueKey=value=>areaKey(String(value??'').split(/\s+—\s+|, (?:B?\d+F|Deck)\b/i)[0]);
+const venueKey=value=>areaKey(String(value??'').split(/\s+—\s+|, (?:B?\d+F|Deck|Survival Area)\b/i)[0]);
 const partyKey=team=>JSON.stringify(team.map(([name,level])=>[nameKey(name),level]).sort());
 const moveKey=name=>nameKey(name).replace(/^faintattack$/,'feintattack').replace(/^vicegrip$/,'visegrip').replace(/^hijumpkick$/,'highjumpkick');
 const article=source=>/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net)\//.test(source??'');
@@ -87,10 +90,13 @@ function inspectBattle(row,game){
  const slot=mon=>[mon.name,mon.level,trainerMoves(mon).map(move=>move.name)];
  const owners=t.team.some(mon=>mon.trainer)?[...new Set(t.team.map(mon=>mon.trainer??trainer))]:[];
  const ownParty=t.team.filter(mon=>mon.trainer&&trainerKey(mon.trainer)===trainerKey(trainer));
+ const opponentParties=owners.length>1?owners.map(owner=>t.team.filter(mon=>(mon.trainer??trainer)===owner).map(slot)):[];
+ const alternateLocations=[...(t.alternateLocations??[]),...new Set(Object.values(t.dayLocations??{}))];
  return {battle,trainer,location,locationKey:row.key,label:row.choiceLabel??battleLabel,starter:t.starter??null,
   source:source??t.source??null,party:t.team.map(slot),...(ownParty.length?{ownParty:ownParty.map(slot)}:{}),
   ...(owners.length>1?{opponents:owners.join(' & ')}:{}),
-  ...(t.alternateLocations?.length?{alternateLocations:t.alternateLocations}:{}),flags};
+  ...(opponentParties.length?{opponentParties}:{}),
+  ...(alternateLocations.length?{alternateLocations}:{}),flags};
 }
 
 const editions=games.map(game=>{
@@ -163,10 +169,28 @@ const editions=games.map(game=>{
     trainer=`${team} Admin ${pairedAdmin} & ${team} Grunt`;
    }
   }
+  if(game==='platinum'&&locationId==='fightarea'&&trainer==='Flint & Volkner'){
+   const matches=visible.filter(row=>areaKey(row.location)==='fightarea'&&/^(?:Elite Four Flint|Gym Leader Volkner)$/.test(row.trainer))
+    .map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));
+   return {matches,reason:'trainer or venue does not match a visible card'};
+  }
+  if(game==='brilliant-diamond'||game==='shining-pearl'){
+   if(locationId==='route209'&&trainer==='Young Couple Sue and Ty')trainer='Young Couple Ty & Sue';
+   if(locationId==='route213'&&trainer==='Swimmer Sheltin')trainer='Swimmer Shelton';
+   if(locationId==='route213'&&trainer==="GAME FREAK's Morimoto"){
+    trainer='GAME FREAK Morimoto';
+    return matchingParties('Hotel Grand Lake',trainer,party);
+   }
+   if(locationId==='spearpillar'&&trainer==='Mars & Jupiter'){
+    const matches=visible.filter(row=>areaKey(row.location)==='spearpillar'&&row.opponents==='Mars & Jupiter')
+     .map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));
+    return {matches,reason:'trainer or venue does not match a visible card'};
+   }
+  }
   const listed=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>
    [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey),...(row.alternateLocations??[]).map(areaKey)].includes(locationId));
   const signature=partyIdentity(party);
-  const matches=listed.flatMap(row=>[row.party,row.ownParty].filter(team=>team&&partyIdentity(team)===signature));
+  const matches=listed.flatMap(row=>[row.party,row.ownParty,...(row.opponentParties??[])].filter(team=>team&&partyIdentity(team)===signature));
   return {matches,reason:listed.length?'party differs':'trainer or venue does not match a visible card'};
  }
  function compareParty(location,trainer,party,source){

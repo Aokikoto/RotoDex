@@ -68,7 +68,7 @@ const primaryTitles={
  tabitha:'Team Magma Admin Tabitha',courtney:'Team Magma Admin Courtney',
  shelly:'Team Aqua Admin Shelly',matt:'Team Aqua Admin Matt',
  mars:'Team Galactic Commander Mars',jupiter:'Team Galactic Commander Jupiter',
- saturn:'Team Galactic Commander Saturn',cyrus:'Team Galactic Boss Cyrus',
+ saturn:'Team Galactic Commander Saturn',cyrus:'Team Galactic Boss Cyrus','team-galactic-grunt':'Team Galactic Grunt',
  guzma:'Team Skull Boss Guzma',plumeria:'Team Skull Admin Plumeria',ilima:'Trial Captain Ilima',
  faba:'Aether Branch Chief Faba',
  hop:'Rival Hop',
@@ -84,6 +84,7 @@ const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],lar
 const sharedNameSuffix='-other-trainers';
 const primaryAliases={
  'rival-barry':'barry','gym-leader-larry':'larry','elite-four-larry':'larry','rival-trace':'trace','rival-silver':'silver',
+ 'pokemon-trainer-lucas':'lucas','pokemon-trainer-dawn':'dawn','pokémon-trainer-lucas':'lucas','pokémon-trainer-dawn':'dawn',
  'mysticalman-eusine':'eusine','mystical-man-eusine':'eusine','mystery-man-eusine':'eusine',
  'sage-li':'li','elder-li':'li','fisher-chris':'fisher-tully','fisherman-tully':'fisher-tully',
  'gentleman-micah':'gentleman-tucker','lady-naomi':'lady-anette',
@@ -106,6 +107,7 @@ const primaryAliases={
  'aqua-leader-archie':'archie','team-aqua-leader-archie':'archie','team-aqua-boss-archie':'archie','team-aqua-archie':'archie',
  'magma-leader-maxie':'maxie','team-magma-leader-maxie':'maxie','team-magma-boss-maxie':'maxie','team-magma-maxie':'maxie',
  'secret-base-expert-aarune':'aarune','sootopolitan-wallace':'wallace','gym-leader-wallace':'wallace','champion-wallace':'wallace',
+ 'galactic-grunt':'team-galactic-grunt',
  'lorekeeper-zinnia':'zinnia','pokemon-trainer-zinnia':'zinnia',
  'magma-admin-tabitha':'tabitha','team-magma-admin-tabitha':'tabitha',
  'magma-admin-courtney':'courtney','team-magma-admin-courtney':'courtney',

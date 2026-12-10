@@ -1124,6 +1124,173 @@ for(const [editions,id,venue,kind,condition,order,partyOrder,partner] of battles
 }
 const keyed=groups=>new Set(groups.flatMap(([editions,...ids])=>editions.split(' ').flatMap(game=>ids.map(id=>game+'|'+id))));
 const placeholders=keyed(excludedArchive),redundant=keyed(redundantReferences);
+
+function reviewedPlatinumBattle(id,key,area,kind,order,article,condition=null,partner=null){
+ encounters.set('platinum|archive:'+id,{
+  key,area,kind,order,condition,partner,encounterLocation:area,referenceArea:key,verified:true,
+  sources:['https://bulbapedia.bulbagarden.net/wiki/'+article+'#Trainers'],
+ });
+}
+const fightAreaCondition='Barry partners with the player against Flint and Volkner after entering the Hall of Fame.';
+reviewedPlatinumBattle(921,'fight-area','Fight Area','Multi Battle with Flint',2,'Fight_Area',fightAreaCondition,['Flint','archive:922']);
+reviewedPlatinumBattle(922,'fight-area','Fight Area','Multi Battle with Volkner',2,'Fight_Area',fightAreaCondition,['Volkner','archive:921']);
+const ironIslandPartner='Riley partners with the player against two Team Galactic Grunts.';
+reviewedPlatinumBattle(835,'iron-island','Iron Island, B2F 2','Multi Battle',1,'Iron_Island',ironIslandPartner,['Second Galactic Grunt','archive:836']);
+placeholders.add('platinum|836');
+reviewedPlatinumBattle(263,'pokemon-league','Pokémon League','First Battle',1,'Pokémon_League_(Sinnoh)');
+reviewedPlatinumBattle(868,'pokemon-league','Pokémon League','Rematch',3,'Pokémon_League_(Sinnoh)','After completing the Stark Mountain story');
+reviewedPlatinumBattle(320,'sunyshore-city','Sunyshore Gym','Gym Battle',1,'Sunyshore_Gym');
+const battlegroundUnlock='After completing the Stark Mountain story';
+for(const [id,town,gym] of [
+ [246,'oreburgh-city','Oreburgh Gym'],[315,'eterna-city','Eterna Gym'],[318,'hearthome-city','Hearthome Gym'],
+ [317,'veilstone-city','Veilstone Gym'],[316,'pastoria-city','Pastoria Gym'],[250,'canalave-city','Canalave Gym'],
+ [319,'snowpoint-city','Snowpoint Gym'],
+])reviewedPlatinumBattle(id,town,gym,'Gym Battle',1,gym.replaceAll(' ','_'));
+for(const id of [853,854,855,856,857,858,859,860]){
+ reviewedPlatinumBattle(id,'survival-area','Battleground, Survival Area','Rematch',id===855?3:2,'Battleground',battlegroundUnlock);
+}
+for(const id of [861,862,863,864,865]){
+ reviewedPlatinumBattle(id,'survival-area','Battleground, Survival Area','Daily Battle',1,'Battleground',
+  battlegroundUnlock+' and finishing this trainer’s companion quest.');
+}
+// These parties belong to companions in story Multi Battles, where they fight on the player's side.
+for(const game of ['diamond','pearl','platinum'])for(const id of [608,609,610,611,612,613,614,615,616,617,618,621,622,623,624,625,626]){
+ placeholders.add(game+'|'+id);
+}
+for(const game of ['brilliant-diamond','shining-pearl'])for(const id of ['9cebbcad410e8971','3582acffb3d32caa'])redundant.add(game+'|'+id);
+
+
+// Opponents verified against exact edition-specific parties in the Galactic storyline.
+const galacticFollowup=[
+ ["celestic-town","Celestic Town","Celestic_Town#Trainers",[
+  ["diamond pearl platinum","archive:416",null],
+  ["brilliant-diamond shining-pearl","reference:2cc0c15fd8c8c838",null],
+ ]],
+ ["floaroma-meadow","Floaroma Meadow","Floaroma_Meadow#Trainers",[
+  ["diamond pearl","reference:c962d4dcffaad5b4",null],
+  ["diamond pearl","reference:a32f09e28ce788aa",null],
+  ["platinum","archive:296",null],
+  ["platinum","archive:297",null],
+  ["brilliant-diamond shining-pearl","reference:db7c2ea6953f1a53",null],
+  ["brilliant-diamond shining-pearl","reference:a70ba56914f5644c",null],
+ ]],
+ ["jubilife-city","Jubilife City","Jubilife_City#Trainers",[
+  ["diamond pearl platinum","archive:414","Double Battle with the following Grunt"],
+  ["diamond pearl platinum","archive:415","Double Battle with the previous Grunt"],
+  ["brilliant-diamond shining-pearl","reference:381ab1ff0095bfcd","Double Battle with the following Grunt"],
+  ["brilliant-diamond shining-pearl","reference:231c59e26f723867","Double Battle with the previous Grunt"],
+ ]],
+ ["lake-valor","Lake Valor","Lake_Valor#Trainers",[
+  ["diamond pearl platinum","archive:425",null],
+  ["diamond pearl platinum","archive:417",null],
+  ["diamond pearl platinum","archive:418",null],
+  ["brilliant-diamond shining-pearl","reference:48408266d222e76e",null],
+  ["brilliant-diamond shining-pearl","reference:cca84e4d1470deec",null],
+  ["brilliant-diamond shining-pearl","reference:7466ae6c1c2b9f0e",null],
+ ]],
+ ["lake-verity","Lake Verity","Lake_Verity#Trainers",[
+  ["diamond pearl","archive:419","Double Battle with the following Grunt"],
+  ["diamond pearl","archive:426","Double Battle with the previous Grunt"],
+  ["diamond pearl platinum","archive:420","Double Battle with Potential Double Battle with the following Grunt"],
+  ["diamond pearl platinum","archive:427","Double Battle with Potential Double Battle with the previous Grunt"],
+  ["platinum","archive:426","Double Battle with the following Grunt"],
+  ["platinum","archive:419","Double Battle with the previous Grunt"],
+  ["brilliant-diamond shining-pearl","reference:35213d2e19781f3b","Double Battle with Potential Double Battle with the following Grunt"],
+  ["brilliant-diamond shining-pearl","reference:73c62e0c2e8b406c","Double Battle with Potential Double Battle with the previous Grunt"],
+  ["brilliant-diamond shining-pearl","reference:5646ada5ab4923ed","Double Battle with Potential Double Battle with the previous Grunt"],
+ ]],
+ ["mt-coronet","Mt. Coronet","Mt._Coronet#Trainers",[
+  ["diamond pearl platinum","archive:523",null],
+  ["diamond pearl platinum","archive:515",null],
+  ["diamond pearl platinum","archive:516",null],
+  ["diamond pearl platinum","archive:517",null],
+  ["diamond pearl platinum","archive:519",null],
+  ["diamond pearl platinum","archive:524",null],
+  ["diamond pearl platinum","archive:518",null],
+  ["diamond pearl platinum","archive:525",null],
+  ["diamond pearl platinum","archive:520",null],
+  ["diamond pearl platinum","archive:526",null],
+  ["brilliant-diamond shining-pearl","reference:eb8eb0c0e95313f7",null],
+  ["brilliant-diamond shining-pearl","reference:3e7a028d3e832804",null],
+  ["brilliant-diamond shining-pearl","reference:f076ef9b60e8ae25",null],
+  ["brilliant-diamond shining-pearl","reference:c7a607a8d24840b0",null],
+  ["brilliant-diamond shining-pearl","reference:c2065d0e945d7654",null],
+  ["brilliant-diamond shining-pearl","reference:1222f7221242cb73",null],
+  ["brilliant-diamond shining-pearl","reference:91401435210bd60b",null],
+  ["brilliant-diamond shining-pearl","reference:bf6ef5c420d93320",null],
+  ["brilliant-diamond shining-pearl","reference:db961beabf8c470c",null],
+  ["brilliant-diamond shining-pearl","reference:ade6f6eae35508eb",null],
+ ]],
+ ["valley-windworks","Valley Windworks","Valley_Windworks#Trainers",[
+  ["diamond pearl platinum","archive:843",null],
+  ["diamond pearl platinum","archive:298",null],
+  ["diamond pearl platinum","archive:299",null],
+  ["brilliant-diamond shining-pearl","reference:d8d412801e2de7a7",null],
+  ["brilliant-diamond shining-pearl","reference:06b2cd5c33a5c516",null],
+  ["brilliant-diamond shining-pearl","reference:708675f88e25170c",null],
+ ]],
+ ["valor-lakefront","Valor Lakefront","Valor_Lakefront#Trainers",[
+  ["diamond pearl platinum","archive:847",null],
+  ["brilliant-diamond shining-pearl","reference:b983d4b5fcc1353b",null],
+ ]],
+ ["eterna-galactic-building","Team Galactic Eterna Building, 1F","Team_Galactic_Eterna_Building#Trainers",[
+  ["diamond pearl platinum","archive:410","Potential Double Battle with the following Grunt"],
+  ["diamond pearl platinum","archive:421","Potential Double Battle with the previous Grunt"],
+  ["brilliant-diamond shining-pearl","reference:fd00c43940d602e5","Potential Double Battle with the following Grunt"],
+  ["brilliant-diamond shining-pearl","reference:5e3c9b9060ab95f8","Potential Double Battle with the previous Grunt"],
+ ]],
+ ["eterna-galactic-building","Team Galactic Eterna Building, 2F","Team_Galactic_Eterna_Building#Trainers",[
+  ["diamond pearl platinum","archive:412",null],
+  ["diamond pearl platinum","archive:422",null],
+  ["brilliant-diamond shining-pearl","reference:514e3f5896654168",null],
+  ["brilliant-diamond shining-pearl","reference:feda335789f7a9f6",null],
+ ]],
+ ["eterna-galactic-building","Team Galactic Eterna Building, 3F","Team_Galactic_Eterna_Building#Trainers",[
+  ["diamond pearl platinum","archive:423",null],
+  ["diamond pearl platinum","archive:831",null],
+  ["brilliant-diamond shining-pearl","reference:6cc240358a238e04",null],
+  ["brilliant-diamond shining-pearl","reference:8b9541183737e6df",null],
+ ]],
+ ["galactic-hq","Team Galactic HQ","Team_Galactic_HQ#Trainers",[
+  ["diamond pearl platinum","archive:428",null],
+  ["diamond pearl platinum","archive:510",null],
+  ["diamond pearl platinum","archive:830",null],
+  ["diamond pearl platinum","archive:509",null],
+  ["diamond pearl platinum","archive:512",null],
+  ["diamond pearl platinum","archive:513","Potential Double Battle with the following Grunt"],
+  ["diamond pearl platinum","archive:430","Potential Double Battle with the previous Grunt"],
+  ["diamond pearl platinum","archive:829",null],
+  ["diamond pearl platinum","archive:514","Potential Double Battle with the following Grunt"],
+  ["diamond pearl platinum","archive:522","Potential Double Battle with the previous Grunt"],
+  ["brilliant-diamond shining-pearl","reference:d920723d72c9e5dd",null],
+  ["brilliant-diamond shining-pearl","reference:f8901c29ac42167b",null],
+  ["brilliant-diamond shining-pearl","reference:705c96c4dbda5de5",null],
+  ["brilliant-diamond shining-pearl","reference:433a95fcc8a1a56d",null],
+  ["brilliant-diamond shining-pearl","reference:8a4b729c17a7c654",null],
+  ["brilliant-diamond shining-pearl","reference:689cb7f7e276300e","Potential Double Battle with the following Grunt"],
+  ["brilliant-diamond shining-pearl","reference:9aba9b4150856fd2","Potential Double Battle with the previous Grunt"],
+  ["brilliant-diamond shining-pearl","reference:cdfbdc03e2f5c0ab",null],
+  ["brilliant-diamond shining-pearl","reference:a2ceada4a058c94c","Potential Double Battle with the following Grunt"],
+  ["brilliant-diamond shining-pearl","reference:56bd94b53b386efc","Potential Double Battle with the previous Grunt"],
+ ]],
+ ["galactic-warehouse","Galactic Warehouse","Team_Galactic_HQ#Trainers",[
+  ["diamond pearl platinum","archive:507",null],
+  ["diamond pearl platinum","archive:508",null],
+  ["brilliant-diamond shining-pearl","reference:846519e86fd4ef40",null],
+  ["brilliant-diamond shining-pearl","reference:b4096e4373772e34",null],
+ ]],
+];
+for(const [key,area,article,entries] of galacticFollowup)for(const [editions,id,condition] of entries){
+ const record={key,area,kind:'Battle',condition,encounterLocation:area,referenceArea:key,verified:true,
+  sources:['https://bulbapedia.bulbagarden.net/wiki/'+article]};
+ for(const game of editions.split(' '))encounters.set(game+'|'+id,record);
+}
+for(const [game,...ids] of [
+ ["diamond","114c3912b8345aa5","64edaedd9d6e2af3","e3873325b1fee4bd","f4c2bf0658ca58df"],
+ ["pearl","114c3912b8345aa5","64edaedd9d6e2af3","e3873325b1fee4bd","f4c2bf0658ca58df"],
+ ["platinum","74f06fbb39825959","90794686d42080fb","eae625ccc22f19da"],
+])for(const id of ids)redundant.add(game+'|'+id);
+
 export const sinnohTrainerReview=(game,id)=>encounters.get(game+'|'+id);
 export const excludedSinnohArchive=(game,id)=>placeholders.has(game+'|'+id);
 export const retiredSinnohReference=(game,id)=>redundant.has(game+'|'+id);

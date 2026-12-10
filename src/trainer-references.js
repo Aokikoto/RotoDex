@@ -90,6 +90,8 @@ function trainerReferenceIndex(){
  for(const entry of getTrainerEncounters()){
   if(warehouseAdminIds.has(entry[0]))continue;
   const [,editions,rawName,rawRole,area,kind,,,,party]=entry;
+  if((rawName==='Dawn'||rawName==='Lucas')&&rawRole==='Pokémon Trainer'&&
+     ['Jubilife City','Veilstone City','Sandgem Town'].includes(area))continue; // Allies or superseded weekend teams.
   if(kind==='Master Trainer Battle'&&matchesCuratedMaster(party,editions))continue;
   const exact=area.startsWith('Unova Route ')?editionByTrainer.get(editionKey(titledTrainer(rawName,rawRole),area,kind,
    readParty(party).map(([name,,level])=>[name,level]))):null;
@@ -125,6 +127,7 @@ function trainerReferenceIndex(){
    const wrongHoennFaction=hoennAlias&&name.replace(/s$/,'')!==hoennAlias;
    if(wrongHoennFaction)aliases.clear();
    if(hoennAlias)aliases.add(lookupKey(hoennAlias));
+   if(['diamond','pearl','platinum'].includes(edition)&&name==='Galactic Grunt')aliases.add('team-galactic-grunt');
    if(/(?:^|-)\b(?:scarlet|violet)$/.test(edition)){
     aliases.add(trainerLookupKey(name));
     aliases.add(trainerLookupKey(titledTrainer(name,role)));

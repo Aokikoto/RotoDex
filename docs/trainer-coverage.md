@@ -136,6 +136,16 @@ The pass retired 80 overlapping FireRed and LeafGreen references per edition aft
 
 Trainer Tower’s Japanese default course now has all six published opposing parties across four floors. Their levels scale to the player's highest-level Pokémon. The independent sources still leave moves open for the 52 international course parties and the six Japanese default parties. The Japanese e-Reader card variations and 20 unsupported location-table rows remain open. [Bulbapedia’s Trainer Tower catalog](https://bulbapedia.bulbagarden.net/wiki/Trainer_Tower) · [Serebii’s Trainer Tower guide](https://www.serebii.net/fireredleafgreen/trainertower.shtml)
 
+### Sinnoh
+
+The follow-up matched 2,808 of 2,838 parsed opposing parties across Diamond, Pearl, Platinum, Brilliant Diamond and Shining Pearl. It reads each Team Galactic headquarters and warehouse party from its own section in the shared source article and leaves out the companion parties that fight alongside the player. Platinum matched all 636 parsed opposing parties. [Team Galactic HQ and Galactic Warehouse](https://bulbapedia.bulbagarden.net/wiki/Team_Galactic_HQ#Trainers)
+
+The Eterna Building cards show their verified floors. In Platinum, Flint and Volkner's Fight Area Multi Battle shows all six opposing Pokémon under either trainer. Riley's Iron Island Multi Battle shows both opposing grunts, and the Battleground cards show the post-Stark Mountain unlock and retain the companion quest requirement. [Team Galactic Eterna Building](https://bulbapedia.bulbagarden.net/wiki/Team_Galactic_Eterna_Building#Trainers) · [Fight Area](https://bulbapedia.bulbagarden.net/wiki/Fight_Area#Trainers) · [Iron Island](https://bulbapedia.bulbagarden.net/wiki/Iron_Island#Trainers) · [Battleground](https://bulbapedia.bulbagarden.net/wiki/Battleground#Trainers)
+
+The remakes' weekend battles against Lucas and Dawn each offer two battle stages and three starter-dependent lineups. The later stage requires ten Hall of Fame entries. The cards include the published moves and held items and use Dawn’s correct Wormadam cloak for each starter. These lineups use the source’s current teams. The documented pre-1.1.0 variants remain open. [Lucas](https://bulbapedia.bulbagarden.net/wiki/Lucas_(game)#Weekend_battles) · [Dawn](https://bulbapedia.bulbagarden.net/wiki/Dawn_(game)#Weekend_battles)
+
+Sinnoh remains open. The report retains 30 unmatched parties, three move disagreements, 190 unsupported trainer-table rows, and six unsupported rematch-level rows. Several differences require resolving conflicting public tables, including the Route 208 artist’s rematches in Brilliant Diamond and Shining Pearl. [Bulbapedia’s Route 208 tables](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_208#Trainers) · [Pokéarth’s Route 208 tables](https://www.serebii.net/pokearth/sinnoh/route208.shtml)
+
 ## Refresh and audit
 
 Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.

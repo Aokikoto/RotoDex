@@ -929,6 +929,32 @@ test('Sevii battles distinguish the tower exterior, Japanese course and postgame
  assert.equal(trainerRecords('ruin-maniac-lawson','bundle-frlg')[0].t.encounterLocation,'Lost Cave');
 });
 
+test('Sinnoh distinguishes companion teams, weekend opponents and the Fight Area Multi Battle',()=>{
+ for(const name of ['dawn','lucas']){
+  assert.equal(trainerRecords(name,'diamond').length,0);
+  assert.equal(trainerRecords(name,'platinum').length,0);
+  const battles=trainerRecords(name,'bundle-bdsp');
+  assert.equal(battles.length,6);
+  for(const order of [1,2]){
+   const stage=battles.filter(row=>row.t.order===order);
+   assert.equal(new Set(stage.map(row=>row.battle)).size,1);
+   assert.deepEqual(stage.map(row=>row.t.starter),['Turtwig','Chimchar','Piplup']);
+   assert.ok(stage.every(row=>row.t.team.length===6&&row.t.team.every(mon=>mon.moves.length)));
+  }
+  assert.match(battles[3].t.condition,/Hall of Fame 10 times/);
+ }
+ for(const name of ['flint','volkner']){
+  const rows=trainerRecords(name,'platinum');
+  const multi=rows.find(row=>row.key==='fight-area');
+  assert.match(multi.battleLabel,/Multi Battle/);
+  assert.deepEqual([...new Set(multi.t.team.map(mon=>mon.trainer))].sort(),['Flint','Volkner']);
+  assert.equal(multi.t.team.length,6);
+  assert.ok(multi.t.team.every(mon=>mon.moves.length));
+ }
+ assert.match(trainerRecords('cheryl','platinum')[0].battleLabel,/Battleground/);
+ assert.equal(trainerRecords('team-galactic-grunt','diamond').length,trainerRecords('galactic-grunt','diamond').length);
+});
+
 test('trainer card without an available portrait keeps working navigation',()=>{
  const raw=trainerMessage('may','emerald',origin);
  delete raw.embeds[0].thumbnail;

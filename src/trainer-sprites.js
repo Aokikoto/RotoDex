@@ -3,6 +3,7 @@
 // Includes game sprites and community-made avatars; missing mappings stay text-only.
 const base='https://play.pokemonshowdown.com/sprites/trainers/';
 const archives='https://archives.bulbagarden.net/media/upload/';
+const sinnohAssistants={lucas:'a/a0/LucasChallenge_Everyday_1_BDSP.png',dawn:'e/e2/DawnChallenge_Everyday_1_BDSP.png'};
 const hoennBossPortraits={
  archie:{'sapphire emerald':'f/fe/Spr_RS_Archie.png','alpha-sapphire':'thumb/e/e4/VSArchie.png/150px-VSArchie.png',
   'ultra-sun ultra-moon':'thumb/f/fa/VSArchie_USUM.png/150px-VSArchie_USUM.png'},
@@ -32,6 +33,10 @@ export function trainerSprite(name,game){
  const boss=Object.hasOwn(hoennBossPortraits,key)&&Object.entries(hoennBossPortraits[key])
   .find(([games])=>games.split(' ').includes(version))?.[1];
  if(boss)return archives+boss;
+ if((version==='brilliant-diamond'||version==='shining-pearl')&&Object.hasOwn(sinnohAssistants,key)){
+  const file=sinnohAssistants[key];
+  return archives+'thumb/'+file+'/90px-'+file.split('/').at(-1);
+ }
  // https://archives.bulbagarden.net/wiki/File:Spr_Y_Jessie_James.png
  if(key==='jessie & james'&&version==='yellow')return 'https://archives.bulbagarden.net/media/upload/8/8f/Spr_Y_Jessie_James.png';
  if(!Object.hasOwn(mappings,key))return null;

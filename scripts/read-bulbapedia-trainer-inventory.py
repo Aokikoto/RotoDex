@@ -121,6 +121,11 @@ def detailed_encounter(element, region, area_title):
         if form:
             label = {'Alola':'Alolan', 'Galar':'Galarian', 'Hisui':'Hisuian', 'Paldea':'Paldean'}[form[1]]
             species += f' ({label})'
+        if species == 'Wormadam':
+            types = {text(node) for node in by_class(box, 'PKMNtypebox')}
+            cloak = next((form for type_name,form in {'Grass':'Plant','Ground':'Sandy','Steel':'Trash'}.items() if type_name in types),None)
+            if cloak:
+                species += f' ({cloak})'
         party.append([species, options])
         moves.append([text(move) for move in by_class(box, 'PKMNmovename') if text(move)])
     if not 1 <= len(party) <= 6:
@@ -293,19 +298,25 @@ def read_location(file, title, paths, issues):
                         segments[depth] = text(element)
                     elif depth == rank+2 and depth not in floors:
                         floors[depth] = text(element)
+                if title == 'Team_Galactic_HQ' and text(element) in ('Team Galactic HQ', 'Galactic Warehouse'):
+                    segments[depth] = text(element)
+                if title == 'Lake_Valor' and text(element) == 'Valor Cavern':
+                    segments[depth] = text(element)
                 if (rocket_castle and depth == rank+1) or (title == 'Aether_Paradise' and depth == rank+2):
                     segments[depth] = text(element)
                 if area == 'SS Aqua' and section in ('first voyage','olivine city to vermilion city','vermilion city to olivine city'):
                     voyages[depth] = text(element)
                 continue
             floor = floors[max(floors)] if floors else None
+            segment = segments[max(segments)] if segments else None
+            battle_area = segment if title in ('Team_Galactic_HQ', 'Lake_Valor') and segment else area
             if 'partycontainer' in element.get('class', '').split():
                 result = detailed_encounter(element, region, title)
                 if result:
                     games, trainer, parties, moves = result
                     for game in games:
                         for party in parties:
-                            yield [game, area, trainer, party, source, {
+                            yield [game, battle_area, trainer, party, source, {
                                 'floor':floor,'moves':moves,'unused':bool(inactive_sections),
                             }]
                 else:
@@ -335,11 +346,10 @@ def read_location(file, title, paths, issues):
                     games=exact
                 for game in games:
                     voyage = voyages[max(voyages)] if voyages else None
-                    segment = segments[max(segments)] if segments else None
                     detail = {k:v for k,v in {'floor':floor,'voyage':voyage,'segment':segment,**details}.items() if v and k!='rematches'}
                     if inactive_sections:
                         detail['unused'] = True
-                    yield [game, area, trainer, party, source, detail] if detail else [game, area, trainer, party, source]
+                    yield [game, battle_area, trainer, party, source, detail] if detail else [game, battle_area, trainer, party, source]
 
 
 def main():
@@ -360,11 +370,19 @@ def main():
             if (selected := [path for path in paths if path.split('/')[2] == args.region])
         ]
     for title, filename, paths, status in catalog:
+        if title == 'Galactic_Warehouse' and any(name=='Team_Galactic_HQ' and status=='ok' for name,_,_,status in catalog):
+            continue  # This redirects to the same article and repeats both venues.
         if status != 'ok':
             unreadable.append({'location':title,'status':status})
             continue
         for row in read_location(args.manifest.parent / filename, title, paths, issues):
             if title == 'Southern_Island' and row[0] in {'omega-ruby', 'alpha-sapphire'} and row[2] == 'Steven':
+                issues['allied trainer party shown as context'] += 1
+                continue
+            if title in ('Jubilife_City','Veilstone_City') and re.fullmatch(r'(?:Pokémon|PKMN) Trainer (?:Dawn|Lucas)', row[2]):
+                issues['allied trainer party shown as context'] += 1
+                continue
+            if title == 'Spear_Pillar' and re.fullmatch(r'(?:Pokémon|PKMN) Trainer Barry', row[2]):
                 issues['allied trainer party shown as context'] += 1
                 continue
             if len(row)>5 and row[5].get('unused'):
