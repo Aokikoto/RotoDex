@@ -185,7 +185,10 @@ const nonBattleEditions={
  'team-aqua-grunt':['ruby'],'team-magma-grunt':['sapphire'],
  courtney:['sapphire','emerald','alpha-sapphire'],shelly:['ruby','omega-ruby'],matt:['ruby','omega-ruby'],
  dulse:['ultra-moon'],soliera:['ultra-sun'],
- klara:['sword','shield','the-isle-of-armor-shield'],avery:['sword','shield','the-isle-of-armor-sword'],
+ klara:['sword','shield','the-isle-of-armor-shield','the-crown-tundra-shield'],
+ avery:['sword','shield','the-isle-of-armor-sword','the-crown-tundra-sword'],
+ bea:['the-crown-tundra-shield'],allister:['the-crown-tundra-sword'],
+ gordie:['the-crown-tundra-shield'],melony:['the-crown-tundra-sword'],
  mustard:['sword','shield'],honey:['sword','shield'],peony:['sword','shield'],
  sada:['violet'],turo:['scarlet'],
 };

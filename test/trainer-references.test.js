@@ -165,7 +165,26 @@ test('Galar story and expansion cards retain edition, battle order, starter and 
   const peony=trainerRecords('peony','the-crown-tundra-'+game);
   assert.equal(peony[0].choiceLabel,'First Battle — Slippery Slope');
   assert.match(peony[1].choiceLabel,/Daily Rematch.*legendary expeditions.*Max Lair/);
-  assert.match(peony[2].choiceLabel,/Galarian Star Tournament Partner/);
+  assert.match(peony[2].choiceLabel,/Galarian Star Tournament/);
+  assert.match(peony[2].t.condition,/opponent or partner/);
+ }
+});
+
+test('the Crown Tundra tournament keeps exact edition teams, roles and progression',()=>{
+ const sword='the-crown-tundra-sword',shield='the-crown-tundra-shield';
+ for(const [game,pair,ace] of [[sword,['klara','bea','gordie'],'Flapple'],[shield,['avery','allister','melony'],'Appletun']]){
+  const other=game===sword?shield:sword;
+  for(const name of pair){
+   assert.equal(trainerRecords(name,game).length,1);
+   assert.deepEqual(trainerRecords(name,other),[]);
+  }
+  assert.equal(trainerRecords('milo',game).length,1);
+  assert.equal(trainerRecords('milo',game)[0].t.team.at(-1).name,ace);
+  assert.deepEqual(trainerRecords('hop',game).map(row=>row.t.starter),['Grookey','Scorbunny','Sobble']);
+  assert.deepEqual(trainerRecords('mustard',game).map(row=>row.t.team.at(-1).name),
+   ['Urshifu (Rapid Strike)','Urshifu (Single Strike)']);
+  assert.equal(trainerRecords('opal',game)[0].t.role,'Pokémon Trainer');
+  assert.ok(trainerRecords('shielbert',game)[0].t.team.every(mon=>mon.moves.length));
  }
 });
 

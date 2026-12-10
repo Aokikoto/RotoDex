@@ -188,6 +188,12 @@ Mustard’s tower battle uses the fifth floor, and each Battle Court team preser
 
 The Master Dojo area lists Klara’s rare-card Scolipede at level 69. Her character table and Serebii both give level 66, which the bot uses. [Master Dojo](https://bulbapedia.bulbagarden.net/wiki/Master_Dojo#Trainers) · [Klara’s rematches](https://bulbapedia.bulbagarden.net/wiki/Klara#Rematches) · [Serebii’s rematch table](https://www.serebii.net/swordshield/klaraavery.shtml)
 
+### Crown Tundra
+
+The dedicated pass matched all 44 parsed party rows across both editions, including 40 edition-specific Galarian Star Tournament party variants and Peony’s two Crown Tundra battles in each edition. The tournament records have the published titles, held items, moves and Dynamax or Gigantamax conditions. The cards identify each trainer as a possible opponent and partner. [Galarian Star Tournament](https://bulbapedia.bulbagarden.net/wiki/Galarian_Star_Tournament) · [Serebii’s tournament tables](https://www.serebii.net/swordshield/galarianstartournament.shtml) · [Peony](https://bulbapedia.bulbagarden.net/wiki/Peony)
+
+Milo has one team per edition. Klara, Avery and the version-exclusive Gym Leaders appear in the editions where they enter the tournament. Hop uses the starter-specific lineup, and Mustard uses the Urshifu form that follows the player’s tower choice. The twenty tournament portrait URLs returned PNG images. The shared Galar manifest still includes unsupported rows that require separate source review.
+
 ## Refresh and audit
 
 Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.
