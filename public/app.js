@@ -19,7 +19,7 @@ async function loadLocations(p){
  const versions=[...new Set([...data.locations.map(x=>x.game),...data.events.flatMap(x=>x.games),...(params.get('game')?[params.get('game')]:[])])].sort();
  const opt=(s,v,n)=>{const o=el('option',n);o.value=v;s.append(o);};
  opt(game,'','All recorded games');versions.forEach(v=>opt(game,v,pretty(v)));
- [['all','All locations'],['wild','Wild encounters'],['special','Special encounters'],['other','Other methods'],['events','Historical events']].forEach(([v,n])=>opt(tabs,v,n));
+ [['all','All locations'],['wild','Wild encounters'],['special','Special encounters'],['other','Other methods'],['events','Events']].forEach(([v,n])=>opt(tabs,v,n));
  game.value=params.get('game')||'';tabs.value=['wild','special','other','events'].includes(params.get('tab'))?params.get('tab'):'all';
  label.append(game);typeLabel.append(tabs);controls.append(label,typeLabel);section.append(controls);
  const list=el('div');section.append(list);
@@ -28,7 +28,10 @@ async function loadLocations(p){
  if(t!=='events')for(const x of locations.filter(x=>(!g||x.game===g)&&(t==='all'||x.category===t))){
  const item=el('article',null,'encounter');const locationLink=el('a',pretty(x.location));locationLink.href='/?category=location-area&key='+encodeURIComponent(x.locationId||x.location);item.append(locationLink,el('p',[pretty(x.game),pretty(x.method),encounterSlotText(x)].filter(Boolean).join(' · ')));if(x.conditions.length)item.append(el('p',x.conditions.map(condition=>encounterConditionText(condition,pretty)).join(' · ')));list.append(item);count++;}
  if(t==='events')for(const x of data.events.filter(x=>!g||x.games.includes(g))){
- const item=el('article',null,'encounter');item.append(el('strong',x.title+' — '+x.status),el('p',x.games.map(pretty).join(' / ')+' · '+x.method+' · '+x.location),el('p',x.details),el('p','Ended: '+x.endsAt.slice(0,10)),el('small','Data credit: official Pokémon announcement.'));list.append(item);count++;}
+ const item=el('article',null,'encounter');item.append(el('strong',x.title+' — '+x.status),el('p',x.games.map(pretty).join(' / ')+' · '+x.method+' · '+x.location),el('p',x.details));
+ const end=x.endsOn??x.endsAt?.slice(0,10);
+ if(end)item.append(el('p',(x.status==='Ended'?'Ended ':'Redeem through ')+end));
+ list.append(item);count++;}
  if(!count)list.append(el('p','No records for this selection. Coverage may be incomplete.'));
  const url=new URL(location.href);if(g)url.searchParams.set('game',g);else url.searchParams.delete('game');if(t!=='all')url.searchParams.set('tab',t);else url.searchParams.delete('tab');history.replaceState(null,'',url);
  }

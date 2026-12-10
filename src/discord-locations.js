@@ -56,14 +56,20 @@ function giftFields(gift,emojiIds){
    [label('Nature',gift.nature),label('EVs',gift.evs)].filter(Boolean).join(' · '),
    label('IVs',gift.ivs),
    [label('OT/ID',gift.originalTrainer),label('Held item',gift.heldItem===null?'None':gift.heldItem)].filter(Boolean).join(' · '),
+   label('Poké Ball',gift.ball),
   ]},
  ].map(({name,lines})=>({name,value:lines.filter(Boolean).join('\n')})).filter(field=>field.value);
 }
 
+const eventDate=value=>new Date(value).toLocaleDateString('en-US',{dateStyle:'long',timeZone:'UTC'});
 function eventCard(event,emojiIds){
  const editions=[event.games.map(releaseName).join(' / '),gameTags(event.games,emojiIds)].filter(Boolean).join(' ');
  const end=Date.parse(event.endsAt);
- const status=[event.status,Number.isFinite(end)?'<t:'+Math.floor(end/1000)+':f>':''].filter(Boolean).join(' · ');
+ const deadline=event.endsOn?eventDate(event.endsOn):
+  Number.isFinite(end)?'<t:'+Math.floor(end/1000)+':f>':'';
+ const availability=event.status==='Upcoming'&&event.startsOn?'Starts '+eventDate(event.startsOn):
+  event.status==='Available'&&deadline?(event.endsOn?'Through ':'Ends ')+deadline:deadline;
+ const status=[event.status,availability].filter(Boolean).join(' · ');
  const summary=[editions,status].filter(Boolean).join('\n');
  const location=event.location===event.method+' menu'||event.location===event.method?'':event.location;
  const details=event.code?event.details?.replace(event.code,'`'+event.code+'`'):event.details;
@@ -87,7 +93,7 @@ function eventsEmbed(p,url,page,emojiIds){
   const distribution=current?card.distribution:[card.summary,card.event.method,card.distribution].filter(Boolean).join('\n');
   return [...(distribution?[{name:name.slice(0,256),value:distribution.slice(0,1024)}]:[]),...card.fields];
  });
- const artwork=p.homeArtwork??p.artwork;
+ const artwork=current?.event.artwork??p.homeArtwork??p.artwork;
  const embed={title,url,description,color:0x27C7E8,fields,footer:{text:'RotoDex · Partial event archive'}};
  if(artwork)embed.thumbnail={url:artwork};
  return {embed,index,total,labels};

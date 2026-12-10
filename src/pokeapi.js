@@ -47,7 +47,7 @@ export function createPokeAPI(fetcher=globalThis.fetch) {
       const locations=flattenEncounters(encounters,p.name).filter(row=>!version||row.game===version);
       const documented=new Set(locations.map(encounterKey));
       locations.push(...supplemental.filter(row=>!documented.has(encounterKey(row))));
-      return {id:p.id,name:p.name,displayName:pretty(p.name),artwork:p.sprites?.other?.['official-artwork']?.front_default??p.sprites?.front_default??null,homeArtwork:p.sprites?.other?.home?.front_default??null,game:version,locations,events:eventsFor(p.name,version),coverage:'Partial encounter coverage. Historical event archive is incomplete.',source:'PokéAPI, Serebii Pokéarth and cited references'};
+      return {id:p.id,name:p.name,displayName:pretty(p.name),artwork:p.sprites?.other?.['official-artwork']?.front_default??p.sprites?.front_default??null,homeArtwork:p.sprites?.other?.home?.front_default??null,game:version,locations,events:eventsFor(p.name,version),coverage:'Partial encounter and event coverage.',source:'PokéAPI, Serebii Pokéarth and cited references'};
     },
     async pokemon(query,{includeEvolution=true}={}) {
       const p=await get('pokemon/'+normalize(query)+'/');

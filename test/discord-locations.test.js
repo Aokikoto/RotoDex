@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {commands} from '../src/discord.js';
 import {gameChoices,encounterGame,groupedEncounterFields,locationMessage,locationPicker,readLocationControl} from '../src/discord-locations.js';
 import {eventsFor} from '../src/events.js';
+import {nativeChoices} from '../src/discord-autocomplete.js';
 test('location and events use native Pokemon and game autocomplete',()=>{
  for(const name of ['location','events']){
   const c=commands.find(c=>c.name===name);
@@ -97,6 +98,26 @@ test('event cards show documented distribution stats and keep raids distinct',()
  assert.match(raid.description,/Ended · <t:1694995140:f>/);
  assert.match(raid.fields[0].value,/Special Tera Raid Battles/);
  assert.equal(raid.fields.length,1);
+});
+
+test('Shiny Yveltal is searchable in Legends Z-A and uses the published redemption dates',()=>{
+ const yveltal=(date,game='legends-za')=>eventsFor('yveltal',game,new Date(date));
+ assert.deepEqual(nativeChoices('events',[{name:'pokemon',value:'yvel',focused:true}]),[{name:'Yveltal',value:'yveltal'}]);
+ assert.deepEqual(nativeChoices('events',[{name:'pokemon',value:'yveltal'},{name:'game',value:'z-a',focused:true}]).map(option=>option.value),['bundle-za']);
+ assert.deepEqual(yveltal('2026-12-10','scarlet'),[]);
+ assert.equal(yveltal('2026-12-09')[0].status,'Upcoming');
+ const events=yveltal('2026-12-10T20:00:00Z');
+ assert.equal(events[0].status,'Available');
+ assert.equal(yveltal('2027-02-04')[0].status,'Available');
+ assert.equal(yveltal('2027-02-05')[0].status,'Ended');
+ const [embed]=locationMessage({name:'yveltal',displayName:'Yveltal',game:'bundle-za',events},'https://example.com',true).embeds;
+ assert.match(embed.description,/Available · Through February 4, 2027/);
+ assert.match(embed.thumbnail.url,/\/home\/shiny\/717\.png$/);
+ assert.match(embed.fields[0].value,/`ENJ0YH0L1DAYS` · One per save file/);
+ assert.match(embed.fields[1].value,/Lv\. 100.*Dark Aura \(inactive in Legends: Z-A\)\nGuaranteed Shiny/);
+ assert.equal(embed.fields[2].value,'Oblivion Wing · Heat Wave · Dark Pulse · Hurricane');
+ assert.equal(embed.fields[3].name,'Base stats · 680 total');
+ assert.match(embed.fields[4].value,/Kalos \(English\) \/ 261210.*\n\*\*Poké Ball\*\* Cherish Ball/);
 });
 
 test('event pagination exposes every page through ranges and preserves older messages',()=>{
