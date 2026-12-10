@@ -172,6 +172,12 @@ const editions=games.map(game=>{
  }
  function matchingParties(location,trainer,party,details){
   const locationId=areaKey(location);
+  if(['brilliant-diamond','shining-pearl'].includes(game)&&locationId==='sevenstarsrestaurant'&&
+   ['Madame Rebecca','Gentleman Leonardo'].includes(trainer)){
+   const matches=visible.filter(row=>row.locationKey==='seven-stars-restaurant'&&row.opponents?.split(' & ').includes(trainer))
+    .flatMap(row=>row.opponentParties??[]).filter(team=>partyIdentity(team)===partyIdentity(party));
+   if(matches.length)return {matches,reason:'party differs'};
+  }
   if(locationId==='teamrockethq'&&['gold','silver','crystal','heartgold','soulsilver'].includes(game)){
    const opponent=trainer==='Rocket Executive'?'Team Rocket Executive':trainer;
    const matches=visible.filter(row=>row.locationKey==='team-rocket-hq'&&(!details?.floor||row.location.endsWith(details.floor))&&

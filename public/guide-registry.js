@@ -14,6 +14,7 @@ import {sourcedRocketBattles} from './sourced-rocket-battles.js';
 import {sourcedHoennAdminBattles} from './sourced-hoenn-admin-battles.js';
 import {sourcedHoennBattles,sourcedHoennGruntBattles} from './sourced-hoenn-battles.js';
 import {sourcedGalacticBattles} from './sourced-galactic-battles.js';
+import {sourcedSinnohBattles} from './sourced-sinnoh-battles.js';
 import {sourcedUnovaBattles} from './sourced-unova-battles.js';
 import {sourcedAlolaBattles} from './sourced-alola-battles.js';
 import {kantoMasterTrainerBattles} from './kanto-master-trainer-battles.js';
@@ -38,7 +39,7 @@ const trainerGuides=[rivalBattles,[battles.roxanneEmerald],baseModernBattles,his
  paldeaRaidPartnerProfiles,kitakamiTrainerProfiles,terariumTrainerProfiles,lumioseTrainerProfiles,megaDimensionTrainerProfiles,
  additionalModernBattles,
  sourcedRocketBattles,sourcedHoennAdminBattles,sourcedHoennBattles,sourcedHoennGruntBattles,sourcedKalosBattles,
- sourcedGalacticBattles,sourcedUnovaBattles,sourcedAlolaBattles,sourcedGalarBattles,sourcedStarTournamentBattles,kantoMasterTrainerBattles,sourcedKantoBattles,sourcedJohtoBattles];
+ sourcedGalacticBattles,sourcedSinnohBattles,sourcedUnovaBattles,sourcedAlolaBattles,sourcedGalarBattles,sourcedStarTournamentBattles,kantoMasterTrainerBattles,sourcedKantoBattles,sourcedJohtoBattles];
 for(const records of trainerGuides)for(const record of records){
  for(const location of [record.location,...(record.alternateLocations??[])]){
   const guide=allGuides[location]??={games:[],versions:[],facts:[],routes:[]};

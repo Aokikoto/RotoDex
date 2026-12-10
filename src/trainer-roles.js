@@ -94,6 +94,7 @@ const primaryAliases={
  'team-plasma-zinzolin':'zinzolin','team-plasma-member-zinzolin':'zinzolin',
  'subway-boss-ingo':'ingo','subway-boss-emmet':'emmet',
  'blackbelt-kiyo':'black-belt-kiyo',
+ 'artist-kevin':'artist-william','battle-girl-tylor':'battle-girl-tyler','madame-rebecca':'madam-rebecca',
  '3-brendan':'brendan','3-may':'may','3-wally':'wally','rival-brendan':'brendan','rival-may':'may','rival-wally':'wally',
  'pokemon-trainer-brendan':'brendan','pokemon-trainer-may':'may','pokemon-trainer-wally':'wally','pokémon-trainer-brendan':'brendan',
  'pokémon-trainer-may':'may','pokémon-trainer-wally':'wally',

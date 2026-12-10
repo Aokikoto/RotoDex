@@ -60,6 +60,7 @@ function legacyTrainerIndex(){
    const unova=unovaTrainerReview(game,file+':'+row[7]);
    const keys=kanto?.[3]?[row[0],slug(kanto[3]),...kanto[3].split(' & ').map(slug)]:[row[0]];
    if(file==='heartgold_soulsilver'&&row[7]==='676')keys.push('swimmer-parker');
+   if(file==='diamond_pearl'&&row[0]==='artist-kevin')keys.push('artist-william');
    if(frlgBlue)keys.push('blue');
    if(/^(?:gold_silver|crystal|heartgold_soulsilver)$/.test(file)&&/^fisher(?:man)?-(?:chris|tully)$/.test(row[0])){
     keys.push('fisher-tully');

@@ -939,6 +939,27 @@ test('Johto reconciles the Mahogany headquarters floors and Mt. Mortar’s singl
  }
 });
 
+test('Sinnoh keeps the published rematch order, trainer aliases and paired restaurant teams',()=>{
+ for(const game of ['diamond','pearl','brilliant-diamond','shining-pearl']){
+  const william=trainerRecords('artist-william',game);
+  assert.equal(william.length,4);
+  assert.deepEqual(trainerRecords('artist-kevin',game),william);
+  if(!['brilliant-diamond','shining-pearl'].includes(game))continue;
+  assert.deepEqual(william.map(row=>row.t.name),['William','Kevin','Kevin','Kevin']);
+  assert.deepEqual(william.map(row=>row.t.team[0].level),[17,29,37,57]);
+  const helen=trainerRecords('battle-girl-helen',game);
+  assert.deepEqual(helen.map(row=>row.t.team[1].name),['Machop','Machop','Machoke','Machamp']);
+  assert.equal(trainerRecords('gentleman-jeremy',game).at(-1).t.team[0].level,60);
+  assert.equal(trainerRecords('battle-girl-tylor',game)[0].t.encounterLocation,'Iron Island, B2F 2');
+  const restaurant=trainerRecords('madame-rebecca',game);
+  assert.deepEqual(restaurant,trainerRecords('gentleman-leonardo',game));
+  assert.deepEqual(restaurant[0].t.team.map(mon=>mon.trainer),['Madame Rebecca','Madame Rebecca','Gentleman Leonardo','Gentleman Leonardo']);
+  const lake=trainerRecords('team-galactic-grunt',game).filter(row=>row.key==='lake-verity');
+  assert.ok(lake.some(row=>row.t.team.map(mon=>mon.name).join(',')==='Stunky,Glameow'));
+  assert.ok(lake.length>1);
+ }
+});
+
 test('Unova keeps story rematches in order, combines both opponents and displays trade scaling by mode',()=>{
  const city=' — Driftveil City, west of the market';
  for(const [game,labels] of [
