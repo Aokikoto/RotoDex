@@ -4,6 +4,7 @@ import {rivalBattles} from './rival-battles.js';
 import {battles} from './trainer-battles.js';
 import {modernBattles} from './modern-trainer-battles.js';
 import {hisuiTrainerProfiles} from './hisui-trainer-profiles.js';
+import {paldeaRaidPartnerProfiles,paldeaTrainerProfiles} from './paldea-trainer-profiles.js';
 import {additionalModernBattles} from './additional-modern-battles.js';
 import {sourcedRocketBattles} from './sourced-rocket-battles.js';
 import {sourcedHoennAdminBattles} from './sourced-hoenn-admin-battles.js';
@@ -20,6 +21,28 @@ const mauville={
  ...mauvilleGuide
 };
 const allGuides={'mauville-city':mauville,'castelia-city':casteliaGuide};
-for(const r of [...rivalBattles,battles.roxanneEmerald,...modernBattles,...hisuiTrainerProfiles,...additionalModernBattles,...sourcedRocketBattles,...sourcedHoennAdminBattles,...sourcedGalacticBattles,...kantoMasterTrainerBattles])for(const location of [r.location,...(r.alternateLocations||[])]){const guide=allGuides[location]??={games:[],versions:[],facts:[],routes:[]};for(const game of r.games){if(!guide.games.includes(game))guide.games.push(game);let v=guide.versions.find(v=>v.key===game);if(!v){v={key:game,name:game.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),areas:[]};guide.versions.push(v);}let a=v.areas.find(a=>a.name===r.area);if(!a){a={name:r.area,trainers:[]};v.areas.push(a);}a.trainers??=[];a.trainers.push(r);}}
+const baseModernBattles=modernBattles.filter(record=>record.name!=='Geeta');
+const trainerGuides=[rivalBattles,[battles.roxanneEmerald],baseModernBattles,hisuiTrainerProfiles,paldeaTrainerProfiles,
+ paldeaRaidPartnerProfiles,additionalModernBattles,sourcedRocketBattles,sourcedHoennAdminBattles,
+ sourcedGalacticBattles,kantoMasterTrainerBattles];
+for(const records of trainerGuides)for(const record of records){
+ for(const location of [record.location,...(record.alternateLocations??[])]){
+  const guide=allGuides[location]??={games:[],versions:[],facts:[],routes:[]};
+  for(const game of record.games){
+   if(!guide.games.includes(game))guide.games.push(game);
+   let version=guide.versions.find(version=>version.key===game);
+   if(!version){
+    version={key:game,name:game.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),areas:[]};
+    guide.versions.push(version);
+   }
+   let area=version.areas.find(area=>area.name===record.area);
+   if(!area){
+    area={name:record.area,trainers:[]};
+    version.areas.push(area);
+   }
+   (area.trainers??=[]).push(record);
+  }
+ }
+}
 export const guides=Object.freeze(allGuides);
 export const guideFor=key=>Object.hasOwn(guides,key)?guides[key]:null;

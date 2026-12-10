@@ -39,6 +39,7 @@ function typeSnapshot(id,generation){
 
 export function battlePokemonTypes(mon,game){
  const recorded=[...new Set((mon.types??[]).flatMap(type=>String(type).split('/')).map(speciesKey).filter(type=>knownTypes.has(type)))];
+ if(mon.id===spriteIds.revavroom&&speciesKey(mon.name).endsWith('-starmobile')&&recorded.length)return recorded;
  const generation=generationByGame.get(game);
  if(!generation&&recorded.length)return recorded;
  const id=battlePokemonId(mon.name,mon.id);

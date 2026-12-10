@@ -1,5 +1,5 @@
 import {getTrainerEncounters,trainerPartyData,trainerSources} from './trainer-reference-data.js';
-import {titledTrainer,trainerClassKey} from './trainer-roles.js';
+import {titledTrainer,trainerClassKey,trainerLookupKey} from './trainer-roles.js';
 import {unovaTrainerInventory} from './unova-trainer-inventory.js';
 import {partySignature} from './trainer-source-reconcile.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
@@ -90,6 +90,10 @@ function trainerReferenceIndex(){
    if(!choicesByEdition.has(edition))choicesByEdition.set(edition,new Map());
    const names=choicesByEdition.get(edition);
    const aliases=new Set([lookupKey(name),lookupKey(titledTrainer(name,role))]);
+   if(/(?:^|-)\b(?:scarlet|violet)$/.test(edition)){
+    aliases.add(trainerLookupKey(name));
+    aliases.add(trainerLookupKey(titledTrainer(name,role)));
+   }
    if(role==='Galaxy Team’s'){
     aliases.add(key('s '+name));
     aliases.add(key('Galaxy Team s '+name));

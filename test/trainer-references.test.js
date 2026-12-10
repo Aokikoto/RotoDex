@@ -360,6 +360,46 @@ test('Paldea DLC trainer slots use their documented names, venues and edition ba
   ['Double Battle — Savanna Biome','Special Coach Battle — League Club Room']);
 });
 
+test('Paldea trainers preserve starter, academy edition, tournament progression and raid scaling',()=>{
+ const game='bundle-sv';
+ const nemona=trainerRecords('nemona','scarlet');
+ assert.equal(nemona.length,30);
+ assert.deepEqual(nemona.slice(0,3).map(row=>[row.t.starter,row.t.team[0].name]),[
+  ['Sprigatito','Quaxly'],['Fuecoco','Sprigatito'],['Quaxly','Fuecoco'],
+ ]);
+ assert.equal(nemona[18].t.role,'Champion');
+ assert.match(nemona.at(-1).choiceLabel,/After Mochi Mayhem/);
+ assert.equal(nemona.at(-1).t.team.at(-1).level,87);
+ for(const [edition,academy,professor,opposite,legend] of [
+  ['scarlet','Naranja Academy','sada','turo','Koraidon'],['violet','Uva Academy','turo','sada','Miraidon'],
+ ]){
+  const clavell=trainerPickerResult('clavell',game,origin,{trainerEdition:edition,starter:'sprigatito'});
+  assert.match(clavell.embeds[0].description,new RegExp(academy));
+  assert.equal(clavell.embeds.at(-1).title,'Skeledirge • Lv. 61');
+  assert.match(clavell.embeds.at(-1).description,/Tera type.*Fire/);
+  const rows=trainerRecords(professor,edition);
+  assert.deepEqual(rows.map(row=>row.t.team.length),[6,1]);
+  assert.equal(rows[1].t.name,'Paradise Protection Protocol');
+  assert.equal(rows[1].t.team[0].name,legend);
+  assert.deepEqual(trainerRecords(opposite,edition),[]);
+  assert.deepEqual(trainerRecords('penny',edition).slice(-3).map(row=>row.t.team.at(-1).level),[70,78,85]);
+  const mobile=trainerMessage('mela',edition,origin).embeds.at(-1);
+  assert.equal(mobile.title,'Schedar Starmobile • Lv. 26');
+  assert.match(mobile.description,/\*\*Type:\*\* Fire\n/);
+  assert.match(mobile.description,/Blazing Torque/);
+  assert.match(mobile.thumbnail.url,/Starmobile_Schedar\.png$/);
+ }
+ assert.deepEqual(trainerRecords('hassel','scarlet').map(row=>row.t.team.at(-1).level),[61,68,83]);
+ assert.match(trainerRecords('team-star-member-inugaya','scarlet')[0].choiceLabel,/Ruchbah Squad/);
+ assert.equal(trainerRecords('team-star-member-tanaka','violet')[0].t.name,'Carmen');
+ const austin=trainerRecords('raid-partner-01','scarlet');
+ assert.deepEqual(austin.map(row=>row.t.team[0].name),['Growlithe','Camerupt','Arcanine']);
+ assert.ok(austin.every(row=>row.t.team[0].level===null&&row.t.condition.includes('80%')));
+ assert.deepEqual(nativeChoices('trainer',[{name:'game',value:game},{name:'name',value:'sada',focused:true}]),[
+  {name:'AI Sada',value:'sada'},
+ ]);
+});
+
 test('Legends Z-A and DLC opponents are searchable through the existing trainer menus',()=>{
  const choices=nativeChoices('trainer',[{name:'game',value:'bundle-za'},{name:'name',value:'Jacinthe',focused:true}]);
  assert.ok(choices.some(choice=>choice.value==='jacinthe'));

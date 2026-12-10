@@ -1,4 +1,5 @@
 import {normalize} from './pokeapi.js';
+import {paldeaRaidPartnerKeys} from '../public/paldea-trainer-profiles.js';
 
 // Roles describe the encounter, not a character's permanent occupation.
 const frontier=['Factory Head','Arena Tycoon','Dome Ace','Palace Maven','Pike Queen','Pyramid King','Salon Maiden','Tower Tycoon','Arcade Star','Castle Valet','Hall Matron'];
@@ -69,6 +70,7 @@ const primaryTitles={
  adaman:'Diamond Clan Adaman',irida:'Pearl Clan Irida',
  arezu:'Warden Arezu',gaeric:'Warden Gaeric',lian:'Warden Lian',melli:'Warden Melli',
  volo:'Pokémon Wielder Volo',
+ nemona:'Rival Nemona',sada:'AI Sada',turo:'AI Turo',clavell:'Director Clavell',
 };
 // These story characters share a name with unrelated route or facility trainers.
 const hoennAdminGames=['bundle-rs','bundle-emerald','bundle-oras'];
@@ -107,10 +109,21 @@ const primaryAliases={
  'pearl-clan-gaeric':'gaeric','warden-gaeric':'gaeric','pearl-clan-lian':'lian','warden-lian':'lian',
  'ginkgo-guild-member-volo':'volo','ginko-guild-member-volo':'volo','pokémon-wielder-volo':'volo','pokemon-wielder-volo':'volo',
  'galaxy-team-s-beni':'beni','galaxy-teams-beni':'beni','galaxy-team-s-kamado':'kamado','galaxy-teams-kamado':'kamado',
+ 'rival-nemona':'nemona','champion-nemona':'nemona','pokemon-trainer-nemona':'nemona','pokémon-trainer-nemona':'nemona',
+ 'director-clavell':'clavell','top-champion-geeta':'geeta',
+ 'professor-sada':'sada','ai-sada':'sada','ai-ai-sada':'sada','professor-turo':'turo','ai-turo':'turo','ai-ai-turo':'turo',
+ 'team-star-mela':'mela','team-star-boss-mela':'mela','team-star-atticus':'atticus','team-star-boss-atticus':'atticus',
+ 'team-star-giacomo':'giacomo','team-star-boss-giacomo':'giacomo','team-star-ortega':'ortega','team-star-boss-ortega':'ortega',
+ 'team-star-eri':'eri','team-star-boss-eri':'eri',
+ mimoza:'miriam',rehooru:'raifort',sawaro:'saguaro',seiji:'salvatore',taimu:'tyme',jinia:'jacq',
+ 'team-star-member-inugaya':'harrington',inugaya:'harrington','team-star-member-tanaka':'carmen',tanaka:'carmen',
 };
 export const trainerClassKey=key=>key.replace(/^cool-trainer(?=-|$)/,'cooltrainer')
  .replace(/^(pokefan|swimmer|cooltrainer)[mf](?=-)/,'$1');
-export const preferredTrainerKey=key=>Object.hasOwn(primaryAliases,key)?primaryAliases[key]:trainerClassKey(key);
+export function preferredTrainerKey(key){
+ const oldRaid=key.match(/(?:^|-)raid-partner-(\d{2})$/)?.[1];
+ return paldeaRaidPartnerKeys[Number(oldRaid)-1]??(Object.hasOwn(primaryAliases,key)?primaryAliases[key]:trainerClassKey(key));
+}
 export const trainerLookupKey=value=>preferredTrainerKey(normalize(String(value??'').replace(/\s*&\s*/g,' ')));
 export const curatedTrainerKey=t=>trainerLookupKey(t.trainerKey??t.name);
 
@@ -120,6 +133,7 @@ const nonBattleEditions={
  courtney:['sapphire','emerald','alpha-sapphire'],shelly:['ruby','omega-ruby'],matt:['ruby','omega-ruby'],
  dulse:['ultra-moon'],soliera:['ultra-sun'],
  mustard:['sword','shield'],honey:['sword','shield'],peony:['sword','shield'],
+ sada:['violet'],turo:['scarlet'],
 };
 // Johto's six class-only slots are now indexed by their documented counterparts.
 const johtoExecutiveSlots=new Set(['executivem','executivef','rocket-executive']);

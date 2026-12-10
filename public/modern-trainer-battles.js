@@ -36,7 +36,12 @@ gym('glaseado-mountain','Grusha',1,`Frosmoth|47|Shield Dust|Blizzard;Bug Buzz;Ta
 Beartic|47|Snow Cloak|Aqua Jet;Icicle Crash;Earthquake
 Cetitan|47|Thick Fat|Ice Spinner;Liquidation;Ice Shard
 Altaria|48|Natural Cure|Ice Beam;Dragon Pulse;Moonblast;Hurricane||Ice`);
-const pal=(name,order,team,area='Elite Four')=>add(sv,'pokemon-league',area,name,order,'scarletviolet/elitefour.shtml',team);
+function pal(name,order,team,area='Elite Four'){
+ add(sv,'pokemon-league',area,name,order,'scarletviolet/elitefour.shtml',team);
+ if(name==='Hassel')Object.assign(records.at(-1),{
+  battleKind:'Elite Four Battle',encounterLocation:'Pokémon League',sourcedRival:true,
+ });
+}
 pal('Rika',1,`Whiscash|57|Oblivious|Muddy Water;Earth Power;Blizzard;Future Sight
 Camerupt|57|Magma Armor|Earth Power;Fire Blast;Flash Cannon;Yawn
 Donphan|57|Sturdy|Earthquake;Stone Edge;Iron Head;Poison Jab

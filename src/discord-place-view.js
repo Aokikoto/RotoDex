@@ -38,7 +38,7 @@ function monDetails(p,emojiIds,game){
 }
 export function trainerTeamEmbeds(team,emojiIds,game){
  return team.slice(0,6).map(p=>{
-  const card=mini(p.name+(p.level==null?'':' • Lv. '+p.level),monDetails(p,emojiIds,game),pokemonSprite(p.name,p.id),980);
+  const card=mini(p.name+(p.level==null?'':' • Lv. '+p.level),monDetails(p,emojiIds,game),p.sprite??pokemonSprite(p.name,p.id),980);
   if(!card.description)delete card.description;
   return card;
  });

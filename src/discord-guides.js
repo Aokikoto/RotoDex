@@ -72,7 +72,8 @@ export function trainerRecords(name,game){
     prior.t={...prior.t,extraSources:[...new Set([...(prior.t.extraSources??[]),source,...(extraSources??[])])].filter(url=>url&&url!==prior.t.source)};
    }
   }
-  return [...records.values()].sort((a,b)=>(a.sharedBattle&&a.battleOrder||Infinity)-(b.sharedBattle&&b.battleOrder||Infinity));
+  const battleOrder=row=>row.t.storyOrder??(row.sharedBattle&&row.battleOrder||Infinity);
+  return [...records.values()].sort((a,b)=>battleOrder(a)-battleOrder(b));
  }
  const q=trainerLookupKey(name),g=game?group(normalize(game)):'',matches=[];
  if(!trainerBattlesInEdition(q,game))return [];
@@ -97,7 +98,8 @@ export function trainerRecords(name,game){
  if(sourced.length){
   const {name,role}=sourced[0].t;
   const title=titledTrainer(name,role);
-  const pairs=referenceTrainerBattles(q,game).filter(({t})=>t.name!==name&&titledTrainer(t.name,t.role)!==title);
+  const pairs=referenceTrainerBattles(q,game).filter(({t})=>t.name!==name&&titledTrainer(t.name,t.role)!==title&&
+   trainerLookupKey(t.name)!==q&&trainerLookupKey(titledTrainer(t.name,t.role))!==q);
   return [...sourced,...pairs,...facilityTrainerBattles(q,game)];
  }
  const signature=t=>t.team.map(p=>String(p.name).toLowerCase().replace(/[^a-z0-9]+/g,'-')+':'+p.level).sort().join('|');

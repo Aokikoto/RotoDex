@@ -43,6 +43,7 @@ function indexTrainers(edition){
   if(game==='omega-ruby'&&['archie','shelly','matt'].includes(row[0])&&/^Team Aqua/.test(row[4]||''))continue;
   if(game==='alpha-sapphire'&&['maxie','tabitha','courtney'].includes(row[0])&&/^Team Magma/.test(row[4]||''))continue;
   if(game.startsWith('ultra-')&&row[0]==='grunt'&&!row[4]&&row[6].every(([,level])=>level===61||level===62))continue;
+  if(Object.hasOwn(paldeaTrainerIdentities,game)&&/^raid-partner-\d{2}$/.test(row[0]))continue;
   const identity=paldeaTrainerIdentities[game]?.[row[7]];
   const edition=identity?.[6]??game;
   if(!index.has(edition))index.set(edition,new Map());
