@@ -94,7 +94,7 @@ export function trainerRecords(name,game){
  }
  const curated=matches.sort((a,b)=>(a.t.storyOrder??a.t.order??0)-(b.t.storyOrder??b.t.order??0)||a.key.localeCompare(b.key)||a.battle.localeCompare(b.battle));
  if(!game)return curated;
- const sourced=curated.filter(record=>record.t.sourcedRival&&record.v.key===game);
+ const sourced=curated.filter(record=>record.t.sourcedRival&&!record.t.supplementsArchive&&record.v.key===game);
  if(sourced.length){
   const {name,role}=sourced[0].t;
   const title=titledTrainer(name,role);

@@ -141,10 +141,13 @@ const editions=games.map(game=>{
   possibleDuplicateLookups.push(visibleChoices.map(([key,{trainer,location,label,party,source}])=>({key,trainer,location,label,party,source})));
  }
  const alola=['sun','moon','ultra-sun','ultra-moon'].includes(game);
+ const unova=['black','white','black-2','white-2'].includes(game);
  const kitakami=game.startsWith('the-teal-mask-');
  const identity=kitakami?value=>listedTrainerKey(value.replace(/^Kitakami Ogre Clan\s+|\s+of the Kitakami Ogre Clan$/i,'')):
   alola?value=>listedTrainerKey(value.replace(/^(?:Aether President|Team Skull(?= Gladion)|Team Plasma(?: Boss)?(?= Ghetsis)|Team Rainbow Rocket(?: Boss)?(?= Giovanni)) /i,'')
    .replace(/^Faba & Employee$/,'Faba & Aether Foundation Employee')):
+  unova?value=>listedTrainerKey(value.replace(/^Team Plasma (?:Boss |Member )?(?=Ghetsis$|Colress$|Shadow$)/i,'')
+   .replace(/^Clerk [♀♂] /i,'Clerk ').replace(/^Zinzolin & Grunt$/,'Zinzolin & Team Plasma Grunt')):
   game==='legends-arceus'?hisuiName:game.startsWith('the-indigo-disk-')?
   value=>listedTrainerKey(value.replace(/^(.*) the Student$/i,'$1').replace(/^(?:League Club|Student|BB League Elite Four)\s+/i,'')):
   game==='legends-za'||game==='mega-dimension'?lumioseName:listedTrainerKey;
@@ -169,6 +172,23 @@ const editions=games.map(game=>{
  }
  function matchingParties(location,trainer,party,details){
   const locationId=areaKey(location);
+  if(unova&&locationId==='nimbasacity'&&trainer==='Nate & Rosa'){
+   const matches=visible.filter(row=>row.locationKey==='nimbasa-city'&&row.label.startsWith('Multi Battle Partner')&&
+    ['Nate','Rosa'].includes(row.trainer.replace(/^Pokémon Trainer /,''))).map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));
+   if(matches.length)return {matches,reason:'party differs'};
+  }
+  if(unova&&locationId==='striatoncity'&&/^PKMN Trainer (Cilan|Chili|Cress)$/.test(trainer)){
+   const name=trainer.split(' ').at(-1);
+   const matches=visible.filter(row=>row.locationKey==='striaton-city'&&row.opponents?.split(' & ').includes(name))
+    .flatMap(row=>row.opponentParties??[]).filter(team=>partyIdentity(team)===partyIdentity(party));
+   if(matches.length)return {matches,reason:'party differs'};
+  }
+  if(unova&&locationId==='accumulatown'&&trainer==='Lass Diana'){
+   const matches=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>row.locationKey==='accumula-town')
+    .map(row=>row.party.map(([name,level,moves],i)=>[name,i===0&&level===null?65:level,moves]))
+    .filter(team=>partyIdentity(team)===partyIdentity(party));
+   if(matches.length)return {matches,reason:'party differs'};
+  }
   if(game==='yellow'&&trainer==='Rocket'&&['mtmoon','pokemontower','rockethideout','silphco'].includes(locationId)){
    const matches=(visibleByTrainer.get(identity('Jessie & James'))??[]).filter(row=>venueKey(row.location)===locationId)
     .map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));

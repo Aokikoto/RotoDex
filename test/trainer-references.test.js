@@ -628,7 +628,7 @@ test('Mega Dimension preserves Hyperspace phases, opponent pairings and Hyper Le
 });
 
 test('scaling battles retain their condition and omit a made-up level',()=>{
- const diana=trainerRecords('diana','black-2').find(row=>row.t.condition==='Uses the Excadrill you traded her');
+ const diana=trainerRecords('diana','black-2').find(row=>row.t.condition.startsWith('Uses the Excadrill you traded her'));
  assert.ok(diana);
  assert.equal(diana.t.team[0].level,null);
  const message=trainerMessage('diana','black-2',origin,1,{battle:diana.battle});

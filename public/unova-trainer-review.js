@@ -1074,9 +1074,68 @@ for(const [editions,id,venue,alias,kind,condition,order,partyOrder] of battles){
 }
 const keyed=groups=>new Set(groups.flatMap(([editions,...ids])=>editions.split(' ').flatMap(game=>ids.map(id=>game+'|'+id))));
 const references=keyed(redundantReferences),excluded=keyed(excludedBattles);
+for(const game of ['black','white'])for(const id of ['8bdc909ee13cc5e0','c7a4db33188781c9'])references.add(game+'|'+id);
+for(const game of ['black','white','black-2','white-2'])for(const id of ['8f25542ff68124a5','ce3d573daffaac99'])references.add(game+'|'+id);
+for(const game of ['black-2','white-2']){
+ for(const id of ['410225e93ebed910','08de757ee5a29c40','c3ef967363382e00','ea4d53fba8bdccb2','449f9f399ef48722',
+  'e1e55c9553dfe541','8a2c794508a80b95','2771d045572bb988','d0a982d44d4301a6','39928774ded37c25',
+  '5cb88e9a50d5127b','e7e17e7b5c14154e','08868d2d8e4f5962','634f88d2d172b183','a5ef48500b76e2cd','a5aea6f6008f6587'])references.add(game+'|'+id);
+ excluded.add(game+'|black2_white2:786'); // Duplicate of Ray’s independently matched party on 1F.
+ for(const id of ['494','495','496'])excluded.add(game+'|black2_white2:'+id); // Restaurant opponents appear together.
+}
 
 // Fully qualified trainer titles backed by an exact venue and party match.
 const additionalTrainerTitles=[
+ ["abundant-shrine","Abundant Shrine","https://bulbapedia.bulbagarden.net/wiki/Abundant_Shrine#Trainers",[
+  ["black white","black_white:575","Youngster Wes","Battle"],
+  ["black-2 white-2","black2_white2:559","Youngster Wes","Battle"],
+ ]],
+ ["black-city","Black City","https://bulbapedia.bulbagarden.net/wiki/Black_City#Trainers",[
+  ["black","black_white:478","Backpacker Emi","Daily Battle","While Emi is a resident of Black City."],
+  ["black","black_white:473","School Kid Leo","Daily Battle","While Leo is a resident of Black City."],
+  ["black","black_white:483","Veteran Ken","Daily Battle","While Ken is a resident of Black City."],
+ ]],
+ ["celestial-tower","Celestial Tower","https://bulbapedia.bulbagarden.net/wiki/Celestial_Tower#Trainers",[
+  ["black white","black_white:121","Psychic Lin","Battle"],
+  ["black-2 white-2","black2_white2:457","Waitress Jan","Battle"],
+ ]],
+ ["chargestone-cave","Chargestone Cave, B1F","https://bulbapedia.bulbagarden.net/wiki/Chargestone_Cave#Trainers",[
+  ["black-2 white-2","black2_white2:671","Doctor Kit","Battle"],
+ ]],
+ ["clay-tunnel","Clay Tunnel","https://bulbapedia.bulbagarden.net/wiki/Clay_Tunnel#Trainers",[
+  ["black-2 white-2","black2_white2:506","Worker Leo","Battle"],
+ ]],
+ ["desert-resort","Desert Resort","https://bulbapedia.bulbagarden.net/wiki/Desert_Resort#Trainers",[
+  ["black white","black_white:238","Backpacker Liz","Battle"],
+  ["black white","black_white:233","Psychic Low","Battle"],
+  ["black-2 white-2","black2_white2:663","Backpacker Sam","Battle"],
+ ]],
+ ["dreamyard","Dreamyard","https://bulbapedia.bulbagarden.net/wiki/Dreamyard#Trainers",[
+  ["black white","black_white:8","Lass Eri","Battle"],
+ ]],
+ ["pinwheel-forest","Pinwheel Forest","https://bulbapedia.bulbagarden.net/wiki/Pinwheel_Forest#Trainers",[
+  ["black white","black_white:34","Lass Eva","Battle"],
+  ["black-2 white-2","black2_white2:791","Preschooler Ike","Battle"],
+ ]],
+ ["relic-castle","Relic Castle","https://bulbapedia.bulbagarden.net/wiki/Relic_Castle#Trainers",[
+  ["black white","black_white:52","Psychic Dua","Battle"],
+  ["black-2 white-2","black2_white2:510","Psychic Dua","Battle"],
+  ["black-2 white-2","black2_white2:512","Psychic Low","Battle"],
+ ]],
+ ["relic-passage","Relic Passage","https://bulbapedia.bulbagarden.net/wiki/Relic_Passage#Trainers",[
+  ["black-2 white-2","black2_white2:570","Psychic Ena","Battle"],
+ ]],
+ ["reversal-mountain","Reversal Mountain, 1F","https://bulbapedia.bulbagarden.net/wiki/Reversal_Mountain#Trainers",[
+  ["black-2 white-2","black2_white2:519","Ace Trainer Ray","Battle"],
+ ]],
+ ["twist-mountain","Twist Mountain","https://bulbapedia.bulbagarden.net/wiki/Twist_Mountain#Trainers",[
+  ["black white","black_white:122","Worker Rob","Battle"],
+  ["black-2 white-2","black2_white2:526","Worker Gus","Battle"],
+ ]],
+ ["undella-bay","Undella Bay","https://bulbapedia.bulbagarden.net/wiki/Undella_Bay#Trainers",[
+  ["black white","black_white:570","Swimmer Tim","Battle"],
+  ["black-2 white-2","black2_white2:316","Swimmer Tim","Battle"],
+ ]],
  ["abundant-shrine","Abundant Shrine","https://bulbapedia.bulbagarden.net/wiki/Abundant_Shrine#Trainers",[
   ["black white","black_white:581","Lass Lurleen","Battle"],
   ["black white","black_white:574","Lass Maki","Battle"],

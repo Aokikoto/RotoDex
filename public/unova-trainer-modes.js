@@ -1,5 +1,7 @@
 // Published Easy and Challenge level changes for exact matches to Regular parties.
 const exactLevels=[
+ ["black-2 white-2","accumula-town:1:accumula-town",[null],[null],null,null],
+ ["black-2 white-2","accumula-town:2:accumula-town",[null,58,58],[null,68,68],928,1088],
  ["black-2 white-2","archive:black2_white2:133",[37,37],[45,45],2220,2700],
  ["black-2 white-2","archive:black2_white2:134",[37,37],[45,45],2220,2700],
  ["black-2 white-2","archive:black2_white2:142",[49,49,49,49,49],[53,53,53,53,53],3920,4240],

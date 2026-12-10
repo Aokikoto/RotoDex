@@ -347,6 +347,8 @@ def read_location(file, title, paths, issues):
                     directories[depth] = GENERATION_REGIONS.get((section, region))
                 elif section in GAMES:
                     directories[depth] = GAMES[section]
+                if title == 'P2_Laboratory' and section == 'event':
+                    directories[depth] = 'black white black-2 white-2'
                 if re.fullmatch(r'(?:B?\d+F(?: \d+)?|Deck)', text(element)):
                     floors[depth] = text(element)
                 if title == 'Lysandre_Labs' and re.fullmatch(r'B\d+',text(element)):

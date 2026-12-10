@@ -6,6 +6,7 @@ import {guideResult,withGuideControls,readGuideControl} from '../src/discord-gam
 import {trainerMessage,trainerRecords,selectedTrainerRecords,renderTrainerRecords} from '../src/discord-guides.js';
 import {trainerSprite} from '../src/trainer-sprites.js';
 import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
+import {unovaTrainerModes} from '../src/discord-trainer-conditions.js';
 import {sourcedRivalBattles} from '../public/sourced-rival-battles.js';
 import {sourcedRocketBattles} from '../public/sourced-rocket-battles.js';
 import {sourcedHoennAdminBattles} from '../public/sourced-hoenn-admin-battles.js';
@@ -919,6 +920,37 @@ test('Kanto Gym records keep their venue, format and trainer identity across the
   assert.equal(jose[0].battleLabel,'First Battle — Kanto Route 27');
   assert.match(jose[0].t.condition,/Surf and Whirlpool/);
   assert.ok(jose.slice(1).every(row=>row.t.condition.includes('Saturday night')));
+ }
+});
+
+test('Unova keeps story rematches in order, combines both opponents and displays trade scaling by mode',()=>{
+ const city=' — Driftveil City, west of the market';
+ for(const [game,labels] of [
+  ['black',['Rotation Battle'+city]],['white',['Triple Battle'+city]],
+  ['black-2',['Rotation Battle — Unova Route 5','Triple Battle'+city]],
+  ['white-2',['Triple Battle — Unova Route 5','Rotation Battle'+city]],
+ ])assert.deepEqual(trainerRecords('motorcyclist-charles',game).map(row=>row.choiceLabel),labels);
+ for(const game of ['black-2','white-2']){
+  const zinzolin=trainerRecords('zinzolin',game);
+  assert.deepEqual(zinzolin.map(row=>row.key),['lacunosa-town','opelucid-city','plasma-frigate','plasma-frigate']);
+  assert.deepEqual(zinzolin[0].t.team.map(mon=>mon.trainer),['Zinzolin','Zinzolin','Team Plasma Grunt','Team Plasma Grunt']);
+  assert.equal(zinzolin[2].t.team.length,6);
+  assert.match(zinzolin[3].choiceLabel,/Giant Chasm, B2F/);
+  const ingo=trainerRecords('ingo',game),emmet=trainerRecords('emmet',game);
+  assert.deepEqual(ingo[0],emmet[0]);
+  assert.deepEqual(ingo[0].t.team.map(mon=>[mon.name,mon.trainer]),[['Gurdurr','Ingo'],['Boldore','Emmet']]);
+  assert.ok(ingo.some(row=>row.key==='battle-subway')&&emmet.some(row=>row.key==='battle-subway'));
+  const {records,modes}=unovaTrainerModes(trainerRecords('diana',game),'diana');
+  assert.deepEqual(modes.map(mode=>mode.value),['regular','challenge','easy']);
+  assert.deepEqual(records.filter(row=>row.mode==='easy').map(row=>row.t.team.map(mon=>mon.level)),[[null],[null,58,58]]);
+  assert.ok(records.every(row=>row.t.condition.includes('up to Lv. 100')));
+  const cilan=trainerRecords('cilan',game);
+  assert.deepEqual(cilan.filter(row=>row.key==='striaton-city').map(row=>row.t.team.map(mon=>mon.trainer)),[
+   ['Cilan','Cilan','Cilan','Chili','Chili','Chili'],['Cilan','Cilan','Cilan','Cress','Cress','Cress'],
+  ]);
+  assert.ok(cilan.some(row=>row.battle.startsWith('archive:black2_white2_pwt:')));
+  assert.deepEqual(trainerRecords('nate',game).map(row=>row.t.starter),['Snivy','Tepig','Oshawott']);
+  assert.match(trainerRecords('scientist-dudley',game)[0].t.condition,/fateful encounter Genesect/);
  }
 });
 test('Hoenn trainer results keep verified venues, rematch stages and faction-exclusive teams',()=>{
