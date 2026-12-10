@@ -55,16 +55,17 @@ test('verified encounter types and locations survive version-specific archive lo
 
 test('ORAS named route trainers expose source-linked first battles and rematches',()=>{
  for(const game of ['omega-ruby','alpha-sapphire']){
-  for(const [name,area,count] of [['calvin','Route 102',5],['haley','Route 104',5],['brooke','Route 111',5],['winston','Route 104',5],['valerie','Mt. Pyre',4]]){
+  for(const [name,area,count] of [['calvin','Hoenn Route 102',5],['haley','Hoenn Route 104',5],['brooke','Hoenn Route 111',5],['winston','Hoenn Route 104',5],['valerie','Mt. Pyre',4]]){
    const rows=modernArchivedBattles(name,game).filter(r=>r.verified&&r.battleLabel.endsWith(area));
    assert.equal(rows.length,count,game+' '+name);
    assert.equal(rows[0].battleLabel,'First Battle — '+area);
-   assert.ok(rows.slice(1).every(r=>r.battleLabel==='Rematch — '+area));
+   assert.ok(rows.slice(1).every(r=>r.battleLabel.startsWith('Rematch (after ')));
+   assert.equal(rows.at(-1).battleLabel,'Rematch (after entering the Hall of Fame) — '+area);
    assert.ok(rows.every(r=>r.t.extraSources.some(s=>s.includes('bulbapedia'))&&r.t.extraSources.some(s=>s.includes('serebii'))));
   }
   const twins=modernArchivedBattles('amy-liv',game);
-  assert.equal(twins[0].battleLabel,'Double Battle — Route 103');
-  assert.ok(twins.some(r=>r.battleLabel==='Double Battle Rematch — Route 103'));
+  assert.equal(twins[0].battleLabel,'Double Battle — Hoenn Route 103');
+  assert.equal(twins[1].battleLabel,'Double Battle Rematch (after earning the Heat Badge) — Hoenn Route 103');
  }
 });
 

@@ -44,7 +44,8 @@ REGION_DEFAULTS = {
 GENERATION_REGIONS = {
     ('generation i', 'kanto'): 'red blue red-japan green-japan blue-japan yellow',
     ('generation ii', 'johto'): 'gold silver crystal', ('generation ii', 'kanto'): 'gold silver crystal',
-    ('generation iii', 'kanto'): 'firered leafgreen', ('generation iv', 'johto'): 'heartgold soulsilver',
+    ('generation iii', 'kanto'): 'firered leafgreen', ('generation iii', 'hoenn'): 'ruby sapphire emerald',
+    ('generation iv', 'johto'): 'heartgold soulsilver', ('generation vi', 'hoenn'): 'omega-ruby alpha-sapphire',
     ('generation iv', 'kanto'): 'heartgold soulsilver', ('generation vii', 'kanto'): 'lets-go-pikachu lets-go-eevee',
 }
 
@@ -60,6 +61,7 @@ COMBINED_MARKS = {
     'RB':'red blue', 'RG':'red-japan green-japan', 'GS':'gold silver',
     'FRLG':'firered leafgreen', 'HGSS':'heartgold soulsilver', 'DP':'diamond pearl',
     'PE':'lets-go-pikachu lets-go-eevee', 'BDSP':'brilliant-diamond shining-pearl',
+    'RS':'ruby sapphire', 'ORAS':'omega-ruby alpha-sapphire',
 }
 
 
@@ -98,18 +100,22 @@ def detailed_encounter(element):
     return GAMES[releases[0]].split(), ' & '.join(names), party, moves
 
 
-def trainer_details(cell):
+def trainer_details(cell, region):
     labels = list(dict.fromkeys(cell.xpath('.//span[contains(@class,"explain")]/@title')))
     rematches = [label for label in labels if re.fullmatch(r'\w+ rematch(?: onwards?)?', label, re.I)]
     conditions = cell.xpath('.//small[starts-with(normalize-space(.),"After ")]')
     days = cell.xpath('.//a[@title="Days of the week"]//span/@title')
     periods = cell.xpath('.//a[@title="Time"]//span/text()')
     condition = ' '.join(' '.join(conditions[0].xpath('.//text()[not(ancestor::sup)]')).split()) if conditions else None
+    if region == 'hoenn':
+        rematches = [label for label in labels if re.search(r'\brematch(?: onwards?)?$', label, re.I)]
+        restrictions = [text(node) for node in cell.xpath('.//small') if text(node).startswith(('Requires ', 'Potential Double Battle '))]
+        condition = ' • '.join(filter(None, [condition, *restrictions])) or None
     return {'unused':'Unused' in labels,'rematches':rematches,'condition':condition,
             'callWindow':' '.join((days[0],periods[0])) if days and periods else None}
 
 
-def encounter_rows(table, issues, johto=False):
+def encounter_rows(table, issues, region):
     remaining = 0
     name, party = '', []
     edition_marks = []
@@ -127,7 +133,7 @@ def encounter_rows(table, issues, johto=False):
             edition_marks = []
             if heading:
                 edition_marks = [(text(mark), mark.get('title', '')) for mark in heading[0].xpath('.//sup[contains(@class,"noexcerpt")]/a')]
-                details = trainer_details(cells[0]) if johto else {}
+                details = trainer_details(cells[0], region) if region in ('johto', 'hoenn') else {}
                 for mark in heading[0].xpath('.//sup'):
                     mark.drop_tree()
                 name = text(heading[0]).rstrip('*')
@@ -147,15 +153,22 @@ def encounter_rows(table, issues, johto=False):
             name = ''
         remaining -= 1
         if remaining == 0 and name and 1 <= len(party) <= 6 and all(1 <= n <= 100 for _, levels in party for n in levels):
-            variants = max(len(levels) for _, levels in party) if johto else 1
+            variants = max(len(levels) for _, levels in party) if region in ('johto', 'hoenn') else 1
             stages = details.get('rematches', [])
+            if region == 'hoenn' and variants > 1 and stages:
+                shared_stage = stages[0].lower()
+                ordinals = re.findall(r'\b(?:first|second|third|fourth)\b', shared_stage)
+                if len(ordinals) == variants:
+                    stages = [f'{ordinal.title()} rematch' for ordinal in ordinals]
+                    if shared_stage.endswith('onwards'):
+                        stages[-1] += ' onwards'
             if variants > 1 and (len(stages) != variants or any(len(levels) not in (1, variants) for _, levels in party)):
-                issues['unsupported Johto rematch level variants'] += 1
+                issues[f'unsupported {region} rematch level variants'] += 1
                 continue
             for variant in range(variants):
                 roster = [[species, levels[variant] if len(levels)>1 else levels[0]] for species, levels in party]
                 stage = stages[variant] if variant < len(stages) else None
-                yield name, roster, edition_marks, {**details,'stage':stage} if johto else {}
+                yield name, roster, edition_marks, {**details,'stage':stage}
 
 
 def read_location(file, title, paths, issues):
@@ -205,7 +218,7 @@ def read_location(file, title, paths, issues):
             first = direct_rows(element)
             if not first or [text(cell) for cell in first[0].xpath('./th')] != ['Trainer', 'Pokémon']:
                 continue
-            for trainer, party, marks, details in encounter_rows(element, issues, johto=region=='johto'):
+            for trainer, party, marks, details in encounter_rows(element, issues, region):
                 directory = directories[max(directories)]
                 if not directory:
                     issues['trainer team without explicit edition'] += 1

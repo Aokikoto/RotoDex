@@ -4,6 +4,7 @@ import {gameVersions} from '../src/game-versions.js';
 import {namesFor,nativeChoices} from '../src/discord-autocomplete.js';
 import {trainerRecords,trainerMessage,selectedTrainerRecords} from '../src/discord-guides.js';
 import {withGuideControls} from '../src/discord-game-picker.js';
+import {trainerPickerResult} from '../src/discord-trainer-picker.js';
 import {trainerEncounters,trainerPartyData,trainerSources} from '../src/trainer-reference-data.js';
 import {referenceTrainerBattles,referenceTrainerCount} from '../src/trainer-references.js';
 import {reviewedTrainerParties} from '../src/reviewed-trainer-parties.js';
@@ -12,6 +13,29 @@ import {kantoMasterTrainerBattles} from '../public/kanto-master-trainer-battles.
 
 const origin='https://example.com';
 const owner='123456789012345678';
+
+test('Hoenn trainer menus combine equal editions and preserve ordered rematch teams',()=>{
+ const calvin=trainerPickerResult('youngster-calvin','bundle-rs',origin,{}).trainerSelection;
+ assert.deepEqual(calvin.battles,[
+  'First Battle','First Rematch','Second Rematch','Third Rematch','Fourth Rematch Onwards',
+ ].map(stage=>stage+' — Hoenn Route 102'));
+ assert.deepEqual(calvin.starters,[]);
+ const variants=trainerRecords('calvin','bundle-rs');
+ assert.ok(variants.every(row=>row.editions.length===2));
+ assert.deepEqual(variants[2].t.team.map(mon=>[mon.name,mon.level]),[['Swellow',28],['Linoone',30]]);
+ for(const [game,levels] of [['bundle-rs',[19,27,30,33,36,39]],['bundle-emerald',[17,27,30,33,36,39]],
+  ['bundle-oras',[20,29,34,41,45,51]]]){
+  const rows=trainerRecords('gabby-ty',game);
+  assert.deepEqual(rows.map(row=>row.t.team[0].level),levels);
+  assert.ok(rows.every(row=>row.t.team.length===2&&row.t.team.every(mon=>mon.moves.length===4)&&
+   row.t.extraSources.some(source=>source.includes('Gabby_and_Ty'))));
+ }
+ const options=nativeChoices('trainer',[{name:'name',value:'gabby',focused:true}]);
+ assert.equal(options.filter(option=>option.name.includes('Gabby')).length,1);
+ const [diver]=trainerRecords('scuba-diver-keaton','alpha-sapphire');
+ assert.equal(diver.key,'hoenn-route-107');
+ assert.equal(diver.t.name,'Scuba Diver Keaton');
+});
 
 test('the references cover every main-series edition and DLC with valid source teams',()=>{
  for(const game of gameVersions)assert.ok(referenceTrainerCount(game)>0,game);

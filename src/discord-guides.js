@@ -58,9 +58,10 @@ export function trainerRecords(name,game){
   for(const edition of bundle.versions)for(const record of trainerRecords(name,edition)){
    const sharedReference=record.verified&&record.battle.startsWith('modern:')&&record.reference;
    const sharedKantoBattle=record.verified&&record.battle.startsWith('archive:red_blue:');
+   const sharedBattle=record.sharedBattle||sharedReference;
    const {source,extraSources,...trainer}=record.t;
-   const identity=JSON.stringify([sharedReference||record.battle,record.key,record.battleLabel,record.choiceLabel,
-    sharedReference||sharedKantoBattle?trainer:record.t,trainerSprite(record.t.name,edition)]);
+   const identity=JSON.stringify([sharedBattle||record.battle,record.key,record.battleLabel,record.choiceLabel,
+    sharedBattle||sharedKantoBattle?trainer:record.t,trainerSprite(record.t.name,edition)]);
    const prior=records.get(identity);
    if(!prior){records.set(identity,{...record,editions:[edition]});continue;}
    if(!prior.editions.includes(edition))prior.editions.push(edition);
@@ -71,7 +72,7 @@ export function trainerRecords(name,game){
     prior.t={...prior.t,extraSources:[...new Set([...(prior.t.extraSources??[]),source,...(extraSources??[])])].filter(url=>url&&url!==prior.t.source)};
    }
   }
-  return [...records.values()];
+  return [...records.values()].sort((a,b)=>(a.sharedBattle&&a.battleOrder||Infinity)-(b.sharedBattle&&b.battleOrder||Infinity));
  }
  const q=trainerLookupKey(name),g=game?group(normalize(game)):'',matches=[];
  if(!trainerBattlesInEdition(q,game))return [];

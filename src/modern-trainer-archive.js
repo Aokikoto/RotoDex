@@ -7,6 +7,7 @@ import {titledTrainer} from './trainer-roles.js';
 import {mapExpansions} from './map-game-bundles.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
 import {paldeaTrainerIdentities} from './paldea-trainer-identities.js';
+import {hoennTrainerReview} from '../public/hoenn-trainer-review.js';
 import data0 from './modern-archive/x.js';
 import data1 from './modern-archive/y.js';
 import data2 from './modern-archive/omega-ruby.js';
@@ -51,6 +52,8 @@ function indexTrainers(edition){
   if(identity)identityCounts.set(edition,(identityCounts.get(edition)??0)+1);
   const aliases=new Set([key,original,row[0]]);
   if(identity)aliases.add(slug(titledTrainer(identity[0],identity[1])));
+  const hoenn=hoennTrainerReview(game,'modern:'+row[7]);
+  if(hoenn)aliases.add(slug(hoenn.alias));
   for(const alias of aliases){if(!alias||alias.length>79)continue;const list=map.get(alias)||[];list.push(row);map.set(alias,list);}
  }
  indexed.add(game);
@@ -68,6 +71,8 @@ export function modernArchiveTitle(name,game){
  if(identity&&(query===slug(identity[0])||query===slug(titledTrainer(identity[0],identity[1])))){
   return titledTrainer(identity[0],identity[1]);
  }
+ const hoenn=hoennTrainerReview(game,'modern:'+r[7]);
+ if(hoenn)return hoenn.alias;
  return roles.length>1?r[1]+' — '+roles.join(' / '):titledTrainer(r[4]?r[1]:r[2],r[4]);
 }
 // Keys match the extracted teams, not an assumed order of ROM entries.
@@ -172,23 +177,28 @@ export function modernArchivedBattles(name,game){
  for(const r of rows){
   const [,rawName,display,,rawRole,location,party,id,format]=r;
   const identity=paldeaTrainerIdentities[parent]?.[id];
-  const name=identity?.[0]??rawName,role=identity?.[1]??rawRole;
+  const hoenn=hoennTrainerReview(game,'modern:'+id);
+  const name=hoenn?.alias??identity?.[0]??rawName,role=hoenn?null:identity?.[1]??rawRole;
   const eye=(game==='omega-ruby'||game==='alpha-sapphire')&&trainerEye.get(id)?.name===r[0]?trainerEye.get(id):null;
   const kalos=(game==='x'||game==='y')&&kalosRoutes.get(id)?.name===r[0]?kalosRoutes.get(id):null;
   const sourced=matches?.get(id);
-  const verified=(identity?[identity[3],identity[2]]:null)||(sourced?[sourced.kind,sourced.location]:null)||kalos?.label||eye?.label||knownEncounter(game,id,name,role);
+  const verified=hoenn?[hoenn.kind,hoenn.area]:(identity?[identity[3],identity[2]]:null)||(sourced?[sourced.kind,sourced.location]:null)||kalos?.label||eye?.label||knownEncounter(game,id,name,role);
   if(verified===false)continue;
   const area=verified?.[1]||location||'Location unverified';
-  const team=party.map(([name,level,ability,heldItem,moves,id,types,possibleAbilities,learnset,form])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),types,possibleAbilities,learnset:!!learnset,form,...(id?{id}:{})}));
+  const team=(hoenn?.partyOrder?.map(index=>party[index])??party).map(([name,level,ability,heldItem,moves,id,types,possibleAbilities,learnset,form],index)=>({name,level,ability,heldItem,moves:(hoenn?.moves?.[index]??moves).map(name=>({name})),types,possibleAbilities,learnset:!hoenn?.moves&&!!learnset,form,...(id?{id}:{})}));
   const signature=JSON.stringify([name,role,area,verified?.[0]||format||'Battle',team,identity?.[8]]);
   if(seen.has(signature))continue;seen.add(signature);
   const levels=team.map(p=>p.level),range=Math.min(...levels)===Math.max(...levels)?'Lv. '+levels[0]:'Lv. '+Math.min(...levels)+'–'+Math.max(...levels);
   const kind=verified?.[0]||format||'Battle';
-  const label=trainerBattleKind(kind,sourced?.condition??identity?.[4])+' — '+area;
-  const t={name:identity||role?name:display,role,team,source,archive:true,condition:[identity?.[4],sourced?.condition,verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(identity?.[7]?{starter:identity[7]}:{}),...(verified?{extraSources:identity?[identity[5]]:sourced?.sources||kalos?.sources||(eye?trainerEyeSources:encounterSources(game,name))}: {})};
+  const label=trainerBattleKind(kind,hoenn?.condition??sourced?.condition??identity?.[4])+' — '+area;
+  const conditions=hoenn?[hoenn.condition]:[identity?.[4],sourced?.condition];
+  const sources=hoenn?[...hoenn.sources,...(eye?[trainerEyeSources[0]]:[])]:identity?[identity[5]]:sourced?.sources||kalos?.sources||(eye?trainerEyeSources:encounterSources(game,name));
+  const t={name:hoenn||identity||role?name:display,role,team,source,archive:true,condition:[...conditions,verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(identity?.[7]?{starter:identity[7]}:{}),...(verified?{extraSources:sources}: {}),...(hoenn?{encounterLocation:area}:{})};
   const choiceLabel=verified?[label,identity?.[6]?identity[4]:null].filter(Boolean).join(' · '):kind+' ('+range+') — '+area;
-  results.push({key:slug(area),v:{key:game,name:game},t,battle:'modern:'+parent+':'+id,battleLabel:label,choiceLabel,verified:!!verified,
+  results.push({key:hoenn?.key??slug(area),v:{key:game,name:game},t,battle:'modern:'+parent+':'+id,battleLabel:label,choiceLabel,verified:!!verified,
+   ...(hoenn?.order?{battleOrder:hoenn.order}:{}),
+   ...(hoenn?.sharedBattle?{sharedBattle:hoenn.sharedBattle}:{}),
    ...(identity?.[8]?{reference:'reference:'+identity[8]}:{}),priority:kind==='First Battle'||kind==='Double Battle'?0:kind==='Rematch'||kind==='Double Battle Rematch'?1:kind==='Title Defense'?2:3});
  }
- return results.sort((a,b)=>a.priority-b.priority);
+ return results.sort((a,b)=>(a.battleOrder??Infinity)-(b.battleOrder??Infinity)||a.priority-b.priority);
 }
