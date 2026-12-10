@@ -492,9 +492,15 @@ test('Blueberry battles preserve the trial venues, daily rematches and secret di
   assert.deepEqual(kieran.map(row=>row.t.team.length),[6,1,5,6]);
   assert.equal(kieran[1].t.team[0].name,'Terapagos');
   assert.match(kieran[2].choiceLabel,/Terapagos Multi Battle Partner/);
+  assert.match(kieran[3].t.condition,/Complete Mochi Mayhem/);
+  assert.match(trainerRecords('carmine',game).at(-1).t.condition,/Complete Mochi Mayhem/);
+  assert.match(trainerRecords('rika',game)[0].t.condition,/Complete 5 League Club trades/);
+  assert.match(trainerRecords('geeta',game)[0].t.condition,/Complete 8 League Club trades/);
+  assert.match(trainerRecords('tyme',game)[0].t.condition,/Complete 3 League Club trades and form a bond/);
   const [cyrano]=trainerRecords('saffron',game);
   assert.match(cyrano.choiceLabel,/Secret Double Battle \(as Saffron\)/);
   assert.match(cyrano.t.condition,/Trade with ten other special coaches/);
+  assert.match(cyrano.t.condition,/secret boss request/);
   assert.equal(cyrano.t.team.at(-1).teraType,'Rock');
   assert.equal(trainerRecords('nemona',game).length,3);
  }

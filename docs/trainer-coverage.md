@@ -210,6 +210,10 @@ The cards identify Paldean Tauros’s breeds, Julia’s Amped Form Toxtricity, a
 
 The follow-up matched all 158 parsed parties and 102 detailed move comparisons across both editions. It used the area inventory and the complete Ogre Clan and Mochi Mayhem battle tables. The seven clan members have their published location clues, and Muramasa’s card gives his Kitakami Hall unlock. The Shige & Aya battle retains its joint lookup, and Galar’s Battle Tower Trainer Aya has a separate lookup. Nine area table rows remain unsupported by the inventory parser. [Kitakami Ogre Clan](https://bulbapedia.bulbagarden.net/wiki/Kitakami_Ogre_Clan) · [Mochi Mayhem](https://bulbapedia.bulbagarden.net/wiki/Mochi_Mayhem)
 
+### Blueberry Academy and the Terarium
+
+The follow-up matched all 202 parsed party rows and 76 detailed move comparisons across both editions, including the entire published League Club trainer table. The cards give the required trade counts for Rika, Poppy, Geeta and the Paldea academy staff, plus the staff bond requirement where applicable. Carmine and Kieran’s club rematches require completing Mochi Mayhem. Cyrano’s card includes the League Club PC request and retains the eligible-trade condition described in his character guide. Five area table rows remain unsupported. [League Club Room](https://bulbapedia.bulbagarden.net/wiki/League_Club_Room) · [League Club trainer teams](https://bulbapedia.bulbagarden.net/wiki/League_Club_Room/Trainers) · [Cyrano](https://bulbapedia.bulbagarden.net/wiki/Cyrano)
+
 ## Refresh and audit
 
 Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.

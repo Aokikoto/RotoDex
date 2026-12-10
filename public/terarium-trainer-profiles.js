@@ -106,11 +106,24 @@ const profiles=[
  ]],
 ];
 
+const tradeUnlocks={Rika:5,Poppy:5,Clavell:3,Jacq:3,Raifort:3,Tyme:3,Salvatore:3,Dendra:3,Hassel:3,Saguaro:3,Miriam:3,Geeta:8};
+const requiresAcademyBond=new Set(['Raifort','Tyme','Salvatore','Dendra','Hassel','Saguaro','Miriam']);
+const leagueClubSource='https://bulbapedia.bulbagarden.net/wiki/League_Club_Room';
+function clubUnlock(name,battleKind){
+ if(battleKind==='Special Coach Battle'&&tradeUnlocks[name]){
+  return `Complete ${tradeUnlocks[name]} League Club trades`+
+   (requiresAcademyBond.has(name)?` and form a bond with ${name} at the Paldea academy.`:'.');
+ }
+ if(battleKind==='Daily Rematch'&&(name==='Kieran'||name==='Carmine'))return 'Complete Mochi Mayhem.';
+ if(name==='Cyrano')return 'Accept the secret boss request at the League Club PC.';
+ return null;
+}
 export const terariumTrainerProfiles=profiles.flatMap(([name,rows])=>rows.map(
  ([location,area,battleKind,role,note,starter,reward,source,party],index)=>({
   name,order:index+1,games:['the-indigo-disk-scarlet','the-indigo-disk-violet'],location,area,encounterLocation:area,
   battleKind,role,starter,reward,source,sourcedRival:true,
-  condition:[starter?'Player chose '+starter:null,note].filter(Boolean).join(' • '),
+  condition:[starter?'Player chose '+starter:null,clubUnlock(name,battleKind),note].filter(Boolean).join(' • '),
+  ...(area==='League Club Room'?{extraSources:[leagueClubSource]}:{}),
   team:party.map(([name,level,ability,heldItem,moves,teraType])=>({
    name,level,ability,heldItem,moves:moves.split('|').map(name=>({name})),
    ...(teraType?{teraType}:{}),
