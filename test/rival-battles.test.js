@@ -55,7 +55,7 @@ test('Isle of Armor rival battles preserve scaling, rematches and form sprites',
  assert.deepEqual(variants.map(r=>r.team[1].level),[12,60]);
  const battle=trainerMessage('avery',shield,origin,2,{battle:'fields-of-honor:1:fields-of-honor'});
  assert.ok(battle.embeds.some(e=>e.title==='Galarian Slowpoke • Lv. 60'&&e.thumbnail?.url.endsWith('/10164.png')));
- const rematches=rivalsAt('master-dojo',shield).filter(r=>r.order>=4);
+ const rematches=rivalsAt('master-dojo',shield).filter(r=>r.name==='Avery'&&r.order>=4);
  assert.equal(rematches.length,2);
  assert.equal(rematches[1].team.at(-1).id,10172);
  assert.match(rematches[1].condition,/Galarian Star Tournament/);

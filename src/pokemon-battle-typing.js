@@ -14,13 +14,16 @@ const regionForms={alolan:'alola',galarian:'galar',hisuian:'hisui',paldean:'pald
 const archiveForms={'basculin-b':'Basculin (Blue-Striped)','meowstic-f':'Meowstic (Female)',
  'pumpkaboo-s':'Pumpkaboo (Small)','pumpkaboo-m':'Pumpkaboo (Average)','pumpkaboo-l':'Pumpkaboo (Large)','pumpkaboo-xl':'Pumpkaboo (Super)',
  'gourgeist-s':'Gourgeist (Small)','gourgeist-m':'Gourgeist (Average)','gourgeist-l':'Gourgeist (Large)','gourgeist-xl':'Gourgeist (Super)',
- 'oricorio-e':'Oricorio (Pom-Pom)','oricorio-p':'Oricorio (Pa’u)','oricorio-g':'Oricorio (Sensu)','minior-c':'Minior (Core)'};
+ 'oricorio-e':'Oricorio (Pom-Pom)','oricorio-p':'Oricorio (Pa’u)','oricorio-g':'Oricorio (Sensu)','minior-c':'Minior (Core)',
+ 'darmanitan-galar':'Galarian Darmanitan','toxtricity-low-key-form':'Toxtricity (Low Key)',
+ 'urshifu-single-strike-style':'Urshifu (Single Strike)','urshifu-rapid-strike-style':'Urshifu (Rapid Strike)'};
+const defaultForms={'minior-core':'minior-red','darmanitan-galar':'darmanitan-galar-standard'};
 export const battlePokemonName=name=>archiveForms[speciesKey(name)]??name;
 function nameId(name){
  const key=speciesKey(battlePokemonName(name))
   .replace(/^(alolan|galarian|hisuian|paldean)-(.+)$/,(match,region,species)=>species+'-'+regionForms[region])
   .replace(/-(alolan|galarian|hisuian|paldean)$/,(match,region)=>'-'+regionForms[region]);
- return key==='minior-core'?spriteIds['minior-red']:spriteIds[key]??typing.aliases[key];
+ return spriteIds[defaultForms[key]??key]??typing.aliases[key];
 }
 const family=id=>speciesByForm.get(id)??id;
 export function battlePokemonId(name,id){

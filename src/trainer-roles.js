@@ -65,6 +65,7 @@ const primaryTitles={
  mars:'Team Galactic Commander Mars',jupiter:'Team Galactic Commander Jupiter',
  saturn:'Team Galactic Commander Saturn',cyrus:'Team Galactic Boss Cyrus',
  guzma:'Team Skull Boss Guzma',plumeria:'Team Skull Admin Plumeria',ilima:'Trial Captain Ilima',
+ hop:'Rival Hop',
 };
 // These story characters share a name with unrelated route or facility trainers.
 const hoennAdminGames=['bundle-rs','bundle-emerald','bundle-oras'];
@@ -97,6 +98,7 @@ const primaryAliases={
  'pokemon-ranger-m-cyrus':'pokemon-ranger-cyrus',
  'team-skull-boss-guzma':'guzma','team-skull-admin-plumeria':'plumeria','trial-captain-ilima':'ilima','captain-ilima':'ilima',
  'ultra-recon-squad-dulse':'dulse','ultra-recon-squad-soliera':'soliera',
+ 'rival-hop':'hop','pokémon-trainer-hop':'hop','pokemon-trainer-hop':'hop',
 };
 export const trainerClassKey=key=>key.replace(/^cool-trainer(?=-|$)/,'cooltrainer')
  .replace(/^(pokefan|swimmer|cooltrainer)[mf](?=-)/,'$1');
@@ -109,6 +111,7 @@ const nonBattleEditions={
  archie:['ruby','omega-ruby'],maxie:['sapphire','alpha-sapphire'],tabitha:['sapphire','alpha-sapphire'],
  courtney:['sapphire','emerald','alpha-sapphire'],shelly:['ruby','omega-ruby'],matt:['ruby','omega-ruby'],
  dulse:['ultra-moon'],soliera:['ultra-sun'],
+ mustard:['sword','shield'],honey:['sword','shield'],peony:['sword','shield'],
 };
 // Johto's six class-only slots are now indexed by their documented counterparts.
 const johtoExecutiveSlots=new Set(['executivem','executivef','rocket-executive']);

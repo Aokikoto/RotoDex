@@ -13,6 +13,7 @@ import {retiredSinnohReference,sinnohTrainerReview} from '../public/sinnoh-train
 import {retiredUnovaReference} from '../public/unova-trainer-review.js';
 import {retiredKalosReference} from '../public/kalos-trainer-review.js';
 import {retiredAlolaReference} from '../public/alola-trainer-review.js';
+import {retiredGalarReference} from '../public/galar-trainer-review.js';
 
 const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[.’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -41,6 +42,8 @@ const bdspLeagueLabels=[
 // The warehouse is a FireRed/LeafGreen location. Both of its published
 // parties are in the curated catalog, including their in-game trainer class.
 const warehouseAdminIds=new Set(['83a4918e71be6a29','a71c9df95e575c06','fb60fe507d7ef124','3b3792b241420423']);
+const redundantRegionalReferences=[retiredJohtoReference,retiredHoennReference,retiredSinnohReference,
+ retiredUnovaReference,retiredKalosReference,retiredAlolaReference,retiredGalarReference];
 
 let referenceIndex;
 function trainerReferenceIndex(){
@@ -60,7 +63,7 @@ function trainerReferenceIndex(){
    readParty(party).map(([name,,level])=>[name,level]))):null;
   for(const edition of editions){
    const reviewed=reviewedTrainerParties.get(entry[0])?.games.includes(edition);
-   if(retiredKantoReference(edition,entry[0])||(!reviewed&&(retiredJohtoReference(edition,entry[0])||retiredHoennReference(edition,entry[0])||retiredSinnohReference(edition,entry[0])||retiredUnovaReference(edition,entry[0])||retiredKalosReference(edition,entry[0])||retiredAlolaReference(edition,entry[0]))))continue;
+   if(retiredKantoReference(edition,entry[0])||(!reviewed&&redundantRegionalReferences.some(excludes=>excludes(edition,entry[0]))))continue;
    if(exact&&!exact.has(edition))continue;
    // The unnumbered Pokéarth URL repeats the HGSS event on a Let's Go route.
    if(entry[0]==='8e0382b90e5f5816')continue;

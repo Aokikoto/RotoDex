@@ -10,6 +10,7 @@ import {paldeaTrainerIdentities} from './paldea-trainer-identities.js';
 import {hoennTrainerReview} from '../public/hoenn-trainer-review.js';
 import {kalosTrainerReview} from '../public/kalos-trainer-review.js';
 import {alolaTrainerReview} from '../public/alola-trainer-review.js';
+import {galarTrainerReview} from '../public/galar-trainer-review.js';
 import {battlePokemonName} from './pokemon-battle-typing.js';
 import data0 from './modern-archive/x.js';
 import data1 from './modern-archive/y.js';
@@ -56,7 +57,7 @@ function indexTrainers(edition){
   if(identity)identityCounts.set(edition,(identityCounts.get(edition)??0)+1);
   const aliases=new Set([key,original,row[0]]);
   if(identity)aliases.add(slug(titledTrainer(identity[0],identity[1])));
-  const review=hoennTrainerReview(game,'modern:'+row[7])??kalosTrainerReview(game,row[7])??alolaTrainerReview(game,row[7]);
+  const review=hoennTrainerReview(game,'modern:'+row[7])??kalosTrainerReview(game,row[7])??alolaTrainerReview(game,row[7])??galarTrainerReview(game,row[7]);
   if(review?.alias)aliases.add(slug(review.alias));
   for(const alias of aliases){if(!alias||alias.length>79)continue;const list=map.get(alias)||[];list.push(row);map.set(alias,list);}
  }
@@ -190,7 +191,9 @@ export function modernArchivedBattles(name,game){
    kalos?.label||eye?.label||knownEncounter(game,id,named,knownRole);
   const kalosReview=kalosTrainerReview(game,id);
   const alolaReview=alolaTrainerReview(game,id);
-  const reviewed=hoenn??(!existing||kalosReview?.key==='battle-chateau'||alolaReview?.key==='aether-paradise'?kalosReview??alolaReview:null);
+  const regional=kalosReview??alolaReview??galarTrainerReview(game,id);
+  const useRegional=!existing||kalosReview?.key==='battle-chateau'||alolaReview?.key==='aether-paradise';
+  const reviewed=hoenn??(useRegional?regional:null);
   const name=reviewed?.alias??named,role=reviewed?.alias?null:knownRole;
   const verified=reviewed?[reviewed.kind,reviewed.area]:existing;
   if(verified===false)continue;

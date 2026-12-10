@@ -133,6 +133,42 @@ test('Alola story profiles preserve edition, stage, and starter-dependent moves'
  assert.match(rematch.embeds[0].description,/Hala/);
 });
 
+test('Galar story and expansion cards retain edition, battle order, starter and form',()=>{
+ for(const [game,legend] of [['sword','Zamazenta (Crowned)'],['shield','Zacian (Crowned)']]){
+  const hop=trainerRecords('hop',game).filter(row=>row.t.sourcedRival);
+  assert.equal(hop[0].choiceLabel,'First Battle — Hop’s house, Postwick');
+  const postgame=hop.filter(row=>row.choiceLabel==='Postgame Rematch — Slumbering Weald');
+  assert.equal(postgame.length,3);
+  assert.ok(postgame.every(row=>row.t.team.at(-1).name===legend));
+  const bede=trainerRecords('bede',game);
+  assert.equal(bede[1].choiceLabel,'Second Battle — Galar Mine No. 2');
+  assert.equal(bede[1].t.team[2].name,'Galarian Ponyta');
+  const ponyta=trainerMessage('bede',game,origin,1,{battle:bede[1].battle}).embeds.find(
+   embed=>embed.title?.includes('Galarian Ponyta'));
+  assert.match(ponyta.thumbnail.url,/10162\.png$/);
+  const marnie=trainerRecords('marnie',game).filter(row=>row.t.encounterLocation==='Spikemuth');
+  assert.deepEqual(marnie.map(row=>row.t.team.at(-1).level),[60,74]);
+  assert.ok(marnie.every(row=>row.t.condition.includes('once a day')));
+  assert.deepEqual(trainerRecords('honey',game),[]);
+  const isle='the-isle-of-armor-'+game;
+  const mustard=trainerRecords('mustard',isle);
+  assert.deepEqual(mustard.slice(0,4).map(row=>row.t.team[0].level),[13,61,30,70]);
+  assert.equal(mustard[4].t.team.at(-1).name,'Urshifu (Rapid Strike)');
+  assert.equal(mustard[6].t.team.at(-1).name,'Urshifu (Single Strike)');
+  assert.deepEqual(trainerPickerResult('mustard','bundle-swsh',origin,{}).trainerSelection.starters,[]);
+  const honey=trainerRecords('honey',isle);
+  assert.equal(honey[0].t.team[1].name,'Galarian Darmanitan');
+  assert.deepEqual(honey.map(row=>[row.t.starter,row.t.team.at(-1).name,row.t.team.at(-1).level]),[
+   ['Bulbasaur','Blastoise',60],['Squirtle','Venusaur',60],
+   ['Bulbasaur','Blastoise',75],['Squirtle','Venusaur',75],
+  ]);
+  const peony=trainerRecords('peony','the-crown-tundra-'+game);
+  assert.equal(peony[0].choiceLabel,'First Battle — Slippery Slope');
+  assert.match(peony[1].choiceLabel,/Daily Rematch.*legendary expeditions.*Max Lair/);
+  assert.match(peony[2].choiceLabel,/Galarian Star Tournament Partner/);
+ }
+});
+
 test('the references cover every main-series edition and DLC with valid source teams',()=>{
  for(const game of gameVersions)assert.ok(referenceTrainerCount(game)>0,game);
  for(const [id,editions,name,,area,kind,,,,team,source] of trainerEncounters){
