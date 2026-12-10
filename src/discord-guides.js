@@ -57,14 +57,17 @@ export function trainerRecords(name,game){
   const records=new Map();
   for(const edition of bundle.versions)for(const record of trainerRecords(name,edition)){
    const sharedReference=record.verified&&record.battle.startsWith('modern:')&&record.reference;
+   const sharedKantoBattle=record.verified&&record.battle.startsWith('archive:red_blue:');
    const {source,extraSources,...trainer}=record.t;
    const identity=JSON.stringify([sharedReference||record.battle,record.key,record.battleLabel,record.choiceLabel,
-    sharedReference?trainer:record.t,trainerSprite(record.t.name,edition)]);
+    sharedReference||sharedKantoBattle?trainer:record.t,trainerSprite(record.t.name,edition)]);
    const prior=records.get(identity);
    if(!prior){records.set(identity,{...record,editions:[edition]});continue;}
    if(!prior.editions.includes(edition))prior.editions.push(edition);
    if(prior.battle!==record.battle){
     prior.battleAliases=[...new Set([...(prior.battleAliases??[]),record.battle,...(record.battleAliases??[])])];
+   }
+   if(prior.battle!==record.battle||sharedKantoBattle){
     prior.t={...prior.t,extraSources:[...new Set([...(prior.t.extraSources??[]),source,...(extraSources??[])])].filter(url=>url&&url!==prior.t.source)};
    }
   }
@@ -91,7 +94,9 @@ export function trainerRecords(name,game){
  if(!game)return curated;
  const sourced=curated.filter(record=>record.t.sourcedRival&&record.v.key===game);
  if(sourced.length){
-  const pairs=referenceTrainerBattles(q,game).filter(record=>record.t.name!==sourced[0].t.name);
+  const {name,role}=sourced[0].t;
+  const title=titledTrainer(name,role);
+  const pairs=referenceTrainerBattles(q,game).filter(({t})=>t.name!==name&&titledTrainer(t.name,t.role)!==title);
   return [...sourced,...pairs,...facilityTrainerBattles(q,game)];
  }
  const signature=t=>t.team.map(p=>String(p.name).toLowerCase().replace(/[^a-z0-9]+/g,'-')+':'+p.level).sort().join('|');

@@ -6,6 +6,7 @@ import {trainerBattleKind} from './trainer-battle-labels.js';
 import {frlgBlueReferenceBattle,isFrlg} from './frlg-blue-battles.js';
 import {restoreTrainerMoves} from './trainer-team-moves.js';
 import {reviewedTrainerParties} from './reviewed-trainer-parties.js';
+import {retiredKantoReference} from '../public/kanto-trainer-review.js';
 
 const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[.’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -49,6 +50,7 @@ function trainerReferenceIndex(){
   const exact=area.startsWith('Unova Route ')?editionByTrainer.get(editionKey(titledTrainer(rawName,rawRole),area,kind,
    readParty(party).map(([name,,level])=>[name,level]))):null;
   for(const edition of editions){
+   if(retiredKantoReference(edition,entry[0]))continue;
    if(exact&&!exact.has(edition))continue;
    // The unnumbered Pokéarth URL repeats the HGSS event on a Let's Go route.
    if(entry[0]==='8e0382b90e5f5816')continue;
@@ -115,11 +117,15 @@ function trainerRecord(row,game){
  const towerTeam=bdsp.has(game)&&name==='Cynthia'&&rawKind==='Battle Tower Singles'?condition.match(/^Possible team (\d+)$/)?.[1]:null;
  const league=leagueStage===1?[role==='Champion'?'Champion Battle':'First Battle','']:
   leagueStage?bdspLeagueLabels[leagueStage-1]:null;
- const area=stage?.area??rawArea,kind=league?.[0]??stage?.kind??rawKind,note=league?.[1]??stage?.note??condition;
+ const battleMaster=id==='33979ee73c6b3b81';
+ const area=battleMaster?'Indigo Plateau, outside the Pokémon League':stage?.area??rawArea;
+ const kind=battleMaster?'Battle Master Battle':league?.[0]??stage?.kind??rawKind;
+ const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion.':league?.[1]??stage?.note??condition;
  const battleLabel=(towerTeam?'Rank 9 Singles':league?kind:trainerBattleKind(kind,note))+' — '+area;
  const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league?battleLabel:note?battleLabel+' · '+note:battleLabel;
- return {key:stage?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
-  t:{name,role:stage?.role??role,team,condition:note,starter,reward,source:sourceUrl,encounterLocation:area},
+ return {key:battleMaster?'indigo-plateau':stage?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
+  t:{name,role:stage?.role??role,team,condition:note,starter,reward,source:sourceUrl,encounterLocation:area,
+   ...(battleMaster?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:{})},
   battle:'reference:'+id,battleLabel,choiceLabel,verified:true,...(correction?{reviewedParty:true}:{}),
   ...(leagueStage||towerTeam?{battleOrder:leagueStage??Number(towerTeam)+3}:{})};
 }

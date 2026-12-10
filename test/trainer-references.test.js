@@ -8,6 +8,7 @@ import {trainerEncounters,trainerPartyData,trainerSources} from '../src/trainer-
 import {referenceTrainerBattles,referenceTrainerCount} from '../src/trainer-references.js';
 import {reviewedTrainerParties} from '../src/reviewed-trainer-parties.js';
 import {titledTrainer} from '../src/trainer-roles.js';
+import {kantoMasterTrainerBattles} from '../public/kanto-master-trainer-battles.js';
 
 const origin='https://example.com';
 const owner='123456789012345678';
@@ -45,6 +46,51 @@ test('reviewed Pokéarth discrepancies resolve to one party with the published s
  assert.deepEqual(carolina.filter(option=>/^Cool ?trainer Carolina$/i.test(option.name)),[
   {name:'Cooltrainer Carolina',value:'cooltrainer-carolina'},
  ]);
+});
+
+test('original Kanto venue tables replace conflicting parties and corroborate floors',()=>{
+ for(const game of ['red','blue','yellow','red-japan','green-japan','blue-japan']){
+  const route=trainerRecords('bug-catcher',game).filter(row=>row.key==='kanto-route-6');
+  assert.deepEqual(route.map(row=>row.t.team.map(mon=>[mon.name,mon.level])),[
+   [['Weedle',16],['Caterpie',16],['Weedle',16]],[['Butterfree',20]],
+  ],game);
+  assert.ok(route.every(row=>row.t.team.every(mon=>mon.moves.length)&&
+   row.t.extraSources.some(source=>source.endsWith('/Kanto_Route_6#Trainers'))));
+  const sailors=trainerRecords('sailor',game).filter(row=>row.key==='ss-anne');
+  const horsea=sailors.filter(row=>row.t.team.every(mon=>mon.name==='Horsea'));
+  assert.equal(horsea.length,1,game);
+  assert.equal(horsea[0].t.team.length,3);
+  assert.match(horsea[0].battleLabel,/B1F/);
+ }
+ const japanese=trainerRecords('bug-catcher','bundle-rbg-jp').filter(row=>row.key==='kanto-route-6');
+ assert.equal(japanese.length,2);
+ assert.ok(japanese.every(row=>row.editions.length===3));
+ const yellow=trainerRecords('jessie-james','yellow');
+ assert.equal(yellow.length,4);
+ assert.ok(yellow.every(row=>row.t.team.length===3));
+});
+
+test('both Let’s Go editions expose the 145 Master Trainer battles and Red’s unlock',()=>{
+ assert.equal(kantoMasterTrainerBattles.length,145);
+ assert.equal(new Set(kantoMasterTrainerBattles.map(row=>row.team[0].name)).size,145);
+ for(const game of ['lets-go-pikachu','lets-go-eevee']){
+  const names=new Set(namesFor('trainer',game));
+  for(const battle of kantoMasterTrainerBattles){
+   assert.ok(names.has(battle.trainerKey),battle.trainerKey);
+   const rows=trainerRecords(battle.trainerKey,game);
+   assert.equal(rows.length,1,battle.trainerKey);
+   assert.deepEqual(rows[0].t.team,battle.team);
+   assert.ok(rows[0].verified&&rows[0].t.team[0].moves.length);
+  }
+  const [red]=trainerRecords('red',game);
+  assert.equal(red.key,'indigo-plateau');
+  assert.match(red.t.condition,/Defeat at least six Master Trainers/);
+ }
+ const louey=trainerMessage('bird-keeper-louey','bundle-lgpe',origin);
+ assert.equal(louey.embeds[0].title,'Bird Keeper Louey');
+ assert.equal(louey.embeds[1].title,'Pidgey • Lv. 65');
+ assert.match(louey.embeds[1].description,/Fly\n• Toxic\n• Protect\n• Roost/);
+ assert.ok(louey.embeds[1].thumbnail?.url);
 });
 
 test('new Kanto, Sinnoh and Hisui trainer lookups render the documented team',()=>{

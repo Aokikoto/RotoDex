@@ -27,6 +27,7 @@ import {archiveRole,titledTrainer} from './trainer-roles.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
 import {hgssCallHours,hgssCallPeriod,hgssGymRematches,hgssRematchSources} from './hgss-gym-rematches.js';
 import {frlgBlueArchiveBattle} from './frlg-blue-battles.js';
+import {kantoTrainerCitation} from '../public/kanto-trainer-review.js';
 const slug=s=>String(s??'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const kantoByFile=new Map(Object.entries(kantoTrainerInventory).map(([file,[,rows]])=>
  [file,new Map(rows.map(row=>[row[0],row]))]));
@@ -145,8 +146,9 @@ export function archiveEncounterLabel(file,row,ordinal,count,game){
   const starter=file==='red_blue'?variant:undefined;
   const condition=variant?(starter?'Player starter: '+starter:'Rival’s Eevee evolves into '+variant):undefined;
   const section=kind?'scripts/':'data/maps/objects/';
+  const citation=kantoTrainerCitation(game,file+':'+id);
   return {kind:kind||genericKind,area,key,verified:true,alias,starter,condition,
-   sources:[(japaneseKantoSources[game]??kantoTrainerInventory[file][0])+section+map+'.asm']};
+   sources:[(japaneseKantoSources[game]??kantoTrainerInventory[file][0])+section+map+'.asm',...(citation?[citation]:[])]};
  }
  const unova={201:['Facility Boss Battle','White Treehollow — Area 10'],202:['Facility Boss Battle','Black Tower — Area 10'],732:['Multi Battle with Emmet','Nimbasa City — Gear Station'],733:['Multi Battle with Ingo','Nimbasa City — Gear Station']};
  const gym=file==='heartgold_soulsilver'?hgssGymBattles.get(id):null;

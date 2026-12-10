@@ -18,12 +18,15 @@ from lxml.html import parse
 GAMES = {
     'red and blue': 'red blue', 'red and green': 'red-japan green-japan', 'blue (japanese)': 'blue-japan',
     'red, green, and blue': 'red blue red-japan green-japan blue-japan', 'yellow': 'yellow',
+    'red, blue, and yellow': 'red blue yellow',
+    'rgby': 'red blue yellow red-japan green-japan blue-japan',
     'gold and silver': 'gold silver', 'gold, silver, and crystal': 'gold silver crystal', 'crystal': 'crystal',
     'ruby and sapphire': 'ruby sapphire', 'emerald': 'emerald', 'firered and leafgreen': 'firered leafgreen',
     'diamond and pearl': 'diamond pearl', 'platinum': 'platinum', 'heartgold and soulsilver': 'heartgold soulsilver',
     'black and white': 'black white', 'black 2 and white 2': 'black-2 white-2', 'x and y': 'x y',
     'omega ruby and alpha sapphire': 'omega-ruby alpha-sapphire', 'sun and moon': 'sun moon',
     'ultra sun and ultra moon': 'ultra-sun ultra-moon', 'let\'s go, pikachu! and let\'s go, eevee!': 'lets-go-pikachu lets-go-eevee',
+    'let\'s go, pikachu!': 'lets-go-pikachu', 'let\'s go, eevee!': 'lets-go-eevee',
     'sword and shield': 'sword shield', 'brilliant diamond and shining pearl': 'brilliant-diamond shining-pearl',
     'legends: arceus': 'legends-arceus', 'scarlet and violet': 'scarlet violet', 'legends: z-a': 'legends-za',
     'the isle of armor': 'the-isle-of-armor-sword the-isle-of-armor-shield',
@@ -39,6 +42,7 @@ REGION_DEFAULTS = {
 }
 
 GENERATION_REGIONS = {
+    ('generation i', 'kanto'): 'red blue red-japan green-japan blue-japan yellow',
     ('generation ii', 'johto'): 'gold silver crystal', ('generation ii', 'kanto'): 'gold silver crystal',
     ('generation iii', 'kanto'): 'firered leafgreen', ('generation iv', 'johto'): 'heartgold soulsilver',
     ('generation iv', 'kanto'): 'heartgold soulsilver', ('generation vii', 'kanto'): 'lets-go-pikachu lets-go-eevee',
@@ -52,6 +56,11 @@ EDITION_MARKS = {
     'US':'ultra-sun', 'UM':'ultra-moon', 'Sw':'sword', 'Sh':'shield', 'BD':'brilliant-diamond',
     'SP':'shining-pearl', 'LA':'legends-arceus', 'Sc':'scarlet', 'V':'violet', 'ZA':'legends-za',
 }
+COMBINED_MARKS = {
+    'RB':'red blue', 'RG':'red-japan green-japan', 'GS':'gold silver',
+    'FRLG':'firered leafgreen', 'HGSS':'heartgold soulsilver', 'DP':'diamond pearl',
+    'PE':'lets-go-pikachu lets-go-eevee', 'BDSP':'brilliant-diamond shining-pearl',
+}
 
 
 def text(node):
@@ -60,6 +69,33 @@ def text(node):
 
 def direct_rows(table):
     return table.xpath('./tr | ./tbody/tr')
+
+
+def by_class(node, cls):
+    return node.xpath('.//*[contains(concat(" ",normalize-space(@class)," "),$token)]', token=f' {cls} ')
+
+
+def detailed_encounter(element):
+    names = [text(node) for node in by_class(element, 'partyname')]
+    releases = [text(node).lower() for node in by_class(element, 'partygame')]
+    if not names or len(releases) != 1 or releases[0] not in GAMES:
+        return None
+    party, moves = [], []
+    for box in by_class(element, 'PKMNbox'):
+        labels = by_class(box, 'PKMNnamebox')
+        levels = by_class(box, 'PKMNlevel')
+        links = labels[0].xpath('.//a[not(.//img)]') if labels else []
+        level = re.fullmatch(r'Lv\.\s*(\d{1,3})', text(levels[0])) if len(levels) == 1 else None
+        if not links or not level or not 1 <= int(level[1]) <= 100:
+            return None
+        party.append([text(links[0]), int(level[1])])
+        moves.append([text(move) for move in by_class(box, 'PKMNmovename') if text(move)])
+    if not 1 <= len(party) <= 6:
+        return None
+    roles = [text(node).strip("' ") for node in by_class(element, 'partyclass')]
+    if len(names) == 1 and roles and roles[0] and roles[0].lower() != names[0].lower():
+        names[0] = roles[0] + ' ' + names[0]
+    return GAMES[releases[0]].split(), ' & '.join(names), party, moves
 
 
 def encounter_rows(table, issues):
@@ -78,7 +114,7 @@ def encounter_rows(table, issues):
             name = ''
             edition_marks = []
             if heading:
-                edition_marks = [text(mark) for mark in heading[0].xpath('.//sup[contains(@class,"noexcerpt")]/a')]
+                edition_marks = [(text(mark), mark.get('title', '')) for mark in heading[0].xpath('.//sup[contains(@class,"noexcerpt")]/a')]
                 for mark in heading[0].xpath('.//sup'):
                     mark.drop_tree()
                 name = text(heading[0]).rstrip('*')
@@ -110,18 +146,34 @@ def read_location(file, title, paths, issues):
         issues['page without a Trainers heading'] += 1
         return
     for heading in encounter_headings:
-        directory = REGION_DEFAULTS.get(region)
+        directories = {0: REGION_DEFAULTS.get(region)}
+        floors = {}
         rank = int(heading.tag[1:])
         area = title.replace('_', ' ')
         for element in heading.itersiblings():
             if element.tag in ('h2','h3','h4','h5','h6'):
-                if int(element.tag[1:]) <= rank:
+                depth = int(element.tag[1:])
+                if depth <= rank:
                     break
-                section = text(element).lower().removeprefix('pokémon ')
+                directories = {level: games for level, games in directories.items() if level < depth}
+                floors = {level: label for level, label in floors.items() if level < depth}
+                section = re.sub(r'^pokémon[: ]+', '', text(element).lower())
                 if section.startswith('generation '):
-                    directory = GENERATION_REGIONS.get((section, region))
+                    directories[depth] = GENERATION_REGIONS.get((section, region))
                 elif section in GAMES:
-                    directory = GAMES[section]
+                    directories[depth] = GAMES[section]
+                if re.fullmatch(r'(?:B?\d+F|Deck)', text(element)):
+                    floors[depth] = text(element)
+                continue
+            floor = floors[max(floors)] if floors else None
+            if region == 'kanto' and 'partycontainer' in element.get('class', '').split():
+                result = detailed_encounter(element)
+                if result:
+                    games, trainer, party, moves = result
+                    for game in games:
+                        yield [game, area, trainer, party, source, {'floor':floor,'moves':moves}]
+                else:
+                    issues['unsupported detailed Kanto party'] += 1
                 continue
             if element.tag != 'table':
                 continue
@@ -129,29 +181,42 @@ def read_location(file, title, paths, issues):
             if not first or [text(cell) for cell in first[0].xpath('./th')] != ['Trainer', 'Pokémon']:
                 continue
             for trainer, party, marks in encounter_rows(element, issues):
+                directory = directories[max(directories)]
                 if not directory:
                     issues['trainer team without explicit edition'] += 1
                     continue
                 games=directory.split()
                 if marks:
-                    exact=[game for game in games if game in {EDITION_MARKS.get(mark) for mark in marks}]
+                    marked = {
+                        game for mark, title in marks if title != 'Time'
+                        for game in ('blue-japan' if mark == 'B' and '(Japanese)' in title
+                                     else COMBINED_MARKS.get(mark, EDITION_MARKS.get(mark, ''))).split()
+                    }
+                    exact=[game for game in games if game in marked] if any(title != 'Time' for _, title in marks) else games
                     if not exact:
                         issues['unsupported edition marker'] += 1
                         continue
                     games=exact
                 for game in games:
-                    yield [game, area, trainer, party, source]
+                    yield [game, area, trainer, party, source, {'floor':floor}] if floor else [game, area, trainer, party, source]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('manifest', type=Path)
     parser.add_argument('output', type=Path)
+    parser.add_argument('--region')
     args = parser.parse_args()
     issues = Counter()
     unreadable = []
     rows = []
     catalog = json.loads(args.manifest.read_text(encoding='utf-8'))
+    if args.region:
+        catalog = [
+            (title, filename, selected, status)
+            for title, filename, paths, status in catalog
+            if (selected := [path for path in paths if path.split('/')[2] == args.region])
+        ]
     for title, filename, paths, status in catalog:
         if status != 'ok':
             unreadable.append({'location':title,'status':status})

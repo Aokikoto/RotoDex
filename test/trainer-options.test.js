@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {commands} from '../src/discord.js';
 import {nativeChoices} from '../src/discord-autocomplete.js';
 import {guideResult,withGuideControls,readGuideControl} from '../src/discord-game-picker.js';
-import {trainerMessage,trainerRecords,selectedTrainerRecords} from '../src/discord-guides.js';
+import {trainerMessage,trainerRecords,selectedTrainerRecords,renderTrainerRecords} from '../src/discord-guides.js';
 import {trainerSprite} from '../src/trainer-sprites.js';
 import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
 import {sourcedRivalBattles} from '../public/sourced-rival-battles.js';
@@ -193,13 +193,13 @@ test('published profiles replace duplicate aliases and exclude opposing-version 
  assert.equal(trainerMenu(tateAndLiza,'Choose your starter'),undefined);
 });
 
-test('location references retain ROM moves and genuinely missing moves get an explicit label',()=>{
+test('location references retain recorded moves and missing moves get an explicit label',()=>{
  const falkner=trainerRecords('falkner','gold').find(row=>row.reference&&row.key==='violet-city');
  assert.deepEqual(falkner.t.team[0].moves.map(move=>move.name),['Tackle','Mud-Slap']);
  const lise=trainerRecords('lise','x').find(row=>row.key==='santalune-forest');
  assert.deepEqual(lise.t.team[0].moves.map(move=>move.name),['Poison Sting','String Shot']);
- const bugCatcher=trainerRecords('bug-catcher','red').find(row=>row.battle==='reference:b1551686f6948ddb');
- const result=trainerMessage('bug-catcher','red',origin,1,{battle:bugCatcher.battle});
+ const unrecorded={...lise,t:{...lise.t,team:lise.t.team.map(mon=>({...mon,moves:[]}))}};
+ const result=renderTrainerRecords([unrecorded],'x',origin,1);
  assert.match(result.embeds[1].description,/\*\*Moves:\*\* Unrecorded/);
 });
 

@@ -1,4 +1,4 @@
-// Usage: node scripts/audit-trainer-embeds.mjs [--inventory FILE] [--json] [--strict]
+// Usage: node scripts/audit-trainer-embeds.mjs [--inventory FILE] [--games EDITION,...] [--json] [--strict]
 import {readFileSync} from 'node:fs';
 import {namesFor} from '../src/discord-autocomplete.js';
 import {renderTrainerRecords,trainerRecords} from '../src/discord-guides.js';
@@ -12,11 +12,21 @@ import {trainerMoves} from '../src/trainer-team-moves.js';
 const args=process.argv.slice(2);
 const inventoryFile=args[args.indexOf('--inventory')+1];
 const inventory=args.includes('--inventory')?JSON.parse(readFileSync(inventoryFile,'utf8')):null;
+const games=args.includes('--games')?args[args.indexOf('--games')+1]?.split(','):gameVersions;
+if(!games?.length||games.some(game=>!gameVersions.includes(game)))throw new Error('Specify known release keys after --games.');
 const origin='https://example.com';
 const nameKey=value=>String(value??'').normalize('NFKD').toLowerCase().replace(/[^a-z0-9♀♂]/g,'');
 const trainerKey=value=>nameKey(String(value??'').replace(/^(.+) the (.+)$/i,'$2 $1')
- .replace(/\bSwimmer\s*[♀♂]\s*/i,'Swimmer ').replace(/\s+and\s+/gi,' & '));
-const areaKey=value=>nameKey(String(value??'').replace(/^(?:johto|kanto|hoenn|sinnoh|unova|kalos|alola|galar|paldea)[ -](?=route[ -]\d)/i,''));
+ .replace(/^(?:gym leader|elite four|champion|rival|pokémon trainer|team rocket boss)\s+/i,'')
+ .replace(/^(Jr\.? Trainer|Cooltrainer)\s+([MF])\b/i,(_,role,sex)=>role+(sex.toUpperCase()==='M'?'♂':'♀'))
+ .replace(/^Fisher$/i,'Fisherman').replace(/\bSwimmer\s+(?:[MF]\b|[♀♂])/i,'Swimmer')
+ .replace(/\bSwimmer\s*[♀♂]/i,'Swimmer').replace(/\s+and\s+/gi,' & '));
+const areaKey=value=>nameKey(String(value??'')
+ .replace(/\s*\(Kanto\)$/, '')
+ .replace(/^(?:johto|kanto|hoenn|sinnoh|unova|kalos|alola|galar|paldea)[ -](?=(?:sea[ -])?route[ -]\d)/i,'')
+ .replace(/^sea[ -](?=route[ -]\d)/i,'')
+ .replace(/^team rocket hideout$/i,'Rocket Hideout'));
+const venueKey=value=>areaKey(String(value??'').split(/\s+—\s+|, (?:B?\d+F|Deck)\b/i)[0]);
 const partyKey=team=>JSON.stringify(team.map(([name,level])=>[nameKey(name),level]).sort());
 const article=source=>/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net)\//.test(source??'');
 const wikiByGame=Map.groupBy(inventory?.battles??[],row=>row[0]);
@@ -44,7 +54,7 @@ function inspectBattle(row,game){
   source:source??t.source??null,party:t.team.map(mon=>[mon.name,mon.level,trainerMoves(mon).map(move=>move.name)]),flags};
 }
 
-const editions=gameVersions.map(game=>{
+const editions=games.map(game=>{
  const lookups=namesFor('trainer',game);
  const cards=new Map();
  const emptyLookups=[];
@@ -72,7 +82,8 @@ const editions=gameVersions.map(game=>{
  }
  function compareParty(location,trainer,party,source){
   const locationId=areaKey(location);
-  const listed=(visibleByTrainer.get(trainerKey(trainer))??[]).filter(row=>areaKey(row.location)===locationId||areaKey(row.locationKey)===locationId);
+  const listed=(visibleByTrainer.get(trainerKey(trainer))??[]).filter(row=>
+   [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey)].includes(locationId));
   if(listed.some(row=>partyKey(row.party)===partyKey(party)))return null;
   return {trainer,location,party,source,reason:listed.length?'party differs':'trainer or venue does not match a visible card'};
  }
