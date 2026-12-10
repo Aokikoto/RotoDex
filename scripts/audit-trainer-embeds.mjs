@@ -5,6 +5,7 @@ import {renderTrainerRecords,trainerRecords} from '../src/discord-guides.js';
 import {trainerBattles} from '../src/discord-trainer-picker.js';
 import {gameVersions} from '../src/discord-locations.js';
 import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
+import {normalize} from '../src/pokeapi.js';
 import {referenceTrainerBattles,referenceTrainerNames} from '../src/trainer-references.js';
 import {titledTrainer,trainerLookupKey} from '../src/trainer-roles.js';
 import {trainerMoves} from '../src/trainer-team-moves.js';
@@ -17,20 +18,19 @@ if(!games?.length||games.some(game=>!gameVersions.includes(game)))throw new Erro
 const origin='https://example.com';
 const nameKey=value=>String(value??'').normalize('NFKD').toLowerCase().replace(/[^a-z0-9♀♂]/g,'');
 const trainerKey=value=>nameKey(String(value??'').replace(/^(.+) the (.+)$/i,'$2 $1')
- .replace(/^(?:gym leader|elite four|champion|rival|pok[eé]mon trainer|pkmn trainer)\s+/i,'')
+ .replace(/^(?:gym leader|leader|elite four|champion|rival|pok[eé]mon trainer|pkmn trainer)\s+/i,'')
  .replace(/^(?:pkmn|pokemon) ranger\b/i,'Pokémon Ranger')
  .replace(/^(?:team )?rocket(?: grunt)?$/i,'Team Rocket Grunt')
  .replace(/^Tuber\s+[FM]\s+/i,'Tuber ')
  .replace(/^(Jr\.? Trainer|Cooltrainer)\s+([MF])\b/i,(_,role,sex)=>role+(sex.toUpperCase()==='M'?'♂':'♀'))
+ .replace(/^Cooltrainer(?:[♂♀]| [MF])$/i,'Cooltrainer')
  .replace(/^Fisher$/i,'Fisherman').replace(/\bSwimmer\s+(?:[MF]\b|[♀♂])/i,'Swimmer')
  .replace(/^(?:Businessman|Office Lady)\s+/i,'Office Worker ')
  .replace(/\bSwimmer\s*[♀♂]/i,'Swimmer').replace(/\s+and\s+/gi,' & '));
 const listedTrainerKey=value=>{
  try{
   const canonical=trainerLookupKey(value);
-  const canonicalKey=nameKey(canonical);
-  const normalizedKey=nameKey(value);
-  if(canonicalKey!==normalizedKey)return canonicalKey;
+  if(canonical!==normalize(value.replace(/\s*&\s*/g,' ')))return trainerKey(canonical.replaceAll('-',' '));
  }catch{ /* Some published labels contain punctuation unsupported by the lookup. */ }
  return trainerKey(value);
 };
@@ -44,6 +44,8 @@ const areaKey=value=>nameKey(String(value??'')
  .replace(/^(?:johto|kanto|hoenn|sinnoh|unova|kalos|alola|galar|paldea)[ -](?=(?:sea[ -])?route[ -]\d)/i,'')
  .replace(/^sea[ -](?=route[ -]\d)/i,'')
  .replace(/^team rocket hideout$/i,'Rocket Hideout')
+ .replace(/^celadon city — game corner$/i,'Celadon Game Corner')
+ .replace(/^underground path\s*\((?:kanto routes|rt\.)\s*(\d)[–-](\d)\)$/i,'Underground Path $1-$2')
  .replace(/^jubilife tv lobby$/i,'Jubilife TV'));
 const venueKey=value=>areaKey(String(value??'').split(/\s+—\s+|, (?:B?\d+F|Deck)\b/i)[0]);
 const partyKey=team=>JSON.stringify(team.map(([name,level])=>[nameKey(name),level]).sort());

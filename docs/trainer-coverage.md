@@ -98,6 +98,18 @@ The Mega Dimension profiles show which Pokémon belong to each opponent in paire
 
 An edition can have records even while some battles are missing. Japanese Kanto uses explicitly grouped source tables. Older combined-version archive slots, remaining battle facility pools, exact story or rematch unlocks, source discrepancies and unmapped venue details still require reconciliation. The strict audit continues to fail while every edition's independent inventory is incomplete.
 
+## Regional follow-up audits
+
+### Kanto
+
+The follow-up compared 4,620 edition-specific party rows from 102 Kanto location pages, including Kanto visits in Gold, Silver, Crystal, HeartGold and SoulSilver. The bot matched 4,463 rows by trainer, venue, species and levels. All 455 parsed FireRed rows and all 455 parsed LeafGreen rows matched. Scope includes the published Gym and Fighting Dojo tables, which place ordinary trainers and Gym Leader rematches inside the buildings.
+
+Jessie and James have one lookup for Yellow and both Let’s Go editions. Their five Let’s Go Double Battles show both opponents and place the postgame fight on Route 17. The same review put Blue’s Silph Co. fight before his Viridian Gym rematch, restored Mina’s Alolan Ninetales and added the requirements for Blue’s three Yellow lineups. [Jessie and James](https://bulbapedia.bulbagarden.net/wiki/Jessie_and_James) · [Let’s Go Team Rocket walkthrough](https://www.serebii.net/letsgopikachueevee/teamrocket.shtml) · [Mina](https://bulbapedia.bulbagarden.net/wiki/Mina) · [Blue’s Yellow teams](https://bulbapedia.bulbagarden.net/wiki/Blue_(game)/Yellow)
+
+The dedicated Master Trainer catalog supersedes duplicate Pokéarth rows when the species, level and moves agree. The Japanese Red, Green and Blue audit removes 38 duplicate reference parties per edition where the area tables confirm the existing battle. Poké Maniac Mark, Swimmer Jack and the Lift Key guard in the Rocket Hideout have verified Let’s Go teams and venues. Their exact moves remain open. [Master Trainer catalog](https://bulbapedia.bulbagarden.net/wiki/Master_Trainer) · [Route 10](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_10#Trainers) · [Route 21](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_21#Trainers) · [Rocket Hideout](https://bulbapedia.bulbagarden.net/wiki/Rocket_Hideout#Trainers)
+
+Kanto remains open. The report contains 157 unmatched published party rows, including source differences and rows that still need a precise venue or trainer match. The Japanese releases have additional conflicting reference teams. FireRed and LeafGreen’s Trainer Tower has 52 published party records per edition with moves still to verify. The area parser also reported rows it could not assign to a specific edition. [Trainer Tower](https://bulbapedia.bulbagarden.net/wiki/Trainer_Tower)
+
 ## Refresh and audit
 
 Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.

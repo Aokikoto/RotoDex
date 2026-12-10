@@ -90,6 +90,8 @@ const primaryAliases={
  'gym-leader-koga':'koga','elite-four-koga':'koga',
  'champion-steven':'steven','pokemon-trainer-steven':'steven','pokémon-trainer-steven':'steven','steven-stone':'steven',
  'boss-giovanni':'giovanni','rocket-boss-giovanni':'giovanni','team-rocket-boss-giovanni':'giovanni',
+ jessie:'jessie-james','jessie-and-james':'jessie-james','team-rocket-jessie':'jessie-james','team-rocket-james':'jessie-james',
+ 'poke-maniac-mark':'pokemaniac-mark',
  'interviewer-gabby-ty':'gabby-ty','interviewers-gabby-ty':'gabby-ty',
  'team-rainbow-rocket-boss-giovanni':'giovanni','gym-leader-giovanni':'giovanni','pokemon-trainer-giovanni':'giovanni',
  lucaian:'lucian',

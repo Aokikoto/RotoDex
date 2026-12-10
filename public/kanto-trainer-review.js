@@ -1,6 +1,15 @@
 // Published Kanto audit evidence grouped by the Bulbapedia article that corroborates each party.
 // Each match uses the edition, trainer class, venue or floor and exact published party.
 const citations=[
+ ["Pok%C3%A9mon_Mansion_(Kanto)#Trainers",[
+  ["red blue red-japan green-japan blue-japan","red_blue:BURGLAR 7","red_blue:BURGLAR 8","red_blue:BURGLAR 9","red_blue:SCIENTIST 4 Duplicate","red_blue:SCIENTIST 12","red_blue:SCIENTIST 13"],
+  ["yellow","yellow:BURGLAR 7","yellow:BURGLAR 8","yellow:BURGLAR 9","yellow:SCIENTIST 4 Duplicate","yellow:SCIENTIST 12","yellow:SCIENTIST 13"],
+ ]],
+ ["Celadon_Game_Corner#Trainers",[["red blue red-japan green-japan blue-japan","red_blue:ROCKET 7"],["yellow","yellow:ROCKET 7"]]],
+ ["Bruno#Pok%C3%A9mon_Red_and_Blue",[["red blue red-japan green-japan blue-japan","red_blue:BRUNO 1"]]],
+ ["Bruno#Pok%C3%A9mon_Yellow",[["yellow","yellow:BRUNO 1"]]],
+ ["Lorelei#Pok%C3%A9mon_Red_and_Blue",[["red blue red-japan green-japan blue-japan","red_blue:LORELEI 1"]]],
+ ["Lorelei#Pok%C3%A9mon_Yellow",[["yellow","yellow:LORELEI 1"]]],
  ["Celadon_Gym#Trainers",[["blue blue-japan green-japan red red-japan","red_blue:ERIKA 1"],["blue red","red_blue:BEAUTY 1","red_blue:BEAUTY 2","red_blue:BEAUTY 3","red_blue:COOLTRAINER F 1","red_blue:JR TRAINER F 11","red_blue:LASS 17","red_blue:LASS 18"],["yellow","yellow:BEAUTY 1","yellow:BEAUTY 2","yellow:BEAUTY 3","yellow:COOLTRAINER F 1","yellow:ERIKA 1","yellow:JR TRAINER F 11","yellow:LASS 17","yellow:LASS 18"]]],
  ["Cerulean_City#Trainers",[["blue blue-japan green-japan red red-japan","red_blue:ROCKET 5"],["yellow","yellow:ROCKET 5"]]],
  ["Cerulean_Gym#Trainers",[["blue blue-japan green-japan red red-japan","red_blue:MISTY 1"],["blue red","red_blue:JR TRAINER F 1","red_blue:SWIMMER 1"],["yellow","yellow:JR TRAINER F 1","yellow:MISTY 1","yellow:SWIMMER 1"]]],
@@ -42,6 +51,10 @@ const citations=[
 
 // Pokéarth variants replaced in scopes with an independently reconciled party inventory.
 const superseded=[
+ // Japanese area tables confirm these teams under their specific trainer class and venue.
+ ["blue-japan green-japan red-japan","07bea4432bb1a70a","0d30c0dbac18a6ce","1ec62d7a10ac0f71","20698b06d281f1cf","362f6f8f0c280818","37af271deca5ab66","3ced03ad06759291","4100f95d23929a47","4a8f6760abd45a78","4c4566a0b6e7b65d","669997a829a9d9c6","67fd9c84f9a3dd09","6f4c61e3413ac829","7201c555eb7c647a","7885457ac4490a3b","7ada7f2131defe62","7cbe0d7346e45fa6","832515300ee3f905","858769ecb3a85efe","9055adfa78424bbb","914e1c5b3675c22b","9db61b1cf80d9ae3","9f74c644ce96015c","a44ef5312e2a2537","b649592581193cd6","bdec8b560a61e20f","be8e17f876b88579","c0570d3916d92da7","cd8d3306e1bb9a62","cf95d14f46661d4d","d08b2f11466981b2","d59a756b7ed6ead2","defa586afdc2bfb5","e8d80266d504ba31","f139de0af40b94c5","f48a062afda33692","f63e1a9b44771556","fb062e3876ff8804"],
+ // The two individual Pokéarth rows at each venue belong to one Double Battle.
+ ["lets-go-pikachu lets-go-eevee","01517d9a71535e0b","20ca40c41e3f8fff","3fa40849ecb58b20","409f4fcf75df98a8","6d591b5b36bee4da","7e89bc5e8db8e304","9de0b033641da382","b940a03861f86edf","c244d5829eefc399","ae298c87292ddcc6"],
  // Route 12 is the published venue for the Rocker and the two Magikarp.
  ["red blue red-japan green-japan blue-japan","804bdbbc4dc0e946","8d5beda63ab2d37d"],
  // The special Yellow Rocket encounter belongs to Jessie & James on 7F.
@@ -59,9 +72,9 @@ for(const [source,catalog] of citations)for(const [editions,...battles] of catal
 }
 
 const retiredByReference=new Map();
-for(const [editions,...ids] of superseded){
- const games=new Set(editions.split(' '));
- for(const id of ids)retiredByReference.set(id,games);
+for(const [editions,...ids] of superseded)for(const id of ids){
+ if(!retiredByReference.has(id))retiredByReference.set(id,new Set());
+ for(const game of editions.split(' '))retiredByReference.get(id).add(game);
 }
 
 export function kantoTrainerCitation(game,battle){
@@ -70,3 +83,32 @@ export function kantoTrainerCitation(game,battle){
 }
 
 export const retiredKantoReference=(game,id)=>retiredByReference.get(id)?.has(game)??false;
+
+// The town-level Pokéarth rows match these indoor parties by name and exact team.
+const publishedVenues=[
+ ["Pewter Gym","pewter-city",[["firered leafgreen","archive:firered_leafgreen:142","archive:firered_leafgreen:414","reference:8821ebb69c2eb9a4"],["lets-go-eevee lets-go-pikachu","reference:18a709feaa58d99e","reference:7a0585644fdd11be","reference:a7d75db24613368c"]]],
+ ["Cerulean Gym","cerulean-city",[["firered leafgreen","archive:firered_leafgreen:150","archive:firered_leafgreen:234","archive:firered_leafgreen:415","reference:c1fb84bbb709ed93","reference:c32439327e518f47"],["lets-go-eevee lets-go-pikachu","reference:09b8ce10e0652c94","reference:69061f0e415807eb","reference:923543ebefdd0733","reference:9b3a014095936bd6"]]],
+ ["Vermilion Gym","vermilion-city",[["firered leafgreen","archive:firered_leafgreen:141","archive:firered_leafgreen:220","archive:firered_leafgreen:416","archive:firered_leafgreen:423","reference:8fc4ad1698f40ded","reference:c3a75a583fe1c646","reference:d44e21c642c57f3d"],["lets-go-eevee lets-go-pikachu","reference:354bd316bab4269b","reference:52b9754c13a27f08","reference:adaea0afcf13d7bc","reference:ddeeafba74ba819d"]]],
+ ["Celadon Gym","celadon-city",[["firered leafgreen","archive:firered_leafgreen:132","archive:firered_leafgreen:133","archive:firered_leafgreen:160","archive:firered_leafgreen:265","archive:firered_leafgreen:266","archive:firered_leafgreen:267","archive:firered_leafgreen:402","archive:firered_leafgreen:417","reference:3176fb75148c8e82","reference:4206cdfa6e24043e","reference:8d593e20507a870d","reference:934623d1b425d9c0","reference:d65e09e6bcf9e6b5","reference:e8478252419dce15","reference:5b9bc2c0532b7be5"],["lets-go-eevee lets-go-pikachu","reference:02e994ae3019795a","reference:03a795de9d2db2cb","reference:061733f6bfe66931","reference:487a4fb63ef7f425","reference:6c9a7ed18f832221","reference:772230d8393f01b2","reference:877f9d3a04638d8b","reference:fba1a3223815576e"]]],
+ ["Fuchsia Gym","fuchsia-city",[["firered leafgreen","archive:firered_leafgreen:288","archive:firered_leafgreen:289","archive:firered_leafgreen:292","archive:firered_leafgreen:293","archive:firered_leafgreen:294","archive:firered_leafgreen:295","archive:firered_leafgreen:418","reference:47ce7521b0daac10","reference:55cdb359c14cf312","reference:567a48893bf06f8e","reference:7594d96aa6401c87","reference:7d5c3ec1af388d1d","reference:8f3567605844af15"],["lets-go-eevee lets-go-pikachu","reference:2491f40d70fc4853","reference:376bfee2ed724b30","reference:6a375290da3fed75","reference:705360de012343f9","reference:9920e98c77814f9e","reference:bc0c3477ec5fd923","reference:e923e5a817d46362"]]],
+ ["Saffron Gym","saffron-city",[["firered leafgreen","archive:firered_leafgreen:280","archive:firered_leafgreen:281","archive:firered_leafgreen:282","archive:firered_leafgreen:283","archive:firered_leafgreen:420","archive:firered_leafgreen:462","archive:firered_leafgreen:463","archive:firered_leafgreen:464","reference:1c5fe172cc1703fa","reference:4589b6179b5b3a6e","reference:85a969e00464731b","reference:947f65f625138aed","reference:b8708b2e3ecfbe7e","reference:dabfc261531cd6c8","reference:dcb50a159fbd0762"],["lets-go-eevee lets-go-pikachu","reference:0bb08396c9027079","reference:2ce1b4b97aaec386","reference:604e13f065cfd5d3","reference:6414c3d4aa81d205","reference:882a3ef9ef10d836","reference:ae5152134ae7e90f","reference:e26cb5a42a22a51c"]]],
+ ["Cinnabar Gym","cinnabar-island",[["firered leafgreen","archive:firered_leafgreen:177","archive:firered_leafgreen:178","archive:firered_leafgreen:179","archive:firered_leafgreen:180","archive:firered_leafgreen:213","archive:firered_leafgreen:214","archive:firered_leafgreen:215","reference:3e703c8694e4829d","reference:4346b5ab87eb3c90","reference:893f746a373ff732","reference:d1d291fa2f27627a","reference:dcb99e4c97c54fd7","reference:e24e89fbfc4ce286","reference:e5745610859df23c"],["lets-go-eevee lets-go-pikachu","reference:1c7e85e1a2e58e5a","reference:609116b0e22c4e2a","reference:a41a5f9fa32ce1c3","reference:dfd54ac99697f4da"]]],
+ ["Viridian Gym","viridian-city",[["firered leafgreen","archive:firered_leafgreen:296","archive:firered_leafgreen:297","archive:firered_leafgreen:322","archive:firered_leafgreen:323","archive:firered_leafgreen:324","archive:firered_leafgreen:392","archive:firered_leafgreen:400","archive:firered_leafgreen:401","reference:20cce935168cb393","reference:7ea39b5881cc5614","reference:903ec66d37386ff9","reference:bb756be092c63298","reference:c064a3338a36c406","reference:5b39c6f25e678762","reference:72aacd28bfcfb3df","reference:87fa69063a8968a2"],["lets-go-eevee lets-go-pikachu","reference:0ff9b5e7af6d2219","reference:3f1d5200fd9968c0","reference:9cc934b3ba167cfc","reference:b1e7ae0d2d2650df","reference:d0aeb27aa76c4710","reference:ec62b7435575ca49","reference:ee06b43e9b119460"]]],
+ ["Fighting Dojo","saffron-city",[["firered leafgreen","archive:firered_leafgreen:317","archive:firered_leafgreen:318","archive:firered_leafgreen:319","archive:firered_leafgreen:320","archive:firered_leafgreen:321","reference:1e32b7f9650d210c","reference:6b106c6bdf7cdc50","reference:b9fccb5853e19e20","reference:cc9f591a142bd97b","reference:dba80006c88309d8"],["lets-go-eevee lets-go-pikachu","reference:010232c37d961eae","reference:3d7ffb447a454f3a","reference:a4e5153fb40ab944","reference:aa33936b8c1c23dc","reference:b8fa1246cf1ad9ec","reference:c16795e467b97fb0","reference:d709641ece161caa","reference:f9f0737758b27834"]]],
+ ["Celadon Game Corner","celadon-city",[
+  ["firered leafgreen","archive:firered_leafgreen:357","reference:f581604634858cc8"],
+  ["lets-go-eevee lets-go-pikachu","reference:165bacc7ab88cd11"],
+ ]],
+];
+
+const venuesByBattle=new Map();
+for(const [area,key,catalog] of publishedVenues){
+ const article=area.replaceAll(' ','_');
+ const venue={area,key,encounterLocation:area,referenceArea:key,verified:true,
+  sources:['https://bulbapedia.bulbagarden.net/wiki/'+article+'#Trainers']};
+ for(const [editions,...battles] of catalog)for(const game of editions.split(' '))for(const battle of battles){
+  venuesByBattle.set(game+'|'+battle,venue);
+ }
+}
+
+export const kantoTrainerVenue=(game,battle)=>venuesByBattle.get(game+'|'+battle);

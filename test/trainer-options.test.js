@@ -550,6 +550,59 @@ test('Emerald Pokémon Ranger Jackson uses the Route 119 rematch teams under one
  assert.ok(records.every(row=>row.verified&&row.t.encounterLocation==='Hoenn Route 119'&&row.t.team.every(mon=>mon.moves.length)));
 });
 
+test('Kanto groups Jessie and James and keeps unrelated trainers named James searchable',async()=>{
+ assert.deepEqual(choices([],'name','jessie'),[{name:'Jessie & James',value:'jessie-james'}]);
+ assert.ok(choices([],'name','james').some(row=>row.name==='Bug Catcher James'));
+ assert.ok(trainerRecords('jessie','bundle-rby').every(row=>row.editions.join(',')==='yellow'));
+ const locations=['Mt. Moon, B2F','Team Rocket Hideout, B4F','Pokémon Tower, 7F','Silph Co., 11F','Route 17'];
+ for(const game of ['lets-go-pikachu','lets-go-eevee']){
+  const rows=trainerRecords('team-rocket-james',game);
+  assert.deepEqual(rows.map(row=>row.t.encounterLocation),locations);
+  assert.ok(rows.every(row=>row.t.team.length===2&&row.t.team[0].trainer==='Jessie'&&row.t.team[1].trainer==='James'));
+ }
+ const initial=await browseTrainer('jessie','bundle-lgpe');
+ const options=trainerMenu(initial,'Choose a battle').options;
+ assert.equal(options.length,5);
+ const rematch=await chooseTrainerOption(initial,'Choose a battle',options[4].value);
+ assert.match(headline(rematch),/Route 17[\s\S]+Enter the Hall of Fame/);
+ assert.match(JSON.stringify(rematch.components),/Weezing • Lv\. 52.*\*\*Trainer:\*\* James/);
+ assert.equal(trainerMenu(rematch,'Choose your starter'),undefined);
+});
+
+test('Kanto Gym venues and variant requirements follow the published battles',()=>{
+ assert.equal(trainerRecords('camper-liam','firered')[0].t.encounterLocation,'Pewter Gym');
+ assert.deepEqual(trainerRecords('cooltrainer-mary','firered').map(row=>row.t.encounterLocation),['Celadon Gym']);
+ assert.equal(trainerRecords('gentleman-tucker','lets-go-eevee')[0].t.encounterLocation,'Vermilion Gym');
+ assert.deepEqual(trainerRecords('blue','bundle-lgpe').map(row=>[row.t.role,row.t.encounterLocation]),[
+  ['Pokémon Trainer','Silph Co., 1F'],['Gym Leader','Viridian Gym'],
+ ]);
+ const mina=trainerRecords('mina','bundle-lgpe');
+ assert.equal(mina[1].t.team[2].name,'Ninetales (Alolan)');
+ assert.ok(mina[0].t.team[1].moves.some(move=>move.name==='Reflect'));
+ const yellow=trainerRecords('blue','yellow').slice(-3);
+ assert.deepEqual(yellow.map(row=>row.t.team.at(-1).name),['Vaporeon','Jolteon','Flareon']);
+ assert.match(yellow[0].t.condition,/Lose to Blue at Professor Oak’s Laboratory/);
+ assert.match(yellow[1].t.condition,/Win at both/);
+ assert.match(yellow[2].t.condition,/lose or skip the optional Route 22 battle/);
+});
+
+test('Kanto adds the documented missing field fights and keeps their move data open',()=>{
+ for(const game of ['lets-go-pikachu','lets-go-eevee']){
+  const missing=[
+   [trainerRecords('poké maniac mark',game)[0],'Kanto Route 10',['Rhyhorn','Lickitung']],
+   [trainerRecords('swimmer-jack',game)[0],'Kanto Route 21',['Tentacool','Golduck','Tentacruel']],
+   [trainerRecords('team-rocket-grunt',game).find(row=>row.t.team.map(mon=>mon.name).join('/')==='Zubat/Gastly'),
+    'Team Rocket Hideout, B1F',['Zubat','Gastly']],
+  ];
+  for(const [row,location,names] of missing){
+   assert.equal(row.t.encounterLocation,location);
+   assert.deepEqual(row.t.team.map(mon=>mon.name),names);
+   assert.ok(row.t.team.every(mon=>mon.moves.length===0));
+  }
+  assert.deepEqual(choices([{name:'game',value:game}],'name','prita'),[{name:'Beauty Prita',value:'beauty-prita'}]);
+ }
+});
+
 test('Hoenn admin records follow the opposing edition and include the complete encounter sequence',async()=>{
  const editions=['ruby','sapphire','emerald','omega-ruby','alpha-sapphire'];
  const expected={tabitha:[2,0,3,3,0],courtney:[2,0,0,5,0],shelly:[0,2,2,0,3],matt:[0,2,1,0,5]};

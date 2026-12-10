@@ -6,7 +6,7 @@ import {trainerBattleKind} from './trainer-battle-labels.js';
 import {frlgBlueReferenceBattle,isFrlg} from './frlg-blue-battles.js';
 import {restoreTrainerMoves} from './trainer-team-moves.js';
 import {reviewedTrainerParties} from './reviewed-trainer-parties.js';
-import {retiredKantoReference} from '../public/kanto-trainer-review.js';
+import {kantoTrainerVenue,retiredKantoReference} from '../public/kanto-trainer-review.js';
 import {retiredJohtoReference} from '../public/johto-trainer-review.js';
 import {retiredHoennReference} from '../public/hoenn-trainer-review.js';
 import {retiredSinnohReference,sinnohTrainerReview} from '../public/sinnoh-trainer-review.js';
@@ -14,6 +14,7 @@ import {retiredUnovaReference} from '../public/unova-trainer-review.js';
 import {retiredKalosReference} from '../public/kalos-trainer-review.js';
 import {retiredAlolaReference} from '../public/alola-trainer-review.js';
 import {retiredGalarReference} from '../public/galar-trainer-review.js';
+import {kantoMasterTrainerBattles} from '../public/kanto-master-trainer-battles.js';
 
 const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[.’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -22,6 +23,18 @@ const readParty=index=>JSON.parse(trainerPartyData[index]);
 const readMembers=index=>readParty(index).map(([name,id,level,ability,heldItem,types,moves])=>({
  name,id,level,ability,heldItem,types,moves:moves.map(name=>({name})),
 }));
+// Each species has one Master Trainer. The curated catalog preserves their in-game titles.
+const kantoMasters=new Map(kantoMasterTrainerBattles.map(record=>[key(record.team[0].name),record]));
+function matchesCuratedMaster(party,editions){
+ if(!editions.every(game=>game==='lets-go-pikachu'||game==='lets-go-eevee'))return false;
+ const members=readParty(party);
+ if(members.length!==1)return false;
+ const [[species,,level,,,,moves]]=members;
+ const battle=kantoMasters.get(key(species));
+ const member=battle?.team[0];
+ const moveSet=names=>names.map(key).sort().join('|');
+ return member!=null&&member.level===level&&moveSet(moves)===moveSet(member.moves.map(move=>move.name));
+}
 const hoennRivalNames={'Pokemon Trainer Brendan':'Brendan','Pokemon Trainer May':'May','Pokemon Trainer Wally':'Wally'};
 const editionKey=(name,area,kind,party)=>[key(name),key(area),key(kind),partySignature(party)].join('|');
 const bdsp = new Set(['brilliant-diamond','shining-pearl']);
@@ -76,6 +89,7 @@ function trainerReferenceIndex(){
  for(const entry of getTrainerEncounters()){
   if(warehouseAdminIds.has(entry[0]))continue;
   const [,editions,rawName,rawRole,area,kind,,,,party]=entry;
+  if(kind==='Master Trainer Battle'&&matchesCuratedMaster(party,editions))continue;
   const exact=area.startsWith('Unova Route ')?editionByTrainer.get(editionKey(titledTrainer(rawName,rawRole),area,kind,
    readParty(party).map(([name,,level])=>[name,level]))):null;
   for(const edition of editions){
@@ -144,6 +158,7 @@ function trainerRecord(row,game){
  const [id,,name,role,rawArea,rawKind,condition,starter,reward,party,source]=row;
  const reviewed=reviewedTrainerParties.get(id);
  const correction=reviewed?.games.includes(game)?reviewed:null;
+ const kanto=kantoTrainerVenue(game,'reference:'+id);
  const sinnoh=sinnohTrainerReview(game,'reference:'+id);
  const roster=correction?correction.party.map(([name,level])=>({name,level,moves:[]})):readMembers(party);
  const team=sinnoh?.partyOrder?.map(index=>roster[index])??roster;
@@ -165,7 +180,7 @@ function trainerRecord(row,game){
  const solitude=game==='legends-arceus'&&rawKind==='Path of Solitude';
  const mission=lumioseMissionBattles[id];
  const battleMaster=id==='33979ee73c6b3b81';
- const area=battleMaster?'Indigo Plateau, outside the Pokémon League':mission?.[0]??stage?.area??sinnoh?.area??rawArea;
+ const area=battleMaster?'Indigo Plateau, outside the Pokémon League':mission?.[0]??stage?.area??kanto?.area??sinnoh?.area??rawArea;
  const kind=battleMaster?'Battle Master Battle':league?.[0]??ingo?.[1]??stage?.kind??sinnoh?.kind??rawKind;
  const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion.':league?.[1]??ingo?.[2]??stage?.note??[...new Set([condition,sinnoh?.condition].filter(Boolean))].join(' • ');
  const nighttime=game==='legends-za'&&/^(?:(?:Infinite )?Z-A Royale|Rank [A-Z]) Battle$/.test(rawKind);
@@ -175,11 +190,12 @@ function trainerRecord(row,game){
  const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league||ingo?battleLabel:
   gruntRoster?note+' — '+team.map(mon=>mon.name).join(' / '):
   mission?.[2]?battleLabel+' · '+mission[2]:note?battleLabel+' · '+note:battleLabel;
- return {key:battleMaster?'indigo-plateau':stage?.key??sinnoh?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
+ return {key:battleMaster?'indigo-plateau':stage?.key??kanto?.key??sinnoh?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
   t:{name,role:stage?.role??role,team,condition:[note,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward,source:sourceUrl,encounterLocation:area,
    ...(battleMaster?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:
     ingo?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Ingo#Pokémon_Legends:_Arceus_2']}:
-    solitude?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Path_of_Solitude']}:sinnoh?{extraSources:sinnoh.sources}:{})},
+    solitude?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Path_of_Solitude']}:
+    kanto?{extraSources:kanto.sources}:sinnoh?{extraSources:sinnoh.sources}:{})},
   battle:'reference:'+id,battleLabel,choiceLabel,verified:true,...(correction?{reviewedParty:true}:{}),
   ...(mission?{battleAliases:['reference:'+mission[1]]}:{}),
   ...(leagueStage||towerTeam?{battleOrder:leagueStage??Number(towerTeam)+3}:
