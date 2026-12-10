@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import images from '../src/discord-game-badge-images.js';
+import images from '../public/discord-game-badge-images.json' with {type:'json'};
 import typeImages from '../src/discord-type-badge-images.js';
 import tiles from '../src/discord-type-badge-tiles.js';
 import swshTiles from '../src/discord-swsh-type-badge-tiles.js';
@@ -38,10 +38,15 @@ test('registry reuses existing emojis and records progress when rate limited',as
   assert.equal(body.name,'rd_yellow');
   return Response.json({retry_after:30},{status:429});
  };
- const registry=new DiscordEditionEmojis(storageAdapter,'fixture',fetcher);
+ let imageReads=0;
+ const registry=new DiscordEditionEmojis(storageAdapter,'fixture',fetcher,undefined,async()=>{
+  imageReads++;
+  return images;
+ });
  await Promise.all([registry.synchronize(),registry.synchronize()]);
  await registry.synchronize();
  assert.equal(calls.length,4);
+ assert.equal(imageReads,1);
  const result=await registry.current();
  assert.deepEqual(result.ids,{red:'23456',blue:'34567'});
  assert.equal(result.lastStatus,429);

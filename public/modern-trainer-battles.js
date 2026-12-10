@@ -123,7 +123,15 @@ Aurorus|65|Refrigerate|Thunder;Blizzard;Reflect;Light Screen
 Gourgeist|65|Pickup|Trick-or-Treat;Phantom Force;Seed Bomb;Shadow Sneak
 Goodra|66|Sap Sipper|Focus Blast;Dragon Pulse;Fire Blast;Muddy Water
 Gardevoir|68|Synchronize|Thunderbolt;Moonblast;Psychic;Shadow Ball|Gardevoirite`,'Champion','Mega Gardevoir gains Pixilate');
-const volo=(loc,area,order,team,condition='')=>add(la,loc,area,'Volo',order,'legendsarceus/volo.shtml',team,condition,null,['https://bulbapedia.bulbagarden.net/wiki/Volo']);
+function volo(loc,area,order,team,condition=''){
+ add(la,loc,area,'Volo',order,'legendsarceus/volo.shtml',team,condition,null,['https://bulbapedia.bulbagarden.net/wiki/Volo']);
+ const battle=records.at(-1);
+ battle.role=order<3?'Ginkgo Guild Member':'Pokémon Wielder';
+ battle.encounterLocation=['Jubilife Village','Solaceon Ruins','Temple of Sinnoh'][Math.min(order,3)-1];
+ battle.battleKind=['First Battle','Second Battle','Final Battle (Volo’s Team)',
+  'Final Battle (Giratina Altered Forme)','Final Battle (Giratina Origin Forme)'][order-1];
+ battle.sourcedRival=true;
+}
 volo('jubilife-village','First encounter',1,`Togepi|5||Tackle`);
 volo('hisui-solaceon-ruins','Solaceon Ruins',2,`Togepi|22||Calm Mind;Draining Kiss;Tackle
 Gible|22||Twister;Bulldoze`);

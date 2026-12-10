@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {pokemonMessage,readPokemonControl} from '../src/discord-pokemon.js';
 import {gameTag} from '../src/discord-game-tags.js';
 import {mapGameBundles} from '../src/map-game-bundles.js';
-import images from '../src/discord-game-badge-images.js';
+import images from '../public/discord-game-badge-images.json' with {type:'json'};
 
 const origin='https://example.com',owner='123456789012345678';
 const mon={id:133,speciesId:133,name:'eevee',displayName:'Eevee',types:['normal'],abilities:[],

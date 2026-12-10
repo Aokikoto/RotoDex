@@ -66,6 +66,9 @@ const primaryTitles={
  saturn:'Team Galactic Commander Saturn',cyrus:'Team Galactic Boss Cyrus',
  guzma:'Team Skull Boss Guzma',plumeria:'Team Skull Admin Plumeria',ilima:'Trial Captain Ilima',
  hop:'Rival Hop',
+ adaman:'Diamond Clan Adaman',irida:'Pearl Clan Irida',
+ arezu:'Warden Arezu',gaeric:'Warden Gaeric',lian:'Warden Lian',melli:'Warden Melli',
+ volo:'Pokémon Wielder Volo',
 };
 // These story characters share a name with unrelated route or facility trainers.
 const hoennAdminGames=['bundle-rs','bundle-emerald','bundle-oras'];
@@ -99,6 +102,11 @@ const primaryAliases={
  'team-skull-boss-guzma':'guzma','team-skull-admin-plumeria':'plumeria','trial-captain-ilima':'ilima','captain-ilima':'ilima',
  'ultra-recon-squad-dulse':'dulse','ultra-recon-squad-soliera':'soliera',
  'rival-hop':'hop','pokémon-trainer-hop':'hop','pokemon-trainer-hop':'hop',
+ 'diamond-clan-adaman':'adaman','clan-leader-adaman':'adaman','pearl-clan-irida':'irida','clan-leader-irida':'irida',
+ 'diamond-clan-arezu':'arezu','warden-arezu':'arezu','diamond-clan-melli':'melli','warden-melli':'melli',
+ 'pearl-clan-gaeric':'gaeric','warden-gaeric':'gaeric','pearl-clan-lian':'lian','warden-lian':'lian',
+ 'ginkgo-guild-member-volo':'volo','ginko-guild-member-volo':'volo','pokémon-wielder-volo':'volo','pokemon-wielder-volo':'volo',
+ 'galaxy-team-s-beni':'beni','galaxy-teams-beni':'beni','galaxy-team-s-kamado':'kamado','galaxy-teams-kamado':'kamado',
 };
 export const trainerClassKey=key=>key.replace(/^cool-trainer(?=-|$)/,'cooltrainer')
  .replace(/^(pokefan|swimmer|cooltrainer)[mf](?=-)/,'$1');

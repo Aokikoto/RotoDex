@@ -1,14 +1,16 @@
-import gameImages from './discord-game-badge-images.js';
 import typeImages from './discord-type-badge-images.js';
 import typeTiles from './discord-type-badge-tiles.js';
 import swshTypeTiles from './discord-swsh-type-badge-tiles.js';
-import {editionEmojiName} from './discord-game-tags.js';
+import {editionBadges,editionEmojiName} from './discord-game-tags.js';
+import {mapGameBundles} from './map-game-bundles.js';
 
 const discord='https://discord.com/api/v10';
 const storageKey='edition-emojis';
 const leaseKey='edition-emoji-sync';
-const images={...gameImages,...typeImages,...typeTiles,...swshTypeTiles};
-const editionNames=new Map(Object.keys(images).map(game=>[editionEmojiName(game),game]));
+const typeBadgeImages={...typeImages,...typeTiles,...swshTypeTiles};
+const bundles=mapGameBundles.filter(bundle=>bundle.editions.length>1).map(bundle=>bundle.id);
+const keys=[...Object.keys(editionBadges),...bundles,...Object.keys(typeBadgeImages)];
+const editionNames=new Map(keys.map(game=>[editionEmojiName(game),game]));
 const validId=id=>typeof id==='string'&&/^\d{1,22}$/.test(id);
 const total=editionNames.size;
 
@@ -84,7 +86,12 @@ export async function syncEditionEmojis(env){
    if(!saved.ok)throw new Error('Could not save the emoji registry');
   },
  };
- await new DiscordEditionEmojis(storage,env.DISCORD_BOT_TOKEN,undefined,env.DISCORD_PUBLIC_KEY).synchronize();
+ const loadGameImages=async()=>{
+  const response=await env.ASSETS.fetch('https://assets.internal/discord-game-badge-images.json');
+  if(!response.ok)throw new Error('Could not load game badge images');
+  return response.json();
+ };
+ await new DiscordEditionEmojis(storage,env.DISCORD_BOT_TOKEN,undefined,env.DISCORD_PUBLIC_KEY,loadGameImages).synchronize();
 }
 
 class DiscordEmojiError extends Error {
@@ -92,11 +99,12 @@ class DiscordEmojiError extends Error {
 }
 
 export class DiscordEditionEmojis {
- constructor(storage,token,fetcher=(url,options)=>fetch(url,options),publicKey){
+ constructor(storage,token,fetcher=(url,options)=>fetch(url,options),publicKey,loadGameImages){
   this.storage=storage;
   this.token=token;
   this.fetcher=fetcher;
   this.publicKey=publicKey;
+  this.loadGameImages=loadGameImages;
   this.syncing=null;
  }
 
@@ -140,9 +148,13 @@ export class DiscordEditionEmojis {
    next={applicationId:application.id,ids,lastStatus:200};
    // Keep registration under the Worker's per-invocation subrequest limit.
    const missing=[...editionNames].filter(([,game])=>!Object.hasOwn(ids,game)).slice(0,25);
+   let gameImages;
    for(const [name,game] of missing){
+    operation='load badge image';
+    const image=typeBadgeImages[game]??(gameImages??=await this.loadGameImages())[game];
+    if(typeof image!=='string'||!image)throw new DiscordEmojiError(502,Date.now()+300000);
     operation='upload emoji';
-    const emoji=await this.request(path,{name,image:'data:image/png;base64,'+images[game]});
+    const emoji=await this.request(path,{name,image:'data:image/png;base64,'+image});
     if(!validId(emoji.id))throw new DiscordEmojiError(502,Date.now()+300000);
     ids[game]=emoji.id;
    }

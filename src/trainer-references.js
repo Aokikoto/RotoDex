@@ -42,6 +42,12 @@ const bdspLeagueLabels=[
 // The warehouse is a FireRed/LeafGreen location. Both of its published
 // parties are in the curated catalog, including their in-game trainer class.
 const warehouseAdminIds=new Set(['83a4918e71be6a29','a71c9df95e575c06','fb60fe507d7ef124','3b3792b241420423']);
+const hisuiIngoStages={
+ '140407c816ac2a7e':[1,'First Battle'],
+ '4b8abcda3c342ae7':[2,'Training Grounds Battle (Regular Team)'],
+ '299c3dc1e72c2298':[3,'Training Grounds Battle (Tougher Team)','After Mission 27, “The Deified Pokémon”.'],
+ 'a3585a8e7685ee25':[4,'Training Grounds Battle (Alpha Team)','After defeating Ingo’s tougher team. All three opponents are alphas.'],
+};
 const redundantRegionalReferences=[retiredJohtoReference,retiredHoennReference,retiredSinnohReference,
  retiredUnovaReference,retiredKalosReference,retiredAlolaReference,retiredGalarReference];
 
@@ -138,17 +144,22 @@ function trainerRecord(row,game){
  const towerTeam=bdsp.has(game)&&name==='Cynthia'&&rawKind==='Battle Tower Singles'?condition.match(/^Possible team (\d+)$/)?.[1]:null;
  const league=leagueStage===1?[role==='Champion'?'Champion Battle':'First Battle','']:
   leagueStage?bdspLeagueLabels[leagueStage-1]:null;
+ const ingo=hisuiIngoStages[id];
+ const solitude=game==='legends-arceus'&&rawKind==='Path of Solitude';
  const battleMaster=id==='33979ee73c6b3b81';
  const area=battleMaster?'Indigo Plateau, outside the Pokémon League':stage?.area??sinnoh?.area??rawArea;
- const kind=battleMaster?'Battle Master Battle':league?.[0]??stage?.kind??sinnoh?.kind??rawKind;
- const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion.':league?.[1]??stage?.note??[...new Set([condition,sinnoh?.condition].filter(Boolean))].join(' • ');
+ const kind=battleMaster?'Battle Master Battle':league?.[0]??ingo?.[1]??stage?.kind??sinnoh?.kind??rawKind;
+ const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion.':league?.[1]??ingo?.[2]??stage?.note??[...new Set([condition,sinnoh?.condition].filter(Boolean))].join(' • ');
  const battleLabel=(towerTeam?'Rank 9 Singles':league?kind:trainerBattleKind(kind,note))+' — '+area;
- const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league?battleLabel:note?battleLabel+' · '+note:battleLabel;
+ const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league||ingo?battleLabel:note?battleLabel+' · '+note:battleLabel;
  return {key:battleMaster?'indigo-plateau':stage?.key??sinnoh?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
   t:{name,role:stage?.role??role,team,condition:note,starter,reward,source:sourceUrl,encounterLocation:area,
-   ...(battleMaster?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:sinnoh?{extraSources:sinnoh.sources}:{})},
+   ...(battleMaster?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:
+    ingo?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Ingo#Pokémon_Legends:_Arceus_2']}:
+    solitude?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Path_of_Solitude']}:sinnoh?{extraSources:sinnoh.sources}:{})},
   battle:'reference:'+id,battleLabel,choiceLabel,verified:true,...(correction?{reviewedParty:true}:{}),
-  ...(leagueStage||towerTeam?{battleOrder:leagueStage??Number(towerTeam)+3}:sinnoh?.order?{battleOrder:sinnoh.order}:{})};
+  ...(leagueStage||towerTeam?{battleOrder:leagueStage??Number(towerTeam)+3}:
+   ingo||solitude?{battleOrder:ingo?.[0]??5}:sinnoh?.order?{battleOrder:sinnoh.order}:{})};
 }
 
 export const referenceTrainerBattles=(name,game)=>

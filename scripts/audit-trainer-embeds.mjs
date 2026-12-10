@@ -6,7 +6,7 @@ import {trainerBattles} from '../src/discord-trainer-picker.js';
 import {gameVersions} from '../src/discord-locations.js';
 import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
 import {referenceTrainerBattles,referenceTrainerNames} from '../src/trainer-references.js';
-import {titledTrainer} from '../src/trainer-roles.js';
+import {titledTrainer,trainerLookupKey} from '../src/trainer-roles.js';
 import {trainerMoves} from '../src/trainer-team-moves.js';
 
 const args=process.argv.slice(2);
@@ -21,6 +21,7 @@ const trainerKey=value=>nameKey(String(value??'').replace(/^(.+) the (.+)$/i,'$2
  .replace(/^(Jr\.? Trainer|Cooltrainer)\s+([MF])\b/i,(_,role,sex)=>role+(sex.toUpperCase()==='M'?'♂':'♀'))
  .replace(/^Fisher$/i,'Fisherman').replace(/\bSwimmer\s+(?:[MF]\b|[♀♂])/i,'Swimmer')
  .replace(/\bSwimmer\s*[♀♂]/i,'Swimmer').replace(/\s+and\s+/gi,' & '));
+const hisuiName=value=>trainerLookupKey(value.replace(/^Survey Corps[’']? |^Clan Leader /i,''));
 const areaKey=value=>nameKey(String(value??'')
  .replace(/\s*\(Kanto\)$/, '')
  .replace(/^(?:johto|kanto|hoenn|sinnoh|unova|kalos|alola|galar|paldea)[ -](?=(?:sea[ -])?route[ -]\d)/i,'')
@@ -71,12 +72,13 @@ const editions=games.map(game=>{
   const repeats=[...counts].filter(([,labels])=>labels.length>1).map(([label,labels])=>[label,labels.length]);
   if(repeats.length)repeatedBattleLabels.push({lookup,repeats});
   for(const row of records){
-   const k=JSON.stringify([row.battle,row.t.starter,row.t.team]);
+   const k=JSON.stringify([row.t.name,row.battle,row.t.starter,row.t.team]);
    if(!cards.has(k))cards.set(k,inspectBattle(row,game));
   }
  }
  const visible=[...cards.values()];
- const visibleByTrainer=Map.groupBy(visible,card=>trainerKey(card.trainer));
+ const identity=game==='legends-arceus'?hisuiName:trainerKey;
+ const visibleByTrainer=Map.groupBy(visible,card=>identity(card.trainer));
  const pending=visible.filter(card=>card.flags.length);
  const flags={};
  for(const row of pending)for(const flag of row.flags)flags[flag]=(flags[flag]??0)+1;
@@ -86,7 +88,7 @@ const editions=games.map(game=>{
  }
  function compareParty(location,trainer,party,source){
   const locationId=areaKey(location);
-  const listed=(visibleByTrainer.get(trainerKey(trainer))??[]).filter(row=>
+  const listed=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>
    [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey)].includes(locationId));
   const signature=partyKey(party);
   if(listed.some(row=>partyKey(row.party)===signature||(row.ownParty&&partyKey(row.ownParty)===signature)))return null;

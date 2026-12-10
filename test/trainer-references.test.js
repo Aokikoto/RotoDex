@@ -309,6 +309,36 @@ test('Hisui possessives render in suggestions and battle titles with stable look
  assert.equal(trainerRecords('volo','bundle-pla').length,5);
 });
 
+test('Hisui trainer cards retain story order and choose a starter only when it changes the team',()=>{
+ const game='bundle-pla';
+ for(const [name,player] of [['akari','Rei'],['rei','Akari']]){
+  const first=trainerPickerResult(name,game,origin,{});
+  assert.equal(first.trainerSelection.battles.length,6);
+  assert.deepEqual(first.trainerSelection.starters,[]);
+  assert.match(first.embeds[0].description,new RegExp('play as '+player));
+  assert.equal(first.embeds[1].title,'Pikachu • Lv. 9');
+  const after=trainerPickerResult(name,game,origin,{trainerBattle:6,starter:'oshawott'});
+  assert.deepEqual(after.trainerSelection.starters.map(option=>option.label),['Rowlet','Cyndaquil','Oshawott']);
+  assert.match(after.embeds[0].description,/After Request 98/);
+  assert.ok(after.embeds.some(embed=>embed.title==='Infernape • Lv. 63'));
+ }
+ const kamado=trainerRecords('kamado',game);
+ assert.deepEqual(kamado.slice(0,3).map(row=>row.t.encounterLocation),[
+  'Temple of Sinnoh','Prelude Beach','Jubilife Village, Training Grounds',
+ ]);
+ assert.equal(kamado[0].t.team[0].name,'Hisuian Braviary');
+ assert.match(kamado.at(-1).choiceLabel,/Subsequent Clears/);
+ const volo=trainerRecords('volo',game);
+ assert.deepEqual(volo.map(row=>row.t.role),[
+  'Ginkgo Guild Member','Ginkgo Guild Member','Pokémon Wielder','Pokémon Wielder','Pokémon Wielder',
+ ]);
+ const ingo=trainerRecords('ingo',game);
+ assert.equal(ingo.filter(row=>row.t.condition.startsWith('Use ')).length,242);
+ assert.match(ingo[0].choiceLabel,/Clamberclaw Cliffs/);
+ assert.match(ingo[3].choiceLabel,/Alpha Team/);
+ assert.match(ingo[4].choiceLabel,/Path of Solitude/);
+});
+
 test('Paldea DLC trainer slots use their documented names, venues and edition badges',()=>{
  const options=name=>[{name:'game',value:'bundle-sv'},{name:'name',value:name,focused:true}];
  const placeholders=/\bdlc[12]\b|challenge-\d|side-villager/;
