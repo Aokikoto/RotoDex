@@ -68,6 +68,7 @@ function trainerReferenceIndex(){
   const exact=area.startsWith('Unova Route ')?editionByTrainer.get(editionKey(titledTrainer(rawName,rawRole),area,kind,
    readParty(party).map(([name,,level])=>[name,level]))):null;
   for(const edition of editions){
+   if(edition==='legends-za'&&/^Taunie\s*\/\s*Urbain(?: of Team MZ)?$/.test(rawName))continue;
    const reviewed=reviewedTrainerParties.get(entry[0])?.games.includes(edition);
    if(retiredKantoReference(edition,entry[0])||(!reviewed&&redundantRegionalReferences.some(excludes=>excludes(edition,entry[0]))))continue;
    if(exact&&!exact.has(edition))continue;
@@ -154,10 +155,12 @@ function trainerRecord(row,game){
  const area=battleMaster?'Indigo Plateau, outside the Pokémon League':stage?.area??sinnoh?.area??rawArea;
  const kind=battleMaster?'Battle Master Battle':league?.[0]??ingo?.[1]??stage?.kind??sinnoh?.kind??rawKind;
  const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion.':league?.[1]??ingo?.[2]??stage?.note??[...new Set([condition,sinnoh?.condition].filter(Boolean))].join(' • ');
+ const nighttime=game==='legends-za'&&/^(?:(?:Infinite )?Z-A Royale|Rank [A-Z]) Battle$/.test(rawKind);
+ const availability=nighttime?'Available in the nighttime battle zones.':'';
  const battleLabel=(towerTeam?'Rank 9 Singles':league?kind:trainerBattleKind(kind,note))+' — '+area;
  const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league||ingo?battleLabel:note?battleLabel+' · '+note:battleLabel;
  return {key:battleMaster?'indigo-plateau':stage?.key??sinnoh?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
-  t:{name,role:stage?.role??role,team,condition:note,starter,reward,source:sourceUrl,encounterLocation:area,
+  t:{name,role:stage?.role??role,team,condition:[note,availability].filter(Boolean).join(' • '),starter,reward,source:sourceUrl,encounterLocation:area,
    ...(battleMaster?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:
     ingo?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Ingo#Pokémon_Legends:_Arceus_2']}:
     solitude?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Path_of_Solitude']}:sinnoh?{extraSources:sinnoh.sources}:{})},

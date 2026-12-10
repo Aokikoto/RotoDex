@@ -79,7 +79,11 @@ const editions=games.map(game=>{
  }
  const visible=[...cards.values()];
  const identity=game==='legends-arceus'?hisuiName:game.startsWith('the-indigo-disk-')?
-  value=>trainerKey(value.replace(/^(.*) the Student$/i,'$1').replace(/^(?:League Club|Student)\s+/i,'')):trainerKey;
+  value=>trainerKey(value.replace(/^(.*) the Student$/i,'$1').replace(/^(?:League Club|Student)\s+/i,'')):
+  game==='legends-za'||game==='mega-dimension'?trainerLookupKey:trainerKey;
+ const partyIdentity=game==='legends-za'||game==='mega-dimension'?party=>partyKey(party.map(([name,level])=>[
+  name.replace(/\s*\((?:Male |Female )?Mega(?: [XYZ])?\)|\s*\((?:Male|Female)\)/gi,''),level,
+ ])):partyKey;
  const visibleByTrainer=Map.groupBy(visible,card=>identity(card.trainer));
  const pending=visible.filter(card=>card.flags.length);
  const flags={};
@@ -92,8 +96,8 @@ const editions=games.map(game=>{
   const locationId=areaKey(location);
   const listed=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>
    [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey)].includes(locationId));
-  const signature=partyKey(party);
-  if(listed.some(row=>partyKey(row.party)===signature||(row.ownParty&&partyKey(row.ownParty)===signature)))return null;
+  const signature=partyIdentity(party);
+  if(listed.some(row=>partyIdentity(row.party)===signature||(row.ownParty&&partyIdentity(row.ownParty)===signature)))return null;
   return {trainer,location,party,source,reason:listed.length?'party differs':'trainer or venue does not match a visible card'};
  }
  const pokearthUnmatched=[...pokearthParties.values()].map(({t})=>compareParty(t.encounterLocation,titledTrainer(t.name,t.role),

@@ -43,6 +43,9 @@ REGION_DEFAULTS = {
     'terarium': 'the-indigo-disk-scarlet the-indigo-disk-violet', 'lumiosecity': 'legends-za',
 }
 
+# These shared Lumiose articles put their unqualified trainer tables under X and Y.
+KALOS_LUMIOSE_TABLES = {'North_Boulevard', 'South_Boulevard', 'Lysandre_Labs'}
+
 GENERATION_REGIONS = {
     ('generation i', 'kanto'): 'red blue red-japan green-japan blue-japan yellow',
     ('generation ii', 'johto'): 'gold silver crystal', ('generation ii', 'kanto'): 'gold silver crystal',
@@ -216,6 +219,8 @@ def read_location(file, title, paths, issues):
         return
     for heading in encounter_headings:
         default_games = UNOVA_EXCLUSIVE_AREAS.get(title) if region == 'unova' else REGION_DEFAULTS.get(region)
+        if region == 'lumiosecity' and title in KALOS_LUMIOSE_TABLES:
+            default_games = 'x y'
         rocket_castle = title == "Team_Rocket's_Castle"
         if rocket_castle:
             default_games = 'ultra-sun ultra-moon'

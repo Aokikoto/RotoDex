@@ -7,6 +7,7 @@ import {hisuiTrainerProfiles} from './hisui-trainer-profiles.js';
 import {paldeaRaidPartnerProfiles,paldeaTrainerProfiles} from './paldea-trainer-profiles.js';
 import {kitakamiTrainerProfiles} from './kitakami-trainer-profiles.js';
 import {terariumTrainerProfiles} from './terarium-trainer-profiles.js';
+import {lumioseTrainerProfiles} from './lumiose-trainer-profiles.js';
 import {additionalModernBattles} from './additional-modern-battles.js';
 import {sourcedRocketBattles} from './sourced-rocket-battles.js';
 import {sourcedHoennAdminBattles} from './sourced-hoenn-admin-battles.js';
@@ -25,7 +26,8 @@ const mauville={
 const allGuides={'mauville-city':mauville,'castelia-city':casteliaGuide};
 const baseModernBattles=modernBattles.filter(record=>record.name!=='Geeta');
 const trainerGuides=[rivalBattles,[battles.roxanneEmerald],baseModernBattles,hisuiTrainerProfiles,paldeaTrainerProfiles,
- paldeaRaidPartnerProfiles,kitakamiTrainerProfiles,terariumTrainerProfiles,additionalModernBattles,sourcedRocketBattles,sourcedHoennAdminBattles,
+ paldeaRaidPartnerProfiles,kitakamiTrainerProfiles,terariumTrainerProfiles,lumioseTrainerProfiles,additionalModernBattles,
+ sourcedRocketBattles,sourcedHoennAdminBattles,
  sourcedGalacticBattles,kantoMasterTrainerBattles];
 for(const records of trainerGuides)for(const record of records){
  for(const location of [record.location,...(record.alternateLocations??[])]){

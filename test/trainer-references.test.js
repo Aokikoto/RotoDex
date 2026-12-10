@@ -457,7 +457,7 @@ test('Legends Z-A and DLC opponents are searchable through the existing trainer 
  const choices=nativeChoices('trainer',[{name:'game',value:'bundle-za'},{name:'name',value:'Jacinthe',focused:true}]);
  assert.ok(choices.some(choice=>choice.value==='jacinthe'));
  const jacinthe=trainerRecords('jacinthe','legends-za').find(row=>row.key==='hotel-richissime');
- assert.ok(jacinthe?.t.team.some(mon=>mon.name==='Clefable'));
+ assert.ok(jacinthe?.t.team.some(mon=>mon.name==='Clefable (Mega)'));
  assert.ok(namesFor('trainer','mega-dimension').includes('trevelle'));
  const trevelle=trainerRecords('trevelle','mega-dimension').find(row=>row.battleLabel.startsWith('Side Mission 121'));
  assert.ok(trevelle?.t.team.some(mon=>mon.name==='Bunnelby'));
@@ -466,6 +466,30 @@ test('Legends Z-A and DLC opponents are searchable through the existing trainer 
  const message=withGuideControls(result,'trainer','trevelle','bundle-za',owner,origin,{battle:trevelle.battle});
  assert.equal(message.flags,32768);
  assert.ok(message.components.length>0);
+});
+
+test('Lumiose rivals have distinct starts, starter teams and ordered Royale rematches',()=>{
+ for(const [name,player] of [['taunie','Paxton'],['urbain','Harmony']]){
+  const rows=trainerRecords(name,'legends-za');
+  assert.equal(rows.length,33);
+  assert.deepEqual(rows.slice(0,3).map(row=>[row.t.starter,row.t.team[0].name]),[
+   ['Chikorita','Totodile'],['Tepig','Chikorita'],['Totodile','Tepig'],
+  ]);
+  assert.match(rows[0].t.condition,new RegExp('play as '+player));
+  assert.match(rows[27].choiceLabel,/Reward Match 15/);
+  assert.match(rows[30].choiceLabel,/Royale Reward Rematch/);
+  assert.match(rows[30].t.condition,/after the 20th match/);
+  assert.deepEqual([rows[27].t.team[0].level,rows[30].t.team[0].level],[70,74]);
+  assert.ok(rows.every(row=>row.t.name.toLowerCase()===name&&row.t.team.every(mon=>mon.moves.length)));
+  const picked=trainerPickerResult(name,'bundle-za',origin,{starter:'totodile'});
+  assert.equal(picked.trainerSelection.starters.length,3);
+  assert.equal(picked.embeds[1].title,'Tepig • Lv. 5');
+ }
+ const emma=trainerRecords('emma','legends-za');
+ assert.deepEqual(emma.slice(0,2).map(row=>row.t.team.length),[1,5]);
+ const malam=trainerMessage('emma','legends-za',origin,2).embeds.at(-1);
+ assert.match(malam.thumbnail.url,/10297\.png$/);
+ assert.ok(trainerRecords('brigitte','legends-za').some(row=>row.t.condition.includes('nighttime battle zones')));
 });
 
 test('scaling battles retain their condition and omit a made-up level',()=>{

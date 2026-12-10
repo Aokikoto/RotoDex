@@ -130,6 +130,15 @@ const primaryAliases={
  shiano:'cyrano',saffron:'cyrano','blueberry-academy-director-cyrano':'cyrano',
  'bb-league-elite-four-lacey':'lacey','bb-league-elite-four-crispin':'crispin',
  'bb-league-elite-four-amarys':'amarys','bb-league-elite-four-drayton':'drayton',
+ 'taunie-urbain':'taunie','taunie-urbain-of-team-mz':'taunie','team-mz-taunie-urbain':'taunie',
+ 'team-mz-taunie':'taunie','team-mz-urbain':'urbain',
+ 'team-mz-lida':'lida','team-mz-naveen':'naveen','detective-emma':'emma','quasartico-inc-vinnie':'vinnie',
+ 'rust-syndicate-boss-corbeau':'corbeau','successor-korrina':'korrina',
+ 'lida-of-team-mz':'lida','naveen-of-team-mz':'naveen','fist-of-justice-ivor':'ivor','rust-syndicate-corbeau':'corbeau',
+ 'sbc-jacinthe':'jacinthe','jacinthe-of':'jacinthe','unstoppable-forces-jacinthe':'jacinthe',
+ 'dyn4mo-canari':'canari','dyn4mos-canari':'canari','bolts-brawn-canari':'canari',
+ 'team-flare-nouveau-grisham':'grisham','nouveaus-grisham':'grisham',
+ 'team-flare-nouveau-griselle':'griselle','nouveaus-griselle':'griselle',
 };
 export const trainerClassKey=key=>key.replace(/^cool-trainer(?=-|$)/,'cooltrainer')
  .replace(/^(pokefan|swimmer|cooltrainer)[mf](?=-)/,'$1');
