@@ -25,7 +25,8 @@ const areaKey=value=>nameKey(String(value??'')
  .replace(/\s*\(Kanto\)$/, '')
  .replace(/^(?:johto|kanto|hoenn|sinnoh|unova|kalos|alola|galar|paldea)[ -](?=(?:sea[ -])?route[ -]\d)/i,'')
  .replace(/^sea[ -](?=route[ -]\d)/i,'')
- .replace(/^team rocket hideout$/i,'Rocket Hideout'));
+ .replace(/^team rocket hideout$/i,'Rocket Hideout')
+ .replace(/^jubilife tv lobby$/i,'Jubilife TV'));
 const venueKey=value=>areaKey(String(value??'').split(/\s+—\s+|, (?:B?\d+F|Deck)\b/i)[0]);
 const partyKey=team=>JSON.stringify(team.map(([name,level])=>[nameKey(name),level]).sort());
 const article=source=>/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net)\//.test(source??'');
@@ -50,8 +51,11 @@ function inspectBattle(row,game){
   if(!card.thumbnail?.url&&!flags.includes('missing Pokémon sprite'))flags.push('missing Pokémon sprite');
   if(trainerMoves(mon).length&&!card.description?.includes('**Moves**\n• '))flags.push('recorded moves absent from embed');
  }
- return {battle,trainer:titledTrainer(t.name,t.role),location,locationKey:row.key,label:row.choiceLabel??battleLabel,starter:t.starter??null,
-  source:source??t.source??null,party:t.team.map(mon=>[mon.name,mon.level,trainerMoves(mon).map(move=>move.name)]),flags};
+ const trainer=titledTrainer(t.name,t.role);
+ const slot=mon=>[mon.name,mon.level,trainerMoves(mon).map(move=>move.name)];
+ const ownParty=t.team.filter(mon=>mon.trainer&&trainerKey(mon.trainer)===trainerKey(trainer));
+ return {battle,trainer,location,locationKey:row.key,label:row.choiceLabel??battleLabel,starter:t.starter??null,
+  source:source??t.source??null,party:t.team.map(slot),...(ownParty.length?{ownParty:ownParty.map(slot)}:{}),flags};
 }
 
 const editions=games.map(game=>{
@@ -84,7 +88,8 @@ const editions=games.map(game=>{
   const locationId=areaKey(location);
   const listed=(visibleByTrainer.get(trainerKey(trainer))??[]).filter(row=>
    [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey)].includes(locationId));
-  if(listed.some(row=>partyKey(row.party)===partyKey(party)))return null;
+  const signature=partyKey(party);
+  if(listed.some(row=>partyKey(row.party)===signature||(row.ownParty&&partyKey(row.ownParty)===signature)))return null;
   return {trainer,location,party,source,reason:listed.length?'party differs':'trainer or venue does not match a visible card'};
  }
  const pokearthUnmatched=[...pokearthParties.values()].map(({t})=>compareParty(t.encounterLocation,titledTrainer(t.name,t.role),

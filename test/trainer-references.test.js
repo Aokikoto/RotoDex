@@ -37,6 +37,30 @@ test('Hoenn trainer menus combine equal editions and preserve ordered rematch te
  assert.equal(diver.t.name,'Scuba Diver Keaton');
 });
 
+test('Sinnoh trainer cards show daily venues and both restaurant opponents',()=>{
+ for(const game of ['diamond','pearl','brilliant-diamond','shining-pearl']){
+  const kinsey=trainerRecords('reporter-kinsey',game);
+  assert.equal(kinsey.length,1);
+  assert.equal(kinsey[0].battleLabel,'Daily Battle (Monday) — Jubilife TV lobby');
+  const pair=trainerRecords('interviewers-roxy-oli',game);
+  assert.equal(pair.length,1);
+  assert.match(pair[0].battleLabel,/Thursday/);
+  assert.deepEqual(pair[0].t.team.map(mon=>[mon.name,mon.level]),[['Wooper',17],['Marill',17]]);
+ }
+ const platinum=trainerRecords('reporter-kinsey','platinum');
+ assert.deepEqual(platinum.map(row=>row.t.team[0].level),[6,22,33,45,51,57]);
+ assert.ok(platinum.every(row=>row.t.condition.includes('Fight Area (Sat, Sun)')&&row.t.extraSources.length===2));
+ for(const game of ['diamond','pearl','platinum','brilliant-diamond','shining-pearl']){
+  const ismael=trainerRecords('artist-ismael',game);
+  assert.equal(ismael.length,1);
+  assert.equal(ismael[0].battleLabel,'Double Battle with Harley — Seven Stars Restaurant');
+  assert.deepEqual(ismael[0].t.team.map(mon=>mon.trainer),['Artist Ismael','Beauty Harley']);
+  assert.match(ismael[0].t.condition,/9:00 AM–11:00 PM/);
+  assert.equal(trainerRecords('camper-lawrence',game)[0].battleLabel,'Battle — Iron Island, B1F 1');
+  assert.ok(!namesFor('trainer',game).includes('camper-mickey'));
+ }
+});
+
 test('the references cover every main-series edition and DLC with valid source teams',()=>{
  for(const game of gameVersions)assert.ok(referenceTrainerCount(game)>0,game);
  for(const [id,editions,name,,area,kind,,,,team,source] of trainerEncounters){

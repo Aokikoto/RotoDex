@@ -9,11 +9,15 @@ import {reviewedTrainerParties} from './reviewed-trainer-parties.js';
 import {retiredKantoReference} from '../public/kanto-trainer-review.js';
 import {retiredJohtoReference} from '../public/johto-trainer-review.js';
 import {retiredHoennReference} from '../public/hoenn-trainer-review.js';
+import {retiredSinnohReference,sinnohTrainerReview} from '../public/sinnoh-trainer-review.js';
 
 const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[.’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const lookupKey=value=>trainerClassKey(key(value));
 const readParty=index=>JSON.parse(trainerPartyData[index]);
+const readMembers=index=>readParty(index).map(([name,id,level,ability,heldItem,types,moves])=>({
+ name,id,level,ability,heldItem,types,moves:moves.map(name=>({name})),
+}));
 const hoennRivalNames={'Pokemon Trainer Brendan':'Brendan','Pokemon Trainer May':'May','Pokemon Trainer Wally':'Wally'};
 const editionKey=(name,area,kind,party)=>[key(name),key(area),key(kind),partySignature(party)].join('|');
 const bdsp = new Set(['brilliant-diamond','shining-pearl']);
@@ -53,7 +57,7 @@ function trainerReferenceIndex(){
    readParty(party).map(([name,,level])=>[name,level]))):null;
   for(const edition of editions){
    const reviewed=reviewedTrainerParties.get(entry[0])?.games.includes(edition);
-   if(retiredKantoReference(edition,entry[0])||(!reviewed&&(retiredJohtoReference(edition,entry[0])||retiredHoennReference(edition,entry[0]))))continue;
+   if(retiredKantoReference(edition,entry[0])||(!reviewed&&(retiredJohtoReference(edition,entry[0])||retiredHoennReference(edition,entry[0])||retiredSinnohReference(edition,entry[0]))))continue;
    if(exact&&!exact.has(edition))continue;
    // The unnumbered Pokéarth URL repeats the HGSS event on a Let's Go route.
    if(entry[0]==='8e0382b90e5f5816')continue;
@@ -111,9 +115,17 @@ function trainerRecord(row,game){
  const [id,,name,role,rawArea,rawKind,condition,starter,reward,party,source]=row;
  const reviewed=reviewedTrainerParties.get(id);
  const correction=reviewed?.games.includes(game)?reviewed:null;
- const team=correction?correction.party.map(([name,level])=>({name,level,moves:[]})):readParty(party).map(([name,id,level,ability,heldItem,types,moves])=>({
-  name,id,level,ability,heldItem,types,moves:moves.map(name=>({name})),
- }));
+ const sinnoh=sinnohTrainerReview(game,'reference:'+id);
+ const roster=correction?correction.party.map(([name,level])=>({name,level,moves:[]})):readMembers(party);
+ const team=sinnoh?.partyOrder?.map(index=>roster[index])??roster;
+ if(sinnoh?.partner){
+  const [partner,partnerKey]=sinnoh.partner;
+  const other=trainerEncounters.find(row=>row[0]===partnerKey.slice('reference:'.length));
+  if(other){
+   for(const mon of team)mon.trainer=titledTrainer(name,role);
+   team.push(...readMembers(other[9]).map(mon=>({...mon,trainer:partner})));
+  }
+ }
  const sourceUrl=correction?.source??trainerSources[source];
  const stage=isFrlg(game)&&name==='Blue'?frlgBlueReferenceBattle(sourceUrl,team):null;
  const leagueStage=bdsp.has(game)?bdspLeagueOrder.get(id):undefined;
@@ -121,16 +133,16 @@ function trainerRecord(row,game){
  const league=leagueStage===1?[role==='Champion'?'Champion Battle':'First Battle','']:
   leagueStage?bdspLeagueLabels[leagueStage-1]:null;
  const battleMaster=id==='33979ee73c6b3b81';
- const area=battleMaster?'Indigo Plateau, outside the Pokémon League':stage?.area??rawArea;
- const kind=battleMaster?'Battle Master Battle':league?.[0]??stage?.kind??rawKind;
- const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion.':league?.[1]??stage?.note??condition;
+ const area=battleMaster?'Indigo Plateau, outside the Pokémon League':stage?.area??sinnoh?.area??rawArea;
+ const kind=battleMaster?'Battle Master Battle':league?.[0]??stage?.kind??sinnoh?.kind??rawKind;
+ const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion.':league?.[1]??stage?.note??[...new Set([condition,sinnoh?.condition].filter(Boolean))].join(' • ');
  const battleLabel=(towerTeam?'Rank 9 Singles':league?kind:trainerBattleKind(kind,note))+' — '+area;
  const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league?battleLabel:note?battleLabel+' · '+note:battleLabel;
- return {key:battleMaster?'indigo-plateau':stage?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
+ return {key:battleMaster?'indigo-plateau':stage?.key??sinnoh?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
   t:{name,role:stage?.role??role,team,condition:note,starter,reward,source:sourceUrl,encounterLocation:area,
-   ...(battleMaster?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:{})},
+   ...(battleMaster?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:sinnoh?{extraSources:sinnoh.sources}:{})},
   battle:'reference:'+id,battleLabel,choiceLabel,verified:true,...(correction?{reviewedParty:true}:{}),
-  ...(leagueStage||towerTeam?{battleOrder:leagueStage??Number(towerTeam)+3}:{})};
+  ...(leagueStage||towerTeam?{battleOrder:leagueStage??Number(towerTeam)+3}:sinnoh?.order?{battleOrder:sinnoh.order}:{})};
 }
 
 export const referenceTrainerBattles=(name,game)=>
@@ -149,6 +161,7 @@ const battleArea=record=>record.t.encounterLocation??record.battleLabel.split(' 
 function compatiblePlace(record,reference){
  const old=areaKey(battleArea(record)),current=areaKey(battleArea(reference));
  if(record.referenceArea&&reference.t.role==='Gym Leader'&&current===areaKey(record.referenceArea))return true;
+ if(old==='jubilife-tv-lobby'&&current==='jubilife-city')return true;
  // A broad Pokéarth location can match a specific room in a curated guide or Kanto script.
  if((!record.t.archive||/^archive:(?:red_blue|yellow):/.test(record.battle))&&areaKey(record.key)===areaKey(reference.key)&&current===areaKey(reference.key))return true;
  return old===current||current.startsWith(old+'-')||old.startsWith(current+'-');

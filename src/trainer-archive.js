@@ -30,6 +30,9 @@ import {frlgBlueArchiveBattle} from './frlg-blue-battles.js';
 import {kantoTrainerCitation} from '../public/kanto-trainer-review.js';
 import {johtoTrainerReview,retiredJohtoArchive} from '../public/johto-trainer-review.js';
 import {hoennTrainerReview} from '../public/hoenn-trainer-review.js';
+import {excludedSinnohArchive,sinnohTrainerReview} from '../public/sinnoh-trainer-review.js';
+const sinnohParties=new Map([['diamond_pearl',new Map(diamond_pearl.map(row=>[row[7],row[6]]))],
+ ['platinum',new Map(platinum.map(row=>[row[7],row[6]]))]]);
 const slug=s=>String(s??'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const kantoByFile=new Map(Object.entries(kantoTrainerInventory).map(([file,[,rows]])=>
  [file,new Map(rows.map(row=>[row[0],row]))]));
@@ -41,7 +44,7 @@ function legacyTrainerIndex(){
   const names=index.get(game)||new Map();index.set(game,names);
   const locations=kantoByFile.get(file);
   for(const row of rows){
-   if(retiredJohtoArchive(game,file+':'+row[7]))continue;
+   if(retiredJohtoArchive(game,file+':'+row[7])||excludedSinnohArchive(game,row[7]))continue;
    const kanto=locations?.get(row[7]);
    const frlgBlue=file==='firered_leafgreen'?frlgBlueArchiveBattle(row[7]):null;
    // Emerald's protagonist placeholders and Barry's Lv. 75 party are unused.
@@ -49,9 +52,10 @@ function legacyTrainerIndex(){
    if(file==='platinum'&&row[0]==='barry'&&['840','841','842'].includes(row[7]))continue;
    if(locations&&!kanto&&row[4]==='Unused')continue;
    const hoenn=hoennTrainerReview(game,'archive:'+row[7]);
+   const sinnoh=sinnohTrainerReview(game,'archive:'+row[7]);
    const keys=kanto?.[3]?[row[0],slug(kanto[3]),...kanto[3].split(' & ').map(slug)]:[row[0]];
    if(frlgBlue)keys.push('blue');
-   if(hoenn&&row[3]&&row[1].startsWith(row[3]+' '))keys.push(slug(row[1].slice(row[3].length+1)));
+   if((hoenn||sinnoh)&&row[3]&&row[1].startsWith(row[3]+' '))keys.push(slug(row[1].slice(row[3].length+1)));
    for(const key of new Set(keys.map(trainerClassKey))){const list=names.get(key)||[];list.push({file,row,kanto,frlgBlue});names.set(key,list);}
   }
  }
@@ -99,7 +103,7 @@ export function archiveNames(game){
  if(!records)return [];
  return [...records.keys()].filter(name=>records.get(name).some(record=>supportsVersion(record,game)&&
   (!record.frlgBlue||name==='blue')&&(!record.kanto?.[3]||name===record.row[0]||name===slug(record.kanto[3]))&&
-  (!hoennTrainerReview(game,'archive:'+record.row[7])||name===trainerClassKey(record.row[0]))));
+  (!(hoennTrainerReview(game,'archive:'+record.row[7])||sinnohTrainerReview(game,'archive:'+record.row[7]))||name===trainerClassKey(record.row[0]))));
 }
 export function archiveTrainerTitle(name,game){
  const records=archiveLookup(name,game).filter(record=>supportsVersion(record,game));
@@ -173,6 +177,8 @@ export function archiveEncounterLabel(file,row,ordinal,count,game){
  const inventory=legacyTrainerIndex().legacySources.get(game);
  const sourceMatch=inventory?.file===file?inventory.matches.get(String(id)):null;
  if(sourceMatch)return {kind:sourceMatch.kind,area:sourceMatch.location,key:sourceMatch.locationKey,condition:sourceMatch.condition,verified:true,sources:sourceMatch.sources};
+ const sinnoh=sinnohTrainerReview(game,'archive:'+id);
+ if(sinnoh)return sinnoh;
  const area=location||'Location unverified';
  const rematch=rawName.match(/\brematch\s*(\d+)?/i);
  const namedPair=display.includes(' & ')?display.split(' & ').slice(1).join(' & '):null;
@@ -205,9 +211,18 @@ export function archivedBattles(name,game){
    pwt?'Pool, not a fixed party; trainer attribution provisional':null,
    !pwt&&!encounter.verified&&['red_blue','gold_silver','firered_leafgreen','diamond_pearl','heartgold_soulsilver','black_white','black2_white2','black2_white2_challenge'].includes(file)?'Combined-version data; individual version availability not confirmed':null,
    !pwt&&!location&&!encounter.verified?'Exact encounter location / availability not confirmed':null].filter(Boolean).join(' • ');
-  const t={name:encounter.alias||display,role:encounter.role??(encounter.alias?null:archiveRole(file,row)),reward,
-   team:(encounter.partyOrder?.map(index=>party[index])??party).slice(0,6)
-    .map(([name,level,ability,heldItem,moves,id],index)=>({name,level,ability,heldItem,moves:(encounter.moves?.[index]??moves).map(name=>({name})),...(id?{id}:{})})),
+  const mapMember=([name,level,ability,heldItem,moves,id],index)=>({name,level,ability,heldItem,
+   moves:(encounter.moves?.[index]??moves).map(name=>({name})),...(id?{id}:{})});
+  const team=(encounter.partyOrder?.map(index=>party[index])??party).slice(0,6).map(mapMember);
+  if(encounter.partner){
+   const [partner,partnerKey]=encounter.partner;
+   const partnerParty=sinnohParties.get(file)?.get(partnerKey.slice('archive:'.length));
+   if(partnerParty){
+    for(const mon of team)mon.trainer=display;
+    team.push(...partnerParty.map((mon,index)=>({...mapMember(mon,index),trainer:partner})));
+   }
+  }
+  const t={name:encounter.alias||display,role:encounter.role??(encounter.alias?null:archiveRole(file,row)),reward,team,
    condition,source,archive:true,...(encounter.starter?{starter:encounter.starter}:{}),
    ...(encounter.encounterLocation?{encounterLocation:encounter.encounterLocation}:{}),
    ...(encounter.sources?{extraSources:encounter.sources}:{}),...(encounter.verified&&file==='black2_white2'?{extraSources:[row[0]==='benga'?(String(id)==='201'?'https://bulbapedia.bulbagarden.net/wiki/White_Treehollow':'https://bulbapedia.bulbagarden.net/wiki/Black_Tower'):'https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City',row[0]==='benga'?'https://www.serebii.net/black2white2/bswth/':'https://bulbapedia.bulbagarden.net/wiki/Battle_Subway']}: {})};

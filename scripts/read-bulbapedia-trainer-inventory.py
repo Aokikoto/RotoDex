@@ -107,12 +107,14 @@ def trainer_details(cell, region):
     days = cell.xpath('.//a[@title="Days of the week"]//span/@title')
     periods = cell.xpath('.//a[@title="Time"]//span/text()')
     condition = ' '.join(' '.join(conditions[0].xpath('.//text()[not(ancestor::sup)]')).split()) if conditions else None
-    if region == 'hoenn':
+    if region in ('hoenn', 'sinnoh'):
         rematches = [label for label in labels if re.search(r'\brematch(?: onwards?)?$', label, re.I)]
-        restrictions = [text(node) for node in cell.xpath('.//small') if text(node).startswith(('Requires ', 'Potential Double Battle '))]
+        restrictions = [text(node) for node in cell.xpath('.//small') if text(node).startswith(('Requires ', 'Potential Double Battle ', 'Potential Multi or Double Battle '))]
         condition = ' • '.join(filter(None, [condition, *restrictions])) or None
+    partners = cell.xpath('.//sup[a[@title="Double Battle"]]') if region == 'sinnoh' else []
     return {'unused':'Unused' in labels,'rematches':rematches,'condition':condition,
-            'callWindow':' '.join((days[0],periods[0])) if days and periods else None}
+            'callWindow':' '.join((days[0],periods[0])) if days and periods else None,
+            'partner':text(partners[0]).removeprefix('Double Battle with ') if partners else None}
 
 
 def encounter_rows(table, issues, region):
@@ -120,9 +122,13 @@ def encounter_rows(table, issues, region):
     name, party = '', []
     edition_marks = []
     details = {}
+    day = None
     for row in direct_rows(table)[1:]:
         cells = row.xpath('./td')
         if not cells:
+            heading = text(row)
+            if region == 'sinnoh' and heading in ('Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'):
+                day = heading
             continue
         if remaining == 0:
             if len(cells) != 2:
@@ -133,7 +139,7 @@ def encounter_rows(table, issues, region):
             edition_marks = []
             if heading:
                 edition_marks = [(text(mark), mark.get('title', '')) for mark in heading[0].xpath('.//sup[contains(@class,"noexcerpt")]/a')]
-                details = trainer_details(cells[0], region) if region in ('johto', 'hoenn') else {}
+                details = trainer_details(cells[0], region) if region in ('johto', 'hoenn', 'sinnoh') else {}
                 for mark in heading[0].xpath('.//sup'):
                     mark.drop_tree()
                 name = text(heading[0]).rstrip('*')
@@ -153,9 +159,9 @@ def encounter_rows(table, issues, region):
             name = ''
         remaining -= 1
         if remaining == 0 and name and 1 <= len(party) <= 6 and all(1 <= n <= 100 for _, levels in party for n in levels):
-            variants = max(len(levels) for _, levels in party) if region in ('johto', 'hoenn') else 1
+            variants = max(len(levels) for _, levels in party) if region in ('johto', 'hoenn', 'sinnoh') else 1
             stages = details.get('rematches', [])
-            if region == 'hoenn' and variants > 1 and stages:
+            if region in ('hoenn', 'sinnoh') and variants > 1 and stages:
                 shared_stage = stages[0].lower()
                 ordinals = re.findall(r'\b(?:first|second|third|fourth)\b', shared_stage)
                 if len(ordinals) == variants:
@@ -168,7 +174,7 @@ def encounter_rows(table, issues, region):
             for variant in range(variants):
                 roster = [[species, levels[variant] if len(levels)>1 else levels[0]] for species, levels in party]
                 stage = stages[variant] if variant < len(stages) else None
-                yield name, roster, edition_marks, {**details,'stage':stage}
+                yield name, roster, edition_marks, {**details,'stage':stage,'day':day}
 
 
 def read_location(file, title, paths, issues):
@@ -198,7 +204,7 @@ def read_location(file, title, paths, issues):
                     directories[depth] = GENERATION_REGIONS.get((section, region))
                 elif section in GAMES:
                     directories[depth] = GAMES[section]
-                if re.fullmatch(r'(?:B?\d+F|Deck)', text(element)):
+                if re.fullmatch(r'(?:B?\d+F(?: \d+)?|Deck)', text(element)):
                     floors[depth] = text(element)
                 if area == 'SS Aqua' and section in ('first voyage','olivine city to vermilion city','vermilion city to olivine city'):
                     voyages[depth] = text(element)

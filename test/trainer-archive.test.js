@@ -188,9 +188,9 @@ test('Sinnoh Routes 216–222 preserve rematch tiers, access conditions and unfi
   assert.match(mariel.t.condition,/Requires Surf/);
  }
  const andrea=trainerRecords('skier-andrea','platinum');
- assert.equal(andrea.filter(r=>r.verified).length,2);
+ assert.equal(andrea.filter(r=>r.verified).length,3);
  assert.ok(andrea.filter(r=>r.verified).every(r=>/Requires Rock Climb/.test(r.t.condition)));
- assert.equal(andrea.find(r=>r.t.team[0].name==='Snover').verified,false);
+ assert.match(andrea.find(r=>r.t.team[0].name==='Snover').battleLabel,/First Battle — Sinnoh Route 216/);
  const thomas=trainerRecords('policeman-thomas','platinum').find(r=>r.key==='sinnoh-route-222');
  assert.match(thomas.battleLabel,/Upper path/);
  assert.match(thomas.t.condition,/Night only/);
