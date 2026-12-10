@@ -26,6 +26,9 @@ const bdspLeagueLabels=[
  ['First Rematch','After entering the Hall of Fame'],
  ['Second Rematch','After winning the first rematch and catching Heatran at Stark Mountain'],
 ];
+// The warehouse is a FireRed/LeafGreen location. Both of its published
+// parties are in the curated catalog, including their in-game trainer class.
+const warehouseAdminIds=new Set(['83a4918e71be6a29','a71c9df95e575c06','fb60fe507d7ef124','3b3792b241420423']);
 
 let referenceIndex;
 function trainerReferenceIndex(){
@@ -39,6 +42,7 @@ function trainerReferenceIndex(){
   editionByTrainer.get(matching).add(record.game);
  }
  for(const entry of trainerEncounters){
+  if(warehouseAdminIds.has(entry[0]))continue;
   const [,editions,rawName,rawRole,area,kind,,,,party]=entry;
   const exact=area.startsWith('Unova Route ')?editionByTrainer.get(editionKey(titledTrainer(rawName,rawRole),area,kind,
    readParty(party).map(([name,,level])=>[name,level]))):null;

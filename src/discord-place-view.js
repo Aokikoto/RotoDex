@@ -24,6 +24,7 @@ function monDetails(p,emojiIds,game){
  const types=battlePokemonTypes(p,game);
  const moves=trainerMoves(p);
  return [
+  p.trainer?'**Trainer:** '+p.trainer:'',
   types.length?'**Type:** '+typeTags(types,emojiIds):'',
   p.ability?'**Ability:** '+label(p.ability):p.possibleAbilities?.length?'**Possible abilities:** '+p.possibleAbilities.map(label).join(' / '):'',
   p.heldItem?'**Held item:** '+label(p.heldItem):'',

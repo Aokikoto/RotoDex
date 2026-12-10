@@ -58,9 +58,12 @@ const primaryTitles={
  barry:'Rival Barry',blue:'Pokémon Trainer Blue',koga:'Gym Leader Koga',larry:'Gym Leader Larry',
  steven:'Champion Steven',trace:'Rival Trace',brendan:'Rival Brendan',may:'Rival May',wally:'Rival Wally',silver:'Rival Silver',
  giovanni:'Team Rocket Boss Giovanni',
+ archer:'Team Rocket Executive Archer',ariana:'Team Rocket Executive Ariana',petrel:'Team Rocket Executive Petrel',
+ proton:'Team Rocket Executive Proton','team-rocket-admin':'Team Rocket Admin',
 };
 // These story characters share a name with unrelated route or facility trainers.
-const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],larry:['bundle-sv'],trace:['bundle-lgpe']};
+const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],larry:['bundle-sv'],trace:['bundle-lgpe'],
+ ariana:['bundle-gsc','bundle-hgss']};
 const sharedNameSuffix='-other-trainers';
 const primaryAliases={
  'rival-barry':'barry','gym-leader-larry':'larry','elite-four-larry':'larry','rival-trace':'trace','rival-silver':'silver',
@@ -74,14 +77,22 @@ const primaryAliases={
  'boss-giovanni':'giovanni','rocket-boss-giovanni':'giovanni','team-rocket-boss-giovanni':'giovanni',
  'team-rainbow-rocket-boss-giovanni':'giovanni','gym-leader-giovanni':'giovanni','pokemon-trainer-giovanni':'giovanni',
  lucaian:'lucian',
+ 'executive-archer':'archer','executive-ariana':'ariana','executive-petrel':'petrel','executive-proton':'proton',
+ 'team-rocket-executive-archer':'archer','team-rocket-executive-ariana':'ariana','team-rocket-executive-petrel':'petrel',
+ 'team-rocket-executive-proton':'proton','team-rocket-admin-archer':'archer','pokemon-trainer-archer':'archer',
 };
 export const preferredTrainerKey=key=>Object.hasOwn(primaryAliases,key)?primaryAliases[key]:key;
 export const trainerLookupKey=value=>preferredTrainerKey(normalize(String(value??'').replace(/\s*&\s*/g,' ')));
+export const curatedTrainerKey=t=>trainerLookupKey(t.trainerKey??t.name);
 
 // The opposing faction's leader is an ally in these editions. Published
 // character tables list their playable opposing battles in the other game.
 const allyEditions={archie:['ruby','omega-ruby'],maxie:['sapphire','alpha-sapphire']};
-export const trainerBattlesInEdition=(name,game)=>!(Object.hasOwn(allyEditions,name)&&allyEditions[name].includes(game));
+// Johto's six class-only slots are now indexed by their documented counterparts.
+const johtoExecutiveSlots=new Set(['executivem','executivef','rocket-executive']);
+const originalJohto=new Set(['gold','silver','crystal']);
+export const trainerBattlesInEdition=(name,game)=>!(Object.hasOwn(allyEditions,name)&&allyEditions[name].includes(game))&&
+ !(originalJohto.has(game)&&johtoExecutiveSlots.has(name));
 
 export function trainerRecordKey(key){
  if(!key.endsWith(sharedNameSuffix))return key;

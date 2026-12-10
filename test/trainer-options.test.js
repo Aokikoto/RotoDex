@@ -7,6 +7,7 @@ import {trainerMessage,trainerRecords,selectedTrainerRecords} from '../src/disco
 import {trainerSprite} from '../src/trainer-sprites.js';
 import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
 import {sourcedRivalBattles} from '../public/sourced-rival-battles.js';
+import {sourcedRocketBattles} from '../public/sourced-rocket-battles.js';
 const origin='https://example.com',owner='123456789012345678';
 const base=[{name:'game',value:'emerald'},{name:'name',value:'may'}];
 const choices=(options,name,value='')=>nativeChoices('trainer',[...options,{name,value,focused:true}]);
@@ -383,6 +384,72 @@ test('Giovanni has one autocomplete entry and includes the HGSS Celebi event',as
   assert.match(headline(chosen),/^## \[Team Rainbow Rocket Boss Giovanni\]/);
   assert.match(JSON.stringify(chosen.components),new RegExp('Mewtwonite '+stone));
   assert.equal(trainerMenu(chosen,'Choose your starter'),undefined);
+ }
+});
+
+test('Team Rocket executives show the original Johto fights and remake fights in story order',async()=>{
+ const expected={
+  archer:[['Goldenrod Radio Tower, 5F'],['Goldenrod Radio Tower, Observation Deck']],
+  ariana:[['Team Rocket HQ, B2F','Goldenrod Radio Tower, 5F'],['Team Rocket HQ, B2F','Goldenrod Radio Tower, 5F']],
+  petrel:[['Team Rocket HQ, B3F','Goldenrod Radio Tower, 5F'],['Team Rocket HQ, B3F','Goldenrod Radio Tower, 5F']],
+  proton:[['Slowpoke Well, B1F','Goldenrod Radio Tower, 4F'],['Slowpoke Well, B1F','Goldenrod Radio Tower, 4F']],
+ };
+ for(const [name,[original,remake]] of Object.entries(expected)){
+  const suggestion=choices([],'name',name)[0];
+  assert.equal(suggestion.value,name);
+  assert.equal(suggestion.name,'Team Rocket Executive '+name[0].toUpperCase()+name.slice(1));
+  for(const [games,locations] of [[['gold','silver','crystal','bundle-gsc'],original],[['heartgold','soulsilver','bundle-hgss'],remake]]){
+   for(const game of games){
+    const records=trainerRecords('executive-'+name,game);
+    assert.deepEqual(records.map(row=>row.t.encounterLocation),locations);
+    assert.ok(records.every(row=>row.t.team.every(mon=>mon.moves.length)&&row.t.portrait&&row.verified));
+   }
+  }
+  const originalCard=await browseTrainer(name);
+  assert.match(headline(originalCard),name==='proton'?/^## \[Team Rocket Grunt\]/:/^## \[Team Rocket Executive\]/);
+  assert.match(headline(originalCard),/The original game leaves this opponent unnamed/);
+  const remakeCard=await chooseTrainerOption(originalCard,'Choose a game','bundle-hgss');
+  assert.match(headline(remakeCard),new RegExp('^## \\[Team Rocket Executive '+name+'\\]','i'));
+  assert.deepEqual(trainerMenus(remakeCard).map(menu=>menu.placeholder),remake.length===1?['Choose a game']:['Choose a game','Choose a battle']);
+ }
+ const proton=trainerRecords('proton','bundle-gsc');
+ assert.deepEqual(proton.map(row=>row.t.team.map(mon=>[mon.name,mon.level])),[[['Koffing',14]],[['Golbat',36]]]);
+ for(const row of trainerRecords('petrel','bundle-gsc')){
+  assert.match(row.t.condition,/office|Radio Director/);
+ }
+ assert.equal(trainerRecords('executivem','crystal').length,0);
+ assert.equal(trainerRecords('executivef','silver').length,0);
+ assert.equal(trainerRecords('rocket-executive','gold').length,0);
+ const gymAriana=await browseTrainer('ariana-other-trainers');
+ assert.ok(!trainerMenu(gymAriana,'Choose a game').options.some(option=>option.value==='bundle-hgss'));
+});
+
+test('Rocket Warehouse admins and Archer’s three Kanto fights have accurate roles and teams',async()=>{
+ const warehouse=await browseTrainer('team-rocket-admin');
+ assert.deepEqual(trainerMenu(warehouse,'Choose a game').options.map(x=>x.value),['bundle-frlg']);
+ const battles=trainerMenu(warehouse,'Choose a battle').options;
+ assert.deepEqual(battles.map(x=>x.label),['First Admin Battle — Rocket Warehouse','Second Admin Battle — Rocket Warehouse']);
+ assert.match(headline(warehouse),/unnamed female Admin may be Ariana/);
+ assert.match(headline(await chooseTrainerOption(warehouse,'Choose a battle',battles[1].value)),/unnamed male Admin may be Archer/);
+ const johto=await browseTrainer('executive-archer');
+ const lgpe=await chooseTrainerOption(johto,'Choose a game','bundle-lgpe');
+ const archer=trainerMenu(lgpe,'Choose a battle').options;
+ assert.deepEqual(archer.map(x=>x.label),[
+  'First Battle — Team Rocket Hideout, B4F','Multi Battle — Silph Co., 5F','Postgame Rematch — Team Rocket Hideout, B4F',
+ ]);
+ assert.match(headline(lgpe),/^## \[Team Rocket Admin Archer\]/);
+ const silph=await chooseTrainerOption(lgpe,'Choose a battle',archer[1].value);
+ assert.match(headline(silph),/Trace partners with the player/);
+ assert.match(JSON.stringify(silph.components),/Muk • Lv\. 34.*\*\*Trainer:\*\* Team Rocket Grunt.*\*\*Moves\*\*\\n• /);
+ const final=await chooseTrainerOption(lgpe,'Choose a battle',archer[2].value);
+ assert.match(headline(final),/^## \[Pokémon Trainer Archer\][\s\S]+After becoming Champion/);
+ assert.ok(!trainerMenu(final,'Choose your starter'));
+ const ariana=await chooseTrainerOption(await browseTrainer('ariana'),'Choose a game','bundle-hgss');
+ assert.match(headline(ariana),/Lance partners with the player/);
+ assert.match(JSON.stringify(ariana.components),/Drowzee • Lv\. 18.*\*\*Trainer:\*\* Team Rocket Grunt/);
+ for(const battle of sourcedRocketBattles)for(const game of battle.games){
+  const records=trainerRecords(battle.trainerKey,game);
+  assert.equal(records.filter(r=>r.t.order===battle.order&&r.key===battle.location).length,1);
  }
 });
 test('starter alone preserves the selection across locations',async()=>{

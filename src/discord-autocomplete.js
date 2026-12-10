@@ -12,7 +12,7 @@ import {archiveNames,archiveTrainerTitle} from './trainer-archive.js';
 import {modernArchiveNames,modernArchiveTitle} from './modern-trainer-archive.js';
 import {referenceTrainerNames,referenceTrainerTitle} from './trainer-references.js';
 import {facilityTrainerNames,facilityTrainerTitle} from './trainer-facilities.js';
-import {curatedRole,preferredTrainerKey,preferredTrainerTitle,titledTrainer,trainerBattlesInEdition,trainerChoiceKey,trainerLookupKey,trainerRecordKey} from './trainer-roles.js';
+import {curatedRole,curatedTrainerKey,preferredTrainerKey,preferredTrainerTitle,titledTrainer,trainerBattlesInEdition,trainerChoiceKey,trainerLookupKey,trainerRecordKey} from './trainer-roles.js';
 import {modernEncounterAreaKeys,modernEncounterAreaName,modernEncounterGames,modernEncounterPokemon} from './modern-encounters.js';
 const geography=['place','map','encounters','trainer'];
 export const nativeCommands=[...geography,'game','location','events'];
@@ -57,14 +57,14 @@ export function placesFor(game,{includeMaps=true}={}){
  return [...result];
 }
 function trainersFor(game){
- const out=[];for(const guide of Object.values(guides))for(const v of guide.versions)if(group(game)===v.key||game===v.key)for(const a of v.areas)for(const t of a.trainers||[])out.push(trainerLookupKey(t.name));
- return unique([...out,...archiveNames(game).filter(n=>n.length<=79),...modernArchiveNames(game),...referenceTrainerNames(game),...facilityTrainerNames(game)])
+ const out=[];for(const guide of Object.values(guides))for(const v of guide.versions)if(group(game)===v.key||game===v.key)for(const a of v.areas)for(const t of a.trainers||[])out.push(curatedTrainerKey(t));
+ return unique([...out,...archiveNames(game).filter(n=>n.length<=79),...modernArchiveNames(game),...referenceTrainerNames(game),...facilityTrainerNames(game)].map(preferredTrainerKey))
   .filter(name=>trainerBattlesInEdition(name,game));
 }
 function curatedTrainerLabels(versions){
  const labels=new Map();
  for(const guide of Object.values(guides))for(const v of guide.versions)for(const version of versions.filter(version=>group(version)===v.key||version===v.key))for(const a of v.areas)for(const t of a.trainers||[]){
-  const key=trainerLookupKey(t.name),role=curatedRole(t,a.name,version);
+  const key=curatedTrainerKey(t),role=curatedRole(t,a.name,version);
   if(!labels.has(key))labels.set(key,{name:t.name,roles:new Set()});
   if(role)labels.get(key).roles.add(role);
  }

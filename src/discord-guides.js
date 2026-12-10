@@ -9,7 +9,7 @@ import {archivedBattles} from './trainer-archive.js';
 import {modernArchivedBattles} from './modern-trainer-archive.js';
 import {reconcileTrainerReferences,referenceTrainerBattles} from './trainer-references.js';
 import {facilityTrainerBattles} from './trainer-facilities.js';
-import {curatedRole,titledTrainer,trainerBattlesInEdition,trainerLookupKey} from './trainer-roles.js';
+import {curatedRole,curatedTrainerKey,titledTrainer,trainerBattlesInEdition,trainerLookupKey} from './trainer-roles.js';
 import {mapBundleFor,mapEditionName,mapExpansions,releaseName} from './map-game-bundles.js';
 import {gameTags} from './discord-game-tags.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
@@ -73,7 +73,7 @@ export function trainerRecords(name,game){
  const q=trainerLookupKey(name),g=game?group(normalize(game)):'',matches=[];
  if(!trainerBattlesInEdition(q,game))return [];
  for(const [key,guide] of Object.entries(guides))for(const v of guide.versions)if(!g||g===v.key||game===v.key)for(const a of v.areas)for(const t of a.trainers??[]){
-  if(trainerLookupKey(t.name)!==q||(t.location&&t.location!==key))continue;
+  if(curatedTrainerKey(t)!==q||(t.location&&t.location!==key))continue;
   const areaSlug=String(a.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   const battle=[key,String(t.order??0),areaSlug].join(':');
   const battleLabel=(t.order!=null?'Battle '+t.order+' — ':'')+a.name+(areaSlug.startsWith(normalize(key))||areaSlug===normalize(label(key).replace(/^(Hoenn|Sinnoh|Unova|Kanto|Johto|Alola|Kalos|Galar|Paldea) /i,''))?'':' · '+label(key));
@@ -155,7 +155,7 @@ export function renderTrainerRecords(matches,game,origin,page,emojiIds){
   });
  }
  const battleGame=editions?.[0]||game||v.key;
- const portrait=trainerSprite(t.name,battleGame);
+ const portrait=t.portrait??trainerSprite(t.name,battleGame);
  if(portrait)result.embeds[0].thumbnail={url:portrait};
  delete result.embeds[0].fields;
  result.embeds.push(...trainerTeamEmbeds(t.team,emojiIds,battleGame));

@@ -68,12 +68,13 @@ test('Lance HGSS battle labels expose verified locations and no ROM IDs',()=>{
  assert.ok(archivedBattles('red','heartgold').some(r=>r.battleLabel==='First Battle — Mt. Silver'));
 });
 
-test('encounter-specific trainer titles are visible without changing lookup values or battle labels',()=>{
+test('encounter-specific trainer titles preserve legacy lookups and offer canonical suggestions',()=>{
  const cases=[['emerald','roxanne','Gym Leader Roxanne'],['heartgold','lance','Champion Lance'],['platinum','cynthia','Champion Cynthia'],['black','ghetsis','Team Plasma Boss Ghetsis'],['emerald','archie','Team Aqua Boss Archie'],['emerald','team-aqua-grunt','Team Aqua Grunt'],['emerald','salon-maiden-anabel','Salon Maiden Anabel'],['heartgold','executive-ariana','Team Rocket Executive Ariana'],['scarlet','katy','Gym Leader Katy']];
  for(const [game,name,title] of cases){
   assert.equal(trainerMessage(name,game,origin).embeds[0].title,title,game+' '+name);
   const suggestions=nativeChoices('trainer',[{name:'game',value:game},{name:'name',value:title,focused:true}]);
-  assert.ok(suggestions.some(c=>c.value===name&&c.name===title),title);
+  const canonical=name==='executive-ariana'?'ariana':name;
+  assert.ok(suggestions.some(c=>c.value===canonical&&c.name===title),title);
  }
  const larry=trainerRecords('larry','scarlet');
  assert.deepEqual(larry.slice(0,2).map(r=>r.t.role),['Gym Leader','Elite Four']);
