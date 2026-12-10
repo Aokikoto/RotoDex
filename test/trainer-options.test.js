@@ -892,6 +892,35 @@ test('HGSS leaders reconcile the gym battle and scheduled rematch against city r
  const [menu]=card.components.at(-1).components;
  assert.deepEqual(menu.options.map(option=>option.label),['First Battle — Viridian Gym','Rematch — Fighting Dojo, Saffron City · Sunday night']);
 });
+
+test('Kanto Gym records keep their venue, format and trainer identity across the Johto releases',()=>{
+ for(const game of ['gold','silver','crystal','heartgold','soulsilver']){
+  const [parker,...duplicates]=trainerRecords('sailor-parker',game);
+  assert.equal(duplicates.length,0);
+  assert.deepEqual(trainerRecords('swimmer-parker',game),[parker]);
+  assert.equal(parker.t.name,game==='heartgold'||game==='soulsilver'?'Sailor Parker':'Swimmer Parker');
+  assert.equal(parker.t.encounterLocation,'Cerulean Gym');
+  assert.deepEqual(trainerRecords('camper-jerry',game).map(row=>row.t.encounterLocation),['Pewter Gym']);
+  assert.deepEqual(trainerRecords('twins-jo-zoe',game).map(row=>row.t.encounterLocation),['Celadon Gym']);
+ }
+ const [blaine,rematch]=trainerRecords('blaine','heartgold');
+ assert.match(blaine.battleLabel,/Cinnabar Gym, Seafoam Islands/);
+ assert.match(rematch.choiceLabel,/Fighting Dojo.+Tuesday daytime/);
+ const [pair]=trainerRecords('double-team-elan-ida','soulsilver');
+ assert.equal(pair.battleLabel,'Double Battle — Viridian Gym');
+ assert.deepEqual(pair.t.team.map(mon=>mon.name),['Porygon2','Azumarill']);
+ const [ruben]=trainerRecords('camper-ruben','bundle-lgpe');
+ assert.equal(ruben.key,'kanto-route-16');
+ assert.deepEqual(ruben.t.team.map(mon=>[mon.name,mon.level]),[['Psyduck',35],['Psyduck',35]]);
+ assert.ok(ruben.t.team.every(mon=>mon.moves.some(move=>move.name==='Psybeam')));
+ for(const [game,levels] of [['gold',[35,37,41]],['crystal',[34,36,40]],['heartgold',[40,44,38,50]]]){
+  const jose=trainerRecords('bird-keeper-jose',game);
+  assert.deepEqual(jose.map(row=>row.t.team[0].level),levels);
+  assert.equal(jose[0].battleLabel,'First Battle — Kanto Route 27');
+  assert.match(jose[0].t.condition,/Surf and Whirlpool/);
+  assert.ok(jose.slice(1).every(row=>row.t.condition.includes('Saturday night')));
+ }
+});
 test('Hoenn trainer results keep verified venues, rematch stages and faction-exclusive teams',()=>{
  const shelby=trainerRecords('expert-shelby','emerald');
  assert.deepEqual(shelby.map(row=>row.battleLabel),[

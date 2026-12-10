@@ -27,7 +27,7 @@ import {archiveRole,titledTrainer,trainerClassKey} from './trainer-roles.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
 import {hgssCallHours,hgssCallPeriod,hgssGymRematches,hgssRematchSources} from './hgss-gym-rematches.js';
 import {frlgBlueArchiveBattle} from './frlg-blue-battles.js';
-import {kantoTrainerCitation,kantoTrainerVenue} from '../public/kanto-trainer-review.js';
+import {kantoTrainerCitation,kantoTrainerVenue,retiredKantoArchive} from '../public/kanto-trainer-review.js';
 import {seviiTrainerReview} from '../public/sevii-trainer-review.js';
 import {johtoTrainerReview,retiredJohtoArchive} from '../public/johto-trainer-review.js';
 import {hoennTrainerReview} from '../public/hoenn-trainer-review.js';
@@ -47,7 +47,8 @@ function legacyTrainerIndex(){
   const names=index.get(game)||new Map();index.set(game,names);
   const locations=kantoByFile.get(file);
   for(const row of rows){
-   if(retiredJohtoArchive(game,file+':'+row[7])||excludedSinnohArchive(game,row[7])||excludedUnovaArchive(game,file+':'+row[7]))continue;
+   if(retiredKantoArchive(file+':'+row[7])||retiredJohtoArchive(game,file+':'+row[7])||
+    excludedSinnohArchive(game,row[7])||excludedUnovaArchive(game,file+':'+row[7]))continue;
    const kanto=locations?.get(row[7]);
    const frlgBlue=file==='firered_leafgreen'?frlgBlueArchiveBattle(row[7]):null;
    // Emerald's protagonist placeholders and Barry's Lv. 75 party are unused.
@@ -58,6 +59,7 @@ function legacyTrainerIndex(){
    const sinnoh=sinnohTrainerReview(game,'archive:'+row[7]);
    const unova=unovaTrainerReview(game,file+':'+row[7]);
    const keys=kanto?.[3]?[row[0],slug(kanto[3]),...kanto[3].split(' & ').map(slug)]:[row[0]];
+   if(file==='heartgold_soulsilver'&&row[7]==='676')keys.push('swimmer-parker');
    if(frlgBlue)keys.push('blue');
    if(/^(?:gold_silver|crystal|heartgold_soulsilver)$/.test(file)&&/^fisher(?:man)?-(?:chris|tully)$/.test(row[0])){
     keys.push('fisher-tully');
@@ -122,6 +124,8 @@ export function archiveTrainerTitle(name,game){
  const first=records.find(({file,row})=>archiveRole(file,row))||records[0];
  if(first?.frlgBlue)return titledTrainer(first.frlgBlue.alias,first.frlgBlue.role);
  if(first?.kanto?.[3])return first.kanto[3];
+ const kanto=first&&kantoTrainerVenue(game,'archive:'+first.file+':'+first.row[7]);
+ if(kanto?.alias)return kanto.alias;
  const reviewed=first&&(johtoTrainerReview(game,first.file+':'+first.row[7])||hoennTrainerReview(game,'archive:'+first.row[7])||
   unovaTrainerReview(game,first.file+':'+first.row[7])||(first.file==='firered_leafgreen'&&seviiTrainerReview(first.row[7])));
  if(reviewed?.alias)return reviewed.alias;
@@ -153,7 +157,7 @@ for(const id of [702,703,704,705])hgss[id]=['Rematch','Indigo Plateau','After ea
 
 const hgssGymBattles=new Map();
 for(const [first,rematch,,gym,city,day,period] of hgssGymRematches){
- hgssGymBattles.set(String(first),{kind:'First Battle',area:gym+' Gym',key:city,referenceArea:city,verified:true});
+ hgssGymBattles.set(String(first),{kind:'First Battle',area:city==='seafoam-islands'?'Cinnabar Gym, Seafoam Islands':gym+' Gym',key:city,referenceArea:city,verified:true});
  hgssGymBattles.set(String(rematch),{kind:'Rematch',area:'Fighting Dojo, Saffron City',key:'saffron-city',
   referenceArea:'saffron-city',verified:true,sources:hgssRematchSources,callWindow:{day,period:hgssCallPeriod[period],hours:hgssCallHours[period]}});
 }
@@ -177,8 +181,8 @@ export function archiveEncounterLabel(file,row,ordinal,count,game){
  const publishedVenue=kantoTrainerVenue(game,'archive:'+file+':'+id);
  if(publishedVenue){
   const role=archiveRole(file,row);
-  const alias=display.toLowerCase()==='lt. surge'?'Lt. Surge':null;
-  return {...publishedVenue,alias,role,kind:role==='Gym Leader'?'Gym Battle':'Battle'};
+  const alias=publishedVenue.alias??(display.toLowerCase()==='lt. surge'?'Lt. Surge':null);
+  return {...publishedVenue,alias,role,kind:publishedVenue.kind??(role==='Gym Leader'?'Gym Battle':battleType==='double'?'Double Battle':'Battle')};
  }
  const sevii=file==='firered_leafgreen'?seviiTrainerReview(id):null;
  if(sevii)return sevii;

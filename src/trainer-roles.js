@@ -89,6 +89,7 @@ const primaryAliases={
  'mysticalman-eusine':'eusine','mystical-man-eusine':'eusine','mystery-man-eusine':'eusine',
  'sage-li':'li','elder-li':'li','fisher-chris':'fisher-tully','fisherman-tully':'fisher-tully',
  'gentleman-micah':'gentleman-tucker','lady-naomi':'lady-anette',
+ 'sailor-parker':'swimmer-parker',
  '3-brendan':'brendan','3-may':'may','3-wally':'wally','rival-brendan':'brendan','rival-may':'may','rival-wally':'wally',
  'pokemon-trainer-brendan':'brendan','pokemon-trainer-may':'may','pokemon-trainer-wally':'wally','pokémon-trainer-brendan':'brendan',
  'pokémon-trainer-may':'may','pokémon-trainer-wally':'wally',

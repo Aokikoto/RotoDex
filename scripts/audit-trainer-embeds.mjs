@@ -50,11 +50,14 @@ const areaKey=value=>nameKey(String(value??'')
  .replace(/^sea[ -](?=route[ -]\d)/i,'')
  .replace(/^team rocket hideout$/i,'Rocket Hideout')
  .replace(/^celadon city — game corner$/i,'Celadon Game Corner')
+ .replace(/^rocket game corner$/i,'Celadon Game Corner')
+ .replace(/^saffron city — fighting dojo$/i,'Fighting Dojo')
+ .replace(/^cinnabar gym, seafoam islands$/i,'Cinnabar Gym')
  .replace(/^goldenrod tunnel$/i,'Goldenrod Underground')
  .replace(/^mount mortar$/i,'Mt. Mortar')
  .replace(/^underground path\s*\((?:kanto routes|rt\.)\s*(\d)[–-](\d)\)$/i,'Underground Path $1-$2')
  .replace(/^jubilife tv lobby$/i,'Jubilife TV'));
-const venueKey=value=>areaKey(String(value??'').split(/\s+—\s+|, (?:B?\d+F|Deck|Survival Area)\b/i)[0]);
+const venueKey=value=>areaKey(String(value??'').split(/\s+—\s+|, (?:B?\d+F|Deck|Survival Area|Pokémon Road)\b/i)[0]);
 const partyKey=team=>JSON.stringify(team.map(([name,level])=>[nameKey(name),level]).sort());
 const moveKey=name=>nameKey(name).replace(/^faintattack$/,'feintattack').replace(/^vicegrip$/,'visegrip').replace(/^hijumpkick$/,'highjumpkick');
 const article=source=>/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net)\//.test(source??'');
@@ -166,6 +169,19 @@ const editions=games.map(game=>{
  }
  function matchingParties(location,trainer,party,details){
   const locationId=areaKey(location);
+  if(game==='yellow'&&trainer==='Rocket'&&['mtmoon','pokemontower','rockethideout','silphco'].includes(locationId)){
+   const matches=(visibleByTrainer.get(identity('Jessie & James'))??[]).filter(row=>venueKey(row.location)===locationId)
+    .map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));
+   if(matches.length)return {matches,reason:'party differs'};
+  }
+  if(game==='lets-go-pikachu'||game==='lets-go-eevee'){
+   if(locationId==='diglettscave'&&trainer==='Hiker Collin')trainer='Hiker Colin';
+   if(locationId==='silphco'&&trainer==='Archer & Grunt'){
+    const matches=visible.filter(row=>row.locationKey==='silph-co'&&row.trainer==='Team Rocket Admin Archer'&&
+     row.opponents?.includes('Team Rocket Grunt')).map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));
+    if(matches.length)return {matches,reason:'party differs'};
+   }
+  }
   if(['gold','silver','crystal'].includes(game)){
    if(locationId==='route42'&&trainer==='Fisher Chris/Tully')trainer='Fisher Tully';
    if(locationId==='cherrygrovecity'&&trainer==='???')trainer='Silver';
@@ -254,7 +270,7 @@ const editions=games.map(game=>{
  }
  function compareParty(location,trainer,party,source,details){
   const {matches,reason}=matchingParties(location,trainer,party,details);
-  return matches.length?null:{trainer,location,party,source,reason};
+  return matches.length?null:{trainer,location,party,source,reason,...(details?.localization?{localization:details.localization}:{})};
  }
  const pokearthUnmatched=[...pokearthParties.values()].map(({t})=>compareParty(t.encounterLocation,titledTrainer(t.name,t.role),
   t.team.map(mon=>[mon.name,mon.level]),t.source)).filter(Boolean);

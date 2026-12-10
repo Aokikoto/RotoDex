@@ -210,8 +210,13 @@ def encounter_rows(table, issues, region):
                 section_edition = 'B2' if heading == 'Black 2' else 'W2'
             continue
         if remaining == 0:
-            if len(cells) == 1 and cells[0].get('colspan') == '2' and not text(cells[0]) and not cells[0].xpath('.//img'):
-                continue
+            if len(cells) == 1 and cells[0].get('colspan') == '2':
+                caption = text(cells[0])
+                if (not caption and not cells[0].xpath('.//img')) or caption.startswith((
+                    'Trainers with a Vs. Seeker by their names,',
+                    'Trainers with a telephone symbol by their names',
+                )):
+                    continue
             if len(cells) != 2:
                 issues['unsupported trainer table row'] += 1
                 continue
@@ -221,6 +226,11 @@ def encounter_rows(table, issues, region):
             if heading:
                 edition_marks = [(text(mark), mark.get('title', '')) for mark in heading[0].xpath('.//sup[contains(@class,"noexcerpt")]/a')]
                 details = trainer_details(cells[0], region) if region in ('johto', 'hoenn', 'sinnoh', 'alola', 'sevii') else {}
+                if region == 'kanto':
+                    localization = next((text(note) for note in cells[0].xpath('.//small')
+                                         if text(note) in ('Western version', 'Japanese and Korean versions')), None)
+                    if localization:
+                        details['localization'] = localization
                 for mark in heading[0].xpath('.//sup'):
                     mark.drop_tree()
                 name = text(heading[0]).rstrip('*')
@@ -238,6 +248,11 @@ def encounter_rows(table, issues, region):
         species = mon.xpath('./table//a[contains(@title," (Pokémon)") and not(.//img)]')
         slot_text = text(mon)
         level = re.search(r'\bLv\.\s*(\d{1,3}(?:/\d{1,3})*)\b', slot_text)
+        edition_level = re.search(r'\bLv\.\s*(\d{1,3})GS\s*/\s*(\d{1,3})C\b', slot_text) if region == 'kanto' else None
+        if len(species) == 1 and edition_level:
+            gold_silver, crystal = map(int, edition_level.groups())
+            details.setdefault('editionLevels', {})[len(party)] = {'gold':gold_silver,'silver':gold_silver,'crystal':crystal}
+            level = edition_level
         if len(species) == 1 and level:
             name_with_form = text(species[0])
             if region == 'alola':
@@ -397,10 +412,12 @@ def read_location(file, title, paths, issues):
                     games=exact
                 for game in games:
                     voyage = voyages[max(voyages)] if voyages else None
-                    detail = {k:v for k,v in {'floor':floor,'voyage':voyage,'segment':segment,**details}.items() if v and k!='rematches'}
+                    edition_levels = details.get('editionLevels', {})
+                    roster = [[species, edition_levels.get(i, {}).get(game, level)] for i, (species, level) in enumerate(party)] if edition_levels else party
+                    detail = {k:v for k,v in {'floor':floor,'voyage':voyage,'segment':segment,**details}.items() if v and k not in ('rematches','editionLevels')}
                     if inactive_sections:
                         detail['unused'] = True
-                    yield [game, battle_area, trainer, party, source, detail] if detail else [game, battle_area, trainer, party, source]
+                    yield [game, battle_area, trainer, roster, source, detail] if detail else [game, battle_area, trainer, roster, source]
 
 
 def main():

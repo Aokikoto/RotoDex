@@ -62,6 +62,11 @@ export const sourcedKantoBattles=[
   'The battle also awards three Poké Balls.',840,[
    ['Tentacool',42,null,null,null],['Golduck',42,null,null,null],['Tentacruel',42,null,null,null],
   ],wiki+'Kanto_Route_21#Trainers',null,null],
+ ['camper-ruben',letsGo,1,'kanto-route-16','Kanto Route 16, Pokémon Road','Ruben','Camper','Battle',
+  'The battle also awards two Great Balls.',700,[
+   ['Psyduck',35,null,null,'Fury Swipes|Disable|Psybeam|Screech'],
+   ['Psyduck',35,null,null,'Fury Swipes|Disable|Psybeam|Screech'],
+  ],wiki+'Kanto_Route_16#Trainers','https://www.eurogamer.net/pokemon-lets-go-walkthrough-guide-5010?page=36',null],
  ]),
  // The B1F guard supplements the other encounters listed under Team Rocket Grunt.
  {

@@ -59,6 +59,13 @@ const superseded=[
  ["red blue red-japan green-japan blue-japan","804bdbbc4dc0e946","8d5beda63ab2d37d"],
  // The special Yellow Rocket encounter belongs to Jessie & James on 7F.
  ["yellow","f593c01eab228561","f436e1cccaac981c","d03b3c13f92b4125"],
+ ["heartgold soulsilver","947c5874fe40c141"], // Cerulean Gym identifies Parker as a Sailor in the remakes.
+ ["gold silver crystal","44aa611b27c75cb5","5415489cfc018082","6590a8711e472999","ad7188ec4917f3aa","66474352ef8b90c4","3e2a05b05a7c28f1",
+  "6a9f3ee85e476775","474241c672bc0bc2","f33ee603a0e883d0","72efffe3873d7190","f4a77e97de1d1132","631d571c460593f5",
+  "bf2e50655a8ef653","fef80b4e8319d7a5","f9e3f26be79f0a35","e1967cf361005739","0ac5a9ff1923cb86","e29d75c36b442d3f",
+  "7165c02b489904b2","5bbca63998f4009b","59f8a83cba1ac6dd","e7c1785337d94e37"], // Route trainers already represented under their in-game classes.
+ ["lets-go-pikachu lets-go-eevee","93dd78078e6d728a"], // Pokémon Road begins on Route 16.
+ ["crystal","d4b5781c2c11ffa3"], // Jose's opening Farfetch’d is level 34 in Crystal.
  ["blue","ba8b6b80603073d5","cc3eeba6d532c8d8"],
  ["blue blue-japan green-japan red red-japan","018b382f2c1783da","15e7e770e4274214","1c30521e45b87ef7","1eb299112ed56d08","1ec5f948511a6b9e","240ac45a41b5e21d","2772f4e4872ee981","2848ad60958eae01","2b68ce158f82de1f","321be03aa66e7977","38b661564a260558","399ecd50e9cec30d","3c2349b368033a23","3f51e4555b8e01db","4205e330d926cf00","43b5cddc27e6372a","455b9055d2d36cda","4efbeafe24bd778f","51411c2b93fe1ada","51ee8c79f6cbff06","5387e251f7f86656","5391e62b8de70fa9","53a628fd04bca6f8","58508f8e7f91e5c5","5a094a63b71e0c8c","5fd991beff79a978","627f1d31d937f9a7","62870128ee90afb9","62db92fa0481a3a6","6c977a0b7e76d98d","7341400c615fa5fd","790ce5fade449110","7b8032a25842ced7","7bfd8e25121a75ab","7ecd9921dfd62dcd","81a51ef36730d292","8dc3a8a9cc9a8062","972f347a45dcd438","a7ae70dfd8f3d44b","adee768dbb982f02","ae3c0ae03354256d","b1551686f6948ddb","b484da05ef64f523","ba758808e0ac2e47","ba889cc02727d2c2","be9021196d85c873","c4d051bb27b91850","cc54cddf699acb38","cdf9cfc780fce8f4","d1846b3a927b5099","d247198e89ac33e6","d861619be80f7d65","dcff136ffe44b4a4","ddbc6e787a674930","de387148695d7a8c","deb53f2cff2839a0","e9ceb6a3b23d46b9","ea7a5e954b7ce2d0","eb63fd1b091ed78c","eb9b6dd4c91052af","ecd65a8f03f483fb","ee64c8ea709932d7","f46cf79a830416c9","f6fa88b8fcec0bc9","f9910b557cdbfff7","fa6b51dbebfb2779","fd492b201332b5f6","fdfe2dd4bf71d789"],
  ["blue red","030e99f477c809fe","0380480a68db7b4e","047a6b0aef8e9876","062e9714d2aff1d8","07bea4432bb1a70a","0d30c0dbac18a6ce","1aa968bf3a72bb9e","1ec62d7a10ac0f71","20698b06d281f1cf","2a8cb2915a4b9b58","32557a6c1593116e","362f6f8f0c280818","37af271deca5ab66","3c42d88ad929b94b","3ced03ad06759291","4100f95d23929a47","4a8f6760abd45a78","4c4566a0b6e7b65d","586d5a72dfca93ed","5c481e065707c298","669997a829a9d9c6","67fd9c84f9a3dd09","6f4c61e3413ac829","7201c555eb7c647a","7885457ac4490a3b","7939c8a3a6683425","7ada7f2131defe62","7cbe0d7346e45fa6","7d2728d97ddb4428","7e4b5494442aea63","832515300ee3f905","858769ecb3a85efe","8d45cb934adab382","9055adfa78424bbb","914e1c5b3675c22b","9305b4aab5ca1dc2","97c7ee1a791effc5","9db61b1cf80d9ae3","9f74c644ce96015c","a2d31a9b8e3099ba","a44ef5312e2a2537","a71bf21436cd784d","a7363198a0a48d33","ad80f8f9289b3856","b649592581193cd6","bdec8b560a61e20f","be8e17f876b88579","c0570d3916d92da7","c0ff138598638a10","c26d3cd56fbdc22b","cd8d3306e1bb9a62","cf95d14f46661d4d","cfcae1631814b5ea","d0771ff0472ded3c","d08b2f11466981b2","d2688ad55c87cf7b","d59a756b7ed6ead2","d5d2196febce6b10","dc091421bd4fd3f0","deddeaecda1d0c90","defa586afdc2bfb5","e8d80266d504ba31","f139de0af40b94c5","f48a062afda33692","f63e1a9b44771556","fb062e3876ff8804","fb5df7afd83fa4d8","ffe84ae0c0f29e9d"],
@@ -83,6 +90,8 @@ export function kantoTrainerCitation(game,battle){
 }
 
 export const retiredKantoReference=(game,id)=>retiredByReference.get(id)?.has(game)??false;
+const retiredArchiveBattles=new Set(['heartgold_soulsilver:377','heartgold_soulsilver:416','gold_silver:Twins 6','crystal:Twins 6']);
+export const retiredKantoArchive=battle=>retiredArchiveBattles.has(battle);
 
 // The town-level Pokéarth rows match these indoor parties by name and exact team.
 const publishedVenues=[
@@ -99,16 +108,93 @@ const publishedVenues=[
   ["firered leafgreen","archive:firered_leafgreen:357","reference:f581604634858cc8"],
   ["lets-go-eevee lets-go-pikachu","reference:165bacc7ab88cd11"],
  ]],
+ ["Pewter Gym","pewter-city",[
+  ["gold silver","archive:gold_silver:Camper 18","archive:gold_silver:Brock 1"],
+  ["crystal","archive:crystal:Camper 18","archive:crystal:Brock 1"],
+  ["gold silver crystal","reference:ecb69dd3bdf6f547"],
+  ["gold silver","reference:b981f920d88c78cf"],
+  ["heartgold soulsilver","archive:heartgold_soulsilver:308","archive:heartgold_soulsilver:685","reference:5b49318a34fc3dec","reference:5fb239f7f796fbc9"],
+ ]],
+ ["Cerulean Gym","cerulean-city",[
+  ["gold silver","archive:gold_silver:SwimmerM 21"],["crystal","archive:crystal:SwimmerM 21"],
+  ["heartgold soulsilver","archive:heartgold_soulsilver:676","archive:heartgold_soulsilver:677","archive:heartgold_soulsilver:297","archive:heartgold_soulsilver:678","archive:heartgold_soulsilver:298",
+   "reference:ae85075d41f9452a","reference:224043d791397e1d","reference:433521a114bf6e01","reference:3c9181c3a5228347"],
+ ]],
+ ["Vermilion Gym","vermilion-city",[
+  ["heartgold soulsilver","archive:heartgold_soulsilver:396","archive:heartgold_soulsilver:232","archive:heartgold_soulsilver:337",
+   "reference:a1f39baac2059f33","reference:d33ae1afeb90116f","reference:8bf14a783538b447"],
+ ]],
+ ["Celadon Gym","celadon-city",[
+  ["gold silver","archive:gold_silver:Picnicker 19","archive:gold_silver:Lass 9","archive:gold_silver:Beauty 14","archive:gold_silver:Erika 1","archive:gold_silver:Twins 5",
+   "reference:6444dc0e04b31088","reference:20136319d0b25550","reference:a52ec51de30f45c0","reference:538538b5d1e7f84c"],
+  ["crystal","archive:crystal:Picnicker 19","archive:crystal:Lass 9","archive:crystal:Beauty 14","archive:crystal:Erika 1","archive:crystal:Twins 5",
+   "reference:7927186c9762f899","reference:1730b4add6aeb913","reference:158d82809af4c028","reference:d811854abbc0b679"],
+  ["heartgold soulsilver","archive:heartgold_soulsilver:326","archive:heartgold_soulsilver:356","archive:heartgold_soulsilver:336","archive:heartgold_soulsilver:346",
+   "reference:47289559b75ac077","reference:2af3de25faf4e57e","reference:acc8517b97e9c981","reference:7f6cef2f29f9e4ed"],
+ ]],
+ ["Fuchsia Gym","fuchsia-city",[
+  ["heartgold soulsilver","archive:heartgold_soulsilver:83","archive:heartgold_soulsilver:84","archive:heartgold_soulsilver:183","archive:heartgold_soulsilver:136",
+   "reference:0dfb9c467b0d93f4","reference:dc065cef09079292","reference:6e62152426fbe02d","reference:256c05560e921551"],
+ ]],
+ ["Saffron Gym","saffron-city",[
+  ["gold silver","archive:gold_silver:Medium 6","archive:gold_silver:Medium 7","archive:gold_silver:Psychic 2","archive:gold_silver:Sabrina 1"],
+  ["crystal","archive:crystal:Medium 6","archive:crystal:Medium 7","archive:crystal:Psychic 2","archive:crystal:Sabrina 1"],
+  ["gold silver crystal","reference:62b8e6e7f2e0c62a","reference:2ff11edfd7eaaef1","reference:3fec40842535aeff"],
+  ["gold silver","reference:283e570f88c9af98","reference:6a10a801faa72a1b","reference:54c6e7442caa3557"],
+  ["heartgold soulsilver","archive:heartgold_soulsilver:368","archive:heartgold_soulsilver:415","archive:heartgold_soulsilver:369","archive:heartgold_soulsilver:230",
+   "reference:a9dca708ce073269","reference:e63253ce7d030caa","reference:519cd1aa9f86b6ea","reference:9e45dce9ae2c0ce3"],
+ ]],
+ ["Cinnabar Gym","seafoam-islands",[
+  ["heartgold soulsilver","archive:heartgold_soulsilver:689","archive:heartgold_soulsilver:690","archive:heartgold_soulsilver:691","archive:heartgold_soulsilver:692",
+   "archive:heartgold_soulsilver:693","archive:heartgold_soulsilver:694","reference:4a345da135a18e0b","reference:29c3c2d7e83157ce",
+   "reference:48569e99b546f5c1","reference:1e063f52e60f05b5","reference:58874405150d79e7","reference:356afe7a8cdccf78"],
+ ]],
+ ["Viridian Gym","viridian-city",[
+  ["heartgold soulsilver","archive:heartgold_soulsilver:681","archive:heartgold_soulsilver:682","archive:heartgold_soulsilver:683","archive:heartgold_soulsilver:684",
+   "reference:0e5af745109d23e3","reference:8d4d95ce2b319f9f","reference:94811cd2fd6ed33c","reference:165939f58ca643b2"],
+ ]],
+ ["Kanto Route 10","kanto-route-10",[["heartgold soulsilver","archive:heartgold_soulsilver:348"]]],
+ ["Seafoam Islands, 1F","seafoam-islands",[["lets-go-pikachu lets-go-eevee","reference:62c55aac41cecae7"]]],
+ ...[
+  [1,'Schoolboy 5'],[12,'Fisher 4','Fisher 13','Fisher 14','Fisher 15'],[15,'Schoolboy 2','Schoolboy 9'],
+  [21,'Fisher 3'],[25,'Schoolboy 7','Schoolboy 8'],[26,'Fisher 21'],
+ ].map(([route,...ids])=>[`Kanto Route ${route}`,`kanto-route-${route}`,[
+  ['gold silver',...ids.map(id=>'archive:gold_silver:'+id)],['crystal',...ids.map(id=>'archive:crystal:'+id)],
+ ]]),
 ];
 
 const venuesByBattle=new Map();
 for(const [area,key,catalog] of publishedVenues){
- const article=area.replaceAll(' ','_');
- const venue={area,key,encounterLocation:area,referenceArea:key,verified:true,
+ const article=area.split(',')[0].replaceAll(' ','_');
+ const display=area==='Cinnabar Gym'&&key==='seafoam-islands'?'Cinnabar Gym, Seafoam Islands':area;
+ const venue={area:display,key,encounterLocation:display,referenceArea:key,verified:true,
   sources:['https://bulbapedia.bulbagarden.net/wiki/'+article+'#Trainers']};
  for(const [editions,...battles] of catalog)for(const game of editions.split(' '))for(const battle of battles){
-  venuesByBattle.set(game+'|'+battle,venue);
+  const label=battle.endsWith(':SwimmerM 21')?'Swimmer Parker':null;
+  venuesByBattle.set(game+'|'+battle,label?{...venue,alias:label}:venue);
  }
+}
+const joseVenue={key:'kanto-route-27',area:'Kanto Route 27',encounterLocation:'Kanto Route 27',verified:true,
+ sources:['https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_27#Trainers','https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9gear#Phone']};
+for(const [editions,file,stages] of [
+ ['gold silver','gold_silver',[
+  ['Bird Keeper 14','First Battle','Requires Surf and Whirlpool.'],
+  ['Bird Keeper 12','First Pokégear Rematch','Saturday night after becoming Champion.'],
+  ['Bird Keeper 17','Second Pokégear Rematch','Saturday night after returning the Machine Part.'],
+ ]],
+ ['crystal','crystal',[
+  ['Bird Keeper 14','First Battle','Requires Surf and Whirlpool.'],
+  ['Bird Keeper 12','First Pokégear Rematch','Saturday night after becoming Champion and defeating the previous team.'],
+  ['Bird Keeper 17','Second Pokégear Rematch','Saturday night after returning the Machine Part and defeating the previous team.'],
+ ]],
+ ['heartgold soulsilver','heartgold_soulsilver',[
+  ['414','First Battle','Requires Surf and Whirlpool.'],
+  ['303','First Pokégear Rematch','Call on Saturday night.'],
+  ['446','Second Pokégear Rematch','Call on Saturday night.'],
+  ['602','Third Pokégear Rematch Onward','Call on Saturday night.'],
+ ]],
+])for(const game of editions.split(' '))for(const [index,[id,kind,condition]] of stages.entries()){
+ venuesByBattle.set(game+'|archive:'+file+':'+id,{...joseVenue,kind,condition,order:index+1});
 }
 
 export const kantoTrainerVenue=(game,battle)=>venuesByBattle.get(game+'|'+battle);
