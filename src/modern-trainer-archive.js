@@ -232,7 +232,8 @@ export function modernArchivedBattles(name,game){
   const additionalSources=keepPublishedContext?existingSources.filter(url=>!reviewed.sources.some(source=>source.split('#')[0]===url.split('#')[0])):[];
   const sources=reviewed?[...reviewed.sources,...additionalSources,...(eye?[trainerEyeSources[0]]:[])]:identity?[identity[5]]:sourced?.sources||kalos?.sources||(eye?trainerEyeSources:encounterSources(game,name));
   const t={name:reviewed?.alias||identity||role?name:display,role,team,source,archive:true,condition:[...conditions,verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(identity?.[7]?{starter:identity[7]}:{}),...(reviewed?{encounterLocation:area}:{}),...(verified?{extraSources:sources}: {}),...(reviewed?.alternateLocations?{alternateLocations:reviewed.alternateLocations}:{})};
-  const choiceLabel=verified?[label,identity?.[6]?identity[4]:null].filter(Boolean).join(' · '):kind+' ('+range+') — '+area;
+  const lineup=reviewed?.showTeamInChoice?team.map(mon=>mon.name).join(' / '):null;
+  const choiceLabel=verified?[label,identity?.[6]?identity[4]:null,lineup].filter(Boolean).join(' · '):kind+' ('+range+') — '+area;
   results.push({key:reviewed?.key??slug(area),v:{key:game,name:game},t,battle:'modern:'+parent+':'+id,battleLabel:label,choiceLabel,verified:!!verified,
    ...(reviewed?.order?{battleOrder:reviewed.order}:{}),
    ...(reviewed?.sharedBattle?{sharedBattle:reviewed.sharedBattle}:{}),

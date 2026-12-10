@@ -196,6 +196,7 @@ def encounter_rows(table, issues, region):
     section_edition = None
     prizes = None
     levels_by_mode = []
+    stages_by_slot = []
     for row in direct_rows(table)[1:]:
         cells = row.xpath('./td')
         if not cells:
@@ -215,6 +216,7 @@ def encounter_rows(table, issues, region):
                 if (not caption and not cells[0].xpath('.//img')) or caption.startswith((
                     'Trainers with a Vs. Seeker by their names,',
                     'Trainers with a telephone symbol by their names',
+                    'Trainers with a PokéNav by their names will be registered',
                 )):
                     continue
             if len(cells) != 2:
@@ -243,6 +245,7 @@ def encounter_rows(table, issues, region):
             remaining = int(rowspan)
             party = []
             levels_by_mode = []
+            stages_by_slot = []
             prizes = mode_numbers(cells[0]) if region == 'unova' else None
         mon = cells[-1]
         species = mon.xpath('./table//a[contains(@title," (Pokémon)") and not(.//img)]')
@@ -264,6 +267,8 @@ def encounter_rows(table, issues, region):
                         name_with_form += f' ({form[1]})'
             if region == 'galar' and 'Galarian form' in slot_text:
                 name_with_form += ' (Galarian)'
+            if region == 'hoenn' and name_with_form == 'Gastrodon' and 'East Sea' in slot_text:
+                name_with_form += ' (East Sea)'
             if region == 'paldea':
                 if name_with_form == 'Tauros' and 'Combat Breed' in slot_text:
                     name_with_form += ' (Paldean Combat Breed)'
@@ -274,6 +279,9 @@ def encounter_rows(table, issues, region):
             party.append([name_with_form, [int(value) for value in level[1].split('/')]])
             if region == 'unova':
                 levels_by_mode.append(mode_numbers(mon))
+            if region == 'hoenn':
+                stages_by_slot.append(tuple(node.get('title') for node in mon.xpath('.//span[contains(@class,"explain")][@title]')
+                                            if text(node).isdecimal() and re.search(r'\brematch(?: onwards?)?$', node.get('title'), re.I)))
         else:
             issues['unsupported Pokémon slot'] += 1
             name = ''
@@ -281,6 +289,9 @@ def encounter_rows(table, issues, region):
         if remaining == 0 and name and 1 <= len(party) <= 6 and all(1 <= n <= 100 for _, levels in party for n in levels):
             variants = max(len(levels) for _, levels in party) if region in ('johto', 'hoenn', 'sinnoh') else 1
             stages = details.get('rematches', [])
+            explicit_stages = {labels for labels in stages_by_slot if len(labels) == variants}
+            if variants > 1 and len(explicit_stages) == 1:
+                stages = list(explicit_stages.pop())
             if region in ('hoenn', 'sinnoh') and variants > 1 and stages:
                 shared_stage = stages[0].lower()
                 ordinals = re.findall(r'\b(?:first|second|third|fourth)\b', shared_stage)
@@ -312,6 +323,8 @@ def read_location(file, title, paths, issues):
             default_games = ALOLA_AREA_EDITIONS.get(title)
         if region == 'johto' and title == 'Johto_Route_47':
             default_games = 'heartgold soulsilver'
+        if region == 'hoenn' and title in ('Battle_Resort','Sea_Mauville'):
+            default_games = 'omega-ruby alpha-sapphire'
         if region == 'lumiosecity' and title in KALOS_LUMIOSE_TABLES:
             default_games = 'x y'
         sevii = region == 'kanto' and title in SEVII_LOCATIONS
@@ -407,6 +420,7 @@ def read_location(file, title, paths, issues):
                     marked = {
                         game for mark, title in marks if title != 'Time'
                         for game in ('blue-japan' if mark == 'B' and '(Japanese)' in title
+                                     else {'R':'ruby','S':'sapphire'}[mark] if mark in ('R','S') and 'Ruby and Sapphire' in title
                                      else COMBINED_MARKS.get(mark, EDITION_MARKS.get(mark, ''))).split()
                     }
                     exact=[game for game in games if game in marked] if any(title != 'Time' for _, title in marks) else games

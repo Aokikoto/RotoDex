@@ -1010,6 +1010,25 @@ test('Hoenn trainer results keep verified venues, rematch stages and faction-exc
  }
 });
 
+test('Hoenn’s Battle Resort offers all seven daily lineups per trainer and Sea Mauville shows its rooms',()=>{
+ for(const game of ['omega-ruby','alpha-sapphire']){
+  for(const [name,section] of [['aroma-lady-carnation','lower'],['rich-boy-antoin','lower'],['fairy-tale-girl-josephine','lower'],
+   ['poke-maniac-kelvin','upper'],['bug-maniac-felix','upper']]){
+   const rows=trainerRecords(name,game);
+   assert.equal(rows.length,7);
+   assert.equal(new Set(rows.map(row=>row.choiceLabel)).size,7);
+   assert.ok(rows.every(row=>row.t.encounterLocation===`Battle Resort, ${section} section`&&
+    row.t.team.length===4&&row.t.condition.includes('once per day')));
+  }
+  for(const [name,venue] of [['tuber-charlie','outside'],['sailor-duncan','outside'],['scall-ion','Room 1'],['lois-hal','inside']]){
+   const rows=trainerRecords(name,game);
+   assert.equal(rows.length,venue==='outside'?1:5);
+   assert.ok(rows.every(row=>row.t.encounterLocation===`Sea Mauville, ${venue}`));
+  }
+  assert.equal(trainerRecords('swimmer-sheryl',game)[0].t.name,'Swimmer Sheryl');
+ }
+});
+
 test('Sevii battles distinguish the tower exterior, Japanese course and postgame rematches',()=>{
  for(const name of ['psychic-dario','psychic-rodette']){
   const rows=trainerRecords(name,'bundle-frlg');

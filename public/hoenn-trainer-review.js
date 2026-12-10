@@ -1253,6 +1253,47 @@ for(const [editions,id,venue,alias,kind,condition,order,partyOrder,moves] of bat
   verified:true,sources:['https://bulbapedia.bulbagarden.net/wiki/'+path]};
  for(const game of editions.split(' '))reviewed.set(game+'|'+id,encounter);
 }
+const hoennRemakes=['omega-ruby','alpha-sapphire'];
+const wiki='https://bulbapedia.bulbagarden.net/wiki/';
+const pokeEarth='https://www.serebii.net/pokearth/hoenn/';
+const battleResortTeams=[
+ ['Aroma Lady Carnation','lower',[711,924,925,926,927,928,929]],
+ ['Rich Boy Antoin','lower',[702,703,704,705,706,707,708]],
+ ['Fairy Tale Girl Josephine','lower',[712,930,931,932,933,934,935]],
+ ['Poké Maniac Kelvin','upper',[709,918,919,920,921,922,923]],
+ ['Bug Maniac Felix','upper',[710,936,937,938,939,940,941]],
+];
+for(const [alias,section,ids] of battleResortTeams){
+ const key='battle-resort',area=`Battle Resort, ${section} section`;
+ for(const game of hoennRemakes)for(const [index,id] of ids.entries()){
+  reviewed.set(game+'|modern:'+id,{key,area,encounterLocation:area,referenceArea:key,alias,kind:'Daily Battle',order:index+1,
+   sharedBattle:'hoenn:battle-resort:'+id,condition:'Available once per day. The trainer randomly chooses one of seven teams.',
+   showTeamInChoice:true,verified:true,sources:[wiki+'Battle_Resort#Trainers',pokeEarth+'battleresort.shtml']});
+ }
+}
+const seaMauvilleBattles=[
+ [362,'Tuber Charlie','outside','Battle','Requires Surf.'],[363,'Sailor Duncan','outside','Battle'],
+ [364,'Young Couple Lois & Hal','inside','Double Battle','Requires Surf.',1],
+ [465,'Young Couple Lois & Hal','inside','First Double Battle Rematch','After earning the Feather Badge',2],
+ [466,'Young Couple Lois & Hal','inside','Second Double Battle Rematch','After earning the Mind Badge',3],
+ [467,'Young Couple Lois & Hal','inside','Third Double Battle Rematch','After earning the Rain Badge',4],
+ [468,'Young Couple Lois & Hal','inside','Fourth Double Battle Rematch','After entering the Hall of Fame',5],
+ [780,'Mysterious Sisters Scall & Ion','Room 1','Double Battle','Requires Surf and the Key to Room 1.',1],
+ [782,'Mysterious Sisters Scall & Ion','Room 1','First Double Battle Rematch','Requires the Key to Room 1.',2],
+ [783,'Mysterious Sisters Scall & Ion','Room 1','Second Double Battle Rematch','After earning the Mind Badge',3],
+ [784,'Mysterious Sisters Scall & Ion','Room 1','Third Double Battle Rematch','After earning the Rain Badge',4],
+ [785,'Mysterious Sisters Scall & Ion','Room 1','Fourth Double Battle Rematch','After entering the Hall of Fame',5],
+];
+for(const game of hoennRemakes)for(const [id,alias,segment,kind,condition,order] of seaMauvilleBattles){
+ const key='sea-mauville',area=`Sea Mauville, ${segment}`;
+ reviewed.set(game+'|modern:'+id,{key,area,encounterLocation:area,referenceArea:key,alias,kind,condition,order,
+  sharedBattle:'hoenn:sea-mauville:'+id,verified:true,sources:[wiki+'Sea_Mauville#Trainers',pokeEarth+'seamauville.shtml']});
+}
+for(const game of hoennRemakes)for(const [id,alias,route] of [[44,'Swimmer David',109],[140,'Swimmer Franklin',133],[152,'Swimmer Sheryl',132]]){
+ const key=`hoenn-route-${route}`,area=`Hoenn Route ${route}`;
+ reviewed.set(game+'|modern:'+id,{key,area,encounterLocation:area,referenceArea:key,alias,kind:'Battle',verified:true,
+  sharedBattle:'hoenn:swimmer:'+id,sources:[pokeEarth+`route${route}.shtml`]});
+}
 const retired=new Set();
 for(const [editions,...ids] of retiredReferences)for(const game of editions.split(' '))for(const id of ids){
  retired.add(game+'|'+id);
@@ -1269,6 +1310,16 @@ for(const id of ['cbe2677a1261cd02','7f79628ca8048bf2','235927a318269aaf','e0d4b
  retired.add('emerald|'+id);
 }
 for(const edition of ['ruby','sapphire'])retired.add(edition+'|748a45352b5c24be');
+for(const game of hoennRemakes)for(const id of [
+ '807457bea39dd52f','3895aee76f4aa9e1','e4eb6a59aab9fb2b','0f280298af9956ce','3045e678454d2f48',
+ 'b3a21eb35bd7c3bb','d2f657cd5117a3cf','632d24beb2c22f48','8f12169bc1ef28b5','4d2a7bc823e6a1a6',
+ '5621d9bc8093d46f','deb53cefb0af4b08','e06c251a292979e0','124f4d5412bfa775','ca413ce2b721e2c7',
+ 'a8e49775c2404d65','30b5904042c395d7','7f9513377a82bd71','f6c760d199de4715','cd8680dd8c2b5500',
+ '90873392215ec115','b80d1a59762fb1ee','e643eec9ac580538','fbbbbcc6e13ffb11','c3c1262b1501f716',
+ '99bb856fafd16809','9d55376d396156fb','ed136e212ce53b9a','2ab868846d6db935','11fdc7540de637c7',
+ 'cc77dff636e21c15','d50a8ead1d06b1eb','aeaeb98734d33107','a57bdb13c4b9d78f','39cdda4ee50046c3',
+ '6214e7d1fa25d0db','3ea69da84752f926',
+])retired.add(game+'|'+id);
 
 export const hoennTrainerReview=(game,id)=>reviewed.get(game+'|'+id);
 export const retiredHoennReference=(game,id)=>retired.has(game+'|'+id);
