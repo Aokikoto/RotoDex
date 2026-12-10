@@ -56,6 +56,8 @@ Thirty published Hoenn admin battles establish the edition and story order for C
 
 Published location tables resolve 33 conflicting Pokéarth variants in Gold, Silver, Crystal, Emerald, X and Y. The corrected parties link to the existing encounter when the trainer, location, species and levels agree. The encounter keeps its recorded moves and stable ID. [Kanto Route 9](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_9#Trainers) · [Hoenn Route 119](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_119#Trainers) · [Kalos Route 8](https://bulbapedia.bulbagarden.net/wiki/Kalos_Route_8#Trainers)
 
+The Galactic profiles cover 32 story parties for Mars, Jupiter, Saturn and Cyrus in the Sinnoh releases and Episode RR. The Spear Pillar Multi Battle identifies which Pokémon belong to Mars and Jupiter. The BDSP Tower alternatives follow the story fights. Diamond and Pearl’s unrelated Pokémon Ranger Cyrus has his own lookup. [Mars](https://bulbapedia.bulbagarden.net/wiki/Mars) · [Jupiter](https://bulbapedia.bulbagarden.net/wiki/Jupiter) · [Saturn](https://bulbapedia.bulbagarden.net/wiki/Saturn) · [Cyrus](https://bulbapedia.bulbagarden.net/wiki/Cyrus)
+
 An edition can have records even while some battles are missing. Japanese Kanto uses explicitly grouped source tables. Older combined-version archive slots, remaining battle facility pools, exact story or rematch unlocks, source discrepancies and unmapped venue details still require reconciliation. The strict audit continues to fail while every edition's independent inventory is incomplete.
 
 ## Refresh and audit

@@ -11,7 +11,8 @@ function entryFor(game){
  for(const opponent of facilityOpponents){
   const [,games,name,role,,,,,,,fixed]=opponent;
   if(!games.includes(game))continue;
-  const key=slug(name);
+  // Diamond and Pearl have a Pokémon Ranger called Cyrus in the Tower roster.
+  const key=name==='Cyrus'&&role==='Pokémon Ranger♂'?'pokemon-ranger-cyrus':slug(name);
   entry.names.add(key);
   if(fixed)entry.battles++;
   else entry.rosters++;

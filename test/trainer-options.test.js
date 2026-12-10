@@ -9,6 +9,7 @@ import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
 import {sourcedRivalBattles} from '../public/sourced-rival-battles.js';
 import {sourcedRocketBattles} from '../public/sourced-rocket-battles.js';
 import {sourcedHoennAdminBattles} from '../public/sourced-hoenn-admin-battles.js';
+import {sourcedGalacticBattles} from '../public/sourced-galactic-battles.js';
 const origin='https://example.com',owner='123456789012345678';
 const base=[{name:'game',value:'emerald'},{name:'name',value:'may'}];
 const choices=(options,name,value='')=>nativeChoices('trainer',[...options,{name,value,focused:true}]);
@@ -491,6 +492,46 @@ test('Hoenn admin records follow the opposing edition and include the complete e
  const tabitha=trainerRecords('tabitha','emerald').at(-1);
  assert.deepEqual(maxie.t.team,tabitha.t.team);
  assert.deepEqual(tabitha.t.team.map(mon=>mon.trainer),['Maxie','Maxie','Maxie','Tabitha','Tabitha','Tabitha']);
+});
+
+test('Galactic commanders and Cyrus show the right story sequence and separate Tower battles',async()=>{
+ const editions=['diamond','pearl','platinum','brilliant-diamond','shining-pearl','ultra-sun','ultra-moon'];
+ const expected={mars:[3,3,4,3,3,0,0],jupiter:[2,2,3,2,2,0,0],saturn:[2,2,2,2,2,0,0],cyrus:[2,2,3,2,2,1,1]};
+ for(const [name,counts] of Object.entries(expected)){
+  for(const [i,game] of editions.entries()){
+   const records=trainerRecords(name,game);
+   const story=records.filter(row=>row.t.trainerKey===name);
+   assert.equal(story.length,counts[i],game+' '+name);
+   assert.ok(story.every(row=>row.t.team.every(mon=>mon.moves.length)&&row.t.portrait&&row.verified));
+   assert.equal(records.length,counts[i]+(game==='brilliant-diamond'||game==='shining-pearl'?3:0),game+' '+name);
+  }
+ }
+ for(const battle of sourcedGalacticBattles)for(const game of battle.games){
+  const [row]=trainerRecords(battle.trainerKey,game).filter(r=>r.t.order===battle.order);
+  assert.deepEqual(row.t.team,battle.team);
+ }
+ const cyrus=await browseTrainer('galactic-boss-cyrus');
+ assert.deepEqual(trainerMenu(cyrus,'Choose a game').options.map(x=>x.value),['bundle-dp','bundle-platinum','bundle-usum','bundle-bdsp']);
+ const remakes=await chooseTrainerOption(cyrus,'Choose a game','bundle-bdsp');
+ assert.deepEqual(trainerMenu(remakes,'Choose a battle').options.slice(0,2).map(x=>x.label),[
+  'First Battle — Team Galactic HQ','Final Galactic Battle — Spear Pillar',
+ ]);
+ const alola=await chooseTrainerOption(cyrus,'Choose a game','bundle-usum');
+ for(const [edition,legendary] of [['Ultra Sun','Dialga'],['Ultra Moon','Palkia']]){
+  const option=trainerMenu(alola,'Choose a battle').options.find(x=>x.label.endsWith(edition));
+  const battle=await chooseTrainerOption(alola,'Choose a battle',option.value);
+  assert.match(headline(battle),/^## \[Team Galactic Cyrus\]/);
+  assert.ok(JSON.stringify(battle.components).includes(legendary+' • Lv. 67'));
+  assert.equal(trainerMenu(battle,'Choose your starter'),undefined);
+ }
+ const mars=await browseTrainer('commander-mars');
+ const spearPillar=trainerMenu(mars,'Choose a battle').options.find(x=>x.label.endsWith('Spear Pillar'));
+ const double=await chooseTrainerOption(mars,'Choose a battle',spearPillar.value);
+ assert.match(headline(double),/Barry partners with the player against Mars and Jupiter/);
+ assert.match(JSON.stringify(double.components),/Skuntank.*\*\*Trainer:\*\* Jupiter/);
+ const rangers=choices([],'name','cyrus').filter(x=>x.name.includes('Ranger'));
+ assert.deepEqual(rangers,[{name:'Pokémon Ranger♂ Cyrus',value:'pokemon-ranger-cyrus'}]);
+ assert.ok(trainerRecords(rangers[0].value,'diamond').every(row=>row.t.roster));
 });
 test('starter alone preserves the selection across locations',async()=>{
  const filters={starter:'treecko'};

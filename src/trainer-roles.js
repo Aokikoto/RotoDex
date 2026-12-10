@@ -62,6 +62,8 @@ const primaryTitles={
  proton:'Team Rocket Executive Proton','team-rocket-admin':'Team Rocket Admin',
  tabitha:'Team Magma Admin Tabitha',courtney:'Team Magma Admin Courtney',
  shelly:'Team Aqua Admin Shelly',matt:'Team Aqua Admin Matt',
+ mars:'Team Galactic Commander Mars',jupiter:'Team Galactic Commander Jupiter',
+ saturn:'Team Galactic Commander Saturn',cyrus:'Team Galactic Boss Cyrus',
 };
 // These story characters share a name with unrelated route or facility trainers.
 const hoennAdminGames=['bundle-rs','bundle-emerald','bundle-oras'];
@@ -86,6 +88,11 @@ const primaryAliases={
  'magma-admin-tabitha':'tabitha','team-magma-admin-tabitha':'tabitha',
  'magma-admin-courtney':'courtney','team-magma-admin-courtney':'courtney',
  'aqua-admin-shelly':'shelly','team-aqua-admin-shelly':'shelly','aqua-admin-matt':'matt','team-aqua-admin-matt':'matt',
+ 'commander-mars':'mars','leader-mars':'mars','team-galactic-commander-mars':'mars','team-galactic-mars':'mars',
+ 'commander-jupiter':'jupiter','leader-jupiter':'jupiter','team-galactic-commander-jupiter':'jupiter','team-galactic-jupiter':'jupiter',
+ 'commander-saturn':'saturn','leader-saturn':'saturn','team-galactic-commander-saturn':'saturn','team-galactic-saturn':'saturn',
+ 'galactic-boss-cyrus':'cyrus','boss-cyrus':'cyrus','team-galactic-boss-cyrus':'cyrus','team-galactic-cyrus':'cyrus',
+ 'pokemon-ranger-m-cyrus':'pokemon-ranger-cyrus',
 };
 export const trainerClassKey=key=>key.replace(/^cool-trainer(?=-|$)/,'cooltrainer');
 export const preferredTrainerKey=key=>Object.hasOwn(primaryAliases,key)?primaryAliases[key]:trainerClassKey(key);
