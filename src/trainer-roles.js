@@ -101,6 +101,7 @@ const primaryAliases={
  'rival-blue':'blue','champion-blue':'blue','gym-leader-blue':'blue','pokemon-trainer-blue':'blue','pokémon-trainer-blue':'blue',
  'rival-gary':'blue','champion-gary':'blue',dianthe:'diantha','grand-duchess-diantha':'diantha','tate-liza':'tate-and-liza','liza-and-tate':'tate-and-liza','liza-tate':'tate-and-liza',
  'gym-leader-koga':'koga','elite-four-koga':'koga',
+ 'gym-leader-roxanne':'roxanne',
  'champion-steven':'steven','pokemon-trainer-steven':'steven','pokémon-trainer-steven':'steven','steven-stone':'steven',
  'boss-giovanni':'giovanni','rocket-boss-giovanni':'giovanni','team-rocket-boss-giovanni':'giovanni',
  jessie:'jessie-james','jessie-and-james':'jessie-james','team-rocket-jessie':'jessie-james','team-rocket-james':'jessie-james',

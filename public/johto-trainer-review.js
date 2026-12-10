@@ -798,6 +798,13 @@ for(const [games,id,venue,alias,kind,condition,order,partyOrder] of battles){
  const sources=['https://bulbapedia.bulbagarden.net/wiki/'+path];
  for(const game of games.split(' '))encounters.set(game+'|'+id,{key,area,encounterLocation:area,alias,kind,condition,order,partyOrder,sources,verified:true});
 }
+const skierRoxanne={key:'mahogany-town',area:'Mahogany Town, Mahogany Gym',encounterLocation:'Mahogany Town, Mahogany Gym',
+ alias:'Skier Roxanne',kind:'Gym Trainer Battle',reward:2016,verified:true,sharedBattle:'mahogany-gym:skier-roxanne',
+ sources:['https://bulbapedia.bulbagarden.net/wiki/Mahogany_Gym#Pokémon_Gold,_Silver,_and_Crystal',
+  'https://www.serebii.net/pokearth/johto/2nd/mahoganytown.shtml']};
+for(const [game,file] of [['gold','gold_silver'],['silver','gold_silver'],['crystal','crystal']]){
+ encounters.set(game+'|'+file+':Skier 1',skierRoxanne);
+}
 const rocketGrunt='Team Rocket Grunt';
 const statueGuard='Triggered by a Persian statue until the security switch is turned off.';
 const headquarters=[

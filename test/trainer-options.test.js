@@ -83,6 +83,25 @@ async function chooseTrainerOption(payload,placeholder,value){
  return browseTrainer(control.name,control.game,control.filters,control.page);
 }
 
+test('the two Roxannes open different game menus and the skier has one shared GSC battle',async()=>{
+ assert.deepEqual(choices([],'name','roxanne'),[
+  {name:'Gym Leader Roxanne',value:'roxanne'},{name:'Skier Roxanne',value:'skier-roxanne'},
+ ]);
+ const gymLeader=await browseTrainer('gym-leader-roxanne');
+ assert.deepEqual(trainerMenu(gymLeader,'Choose a game').options.map(option=>option.value),
+  ['bundle-rs','bundle-emerald','bundle-b2w2','bundle-oras']);
+ assert.match(headline(gymLeader),/Gym Leader Roxanne/);
+ const skier=await browseTrainer('skier-roxanne');
+ assert.deepEqual(trainerMenu(skier,'Choose a game').options.map(option=>option.value),['bundle-gsc']);
+ assert.equal(trainerMenu(skier,'Choose a battle'),undefined);
+ assert.match(headline(skier),/Skier Roxanne[\s\S]*Mahogany Gym/);
+ const parties=trainerRecords('skier-roxanne','bundle-gsc');
+ assert.equal(parties.length,1);
+ assert.deepEqual(parties[0].editions,['gold','silver','crystal']);
+ assert.deepEqual(parties[0].t.team.map(mon=>[mon.name,mon.level]),[['Jynx',28]]);
+ assert.deepEqual(trainerRecords('roxanne','bundle-gsc'),[]);
+});
+
 test('Ruby and Sapphire rival lookups combine old aliases and group the playable battles',async()=>{
  const suggest=name=>choices([],'name',name).filter(option=>['brendan','may','wally'].includes(option.value)||/^3 /.test(option.name));
  for(const name of ['brendan','may','wally']){

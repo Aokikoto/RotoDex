@@ -21,6 +21,8 @@ import {kantoMasterTrainerBattles} from '../public/kanto-master-trainer-battles.
 const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[.’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const lookupKey=value=>trainerClassKey(key(value));
+// Mahogany Gym's Skier and Rustboro's Gym Leader are different trainers.
+const referenceLookupKey=(name,role)=>lookupKey(name==='Roxanne'&&role==='Skier'?titledTrainer(name,role):name);
 const readParty=index=>JSON.parse(trainerPartyData[index]);
 const readMembers=index=>readParty(index).map(([name,id,level,ability,heldItem,types,moves])=>({
  name,id,level,ability,heldItem,types,moves:moves.map(name=>({name})),
@@ -133,7 +135,7 @@ function trainerReferenceIndex(){
    rowsByEdition.get(edition).push(row);
    if(!choicesByEdition.has(edition))choicesByEdition.set(edition,new Map());
    const names=choicesByEdition.get(edition);
-   const aliases=new Set([lookupKey(name),lookupKey(titledTrainer(name,role))]);
+   const aliases=new Set([referenceLookupKey(name,role),lookupKey(titledTrainer(name,role))]);
    if(name==='GAME FREAK Morimoto')aliases.add('morimoto');
    const hoennAlias=hoennPlace?.alias;
    const wrongHoennFaction=hoennAlias&&name.replace(/s$/,'')!==hoennAlias;
@@ -166,8 +168,8 @@ function trainerReferenceIndex(){
 }
 
 export function referenceTrainerNames(game){
- return [...new Set((trainerReferenceIndex().rowsByEdition.get(game)??[]).map(([id,,name])=>
-  lookupKey(hoennTrainerReview(game,'reference:'+id)?.alias??name)))];
+ return [...new Set((trainerReferenceIndex().rowsByEdition.get(game)??[]).map(([id,,name,role])=>
+  referenceLookupKey(hoennTrainerReview(game,'reference:'+id)?.alias??name,role)))];
 }
 
 export function referenceTrainerTitle(name,game){

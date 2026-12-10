@@ -124,6 +124,8 @@ Clair and Lance’s Dragon’s Den battle now appears once under each trainer an
 
 The second Johto build matches all 1,356 parsed parties across 63 readable areas. It includes Mahogany Town’s Team Rocket HQ and Route 47. The headquarters cards identify each verified basement floor, the statue guard trigger, and Ariana’s partner. Kiyo’s Mt. Mortar battle has one lookup with his original and remake moves and the Tyrogue reward. [Team Rocket HQ](https://bulbapedia.bulbagarden.net/wiki/Team_Rocket_HQ#Trainers) · [Route 47](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_47#Trainers) · [Kiyo](https://bulbapedia.bulbagarden.net/wiki/Kiyo)
 
+Skier Roxanne has a dedicated lookup with one Mahogany Gym battle shared by Gold, Silver, and Crystal. The published gym table gives her a level 28 Jynx and a ₽2,016 prize. Gym Leader Roxanne’s lookup keeps her Rustboro Gym and Pokémon World Tournament appearances. [Mahogany Gym](https://bulbapedia.bulbagarden.net/wiki/Mahogany_Gym#Pokémon_Gold,_Silver,_and_Crystal) · [Mahogany Town Pokéarth](https://www.serebii.net/pokearth/johto/2nd/mahoganytown.shtml) · [Gym Leader Roxanne](https://bulbapedia.bulbagarden.net/wiki/Roxanne)
+
 Johto remains open. Bulbapedia and Serebii differ on whether Elder Li’s Hoothoot has Foresight in HeartGold and SoulSilver. The cards show Serebii’s documented set. The workbook lists the remaining cards without published verification. [Bulbapedia’s Sprout Tower table](https://bulbapedia.bulbagarden.net/wiki/Sprout_Tower#Trainers) · [Serebii’s Sprout Tower table](https://www.serebii.net/pokearth/johto/4th/sprouttower.shtml)
 
 ### Hoenn
