@@ -1,4 +1,4 @@
-import {trainerEncounters,trainerPartyData,trainerSources} from './trainer-reference-data.js';
+import {getTrainerEncounters,trainerPartyData,trainerSources} from './trainer-reference-data.js';
 import {titledTrainer,trainerClassKey} from './trainer-roles.js';
 import {unovaTrainerInventory} from './unova-trainer-inventory.js';
 import {partySignature} from './trainer-source-reconcile.js';
@@ -62,7 +62,7 @@ function trainerReferenceIndex(){
   if(!editionByTrainer.has(matching))editionByTrainer.set(matching,new Set());
   editionByTrainer.get(matching).add(record.game);
  }
- for(const entry of trainerEncounters){
+ for(const entry of getTrainerEncounters()){
   if(warehouseAdminIds.has(entry[0]))continue;
   const [,editions,rawName,rawRole,area,kind,,,,party]=entry;
   const exact=area.startsWith('Unova Route ')?editionByTrainer.get(editionKey(titledTrainer(rawName,rawRole),area,kind,
@@ -132,7 +132,7 @@ function trainerRecord(row,game){
  const team=sinnoh?.partyOrder?.map(index=>roster[index])??roster;
  if(sinnoh?.partner){
   const [partner,partnerKey]=sinnoh.partner;
-  const other=trainerEncounters.find(row=>row[0]===partnerKey.slice('reference:'.length));
+  const other=getTrainerEncounters().find(row=>row[0]===partnerKey.slice('reference:'.length));
   if(other){
    for(const mon of team)mon.trainer=titledTrainer(name,role);
    team.push(...readMembers(other[9]).map(mon=>({...mon,trainer:partner})));

@@ -12281,7 +12281,7 @@ export const trainerPartyData=[
 "[[\"Diggersby\",660,63,null,null,[\"normal\",\"ground\"],[\"bounce\",\"take-down\",\"super-fang\",\"earthquake\"]],[\"Delphox\",655,63,null,null,[\"fire\",\"psychic\"],[\"will-o-wisp\",\"psychic\",\"agility\",\"fire-blast\"]]]",
 "[[\"Pangoro\",675,42,null,null,[\"fighting\",\"dark\"],[]],[\"Garbodor\",569,42,null,null,[\"poison\"],[]]]"
 ];
-export const trainerEncounters=[
+const packedEncounters=String.raw`[
 ["cc9f591a142bd97b",["firered","leafgreen"],"Aaron","Black Belt","Saffron City","Battle","",null,null,0,0],
 ["d709641ece161caa",["lets-go-pikachu","lets-go-eevee"],"Aaron","Black Belt","Saffron City","Battle","",null,null,1,1],
 ["d982982e69d7d1e3",["emerald"],"Aaron","Dragon Tamer","Hoenn Route 134","Battle","",null,null,2,2],
@@ -26072,4 +26072,6 @@ export const trainerEncounters=[
 ["e39033df07541093",["legends-za"],"Zoé","Grade-Schooler","Lumiose City — Infinite Z-A Royale","Infinite Z-A Royale Battle","Streak 0-5",null,null,12276,73],
 ["a44b80b4310ea82c",["legends-za"],"Zoé","Grade-Schooler","Lumiose City — Infinite Z-A Royale","Infinite Z-A Royale Battle","Streak 10-20",null,null,12277,73],
 ["b3461c58f863e057",["x","y"],"Zoya & Asa","Punk Couple","Lost Hotel","Triple Battle","",null,null,12278,643]
-];
+]`;
+let encounters;
+export const getTrainerEncounters=()=>encounters??=JSON.parse(packedEncounters);

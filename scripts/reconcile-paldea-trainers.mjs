@@ -2,10 +2,11 @@
 import {writeFileSync} from 'node:fs';
 import scarlet from '../src/modern-archive/scarlet.js';
 import violet from '../src/modern-archive/violet.js';
-import {trainerEncounters,trainerPartyData,trainerSources} from '../src/trainer-reference-data.js';
+import {getTrainerEncounters,trainerPartyData,trainerSources} from '../src/trainer-reference-data.js';
 import {partySignature} from '../src/trainer-source-reconcile.js';
 
 const normalize=value=>String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const trainerEncounters=getTrainerEncounters();
 const encounterKey=(area,party)=>normalize(area.replace(/\s+#\d+$/,''))+'|'+partySignature(party);
 const translatedClasses=new Map([
  ['cleaningstaff','janitor'],['schoolboy','student'],['schoolgirl','student'],['preschoolgirl','student'],

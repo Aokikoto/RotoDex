@@ -5,7 +5,7 @@ import {namesFor,nativeChoices} from '../src/discord-autocomplete.js';
 import {trainerRecords,trainerMessage,selectedTrainerRecords} from '../src/discord-guides.js';
 import {withGuideControls} from '../src/discord-game-picker.js';
 import {trainerPickerResult} from '../src/discord-trainer-picker.js';
-import {trainerEncounters,trainerPartyData,trainerSources} from '../src/trainer-reference-data.js';
+import {getTrainerEncounters,trainerPartyData,trainerSources} from '../src/trainer-reference-data.js';
 import {referenceTrainerBattles,referenceTrainerCount} from '../src/trainer-references.js';
 import {reviewedTrainerParties} from '../src/reviewed-trainer-parties.js';
 import {titledTrainer} from '../src/trainer-roles.js';
@@ -171,7 +171,7 @@ test('Galar story and expansion cards retain edition, battle order, starter and 
 
 test('the references cover every main-series edition and DLC with valid source teams',()=>{
  for(const game of gameVersions)assert.ok(referenceTrainerCount(game)>0,game);
- for(const [id,editions,name,,area,kind,,,,team,source] of trainerEncounters){
+ for(const [id,editions,name,,area,kind,,,,team,source] of getTrainerEncounters()){
   assert.ok(id&&name&&area&&kind&&editions.every(game=>gameVersions.includes(game)),name);
   assert.match(trainerSources[source],/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net)\//);
   const party=JSON.parse(trainerPartyData[team]);
@@ -183,7 +183,7 @@ test('the references cover every main-series edition and DLC with valid source t
 });
 
 test('reviewed Pokéarth discrepancies resolve to one party with the published species and levels',()=>{
- const sourceRows=new Map(trainerEncounters.map(row=>[row[0],row]));
+ const sourceRows=new Map(getTrainerEncounters().map(row=>[row[0],row]));
  for(const [id,{games,party,source}] of reviewedTrainerParties){
   const [,editions,name,role]=sourceRows.get(id);
   const trainer=titledTrainer(name,role);
