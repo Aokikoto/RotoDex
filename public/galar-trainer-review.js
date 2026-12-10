@@ -143,7 +143,72 @@ const pairs=[
 const pairedSlots=new Set([...pairs.map(([,second])=>second),'35','160']);
 const chloeVenues=['Rolling Fields','East Lake Axewell','Axew’s Eye','Giant’s Seat','Bridge Field','Stony Wilderness','Dusty Bowl'];
 const areaSource=area=>'https://bulbapedia.bulbagarden.net/wiki/'+encodeURIComponent(area.replaceAll(' ','_').replaceAll('’',"'"))+'#Trainers';
+// Slots reconciled to the stadium's published trial and Pokéarth's full movesets.
+const gymMissions=[
+ ['turffield','Turffield Stadium',['sword','shield'],[
+  ['29','Samuel',1536],['30','Mark',1632],['31','Leah',1632],
+ ]],
+ ['hulbury','Hulbury Stadium',['sword','shield'],[
+  ['46','Heather',1920],['47','Lynn',2016],['45','Julia',2016],
+ ]],
+ ['stow-on-side','Stow-on-Side Stadium',['sword'],[
+  ['62','Ian',3072,'First course.'],['64','Claire',3072,'Second course.'],['63','Simon',3168,'Third course.'],
+ ]],
+ ['stow-on-side','Stow-on-Side Stadium',['shield'],[
+  ['65','Clive',2976,'First course.'],['67','Lynne',3072,'Second course.'],['66','Roy',3168,'Third course.'],
+ ]],
+ ['ballonlea','Ballonlea Stadium',['sword','shield'],[
+  ['113','Annette',3264],['114','Teresa',3264],['115','Theodora',3360],
+ ]],
+ ['circhester','Circhester Stadium',['sword'],[
+  ['80','Abigail',3648,'First maze.'],['81','Kiera',3648,'Second maze.'],
+  ['79','Oliver',3744,'Second maze.'],['82','Wendy',3744,'Third maze.'],
+ ]],
+ ['circhester','Circhester Stadium',['shield'],[
+  ['83','Lewis',3648,'First maze.'],['84','Liana',3648,'Second maze.'],
+  ['85','Alexander',3744,'Second maze.'],['86','Micah',3744,'Third maze.'],
+ ]],
+ ['hammerlocke','Hammerlocke Vault',['sword','shield'],[
+  ['150','Sebastian',4320,'First Double Battle.'],['151','Camilla',4320,'Second Double Battle.'],['152','Aria',4320,'Third Double Battle.'],
+ ],'Hammerlocke Stadium','Gym Mission Double Battle'],
+];
+const unavailableGymTrainers=new Set();
+for(const [key,area,editions,trainers,article=area,kind='Gym Mission Battle'] of gymMissions){
+ const sources=[areaSource(article),`https://www.serebii.net/pokearth/galar/${key}.shtml`];
+ for(const [id,name,reward,condition] of trainers)for(const game of baseGames){
+  const slot=game+'|'+id;
+  if(!editions.includes(game))unavailableGymTrainers.add(slot);
+  else reviewed.set(slot,{key,area,kind,alias:'Gym Trainer '+name,lookup:'gym-trainer-'+name.toLowerCase(),reward,condition,sources,
+   sharedBattle:`galar-gym-mission:${id}`});
+ }
+}
+const excludedBaseSlots=new Set([
+ '161','162','163', // Allies in Kabu’s competitive wild encounters.
+ '241','242','243','244', // Replaced by the sourced Battle Café lineups.
+]);
+const spikemuthSources=[areaSource('Spikemuth Gym')+'_2','https://www.serebii.net/pokearth/galar/spikemuth.shtml'];
+const cupSources=['https://www.serebii.net/swordshield/championcuprematch.shtml','https://www.serebii.net/pokearth/galar/wyndonstadium.shtml'];
+const cupChallengers=['Yue','Polaire','Kent','Vega','Cher','Deneb','Icla','Wei','Izar','Dunne','Pia','Corvin','Terry','Theemin','Phoebus'];
+pairedSlots.add('105');
 for(const game of baseGames){
+ reviewed.set(game+'|247',{key:'wyndon',area:'Wyndon, second house on the east side',kind:'Optional Battle',
+  alias:'League Staff Isaac',lookup:'league-staff-isaac',condition:'Win to receive the Rotom Catalog.',
+  sources:['https://www.serebii.net/pokearth/galar/wyndon.shtml'],sharedBattle:'wyndon-isaac'});
+ for(const [i,name] of cupChallengers.entries())for(const [stage,start] of [270,398].entries()){
+  const id=start+i;
+  const condition=stage?'After completing the Galarian Star Tournament.':'After becoming Champion, before completing the Galarian Star Tournament.';
+  const kind=stage?'Champion Cup Battle (after Star Tournament)':'Champion Cup Battle';
+  reviewed.set(game+'|'+id,{key:'wyndon-stadium',area:'Wyndon Stadium',kind,alias:'Gym Challenger '+name,
+   lookup:'gym-challenger-'+name.toLowerCase(),condition,order:stage+1,sources:cupSources,sharedBattle:`champion-cup:${id}`});
+ }
+ for(const [i,id] of ['101','103','102','104'].entries()){
+  reviewed.set(game+'|'+id,{key:'spikemuth',area:'Spikemuth Gym',kind:`Gym Mission Battle ${i+1}`,
+   alias:'Team Yell Grunt',lookup:'team-yell-grunt',order:i+1,reward:i===3?3440:3360,sources:spikemuthSources,
+   sharedBattle:`spikemuth-gym-mission:${id}`});
+ }
+ reviewed.set(game+'|106',{key:'spikemuth',area:'Spikemuth Gym',kind:'Gym Mission Double Battle',
+  alias:'Gym Trainer Joshua & Team Yell Grunt',lookup:'gym-trainer-joshua',aliases:['team-yell-grunt'],order:5,
+  partner:['105','Gym Trainer Joshua','Team Yell Grunt'],sources:spikemuthSources,sharedBattle:'spikemuth-gym-mission:106'});
  for(const [id,alias,area] of restoredTitles){
   const slot=game+'|'+id;
   const existing=reviewed.get(slot);
@@ -193,7 +258,12 @@ const supersededBaseReferences=new Set([
  '3763ef8ee8388445','8ba1ee1b03e94d19','ae031799cefa0cba','3f14a07a978915a7','8cde6ae871d44904',
  'c64e61372391f1e6','8e6e3d54057d16c8','64559b3de4c724bd','e42407546c2d9216',
  'f6e53656eaa9d55f','64332c901b42b8d5','cdfd2aa8c40129b9','f6db4b86c3ae24d9','86f45a1d5186e376',
+ '30834038b4848aa7','03648c50615925ab','390887b410abbca1','8509f5aec0f35af4','3b4b89b8c5984a61','bbebc29c71200561',
+ 'b304301ca41b1224','7565221ddf9ba6e0','c01327f2b6ccf9a0','744029d64e984fc3',
+ 'ab44ceac9a182ed5','d82605edd6e88229','ff69d4625d4e1ad5','eaa237d0553c9d88','f167e9e30101f5ea', // Pokéarth omits these forms.
+ 'da1e0e6d32861d53', // Repeats Shield’s Champion Cup final against Allister as a Gym battle.
 ]);
 export const galarTrainerReview=(game,id)=>reviewed.get(game+'|'+id);
 export const retiredGalarReference=(game,id)=>redundant.has(game+'|'+id)||(baseGames.includes(game)&&supersededBaseReferences.has(id));
-export const excludedGalarArchive=(game,id)=>baseGames.includes(game)&&pairedSlots.has(id);
+export const excludedGalarArchive=(game,id)=>baseGames.includes(game)&&
+ (pairedSlots.has(id)||excludedBaseSlots.has(id)||unavailableGymTrainers.has(game+'|'+id));

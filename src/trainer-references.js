@@ -134,6 +134,7 @@ function trainerReferenceIndex(){
    if(!choicesByEdition.has(edition))choicesByEdition.set(edition,new Map());
    const names=choicesByEdition.get(edition);
    const aliases=new Set([lookupKey(name),lookupKey(titledTrainer(name,role))]);
+   if(name==='GAME FREAK Morimoto')aliases.add('morimoto');
    const hoennAlias=hoennPlace?.alias;
    const wrongHoennFaction=hoennAlias&&name.replace(/s$/,'')!==hoennAlias;
    if(wrongHoennFaction)aliases.clear();

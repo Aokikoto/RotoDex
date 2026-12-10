@@ -56,6 +56,7 @@ GALAR_DLC_AREAS = {
     'Tower_of_Darkness':'the-isle-of-armor', 'Tower_of_Waters':'the-isle-of-armor', 'Warm-Up_Tunnel':'the-isle-of-armor',
     'Max_Lair':'the-crown-tundra', 'Slippery_Slope':'the-crown-tundra',
 }
+GALAR_SPLIT_GYMS = {'Stow-on-Side_Stadium', 'Circhester_Stadium'}
 
 GENERATION_REGIONS = {
     ('generation i', 'kanto'): 'red blue red-japan green-japan blue-japan yellow',
@@ -117,7 +118,7 @@ def detailed_encounter(element, region, area_title):
             # Gigantamax is a separate link preceding the species in this table.
             links = [link for link in links if link.get('title') != 'Gigantamax']
         # A stat boost can be annotated separately below the level in the same slot.
-        level_text = ' '.join(levels[0].xpath('.//text()[not(ancestor::small)]')).strip() if len(levels) == 1 else ''
+        level_text = ' '.join(levels[0].xpath('.//text()[not(ancestor::small) and not(ancestor::a[@title="List of Pokémon with form differences"])]')).strip() if len(levels) == 1 else ''
         level = re.fullmatch(r'Lv\.\s*(\d{1,3}(?:\s*/\s*\d{1,3})*)', level_text)
         if not links or not level:
             return None
@@ -311,9 +312,10 @@ def encounter_rows(table, issues, region):
 
 def read_location(file, title, paths, issues):
     region = paths[0].split('/')[2]
-    source = 'https://bulbapedia.bulbagarden.net/wiki/' + quote(title, safe='()_,!:-') + '#Trainers'
+    anchor = 'Trainers_2' if title == 'Spikemuth_Gym' else 'Trainers'
+    source = 'https://bulbapedia.bulbagarden.net/wiki/' + quote(title, safe='()_,!:-') + '#' + anchor
     document = parse(str(file))
-    encounter_headings = document.xpath('//*[@id="Trainers"]/parent::*')
+    encounter_headings = document.xpath('//*[@id=$anchor]/parent::*', anchor=anchor)
     if not encounter_headings:
         issues['page without a Trainers heading'] += 1
         return
@@ -340,6 +342,8 @@ def read_location(file, title, paths, issues):
         inactive_sections = set()
         rank = int(heading.tag[1:])
         area = title.replace('_', ' ')
+        gym_tables = 0
+        cafe_city = None
         for element in heading.itersiblings():
             if element.tag in ('h2','h3','h4','h5','h6'):
                 depth = int(element.tag[1:])
@@ -351,6 +355,8 @@ def read_location(file, title, paths, issues):
                 segments = {level: label for level, label in segments.items() if level < depth}
                 inactive_sections = {level for level in inactive_sections if level < depth}
                 section = re.sub(r'^pokémon[: ]+', '', text(element).lower())
+                if title == 'Battle_Café' and section in ('motostoke', 'hammerlocke', 'wyndon'):
+                    cafe_city = section.title()
                 if region == 'lumiosecity' and (
                     section.startswith('hyperspace mission ') or
                     ((side := re.match(r'^side mission (\d+)', section)) and int(side[1]) >= 120)
@@ -391,6 +397,10 @@ def read_location(file, title, paths, issues):
             floor = floors[max(floors)] if floors else None
             segment = segments[max(segments)] if segments else None
             battle_area = segment if title in ('Team_Galactic_HQ', 'Lake_Valor') and segment else area
+            if cafe_city:
+                battle_area = f'{cafe_city}, Battle Café'
+            if title == 'Hammerlocke_Stadium':
+                battle_area = 'Hammerlocke Vault'
             if 'partycontainer' in element.get('class', '').split():
                 result = detailed_encounter(element, region, title)
                 if result:
@@ -410,8 +420,16 @@ def read_location(file, title, paths, issues):
             first = direct_rows(element)
             if not first or [text(cell) for cell in first[0].xpath('./th')] != ['Trainer', 'Pokémon']:
                 continue
+            if title == 'Motostoke_Stadium':
+                # Darren, Chaka and Elle are allies in competitive wild encounters.
+                issues['allied trainer party shown as context'] += sum(
+                    bool(row.xpath('./td[1]//b[starts-with(normalize-space(.), "Gym Trainer ")]')) for row in direct_rows(element))
+                continue
             for trainer, party, marks, details in encounter_rows(element, issues, 'sevii' if sevii else region):
                 directory = directories[max(directories)]
+                if title in GALAR_SPLIT_GYMS:
+                    # These paired tables are ordered Sword, then Shield, in the game section.
+                    directory = ('sword', 'shield')[gym_tables] if gym_tables < 2 else None
                 if not directory:
                     issues['trainer team without explicit edition'] += 1
                     continue
@@ -436,6 +454,7 @@ def read_location(file, title, paths, issues):
                     if inactive_sections:
                         detail['unused'] = True
                     yield [game, battle_area, trainer, roster, source, detail] if detail else [game, battle_area, trainer, roster, source]
+            gym_tables += 1
 
 
 def main():

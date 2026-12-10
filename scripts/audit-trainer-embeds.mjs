@@ -265,8 +265,17 @@ const editions=games.map(game=>{
     .flatMap(row=>row.opponentParties).filter(team=>partyIdentity(team)===partyIdentity(party));
    if(matches.length)return {matches,reason:'party differs'};
   }
-  if((game==='sword'||game==='shield')&&trainer==='Team Yell Grunt'&&['motostoke','galarmineno2'].includes(locationId)){
-   const matches=visible.filter(row=>areaKey(row.locationKey)===locationId&&row.trainer===trainer)
+  if((game==='sword'||game==='shield')&&locationId==='wyndon'&&trainer==='League Staff Isaac'){
+   // The area table omits Rotom's forms, which Pokéarth identifies by sprite and type.
+   const matches=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>row.locationKey==='wyndon')
+    .map(row=>row.party.map(([name,level,moves])=>[name.replace(/^Rotom \((Mow|Wash|Heat)\)$/,'Rotom'),level,moves]))
+    .filter(team=>partyIdentity(team)===partyIdentity(party));
+   if(matches.length)return {matches,reason:'party differs'};
+  }
+  if((game==='sword'||game==='shield')&&((trainer==='Team Yell Grunt'&&['motostoke','galarmineno2','spikemuth','spikemuthgym'].includes(locationId))||
+     (trainer==='Gym Trainer Joshua'&&['spikemuth','spikemuthgym'].includes(locationId)))){
+   const matches=visible.filter(row=>[areaKey(row.locationKey),areaKey(row.location)].includes(locationId)&&
+    (row.trainer===trainer||row.opponents?.split(' & ').includes(trainer)))
     .flatMap(row=>[row.party,...(row.opponentParties??[])]).filter(team=>partyIdentity(team)===partyIdentity(party));
    if(matches.length)return {matches,reason:'party differs'};
   }

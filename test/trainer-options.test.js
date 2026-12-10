@@ -1190,6 +1190,56 @@ test('Galar keeps edition-specific royal battles, progression variants and compl
  }
 });
 
+test('Galar Gym missions keep edition-specific opponents and merge shared Double Battles',()=>{
+ const [oliver]=trainerRecords('gym-trainer-oliver','bundle-swsh');
+ const [micah]=trainerRecords('gym-trainer-micah','bundle-swsh');
+ assert.deepEqual(oliver.editions,['sword']);
+ assert.deepEqual(micah.editions,['shield']);
+ assert.equal(oliver.t.encounterLocation,'Circhester Stadium');
+ assert.equal(oliver.t.condition,'Second maze.');
+ assert.equal(oliver.t.reward,3744);
+ assert.equal(oliver.t.team[0].name,'Carkol');
+ assert.deepEqual(trainerRecords('gym-trainer-claire','shield'),[]);
+ assert.deepEqual(trainerRecords('gym-trainer-lynne','sword'),[]);
+ const [sebastian]=trainerRecords('gym-trainer-sebastian','bundle-swsh');
+ assert.equal(sebastian.choiceLabel,'Gym Mission Double Battle — Hammerlocke Vault');
+ assert.deepEqual(sebastian.editions,['sword','shield']);
+ const spikemuth=trainerRecords('team-yell-grunt','bundle-swsh').filter(row=>row.key==='spikemuth');
+ assert.deepEqual(spikemuth.map(row=>row.t.team.map(mon=>mon.name)),[
+  ['Linoone (Galar)'],['Thievul'],['Scrafty'],['Weavile'],['Drapion','Liepard'],
+ ]);
+ assert.deepEqual(trainerRecords('gym-trainer-joshua','bundle-swsh'),spikemuth.slice(-1));
+ const allister=trainerRecords('allister','shield').filter(row=>row.t.team.some(mon=>mon.name==='Polteageist'));
+ assert.deepEqual(allister.map(row=>row.choiceLabel),['Champion Cup — Finals — Wyndon Stadium']);
+});
+
+test('daily Galar trainers and Champion Cup challengers retain their exact unlocks and forms',()=>{
+ assert.deepEqual(choices([],'name','morimoto'),[{name:'GAME FREAK Morimoto',value:'morimoto'}]);
+ const galar=trainerRecords('morimoto','bundle-swsh');
+ assert.deepEqual(galar,trainerRecords('GAME FREAK’s Morimoto','bundle-swsh'));
+ assert.equal(galar.length,1);
+ assert.deepEqual(galar[0].editions,['sword','shield']);
+ assert.match(galar[0].choiceLabel,/Daily Double Battle.*Hotel Ionia \(West\), 2F, Room 2/);
+ assert.match(galar[0].t.condition,/after becoming Champion.*Oval Charm/);
+ assert.equal(galar[0].t.team.length,6);
+ assert.equal(trainerRecords('morimoto','brilliant-diamond')[0].t.encounterLocation,'Hotel Grand Lake');
+ assert.equal(trainerRecords('morimoto','lets-go-pikachu')[0].t.role,'Coach Trainer');
+ assert.equal(trainerRecords('morimoto','black-2').length,2);
+ assert.ok(choices([],'name','dwight').some(choice=>choice.value==='cafe-master-dwight'));
+ const dwight=trainerRecords('cafe-master-dwight','bundle-swsh');
+ assert.deepEqual(dwight.map(row=>row.t.team.map(mon=>mon.name)),[['Combee'],['Swirlix','Milcery']]);
+ assert.match(dwight[0].t.condition,/Before earning the Water Badge/);
+ assert.match(dwight[1].t.condition,/After earning the Water Badge/);
+ const isaac=trainerRecords('league-staff-isaac','bundle-swsh');
+ assert.deepEqual(isaac.map(row=>row.t.team.map(mon=>mon.name)),[['Rotom (Mow)','Rotom (Wash)','Rotom (Heat)']]);
+ for(const name of ['yue','polaire','kent','vega','cher','deneb','icla','wei','izar','dunne','pia','corvin','terry','theemin','phoebus']){
+  const cup=trainerRecords('gym-challenger-'+name,'bundle-swsh');
+  assert.deepEqual(cup.map(row=>row.t.team.map(mon=>mon.level)),[[56,56,57,57,58],[68,68,69,69,70]],name);
+  assert.ok(cup.every(row=>row.editions.join(' ')==='sword shield'&&row.t.team.every(mon=>mon.moves.length>=3)),name);
+  assert.match(cup[1].t.condition,/After completing the Galarian Star Tournament/);
+ }
+});
+
 test('trainer card without an available portrait keeps working navigation',()=>{
  const raw=trainerMessage('may','emerald',origin);
  delete raw.embeds[0].thumbnail;

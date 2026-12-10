@@ -108,6 +108,35 @@ const storyBattles=[
   ["Rillaboom",80,"Overgrow",null,"Drum Beating|Knock Off|High Horsepower|Endeavor"],
   ["Charizard",80,"Blaze",null,"Fire Blast|Air Slash|Solar Beam|Ancient Power"],
  ],"https://bulbapedia.bulbagarden.net/wiki/Leon#Champion_tournaments",null,null,"Sobble"],
+ ['morimoto','sword shield',1,'circhester','Circhester, Hotel Ionia (West), 2F, Room 2','Morimoto','GAME FREAK’s','Daily Double Battle',
+  'Once per day after becoming Champion. Morimoto Dynamaxes Snorlax at the first opportunity. The first win awards the Oval Charm.',13000,[
+   ['Cursola',65,'Perish Body',null,'Disable|Strength Sap|Shadow Ball|Mirror Coat'],
+   ['Grapploct',65,'Limber',null,'Octolock|Detect|Dig|Body Slam'],
+   ['Stonjourner',65,'Power Spot',null,'Stealth Rock|Stone Edge|Heavy Slam|Rest'],
+   ['Dragapult',65,'Clear Body',null,'Dragon Darts|Thunder Wave|Shadow Ball|Protect'],
+   ['Coalossal',65,'Flash Fire',null,'Tar Shot|Body Press|Flare Blitz|Stone Edge'],
+   ['Snorlax',65,'Immunity',null,'High Horsepower|Superpower|Giga Impact|Gunk Shot'],
+ ],'https://bulbapedia.bulbagarden.net/wiki/Shigeki_Morimoto#Pokémon_Sword_and_Shield','https://www.serebii.net/pokearth/galar/circhester.shtml'],
+ ['dwight','sword shield',1,'motostoke','Motostoke, Battle Café','Dwight','Café Master','Daily Battle',
+  'Before earning the Water Badge. One win per day at this café.',800,[
+   ['Combee',10,'Honey Gather',null,'Sweet Scent|Gust|Struggle Bug|Bug Bite'],
+ ],'https://bulbapedia.bulbagarden.net/wiki/Battle_Café#Prior_to_earning_the_Water_Badge','https://www.serebii.net/pokearth/galar/motostoke.shtml'],
+ ['dwight','sword shield',2,'motostoke','Motostoke, Battle Café','Dwight','Café Master','Daily Double Battle (Water Badge)',
+  'After earning the Water Badge. One win per day at this café.',1920,[
+   ['Swirlix',24,'Sweet Veil',null,'Cotton Spore|Fairy Wind|Round|Play Nice'],
+   ['Milcery',24,'Sweet Veil',null,'Attract|Sweet Kiss|Sweet Scent|Draining Kiss'],
+ ],'https://bulbapedia.bulbagarden.net/wiki/Battle_Café#After_earning_the_Water_Badge','https://www.serebii.net/pokearth/galar/motostoke.shtml'],
+ ['bernard','sword shield',1,'hammerlocke','Hammerlocke, Battle Café','Bernard','Café Master','Daily Double Battle',
+  'One win per day at this café.',4440,[
+   ['Slurpuff',37,'Sweet Veil',null,'Play Rough|Round|Helping Hand|Energy Ball'],
+   ['Alcremie',37,'Sweet Veil',null,'Dazzling Gleam|Round|Attract|Magical Leaf'],
+ ],'https://bulbapedia.bulbagarden.net/wiki/Battle_Café#Hammerlocke','https://www.serebii.net/pokearth/galar/hammerlocke.shtml'],
+ ['richard','sword shield',1,'wyndon','Wyndon, Battle Café','Richard','Café Master','Daily Double Battle',
+  'One win per day at this café.',7520,[
+   ['Slurpuff',47,'Sweet Veil',null,'Dazzling Gleam|Flamethrower|Helping Hand|Thunderbolt'],
+   ['Alcremie',47,'Sweet Veil',null,'Dazzling Gleam|Recover|Psychic|Magical Leaf'],
+ ],'https://bulbapedia.bulbagarden.net/wiki/Battle_Café#Wyndon','https://www.serebii.net/pokearth/galar/wyndon.shtml'],
 ];
 
-export const sourcedGalarBattles=publishedTrainerBattles(storyBattles);
+export const sourcedGalarBattles=publishedTrainerBattles(storyBattles).map(battle=>battle.role==='Café Master'?
+ {...battle,trainerKey:'cafe-master-'+battle.trainerKey,alternateTrainers:[battle.trainerKey]}:battle);
