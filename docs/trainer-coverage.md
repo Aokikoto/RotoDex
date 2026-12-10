@@ -220,6 +220,12 @@ The follow-up matched all 456 parsed base-game parties and their detailed moves,
 
 The area parser assigns Hyperspace and later expansion side missions to Mega Dimension. The shared Lumiose manifest still includes nine unsupported trainer-table rows and one unsupported detailed party. [Mission list](https://bulbapedia.bulbagarden.net/wiki/Mission_(Legends:_Z-A)) · [Mega Dimension](https://bulbapedia.bulbagarden.net/wiki/Mega_Dimension)
 
+### Mega Dimension
+
+The separate expansion build matched all 163 parsed parties and their detailed move sets across the area, character and Royale tables. It preserves the Hyperspace phases and Hyper Level parties, including full teams and individual owners in Multi Battles. [Mega Dimension](https://bulbapedia.bulbagarden.net/wiki/Mega_Dimension) · [Hyperspace Lumiose](https://bulbapedia.bulbagarden.net/wiki/Hyperspace_Lumiose) · [Infinite Z-A Royale](https://www.serebii.net/legendsz-a/z-aroyale/rankinfinity.shtml)
+
+Tarragon’s Side Mission 140 battles now appear at Racine Construction, with his separate post-expansion Royale rematch at Quasartico Inc. Gwynn likewise has separate Justice Dojo and Royale cards. The cards identify Corbeau as an ally at the Rust Syndicate Office, add Naveen’s Side Mission 199 unlock and give Korrina’s Mega Evolution and solo-Lucario requirements. [Tarragon](https://bulbapedia.bulbagarden.net/wiki/Tarragon) · [Gwynn](https://bulbapedia.bulbagarden.net/wiki/Gwynn) · [Rust Syndicate Office](https://bulbapedia.bulbagarden.net/wiki/Rust_Syndicate_Office#Trainers) · [Hotel Z](https://bulbapedia.bulbagarden.net/wiki/Hotel_Z#Trainers)
+
 ## Refresh and audit
 
 Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.

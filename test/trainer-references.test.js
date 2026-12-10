@@ -575,6 +575,8 @@ test('Mega Dimension preserves Hyperspace phases, opponent pairings and Hyper Le
  assert.ok(canari[0].t.team.slice(0,3).every(mon=>mon.trainer==='Canari'));
  assert.ok(canari[0].t.team.slice(3).every(mon=>mon.trainer==='Ivor'));
  const corbeau=trainerRecords('corbeau',edition);
+ const partner=corbeau.find(row=>row.choiceLabel.startsWith('Hyperspace Mission 9'));
+ assert.ok(partner.t.alternateLocations.includes('Rust Syndicate Office'));
  const scuffle=corbeau.find(row=>row.choiceLabel.startsWith('Side Mission 153'));
  const slugfest=corbeau.find(row=>row.choiceLabel.startsWith('Side Mission 183'));
  assert.deepEqual(scuffle.t.team.map(mon=>mon.level),[144,144,145,143,143,144]);
@@ -585,6 +587,15 @@ test('Mega Dimension preserves Hyperspace phases, opponent pairings and Hyper Le
  assert.match(selected.embeds.at(-1).description,/Trainer:\*\* Philippe/);
  assert.equal(selected.embeds.at(-1).title,'Skarmory (Mega) • Lv. 200');
  assert.match(selected.embeds.at(-1).thumbnail.url,/10284\.png$/);
+ const tarragon=trainerRecords('tarragon',edition);
+ const messageMission=tarragon.filter(row=>row.choiceLabel.startsWith('Side Mission 140'));
+ assert.deepEqual(messageMission.map(row=>[row.key,row.t.team[0].level]),[['racine-construction',69],['racine-construction',73]]);
+ assert.equal(tarragon.find(row=>row.choiceLabel.startsWith('Infinite Z-A Royale Reward Rematch')).t.reward,11520);
+ const gwynn=trainerRecords('gwynn',edition);
+ assert.equal(gwynn.find(row=>row.choiceLabel.startsWith('Side Mission 118')).key,'justice-dojo');
+ assert.equal(gwynn.find(row=>row.choiceLabel.startsWith('Infinite Z-A Royale Reward Rematch')).key,'quasartico-inc');
+ assert.ok(trainerRecords('naveen',edition).some(row=>row.choiceLabel.startsWith('Side Mission 199')));
+ assert.match(trainerRecords('korrina',edition).find(row=>row.choiceLabel.includes('Mission 197')).t.condition,/exactly one Pokémon, Lucario/);
  const taunie=trainerRecords('taunie',edition);
  assert.equal(taunie.filter(row=>row.choiceLabel.startsWith('Side Mission 200')).length,3);
  assert.ok(taunie.some(row=>row.t.condition.includes('previous 199 side missions')));
