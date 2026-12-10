@@ -1012,6 +1012,33 @@ test('Alola uses the published edition, progression, titles and teams for story 
  }
 });
 
+test('Galar keeps edition-specific royal battles, progression variants and complete opponent pairs',()=>{
+ for(const game of ['sword','shield']){
+  const story=name=>trainerRecords(name,game).filter(row=>!row.t.roster);
+  const main=story(game==='sword'?'sordward':'shielbert');
+  const other=story(game==='sword'?'shielbert':'sordward');
+  assert.deepEqual(main.map(row=>row.key),['slumbering-weald','wedgehurst','energy-plant']);
+  assert.deepEqual(other.map(row=>row.key),['wedgehurst']);
+  assert.deepEqual(main[1].t.team,other[0].t.team);
+  assert.deepEqual([...new Set(main[1].t.team.map(mon=>mon.trainer))],['Sordward','Shielbert']);
+  const leon=story('leon');
+  assert.equal(new Set(leon.map(row=>row.battle)).size,3);
+  assert.deepEqual(leon.slice(0,3).map(row=>row.t.starter),['Grookey','Scorbunny','Sobble']);
+  assert.ok(leon.slice(0,3).every(row=>row.t.role==='Champion'));
+  assert.ok(leon.slice(3).every(row=>row.t.role==='Pokémon Trainer'));
+  assert.match(leon.at(-1).choiceLabel,/Galarian Star Tournament/);
+  assert.ok(trainerRecords('leon',game).some(row=>row.t.roster));
+  const interviewers=story('gillian');
+  assert.deepEqual(story('cam'),interviewers);
+  assert.deepEqual(interviewers.map(row=>row.t.team.length),[2,4]);
+  assert.equal(story('jane').length,1);
+  assert.deepEqual(story('jane')[0].t.team.map(mon=>mon.trainer),['Jane','Mateo']);
+  assert.equal(story('chloe')[0].t.alternateLocations.length,7);
+  assert.deepEqual(story('eric').map(row=>row.t.condition.match(/raise.*by two stages/)[0].split('’s ').at(-1)),
+   ['Speed by two stages','Defense and Sp. Def by two stages','Attack and Sp. Atk by two stages']);
+ }
+});
+
 test('trainer card without an available portrait keeps working navigation',()=>{
  const raw=trainerMessage('may','emerald',origin);
  delete raw.embeds[0].thumbnail;

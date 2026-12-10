@@ -51,7 +51,9 @@ REGION_DEFAULTS = {
 KALOS_LUMIOSE_TABLES = {'North_Boulevard', 'South_Boulevard', 'Lysandre_Labs'}
 
 GALAR_DLC_AREAS = {
-    'Fields_of_Honor':'the-isle-of-armor', 'Master_Dojo':'the-isle-of-armor', 'Max_Lair':'the-crown-tundra',
+    'Fields_of_Honor':'the-isle-of-armor', 'Master_Dojo':'the-isle-of-armor',
+    'Tower_of_Darkness':'the-isle-of-armor', 'Tower_of_Waters':'the-isle-of-armor', 'Warm-Up_Tunnel':'the-isle-of-armor',
+    'Max_Lair':'the-crown-tundra', 'Slippery_Slope':'the-crown-tundra',
 }
 
 GENERATION_REGIONS = {
@@ -109,6 +111,9 @@ def detailed_encounter(element, region, area_title):
         labels = by_class(box, 'PKMNnamebox')
         levels = by_class(box, 'PKMNlevel')
         links = labels[0].xpath('.//a[not(.//img)]') if labels else []
+        if links and region == 'galar':
+            # Gigantamax is a separate link preceding the species in this table.
+            links = [link for link in links if link.get('title') != 'Gigantamax']
         level = re.fullmatch(r'Lv\.\s*(\d{1,3}(?:\s*/\s*\d{1,3})*)', text(levels[0])) if len(levels) == 1 else None
         if not links or not level:
             return None
@@ -221,9 +226,13 @@ def encounter_rows(table, issues, region):
             prizes = mode_numbers(cells[0]) if region == 'unova' else None
         mon = cells[-1]
         species = mon.xpath('./table//a[contains(@title," (Pokémon)") and not(.//img)]')
-        level = re.search(r'\bLv\.\s*(\d{1,3}(?:/\d{1,3})*)\b', text(mon))
+        slot_text = text(mon)
+        level = re.search(r'\bLv\.\s*(\d{1,3}(?:/\d{1,3})*)\b', slot_text)
         if len(species) == 1 and level:
-            party.append([text(species[0]), [int(value) for value in level[1].split('/')]])
+            name_with_form = text(species[0])
+            if region == 'galar' and 'Galarian form' in slot_text:
+                name_with_form += ' (Galarian)'
+            party.append([name_with_form, [int(value) for value in level[1].split('/')]])
             if region == 'unova':
                 levels_by_mode.append(mode_numbers(mon))
         else:

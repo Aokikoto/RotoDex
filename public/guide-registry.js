@@ -19,6 +19,7 @@ import {kantoMasterTrainerBattles} from './kanto-master-trainer-battles.js';
 import {sourcedKantoBattles} from './sourced-kanto-battles.js';
 import {sourcedJohtoBattles} from './sourced-johto-battles.js';
 import {sourcedKalosBattles} from './sourced-kalos-battles.js';
+import {sourcedGalarBattles} from './sourced-galar-battles.js';
 const mauville={
  description:'A central city in Hoenn where four major routes meet. The city was rebuilt as a large indoor complex in Omega Ruby and Alpha Sapphire.',
  facts:[['Gym leader','Wattson'],['Gym specialty','Electric'],['Badge','Dynamo Badge']],
@@ -35,7 +36,7 @@ const trainerGuides=[rivalBattles,[battles.roxanneEmerald],baseModernBattles,his
  paldeaRaidPartnerProfiles,kitakamiTrainerProfiles,terariumTrainerProfiles,lumioseTrainerProfiles,megaDimensionTrainerProfiles,
  additionalModernBattles,
  sourcedRocketBattles,sourcedHoennAdminBattles,sourcedHoennBattles,sourcedHoennGruntBattles,sourcedKalosBattles,
- sourcedGalacticBattles,sourcedAlolaBattles,kantoMasterTrainerBattles,sourcedKantoBattles,sourcedJohtoBattles];
+ sourcedGalacticBattles,sourcedAlolaBattles,sourcedGalarBattles,kantoMasterTrainerBattles,sourcedKantoBattles,sourcedJohtoBattles];
 for(const records of trainerGuides)for(const record of records){
  for(const location of [record.location,...(record.alternateLocations??[])]){
   const guide=allGuides[location]??={games:[],versions:[],facts:[],routes:[]};

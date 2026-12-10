@@ -145,6 +145,8 @@ const editions=games.map(game=>{
   name.replace(/\s*\((?:Male |Female )?Mega(?: [XYZ])?\)|\s*\((?:Male|Female)\)/gi,''),level,
  ])):alola?party=>partyKey(party.map(([name,level])=>[
   name.replace(/^Zygarde \(10%\)$/i,'Zygarde').replace(/^(Silvally|Oricorio) \(.+\)$/i,'$1'),level,
+ ])):game==='sword'||game==='shield'||game.startsWith('the-isle-of-armor-')||game.startsWith('the-crown-tundra-')?party=>partyKey(party.map(([name,level])=>[
+  name.replace(/^Galarian (.+)$/i,'$1 (Galarian)').replace(/ \(Galar\)$/i,' (Galarian)').replace(/^(Zacian|Zamazenta) \(Crowned\)$/,'$1'),level,
  ])):game==='x'||game==='y'?party=>partyKey(party.map(([name,level])=>[
   name.replace(/^(Meowstic|Pumpkaboo|Gourgeist|Basculin|Pyroar) \(.+\)$/i,'$1'),level,
  ])):partyKey;
@@ -201,6 +203,17 @@ const editions=games.map(game=>{
    const matches=visible.filter(row=>areaKey(row.locationKey)===locationId&&row.opponents==='Faba & Aether Foundation Employee')
     .map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));
    return {matches,reason:'trainer or venue does not match a visible card'};
+  }
+  if((game==='sword'||game==='shield')&&locationId==='rosetower'&&/^Macro Cosmos['’]s /.test(trainer)){
+   const owner=trainer.slice("Macro Cosmos's ".length);
+   const matches=visible.filter(row=>areaKey(row.locationKey)===locationId&&row.opponents?.split(' & ').includes(owner))
+    .flatMap(row=>row.opponentParties).filter(team=>partyIdentity(team)===partyIdentity(party));
+   if(matches.length)return {matches,reason:'party differs'};
+  }
+  if((game==='sword'||game==='shield')&&trainer==='Team Yell Grunt'&&['motostoke','galarmineno2'].includes(locationId)){
+   const matches=visible.filter(row=>areaKey(row.locationKey)===locationId&&row.trainer===trainer)
+    .flatMap(row=>[row.party,...(row.opponentParties??[])]).filter(team=>partyIdentity(team)===partyIdentity(party));
+   if(matches.length)return {matches,reason:'party differs'};
   }
   if((game==='x'||game==='y')&&['Trevor & Tierno','Bryony & Celosia'].includes(trainer)){
    const pair=name=>name?.split(' & ').sort().join(' & ');

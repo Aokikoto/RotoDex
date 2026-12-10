@@ -172,6 +172,14 @@ The Heahea City fight shows Dexio in the Sun editions and Sina in the Moon editi
 
 Alola remains open with 193 unmatched parties, 12 move disagreements and 142 unsupported table rows. Outstanding venues include Vast Poni Canyon, Poni Gauntlet, Malie Garden, and the Thrifty Megamart. The move comparison flags Hau’s and Gladion’s partner teams at Aether Paradise and Nanu’s Seafolk Village team. [Vast Poni Canyon](https://bulbapedia.bulbagarden.net/wiki/Vast_Poni_Canyon#Trainers) · [Poni Gauntlet](https://bulbapedia.bulbagarden.net/wiki/Poni_Gauntlet#Trainers) · [Aether Paradise](https://bulbapedia.bulbagarden.net/wiki/Aether_Paradise#Trainers) · [Seafolk Village](https://bulbapedia.bulbagarden.net/wiki/Seafolk_Village#Trainers)
 
+### Galar
+
+The Sword and Shield base-game follow-up matched all 363 parsed party rows, including 127 detailed move comparisons. Leon’s Championship Match and Champion Cup rematches have separate stages, with starter-specific teams and the correct encounter titles. Sordward’s solo fights appear in Sword, Shielbert’s appear in Shield, and their Wedgehurst Multi Battle shows all six opposing Pokémon under both trainer lookups. [Leon](https://bulbapedia.bulbagarden.net/wiki/Leon) · [Sordward](https://bulbapedia.bulbagarden.net/wiki/Sordward) · [Shielbert](https://bulbapedia.bulbagarden.net/wiki/Shielbert)
+
+Route doubles and the Rose Tower elevator battles show both opponents. Macro Cosmos’s Eric has three ordered encounters in Wyndon’s plaza with the correct stat boost for each, and Pokémon Breeder Chloe has all three teams and seven documented Wild Area venues. The parser recognizes Gigantamax species and separates the DLC area tables from Sword and Shield’s base inventory. [Rose Tower](https://bulbapedia.bulbagarden.net/wiki/Rose_Tower#Trainers) · [Wyndon](https://bulbapedia.bulbagarden.net/wiki/Wyndon#Trainers) · [Rolling Fields](https://bulbapedia.bulbagarden.net/wiki/Rolling_Fields#Trainers)
+
+The Galar source manifest still has 38 unsupported table rows and one unsupported detailed party across the base game and expansions. The audit also found that Galar’s Battle Tower Trainer Aya is affected by an alias shared with Kitakami. The facility lookup needs to distinguish the two characters.
+
 ## Refresh and audit
 
 Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.
