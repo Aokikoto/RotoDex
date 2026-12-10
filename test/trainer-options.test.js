@@ -589,6 +589,32 @@ test('Hoenn admin records follow the opposing edition and include the complete e
  assert.deepEqual(tabitha.t.team.map(mon=>mon.trainer),['Maxie','Maxie','Maxie','Tabitha','Tabitha','Tabitha']);
 });
 
+test('Faba uses one lookup and keeps both opponents in the Aether Paradise Multi Battles',async()=>{
+ for(const query of ['faba','aether-branch-chief-faba','aether-foundation-faba']){
+  assert.deepEqual(choices([],'name',query),[{name:'Aether Branch Chief Faba',value:'faba'}]);
+ }
+ const result=await browseTrainer('aether-foundation-faba');
+ const options=trainerMenu(result,'Choose a game').options;
+ assert.deepEqual(options.map(row=>row.value),['bundle-sm','bundle-usum']);
+ const smBattles=trainerMenu(result,'Choose a battle').options;
+ assert.deepEqual(smBattles.map(row=>row.label.split(' — ')[0]),['First Battle','Story Multi Battle','Postgame Rematch','Title Defense']);
+ const league=await chooseTrainerOption(result,'Choose a battle',smBattles.at(-1).value);
+ assert.match(headline(league),/^## \[Aether Foundation Faba\][\s\S]+Mount Lanakila/);
+ assert.match(JSON.stringify(league.components),/Raichu \(Alolan\)/);
+ const ultra=await chooseTrainerOption(result,'Choose a game','bundle-usum');
+ const ultraBattles=trainerMenu(ultra,'Choose a battle').options;
+ assert.deepEqual(ultraBattles.map(row=>row.label.split(' — ')[0]),[
+  'First Battle','Story Multi Battle','Episode Rainbow Rocket Multi Battle','Postgame Rematch',
+ ]);
+ const episode=await chooseTrainerOption(ultra,'Choose a battle',ultraBattles[2].value);
+ assert.match(headline(episode),/Aether Paradise, Exterior[\s\S]+Lillie partners/);
+ assert.match(JSON.stringify(episode.components),/Shiinotic • Lv\. 61.*Trainer:\*\* Aether Foundation Employee/);
+ assert.equal(trainerMenu(episode,'Choose your starter'),undefined);
+ for(const [game,teamSizes] of [['sun',[1,4,5,5]],['moon',[1,4,5,5]],['ultra-sun',[1,5,6,5]],['ultra-moon',[1,5,6,5]]]){
+  assert.deepEqual(trainerRecords('faba',game).map(row=>row.t.team.length),teamSizes);
+ }
+});
+
 test('Galactic commanders and Cyrus show the right story sequence and separate Tower battles',async()=>{
  const editions=['diamond','pearl','platinum','brilliant-diamond','shining-pearl','ultra-sun','ultra-moon'];
  const expected={mars:[3,3,4,3,3,0,0],jupiter:[2,2,3,2,2,0,0],saturn:[2,2,2,2,2,0,0],cyrus:[2,2,3,2,2,1,1]};

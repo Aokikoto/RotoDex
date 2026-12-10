@@ -13,6 +13,7 @@ import {additionalModernBattles} from './additional-modern-battles.js';
 import {sourcedRocketBattles} from './sourced-rocket-battles.js';
 import {sourcedHoennAdminBattles} from './sourced-hoenn-admin-battles.js';
 import {sourcedGalacticBattles} from './sourced-galactic-battles.js';
+import {sourcedAlolaBattles} from './sourced-alola-battles.js';
 import {kantoMasterTrainerBattles} from './kanto-master-trainer-battles.js';
 const mauville={
  description:'A central city in Hoenn where four major routes meet. The city was rebuilt as a large indoor complex in Omega Ruby and Alpha Sapphire.',
@@ -30,7 +31,7 @@ const trainerGuides=[rivalBattles,[battles.roxanneEmerald],baseModernBattles,his
  paldeaRaidPartnerProfiles,kitakamiTrainerProfiles,terariumTrainerProfiles,lumioseTrainerProfiles,megaDimensionTrainerProfiles,
  additionalModernBattles,
  sourcedRocketBattles,sourcedHoennAdminBattles,
- sourcedGalacticBattles,kantoMasterTrainerBattles];
+ sourcedGalacticBattles,sourcedAlolaBattles,kantoMasterTrainerBattles];
 for(const records of trainerGuides)for(const record of records){
  for(const location of [record.location,...(record.alternateLocations??[])]){
   const guide=allGuides[location]??={games:[],versions:[],facts:[],routes:[]};
