@@ -145,8 +145,8 @@ test('Sinnoh route segments and disputed rematch parties remain tied to the exac
 test('Unova route battles respect split versions and battle formats',()=>{
  const black=trainerRecords('elmer','black');
  const white=trainerRecords('elmer','white');
- assert.deepEqual(black.map(r=>r.battleLabel),['Rotation Battle — Route 7']);
- assert.deepEqual(white.map(r=>r.battleLabel),['Triple Battle — Route 7']);
+ assert.deepEqual(black.map(r=>r.battleLabel),['Rotation Battle — Unova Route 7']);
+ assert.deepEqual(white.map(r=>r.battleLabel),['Triple Battle — Unova Route 7']);
  assert.ok([...black,...white].every(r=>r.verified&&r.key==='unova-route-7'));
  assert.notEqual(black[0].battle,white[0].battle);
  assert.ok(namesFor('trainer','black-2').includes('braven'));
@@ -166,6 +166,19 @@ test('Unova route matches handle named swimmer classes and Team Plasma titles',(
  assert.equal(grunt.verified,true);
  assert.deepEqual(grunt.t.team.map(p=>[p.name,p.level]),[['Purrloin',14]]);
  assert.match(grunt.t.condition,/After defeating Team Plasma in Virbank City/);
+});
+
+test('Unova trainer cards show published titles, floors and daily battle stages',()=>{
+ const [lester]=trainerRecords('lester','black');
+ assert.equal(lester.t.name,'Youngster Lester');
+ const [wayne]=trainerRecords('wayne','black');
+ assert.equal(wayne.t.encounterLocation,'Chargestone Cave, B1F');
+ assert.equal(wayne.t.name,'Doctor Wayne');
+ assert.equal(trainerRecords('pokemon-ranger-forrest','black').length,1);
+ const morimoto=trainerRecords('morimoto','black-2');
+ assert.deepEqual(morimoto.map(row=>row.t.team[0].level),[14,76]);
+ assert.ok(morimoto.every(row=>row.t.encounterLocation==='Game Freak headquarters, 22F'));
+ for(const edition of ['black','white'])assert.equal(trainerRecords('n',edition).at(-1).key,'ns-castle');
 });
 
 test('Sinnoh Route 214 and 215 reconciliations preserve forms and source discrepancies',()=>{

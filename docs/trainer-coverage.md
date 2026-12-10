@@ -146,6 +146,14 @@ The remakes' weekend battles against Lucas and Dawn each offer two battle stages
 
 Sinnoh remains open. The report retains 30 unmatched parties, three move disagreements, 190 unsupported trainer-table rows, and six unsupported rematch-level rows. Several differences require resolving conflicting public tables, including the Route 208 artist’s rematches in Brilliant Diamond and Shining Pearl. [Bulbapedia’s Route 208 tables](https://bulbapedia.bulbagarden.net/wiki/Sinnoh_Route_208#Trainers) · [Pokéarth’s Route 208 tables](https://www.serebii.net/pokearth/sinnoh/route208.shtml)
 
+### Unova
+
+The follow-up matched 1,538 of 1,640 parsed parties across 91 readable area pages. It uses the reviewed trainer titles and venues in the cards, including the Chargestone Cave floors. The audit reconciled full titles for 503 edition-specific parties and retired 60 edition-specific copies with the same trainer, venue, team and moves. The Route 4 comparison now assigns Black 2 and White 2’s version-exclusive entries to their own editions. [Chargestone Cave](https://bulbapedia.bulbagarden.net/wiki/Chargestone_Cave#Trainers) · [Route 4](https://bulbapedia.bulbagarden.net/wiki/Unova_Route_4#Trainers)
+
+Morimoto and Nishino now show the Game Freak office on 22F, their daily availability, and the applicable pre- and post-Hall of Fame lineups. N’s final fight follows his other story battles in Black and White. In Black 2 and White 2, the regression tests exercise the Regular, Challenge and Easy menus and N’s four seasonal teams. [Castelia City](https://bulbapedia.bulbagarden.net/wiki/Castelia_City#Game_Freak) · [N](https://bulbapedia.bulbagarden.net/wiki/N)
+
+Unova remains open. There are 102 unmatched rows, four published move disagreements, and 134 unsupported trainer-table rows. The Route 5 area table and Cheren’s character table assign different Pokémon to the three Memory Link parties. The bot shows the character table's starter-specific lineups. [Route 5](https://bulbapedia.bulbagarden.net/wiki/Unova_Route_5#Trainers) · [Cheren](https://bulbapedia.bulbagarden.net/wiki/Cheren)
+
 ## Refresh and audit
 
 Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.

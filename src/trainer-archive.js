@@ -66,7 +66,7 @@ function legacyTrainerIndex(){
    if(file==='emerald'&&row[7]==='119')keys.push('lady-anette');
    if((file==='diamond_pearl'||file==='platinum')&&row[0]==='galactic-grunt')keys.push('team-galactic-grunt');
    if((hoenn||sinnoh)&&row[3]&&row[1].startsWith(row[3]+' '))keys.push(slug(row[1].slice(row[3].length+1)));
-   if(unova?.alias)keys.push(slug(unova.alias));
+   if(unova?.alias)keys.push(slug(unova.alias.normalize('NFKD').replace(/\p{M}/gu,'')));
    for(const key of new Set(keys.map(trainerClassKey))){const list=names.get(key)||[];list.push({file,row,kanto,frlgBlue});names.set(key,list);}
   }
  }
@@ -196,11 +196,15 @@ export function archiveEncounterLabel(file,row,ordinal,count,game){
  const pwt=file.endsWith('_pwt'),challenge=file.endsWith('_challenge');
  const inventory=legacyTrainerIndex().legacySources.get(game);
  const sourceMatch=inventory?.file===file?inventory.matches.get(String(id)):null;
+ const regionalUnova=unovaTrainerReview(game,file+':'+id);
+ if(regionalUnova){
+  const notes=[regionalUnova.condition,sourceMatch?.condition].flatMap(note=>note?.split(' • ')??[]);
+  return {...regionalUnova,condition:[...new Set(notes)].join(' • '),
+   sources:[...new Set([...regionalUnova.sources,...(sourceMatch?.sources??[])])]};
+ }
  if(sourceMatch)return {kind:sourceMatch.kind,area:sourceMatch.location,key:sourceMatch.locationKey,condition:sourceMatch.condition,verified:true,sources:sourceMatch.sources};
  const sinnoh=sinnohTrainerReview(game,'archive:'+id);
  if(sinnoh)return sinnoh;
- const regionalUnova=unovaTrainerReview(game,file+':'+id);
- if(regionalUnova)return regionalUnova;
  const area=location||'Location unverified';
  const rematch=rawName.match(/\brematch\s*(\d+)?/i);
  const namedPair=display.includes(' & ')?display.split(' & ').slice(1).join(' & '):null;

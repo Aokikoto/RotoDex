@@ -187,8 +187,13 @@ const editions=games.map(game=>{
     return {matches,reason:'trainer or venue does not match a visible card'};
    }
   }
+  if(['black','white','black-2','white-2'].includes(game)){
+   if(trainer==='Team Plasma N'||trainer==='Team Plasma Ghetsis')trainer=trainer.slice('Team Plasma '.length);
+   if(locationId==='casteliacity'&&trainer==='PKMN Trainer Bianca')location='Castelia Gate';
+  }
+  const matchingLocation=areaKey(location);
   const listed=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>
-   [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey),...(row.alternateLocations??[]).map(areaKey)].includes(locationId));
+   [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey),...(row.alternateLocations??[]).map(areaKey)].includes(matchingLocation));
   const signature=partyIdentity(party);
   const matches=listed.flatMap(row=>[row.party,row.ownParty,...(row.opponentParties??[])].filter(team=>team&&partyIdentity(team)===signature));
   return {matches,reason:listed.length?'party differs':'trainer or venue does not match a visible card'};

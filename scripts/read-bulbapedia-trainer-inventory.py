@@ -180,6 +180,7 @@ def encounter_rows(table, issues, region):
     day = None
     room = None
     section_stage = None
+    section_edition = None
     prizes = None
     levels_by_mode = []
     for row in direct_rows(table)[1:]:
@@ -192,6 +193,8 @@ def encounter_rows(table, issues, region):
                 room = heading or None
             if region == 'sevii' and heading in ('Rematch', 'Rematches'):
                 section_stage = 'Rematch'
+            if region == 'unova' and heading in ('Black 2','White 2'):
+                section_edition = 'B2' if heading == 'Black 2' else 'W2'
             continue
         if remaining == 0:
             if len(cells) != 2:
@@ -206,6 +209,8 @@ def encounter_rows(table, issues, region):
                 for mark in heading[0].xpath('.//sup'):
                     mark.drop_tree()
                 name = text(heading[0]).rstrip('*')
+            if section_edition and not edition_marks:
+                edition_marks = [(section_edition, 'Edition section')]
             rowspan = cells[0].get('rowspan', '1')
             if not rowspan.isdecimal():
                 issues['unsupported trainer rowspan'] += 1
