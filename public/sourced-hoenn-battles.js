@@ -49,3 +49,15 @@ export const sourcedHoennBattles=publishedTrainerBattles([
    ['Salamence',62,'Intimidate','Salamencite','Dragon Claw|Crunch|Fire Fang|Thunder Fang'],
   ],wiki+'Zinnia#Second_battle',delta,zinnia],
 ]);
+
+const hideout='Team Magma Hideout';
+const grunt='Team Magma Grunt';
+const aqua='Team Aqua Grunt';
+export const sourcedHoennGruntBattles=publishedTrainerBattles([
+ ['team-magma-grunt','omega-ruby',25,'team-magma-hideout',hideout,grunt,null,'Delta Episode Battle',null,null,
+  [['Numel',51]],wiki+'Team_Magma_Hideout#Delta_Episode'],
+ ['team-magma-grunt','omega-ruby',4,'slateport-city','Slateport City',grunt,null,'Battle',null,null,
+  [['Numel',34],['Golbat',34]],wiki+'Slateport_City#Trainers'],
+ ['team-aqua-grunt','alpha-sapphire',4,'slateport-city','Slateport City',aqua,null,'Battle',null,null,
+  [['Carvanha',34],['Golbat',34]],wiki+'Slateport_City#Trainers'],
+]).map(battle=>({...battle,sourcedRival:false}));

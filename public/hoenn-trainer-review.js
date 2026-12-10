@@ -48,6 +48,9 @@ const venues=[
  ["rusturf-tunnel","Rusturf Tunnel","Rusturf_Tunnel#Trainers"],
  ["seafloor-cavern","Seafloor Cavern","Seafloor_Cavern#Trainers"],
  ["ss-tidal","S.S. Tidal","SS_Tidal#Trainers"],
+ ["team-magma-hideout","Team Magma Hideout","Team_Magma_Hideout#Trainers"],
+ ["team-aqua-hideout","Team Aqua Hideout","Team_Aqua_Hideout#Trainers"],
+ ["mossdeep-space-center","Mossdeep Space Center","Mossdeep_Space_Center#Trainers"],
 ];
 
 const battles=[
@@ -288,6 +291,7 @@ const battles=[
  ["ruby sapphire","archive:349",6,"Fisherman Elliot","Fourth Rematch Onwards",null,5,[0,3,1,2]],
  ["emerald","archive:35",43,"Hex Maniac Leah","Battle","Potential Double Battle with Mark or Zander",0],
  ["emerald","archive:350",37,"Fisherman Ronald","Battle",null,0],
+ ["ruby sapphire","archive:350",37,"Fisherman Ronald","Battle",null,0],
  ["ruby sapphire","archive:36",3,"Aroma Lady Daisy","Battle",null,0],
  ["emerald","archive:36",3,"Aroma Lady Daisy","Battle",null,0,[1,0]],
  ["emerald ruby sapphire","archive:364",21,"Triathlete Dylan","First Battle",null,1],
@@ -571,7 +575,11 @@ const battles=[
  ["ruby sapphire","archive:680",9,"Young Couple Mel & Paul","Double Battle",null,0,[1,0]],
  ["emerald ruby sapphire","archive:686",36,"Sis and Bro Reli & Ian","Double Battle",null,0],
  ["emerald","archive:687",29,"Sis and Bro Lila & Roy","Double Battle",null,1],
- ["ruby sapphire","archive:687",29,"Sis and Bro Rita & Sam","Double Battle",null,0],
+ ["ruby sapphire","archive:687",29,"Sis and Bro Rita & Sam","Double Battle",null,1],
+ ["ruby sapphire","archive:688",29,"Sis and Bro Rita & Sam","First Double Battle Rematch",null,2],
+ ["ruby sapphire","archive:689",29,"Sis and Bro Rita & Sam","Second Double Battle Rematch",null,3],
+ ["ruby sapphire","archive:690",29,"Sis and Bro Rita & Sam","Third Double Battle Rematch",null,4],
+ ["ruby sapphire","archive:691",29,"Sis and Bro Rita & Sam","Fourth Double Battle Rematch Onwards",null,5],
  ["emerald","archive:688",29,"Sis and Bro Lila & Roy","First Double Battle Rematch",null,2],
  ["emerald","archive:689",29,"Sis and Bro Lila & Roy","Second Double Battle Rematch",null,3],
  ["emerald","archive:690",29,"Sis and Bro Lila & Roy","Third Double Battle Rematch",null,4],
@@ -1175,6 +1183,68 @@ const retiredReferences=[
  ["ruby sapphire","046e6f4d8f557e0c","09e054676727f502","0a141c6adc592dce","0a96dde7f95b3a19","0c46af09a6250c37","0e2e41b96ef70fb3","1134766a5458206d","1422f8a3ca788728","14aa4b82618989e9","1585a52e56e144b9","15fbe308be118bb8","171101890c559960","173401cc0c86e5c7","18222b5af9e63e72","1856dad7a09b4205","1862cd80425af608","1f4fa26901412885","207ec4b1563ecaae","24d0c879d429b137","251194d6e3627edc","25e8e514e8c8fe89","2763c8069b207c7b","2817f2c87da826a5","2f2ed76137764881","323bff5abef659bf","33e17b832c06bc73","3599ce355d17d1d2","35f8576b933b0409","37337e1fd6cfda58","3ad63e0ccbb7018b","3bc2de6bc3b09bfd","3e54cc83d5c4786a","4113bc04cbd31c7a","41dac98318d9a176","4394dba2b67b4465","43a25eba77526f77","45af67d237d12c20","4b4e00d609fbc6b6","4c602e91cf8d750b","4d87936984c66360","53722512f9cedaa1","550f248d2d0f2ebf","567098e2b31b9b7f","59d7c7913847461d","5a55af7208786cc9","5dba2c56723f5edf","605e48969e519334","6167c7282f1529cf","6172163c8e420cb5","618222214c8d36f6","6596d72b664372e3","65f1d62672c0cfa8","6628a70cdaed4e64","67e580d7290c24c7","68321586126fb103","6a04102eb2494ba2","6b4a07f6f6b0b357","6c1c27de49f128bd","6e791724830daea0","6f9934fa6d423fb8","71722afee357c852","73a6aaef30a5989b","73aa08a31a56eb7b","73cb46e1d1cf9360","74ebd2e23479c8cf","7648cad0d9d1b2e2","772f8113f8221138","78eac94bdf3d93de","79277b697ede239e","7c62138dc1edb120","7c961a9f2b5fd1db","7ca56b0118345ac0","7cba1523b7e3a60c","7de90121913ac80f","7e6f61d0beab44b2","7fb652fb400983cc","8164d4bcf74f6da2","81e1b8e41d7463b6","822466fdb4cdcba9","867ce95203663986","877208dc0bdff5b0","8ab0551da43ae401","8bf7ebf0827676b7","8d6d00c75160f368","8edb665accbc5cf3","8ef195a248bbab5c","93ac0de45db6c84c","94299fec248801b2","94a236b3f32c28f1","968c54e77b5b5282","96ae3f9c135269d6","9942f49ec30deeeb","9b070e9a716979c7","9b7fcb6e5ec8bd32","9cf2c1acd6b6f3e5","9d5420e9910898ad","9dfc0aaa827a8d2b","9f5c655e835d32d5","a1bac47193327739","a27c6e2d94c748b1","a337a88997bb6f25","a5a058ab261e6360","a7dafabb294d1b81","a801184fdd33be92","a8842470b0cb71e7","a9133641704a8807","a939e4417764b8d5","aa6ea3a6326922d4","ab03b8c22e026294","adc1a7faac871778","ade91540076067e4","ae3652eb3ee8f8e1","ae6e3af88581b3dd","b00cbaafd4555061","b1bd60c6555029a8","b26c1e2049c4e52a","b6c16fa4c0028946","b6c7acb14e7163b8","b79d71ea14e4ad0e","b7e5acdd7316e443","b8040053779cdd09","b80f3913ed7f9f0e","b86591697c581d52","b92879e799301b7a","be6bfa201a227ce1","bf41380999eb8202","c00461784d3470c5","c52d9144f40f6b69","c5a07380c80c52a3","c8b9d1f18eedaef6","ca4718ada20bd296","ca9db5a15ebf13f3","cd53d272c5e20a49","ce717dd7b9f5c9ce","d4a7f72953579d78","d509519fa9629bba","d56b710f5508c8ca","d61234d1a54f0675","d95bd72d40bd1600","d9e90e36a9e09e0b","dab6d7a72aa2eb35","df9999a604511546","dfec921b1336d443","e06728edaae2ef4d","e09d10d8e0adc35d","e0b7540ce9285e2f","e15ce9221222a2a1","e1e32c9d0a5a3ef8","e2838f5d62752530","e29087eead2b31f8","e540d6d883056706","e9d2e277c881949a","e9de6322c51b1107","ea0edfb13798aa9c","ea971f5af6792eb6","eaaf0563d27db13a","eb27c9c9d0d5da7e","ec443665af59543f","ed05c6f7088f05b7","ed203218ceb80d43","ee61502144f31381","f1a6126d28e32087","f4d5cb3e609b8366","f52263fceff83acd","f5d9398fcb90cab1","f7a55f8acaef6643","f97981027a1e9b1f","fb91d1a95c8bf0d6"],
 ];
 
+// At Mt. Chimney these five trainers appear once the player has visited Lavaridge Town.
+const afterLavaridge='After visiting Lavaridge Town';
+const openChimney=[
+ [124,'Beauty Melissa','Battle',`${afterLavaridge} • Potential Double Battle with Sawyer`,0],
+ [125,'Beauty Sheila','Battle',afterLavaridge,0],
+ [126,'Beauty Shirley','Battle',afterLavaridge,0],
+ [1,'Hiker Sawyer','First Battle',`${afterLavaridge} • Potential Double Battle with Melissa`,1],
+ [313,'Expert Shelby','First Battle',afterLavaridge,1],
+ ...[314,315,316,317].map((id,i)=>[id,'Expert Shelby',['First Rematch','Second Rematch','Third Rematch','Fourth Rematch Onwards'][i],null,i+2]),
+ ...[836,837,838,839].map((id,i)=>[id,'Hiker Sawyer',['First Rematch','Second Rematch','Third Rematch','Fourth Rematch Onwards'][i],null,i+2]),
+];
+for(const [id,alias,kind,condition,order] of openChimney)battles.push(['emerald','archive:'+id,42,alias,kind,condition,order]);
+
+for(const [game,id,alias,kind] of [
+ ['ruby sapphire',255,'Gentleman Tucker','Battle'],['emerald',255,'Gentleman Micah','Battle'],
+ ['ruby sapphire',119,'Lady Anette','Battle'],['emerald',119,'Lady Naomi','Battle'],
+ ['ruby sapphire emerald',641,'Young Couple Lea & Jed','Double Battle'],
+])battles.push([game,'archive:'+id,47,alias,kind,null,0]);
+
+const hideoutPatrols=[
+ ['ruby','Magma',[567,593,592,569,568,570]],
+ ['sapphire','Aqua',[2,28,27,4,3,5]],
+ ['emerald','Aqua',[2,27,3,192,193,4,28,5]],
+];
+for(const [game,faction,ids] of hideoutPatrols)for(const [i,id] of ids.entries()){
+ battles.push([game,'archive:'+id,faction==='Magma'?48:49,`Team ${faction} Grunt`,'Hideout Grunt Battle',null,i+1]);
+}
+
+const followupEmerald=[
+ [58,9,'Tuber Austina'],[59,9,'Tuber Gwen'],[65,9,'Tuber Simon'],[697,9,'Tuber Hailey'],[698,9,'Tuber Chandler'],
+ [292,13,'Pokéfan Victor'],[299,13,'Pokéfan Victoria'],[606,13,'Lass Vivi'],[312,13,'Expert Vicky'],
+ [503,28,'Cooltrainer Jazmyn'],[765,27,'Pokémon Breeder Myles'],[766,27,'Pokémon Breeder Pat'],
+];
+const winstrateOrder=new Map([[292,1],[299,2],[606,3],[312,4]]);
+for(const [id,venue,alias] of followupEmerald){
+ const order=winstrateOrder.get(id);
+ battles.push(['emerald','archive:'+id,venue,alias,'Battle',order?'The Winstrate family’s four battles must be fought consecutively.':null,order??0]);
+}
+
+const remakeHideoutPatrols=[
+ ['omega-ruby',48,'Team Magma Grunt',
+  ['6646d902a519bd91','1cb9fcebe068557d','292bd96971f5f312','431af3f00ce1b41d','6f6646c09912480f','e6990821d8c0498f'],
+  ['ca46f801e1d5e26a','624593aeb8b04349','d1a293c6164b679f','8eaa391964cbb540','f07de2801fc7671b'],
+  '2042059de7ec9978','4ace45082358cec7'],
+ ['alpha-sapphire',49,'Team Aqua Grunt',
+  ['45e8e983e6574318','21577f6c38c268c9','84d3e7f99549fd0b','11d0449e9e9b6920','1476541bd57c4b4c'],
+  ['d4728a7a7b0d99e0','46f5770405ae1484','94ddd5cd5d51df03','204d83596323a820','255c67daf22c171b','7d5509ea38e1d4f4'],
+  '66b53d19ef0afb7d','ce1ed69fd2428ff2'],
+];
+for(const [game,venue,alias,story,delta,horde,spaceHorde] of remakeHideoutPatrols){
+ for(const [i,id] of story.entries())battles.push([game,'reference:'+id,venue,alias,'Hideout Grunt Battle',null,i+1]);
+ battles.push([game,'reference:'+horde,venue,alias,'Horde Battle',null,story.length+1]);
+ for(const [i,id] of delta.entries())battles.push([game,'reference:'+id,venue,alias,'Delta Episode Battle',null,20+i]);
+ battles.push([game,'reference:'+spaceHorde,50,alias,'Delta Episode Horde Battle',null,30]);
+}
+// Pokéarth's version markers for these two solo opponents are reversed.
+battles.push(['omega-ruby','reference:407ded8783a3ad2c',46,'Team Magma Grunt','Battle',null,0]);
+battles.push(['alpha-sapphire','reference:03c3b3fc60b73875',46,'Team Aqua Grunt','Battle',null,0]);
+export const hoennReferenceEdition=id=>({
+ '407ded8783a3ad2c':'omega-ruby','03c3b3fc60b73875':'alpha-sapphire',
+})[id];
+
 const reviewed=new Map();
 for(const [editions,id,venue,alias,kind,condition,order,partyOrder,moves] of battles){
  const [key,area,path]=venues[venue];
@@ -1187,6 +1257,18 @@ const retired=new Set();
 for(const [editions,...ids] of retiredReferences)for(const game of editions.split(' '))for(const id of ids){
  retired.add(game+'|'+id);
 }
+// A verified edition-specific card already covers each of these Emerald parties.
+for(const id of ['6e82dbe7008496bc','5067ef0bbd52f933','e71e4c3619f5430d','4521be4222db3383','01910847d696668c',
+ '750a9ecd8d83588e','6bc22e71028a5114','2665c824ad7ab1aa','5ee53982acd95a85','5fa3f21af75fc1eb','016c6b883e5884ea',
+ '90dd369ea29880f2','81fcf695d2a93bb4','9fa2bc964e4add7b','a44746b7ce36b100','9a32aff0f5fde77b','aeedebc0f7e4ad44','3bd5f3971c9f1c7f']){
+ retired.add('emerald|'+id);
+}
+for(const id of ['cbe2677a1261cd02','7f79628ca8048bf2','235927a318269aaf','e0d4b75e9d51ef3d','37661efb8ac3862d',
+ '6194324d36f7dea1','f52e7216a30411fe','e893182a3f496909','ac65d664f248f1b2','f1c48aa2541487cf',
+ '90907d9cd982f04f','604488dfe0bd2c22','bcef587c90e6a611','d63cb92a8f511b97']){
+ retired.add('emerald|'+id);
+}
+for(const edition of ['ruby','sapphire'])retired.add(edition+'|748a45352b5c24be');
 
 export const hoennTrainerReview=(game,id)=>reviewed.get(game+'|'+id);
 export const retiredHoennReference=(game,id)=>retired.has(game+'|'+id);

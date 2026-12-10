@@ -84,11 +84,12 @@ function inspectBattle(row,game){
  }
  const trainer=titledTrainer(t.name,t.role);
  const slot=mon=>[mon.name,mon.level,trainerMoves(mon).map(move=>move.name)];
- const owners=[...new Set(t.team.map(mon=>mon.trainer).filter(Boolean))];
+ const owners=t.team.some(mon=>mon.trainer)?[...new Set(t.team.map(mon=>mon.trainer??trainer))]:[];
  const ownParty=t.team.filter(mon=>mon.trainer&&trainerKey(mon.trainer)===trainerKey(trainer));
  return {battle,trainer,location,locationKey:row.key,label:row.choiceLabel??battleLabel,starter:t.starter??null,
   source:source??t.source??null,party:t.team.map(slot),...(ownParty.length?{ownParty:ownParty.map(slot)}:{}),
-  ...(owners.length>1?{opponents:owners.join(' & ')}:{}),flags};
+  ...(owners.length>1?{opponents:owners.join(' & ')}:{}),
+  ...(t.alternateLocations?.length?{alternateLocations:t.alternateLocations}:{}),flags};
 }
 
 const editions=games.map(game=>{
@@ -148,8 +149,21 @@ const editions=games.map(game=>{
    if(locationId==='route42'&&trainer==='Fisher Chris/Tully')trainer='Fisher Tully';
    if(locationId==='cherrygrovecity'&&trainer==='???')trainer='Silver';
   }
+  if(['ruby','sapphire','emerald'].includes(game)){
+   if(locationId==='sstidal'&&trainer==='Gentleman Tucker/Micah')trainer='Gentleman Tucker';
+   if(locationId==='sstidal'&&trainer==='Lady Anette/Naomi')trainer='Lady Anette';
+   if(locationId==='route124'&&game!=='emerald'&&trainer==='Sis and Bro Lila & Roy')trainer='Sis and Bro Rita & Sam';
+   if(locationId==='route111'&&trainer==='Interviewer Gabby and Ty')trainer='Interviewer Gabby & Ty';
+  }
+  if((game==='omega-ruby'||game==='alpha-sapphire')&&['meteorfalls','southernisland'].includes(locationId)){
+   const pairedAdmin=trainer.match(/^(Tabitha|Courtney|Shelly|Matt) & Grunt$/)?.[1];
+   if(pairedAdmin){
+    const team=game==='omega-ruby'?'Team Magma':'Team Aqua';
+    trainer=`${team} Admin ${pairedAdmin} & ${team} Grunt`;
+   }
+  }
   const listed=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>
-   [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey)].includes(locationId));
+   [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey),...(row.alternateLocations??[]).map(areaKey)].includes(locationId));
   const signature=partyIdentity(party);
   const matches=listed.flatMap(row=>[row.party,row.ownParty].filter(team=>team&&partyIdentity(team)===signature));
   return {matches,reason:listed.length?'party differs':'trainer or venue does not match a visible card'};

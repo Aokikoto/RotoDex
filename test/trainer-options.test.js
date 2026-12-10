@@ -892,6 +892,26 @@ test('HGSS leaders reconcile the gym battle and scheduled rematch against city r
  const [menu]=card.components.at(-1).components;
  assert.deepEqual(menu.options.map(option=>option.label),['First Battle — Viridian Gym','Rematch — Fighting Dojo, Saffron City · Sunday night']);
 });
+test('Hoenn trainer results keep verified venues, rematch stages and faction-exclusive teams',()=>{
+ const shelby=trainerRecords('expert-shelby','emerald');
+ assert.deepEqual(shelby.map(row=>row.battleLabel),[
+  'First Battle — Mt. Chimney','First Rematch — Mt. Chimney','Second Rematch — Mt. Chimney',
+  'Third Rematch — Mt. Chimney','Fourth Rematch Onwards — Mt. Chimney',
+ ]);
+ assert.match(shelby[0].t.condition,/After visiting Lavaridge Town/);
+ assert.equal(trainerRecords('fisherman-ronald','ruby')[0].t.encounterLocation,'Hoenn Route 132');
+ assert.equal(trainerRecords('gentleman-tucker','emerald')[0].t.name,'Gentleman Micah');
+ assert.equal(trainerRecords('sis-and-bro-rita-sam','sapphire').length,5);
+ assert.deepEqual(choices([],'name','Austina').map(option=>option.name),['Cooltrainer Austina','Tuber Austina']);
+ for(const [edition,faction,ace] of [['omega-ruby','Magma','Weezing'],['alpha-sapphire','Aqua','Muk']]){
+  const key=`team-${faction.toLowerCase()}-grunt`;
+  const rows=trainerRecords(key,edition);
+  assert.ok(rows.some(row=>row.battleLabel===`Horde Battle — Team ${faction} Hideout`&&row.t.team.length===5));
+  assert.ok(rows.some(row=>row.key==='seafloor-cavern'&&row.t.team.length===1&&row.t.team[0].name===ace));
+  assert.ok(rows.every(row=>row.t.name.startsWith(`Team ${faction}`)));
+ }
+});
+
 test('trainer card without an available portrait keeps working navigation',()=>{
  const raw=trainerMessage('may','emerald',origin);
  delete raw.embeds[0].thumbnail;

@@ -118,6 +118,16 @@ Clair and Lance’s Dragon’s Den battle now appears once under each trainer an
 
 Johto remains open. The area parser reported 39 rows without a clear edition assignment and 91 unsupported rows. Among parties with published moves, Bulbapedia and Serebii still differ on whether Elder Li’s Hoothoot has Foresight in HeartGold and SoulSilver. The cards show Serebii’s documented set. [Bulbapedia’s Sprout Tower table](https://bulbapedia.bulbagarden.net/wiki/Sprout_Tower#Trainers) · [Serebii’s Sprout Tower table](https://www.serebii.net/pokearth/johto/4th/sprouttower.shtml)
 
+### Hoenn
+
+The follow-up matched 2,697 of 2,703 parsed playable party rows from 101 readable pages. All parsed Ruby, Sapphire and Emerald parties matched. The Southern Island source lists Steven’s Metang as the player’s ally and identifies Courtney or Matt and a grunt as the opponents. [Southern Island](https://bulbapedia.bulbagarden.net/wiki/Southern_Island#Trainers)
+
+Emerald’s Mt. Chimney trainers now show their battles and rematches at the summit after visiting Lavaridge Town. Ruby and Sapphire have Fisherman Ronald on Route 132 and Rita and Sam’s four Route 124 rematches. S.S. Tidal retains the original names Tucker and Anette and the Emerald names Micah and Naomi. The review retired 18 overlapping Emerald reference entries after confirming that the same teams already had cards with moves. [Mt. Chimney](https://bulbapedia.bulbagarden.net/wiki/Mt._Chimney#Trainers) · [Route 132](https://www.serebii.net/pokearth/hoenn/3rd/route132.shtml) · [Route 124](https://www.serebii.net/pokearth/hoenn/3rd/route124.shtml) · [S.S. Tidal](https://bulbapedia.bulbagarden.net/wiki/SS_Tidal#Trainers)
+
+The hideout patrols show each edition’s faction and ORAS distinguishes the first visit, horde fights and Delta Episode. The Seafloor Cavern’s solo Weezing belongs to Omega Ruby’s Magma Grunt and the solo Muk to Alpha Sapphire’s Aqua Grunt. Restored teams in Slateport and the Delta Episode hideout have confirmed species and levels. Their moves still need independent verification. [Team Magma Hideout](https://bulbapedia.bulbagarden.net/wiki/Team_Magma_Hideout#Trainers) · [Team Aqua Hideout](https://bulbapedia.bulbagarden.net/wiki/Team_Aqua_Hideout#Trainers) · [Seafloor Cavern](https://bulbapedia.bulbagarden.net/wiki/Seafloor_Cavern#Trainers) · [Slateport City](https://bulbapedia.bulbagarden.net/wiki/Slateport_City#Trainers)
+
+Hoenn remains open. The six unmatched party rows are the same three source conflicts in each remake. Pokéarth places Sheryl on Route 132 and lists different levels for one Pokémon each on David’s and Franklin’s teams. The audit also records ten move disagreements, 46 rows without a clear edition assignment, 154 unsupported trainer-table rows, and an unreadable Soaring in the Sky article. [David on Route 109](https://www.serebii.net/pokearth/hoenn/route109.shtml) · [Sheryl on Route 132](https://www.serebii.net/pokearth/hoenn/route132.shtml) · [Franklin on Route 133](https://www.serebii.net/pokearth/hoenn/route133.shtml)
+
 ## Refresh and audit
 
 Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.

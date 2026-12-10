@@ -357,6 +357,9 @@ def main():
             unreadable.append({'location':title,'status':status})
             continue
         for row in read_location(args.manifest.parent / filename, title, paths, issues):
+            if title == 'Southern_Island' and row[0] in {'omega-ruby', 'alpha-sapphire'} and row[2] == 'Steven':
+                issues['allied trainer party shown as context'] += 1
+                continue
             if len(row)>5 and row[5].get('unused'):
                 unused.append(row)
             else:

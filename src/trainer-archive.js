@@ -61,6 +61,8 @@ function legacyTrainerIndex(){
    if(/^(?:gold_silver|crystal|heartgold_soulsilver)$/.test(file)&&/^fisher(?:man)?-(?:chris|tully)$/.test(row[0])){
     keys.push('fisher-tully');
    }
+   if(file==='emerald'&&row[7]==='255')keys.push('gentleman-tucker');
+   if(file==='emerald'&&row[7]==='119')keys.push('lady-anette');
    if((hoenn||sinnoh)&&row[3]&&row[1].startsWith(row[3]+' '))keys.push(slug(row[1].slice(row[3].length+1)));
    if(unova?.alias)keys.push(slug(unova.alias));
    for(const key of new Set(keys.map(trainerClassKey))){const list=names.get(key)||[];list.push({file,row,kanto,frlgBlue});names.set(key,list);}

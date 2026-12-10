@@ -8,7 +8,7 @@ import {restoreTrainerMoves} from './trainer-team-moves.js';
 import {reviewedTrainerParties} from './reviewed-trainer-parties.js';
 import {kantoTrainerVenue,retiredKantoReference} from '../public/kanto-trainer-review.js';
 import {retiredJohtoReference} from '../public/johto-trainer-review.js';
-import {retiredHoennReference} from '../public/hoenn-trainer-review.js';
+import {hoennReferenceEdition,hoennTrainerReview,retiredHoennReference} from '../public/hoenn-trainer-review.js';
 import {retiredSinnohReference,sinnohTrainerReview} from '../public/sinnoh-trainer-review.js';
 import {retiredUnovaReference} from '../public/unova-trainer-review.js';
 import {retiredKalosReference} from '../public/kalos-trainer-review.js';
@@ -92,7 +92,8 @@ function trainerReferenceIndex(){
   if(kind==='Master Trainer Battle'&&matchesCuratedMaster(party,editions))continue;
   const exact=area.startsWith('Unova Route ')?editionByTrainer.get(editionKey(titledTrainer(rawName,rawRole),area,kind,
    readParty(party).map(([name,,level])=>[name,level]))):null;
-  for(const edition of editions){
+  const correctedHoennEdition=hoennReferenceEdition(entry[0]);
+  for(const edition of correctedHoennEdition?[correctedHoennEdition]:editions){
    if(duplicateLumioseMissions.has(entry[0]))continue;
    if((edition==='legends-za'||edition==='mega-dimension')&&/^Taunie\s*\/\s*Urbain(?: of Team MZ)?$/.test(rawName))continue;
    const reviewed=reviewedTrainerParties.get(entry[0])?.games.includes(edition);
@@ -111,12 +112,17 @@ function trainerReferenceIndex(){
    const alias=(isFrlg(edition)&&rawName==='Rival Blue')||kantoRival?'Blue':hoenn?hoennRivalNames[rawName]:
     kalosChampion?'Diantha':bdsp.has(edition)&&rawName==='Lucaian'?'Lucian':null;
    const row=alias?[entry[0],editions,alias,rawRole||'Rival',...entry.slice(4)]:entry;
+   const hoennPlace=hoennTrainerReview(edition,'reference:'+entry[0]);
    const [, ,name,role]=row;
    if(!rowsByEdition.has(edition))rowsByEdition.set(edition,[]);
    rowsByEdition.get(edition).push(row);
    if(!choicesByEdition.has(edition))choicesByEdition.set(edition,new Map());
    const names=choicesByEdition.get(edition);
    const aliases=new Set([lookupKey(name),lookupKey(titledTrainer(name,role))]);
+   const hoennAlias=hoennPlace?.alias;
+   const wrongHoennFaction=hoennAlias&&name.replace(/s$/,'')!==hoennAlias;
+   if(wrongHoennFaction)aliases.clear();
+   if(hoennAlias)aliases.add(lookupKey(hoennAlias));
    if(/(?:^|-)\b(?:scarlet|violet)$/.test(edition)){
     aliases.add(trainerLookupKey(name));
     aliases.add(trainerLookupKey(titledTrainer(name,role)));
@@ -143,7 +149,8 @@ function trainerReferenceIndex(){
 }
 
 export function referenceTrainerNames(game){
- return [...new Set((trainerReferenceIndex().rowsByEdition.get(game)??[]).map(([, ,name])=>lookupKey(name)))];
+ return [...new Set((trainerReferenceIndex().rowsByEdition.get(game)??[]).map(([id,,name])=>
+  lookupKey(hoennTrainerReview(game,'reference:'+id)?.alias??name)))];
 }
 
 export function referenceTrainerTitle(name,game){
@@ -160,6 +167,7 @@ function trainerRecord(row,game){
  const correction=reviewed?.games.includes(game)?reviewed:null;
  const kanto=kantoTrainerVenue(game,'reference:'+id);
  const sinnoh=sinnohTrainerReview(game,'reference:'+id);
+ const hoenn=hoennTrainerReview(game,'reference:'+id);
  const roster=correction?correction.party.map(([name,level])=>({name,level,moves:[]})):readMembers(party);
  const team=sinnoh?.partyOrder?.map(index=>roster[index])??roster;
  if(sinnoh?.partner){
@@ -180,9 +188,9 @@ function trainerRecord(row,game){
  const solitude=game==='legends-arceus'&&rawKind==='Path of Solitude';
  const mission=lumioseMissionBattles[id];
  const battleMaster=id==='33979ee73c6b3b81';
- const area=battleMaster?'Indigo Plateau, outside the Pokémon League':mission?.[0]??stage?.area??kanto?.area??sinnoh?.area??rawArea;
- const kind=battleMaster?'Battle Master Battle':league?.[0]??ingo?.[1]??stage?.kind??sinnoh?.kind??rawKind;
- const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion.':league?.[1]??ingo?.[2]??stage?.note??[...new Set([condition,sinnoh?.condition].filter(Boolean))].join(' • ');
+ const area=battleMaster?'Indigo Plateau, outside the Pokémon League':mission?.[0]??stage?.area??kanto?.area??sinnoh?.area??hoenn?.area??rawArea;
+ const kind=battleMaster?'Battle Master Battle':league?.[0]??ingo?.[1]??stage?.kind??sinnoh?.kind??hoenn?.kind??rawKind;
+ const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion.':league?.[1]??ingo?.[2]??stage?.note??[...new Set([condition,sinnoh?.condition,hoenn?.condition].filter(Boolean))].join(' • ');
  const nighttime=game==='legends-za'&&/^(?:(?:Infinite )?Z-A Royale|Rank [A-Z]) Battle$/.test(rawKind);
  const availability=nighttime?'Available in the nighttime battle zones.':'';
  const battleLabel=(towerTeam?'Rank 9 Singles':league?kind:trainerBattleKind(kind,note))+' — '+area;
@@ -190,16 +198,16 @@ function trainerRecord(row,game){
  const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league||ingo?battleLabel:
   gruntRoster?note+' — '+team.map(mon=>mon.name).join(' / '):
   mission?.[2]?battleLabel+' · '+mission[2]:note?battleLabel+' · '+note:battleLabel;
- return {key:battleMaster?'indigo-plateau':stage?.key??kanto?.key??sinnoh?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
-  t:{name,role:stage?.role??role,team,condition:[note,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward,source:sourceUrl,encounterLocation:area,
+ return {key:battleMaster?'indigo-plateau':stage?.key??kanto?.key??sinnoh?.key??hoenn?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
+  t:{name:hoenn?.alias&&name.replace(/s$/,'')!==hoenn.alias?hoenn.alias:name,role:stage?.role??role,team,condition:[note,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward,source:sourceUrl,encounterLocation:area,
    ...(battleMaster?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:
     ingo?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Ingo#Pokémon_Legends:_Arceus_2']}:
     solitude?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Path_of_Solitude']}:
-    kanto?{extraSources:kanto.sources}:sinnoh?{extraSources:sinnoh.sources}:{})},
+    kanto?{extraSources:kanto.sources}:sinnoh?{extraSources:sinnoh.sources}:hoenn?{extraSources:hoenn.sources}:{})},
   battle:'reference:'+id,battleLabel,choiceLabel,verified:true,...(correction?{reviewedParty:true}:{}),
   ...(mission?{battleAliases:['reference:'+mission[1]]}:{}),
   ...(leagueStage||towerTeam?{battleOrder:leagueStage??Number(towerTeam)+3}:
-   ingo||solitude?{battleOrder:ingo?.[0]??5}:sinnoh?.order?{battleOrder:sinnoh.order}:{})};
+   ingo||solitude?{battleOrder:ingo?.[0]??5}:(sinnoh?.order??hoenn?.order)?{battleOrder:sinnoh?.order??hoenn.order}:{})};
 }
 
 export const referenceTrainerBattles=(name,game)=>
