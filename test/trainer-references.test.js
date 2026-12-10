@@ -523,6 +523,15 @@ test('Lumiose uses published Hotel Z battles and correct Tarragon reward stages'
  assert.deepEqual(tarragon.map(row=>row.key),['racine-construction','quasartico-inc','quasartico-inc']);
  assert.deepEqual(tarragon.map(row=>row.t.team[0].level),[36,69,73]);
  assert.match(tarragon[1].choiceLabel,/Reward Match 4/);
+ const gwynn=trainerRecords('gwynn',game);
+ assert.equal(gwynn.length,6);
+ assert.equal(gwynn[1].t.encounterLocation,'Rouge Sector 6');
+ assert.equal(gwynn.find(row=>row.choiceLabel.startsWith('Side Mission 118')).key,'justice-dojo');
+ assert.match(gwynn[4].choiceLabel,/Reward Match 6/);
+ const philippe=trainerRecords('philippe',game);
+ assert.equal(philippe.length,4);
+ assert.equal(philippe[0].t.encounterLocation,'Bleu Sector 4');
+ assert.match(philippe[2].choiceLabel,/Reward Match 17/);
 });
 
 test('Legends Z-A and DLC opponents are searchable through the existing trainer menus',()=>{

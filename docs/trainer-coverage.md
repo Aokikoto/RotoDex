@@ -220,6 +220,8 @@ The follow-up matched all 456 parsed base-game parties and their detailed moves,
 
 The area parser assigns Hyperspace and later expansion side missions to Mega Dimension. The shared Lumiose manifest still includes nine unsupported trainer-table rows and one unsupported detailed party. [Mission list](https://bulbapedia.bulbagarden.net/wiki/Mission_(Legends:_Z-A)) · [Mega Dimension](https://bulbapedia.bulbagarden.net/wiki/Mega_Dimension)
 
+An additional character-table pass matched all ten Gwynn and Philippe parties and their moves. Gwynn’s Rouge Sector 6 battle, Justice Dojo side mission, and Royale appearances have separate entries. Philippe’s first encounter specifies Bleu Sector 4, and his fixed seventeenth reward match follows his two story battles. Both portrait URLs returned PNG images. [Gwynn](https://bulbapedia.bulbagarden.net/wiki/Gwynn) · [Philippe](https://bulbapedia.bulbagarden.net/wiki/Philippe)
+
 ### Mega Dimension
 
 The separate expansion build matched all 163 parsed parties and their detailed move sets across the area, character and Royale tables. It preserves the Hyperspace phases and Hyper Level parties, including full teams and individual owners in Multi Battles. [Mega Dimension](https://bulbapedia.bulbagarden.net/wiki/Mega_Dimension) · [Hyperspace Lumiose](https://bulbapedia.bulbagarden.net/wiki/Hyperspace_Lumiose) · [Infinite Z-A Royale](https://www.serebii.net/legendsz-a/z-aroyale/rankinfinity.shtml)
