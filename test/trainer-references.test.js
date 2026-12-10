@@ -61,6 +61,29 @@ test('Sinnoh trainer cards show daily venues and both restaurant opponents',()=>
  }
 });
 
+test('Unova trainers retain stadium schedules, League modes and the edition-exclusive gym',()=>{
+ for(const [game,levels] of [['black',[25,33,41,67]],['white',[25,33,41,67]],
+  ['black-2',[26,34,48,63]],['white-2',[26,34,48,63]]]){
+  const stadium=trainerRecords('smasher-elena',game);
+  assert.deepEqual(stadium.map(row=>row.t.team[0].level),levels);
+  assert.ok(stadium.every(row=>row.key==='nimbasa-city'&&row.battleLabel.endsWith(' — Small Court')&&
+   row.t.condition.includes('Sunday, Monday, Wednesday, Friday')));
+ }
+ for(const [game,exclusive] of [['black-2','bow entrance'],['white-2','stern entrance']]){
+  const iris=trainerRecords('iris',game);
+  assert.deepEqual(iris.map(row=>row.t.team[0].level),[57,61,76,81]);
+  assert.equal(iris.filter(row=>row.battleLabel.startsWith('Challenge Mode')).length,2);
+  assert.ok(iris.every(row=>row.verified&&row.key==='pokemon-league'&&row.t.team.every(mon=>mon.moves.length)));
+  const basement=trainerRecords('team-plasma-grunt',game).filter(row=>row.battleLabel.includes('Plasma Frigate, Route 21, B1F'));
+  assert.ok(basement.length&&basement.every(row=>row.battleLabel.includes(exclusive)));
+  assert.ok(!namesFor('trainer',game).includes('no-data'));
+ }
+ assert.deepEqual(trainerRecords('iris','black'),[]);
+ assert.deepEqual(trainerRecords('drayden','white'),[]);
+ assert.equal(trainerRecords('iris','white')[0].battleLabel,'Gym Battle — Opelucid Gym');
+ assert.equal(trainerRecords('drayden','black')[0].battleLabel,'Gym Battle — Opelucid Gym');
+});
+
 test('the references cover every main-series edition and DLC with valid source teams',()=>{
  for(const game of gameVersions)assert.ok(referenceTrainerCount(game)>0,game);
  for(const [id,editions,name,,area,kind,,,,team,source] of trainerEncounters){

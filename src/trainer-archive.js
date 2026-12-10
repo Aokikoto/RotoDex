@@ -31,6 +31,7 @@ import {kantoTrainerCitation} from '../public/kanto-trainer-review.js';
 import {johtoTrainerReview,retiredJohtoArchive} from '../public/johto-trainer-review.js';
 import {hoennTrainerReview} from '../public/hoenn-trainer-review.js';
 import {excludedSinnohArchive,sinnohTrainerReview} from '../public/sinnoh-trainer-review.js';
+import {excludedUnovaArchive,unovaTrainerReview} from '../public/unova-trainer-review.js';
 const sinnohParties=new Map([['diamond_pearl',new Map(diamond_pearl.map(row=>[row[7],row[6]]))],
  ['platinum',new Map(platinum.map(row=>[row[7],row[6]]))]]);
 const slug=s=>String(s??'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -44,7 +45,7 @@ function legacyTrainerIndex(){
   const names=index.get(game)||new Map();index.set(game,names);
   const locations=kantoByFile.get(file);
   for(const row of rows){
-   if(retiredJohtoArchive(game,file+':'+row[7])||excludedSinnohArchive(game,row[7]))continue;
+   if(retiredJohtoArchive(game,file+':'+row[7])||excludedSinnohArchive(game,row[7])||excludedUnovaArchive(game,file+':'+row[7]))continue;
    const kanto=locations?.get(row[7]);
    const frlgBlue=file==='firered_leafgreen'?frlgBlueArchiveBattle(row[7]):null;
    // Emerald's protagonist placeholders and Barry's Lv. 75 party are unused.
@@ -53,9 +54,11 @@ function legacyTrainerIndex(){
    if(locations&&!kanto&&row[4]==='Unused')continue;
    const hoenn=hoennTrainerReview(game,'archive:'+row[7]);
    const sinnoh=sinnohTrainerReview(game,'archive:'+row[7]);
+   const unova=unovaTrainerReview(game,file+':'+row[7]);
    const keys=kanto?.[3]?[row[0],slug(kanto[3]),...kanto[3].split(' & ').map(slug)]:[row[0]];
    if(frlgBlue)keys.push('blue');
    if((hoenn||sinnoh)&&row[3]&&row[1].startsWith(row[3]+' '))keys.push(slug(row[1].slice(row[3].length+1)));
+   if(unova?.alias)keys.push(slug(unova.alias));
    for(const key of new Set(keys.map(trainerClassKey))){const list=names.get(key)||[];list.push({file,row,kanto,frlgBlue});names.set(key,list);}
   }
  }
@@ -103,6 +106,7 @@ export function archiveNames(game){
  if(!records)return [];
  return [...records.keys()].filter(name=>records.get(name).some(record=>supportsVersion(record,game)&&
   (!record.frlgBlue||name==='blue')&&(!record.kanto?.[3]||name===record.row[0]||name===slug(record.kanto[3]))&&
+  (!unovaTrainerReview(game,record.file+':'+record.row[7])?.alias||name===trainerClassKey(record.row[0]))&&
   (!(hoennTrainerReview(game,'archive:'+record.row[7])||sinnohTrainerReview(game,'archive:'+record.row[7]))||name===trainerClassKey(record.row[0]))));
 }
 export function archiveTrainerTitle(name,game){
@@ -110,8 +114,9 @@ export function archiveTrainerTitle(name,game){
  const first=records.find(({file,row})=>archiveRole(file,row))||records[0];
  if(first?.frlgBlue)return titledTrainer(first.frlgBlue.alias,first.frlgBlue.role);
  if(first?.kanto?.[3])return first.kanto[3];
- const reviewed=first&&(johtoTrainerReview(game,first.file+':'+first.row[7])||hoennTrainerReview(game,'archive:'+first.row[7]));
- if(reviewed)return reviewed.alias;
+ const reviewed=first&&(johtoTrainerReview(game,first.file+':'+first.row[7])||hoennTrainerReview(game,'archive:'+first.row[7])||
+  unovaTrainerReview(game,first.file+':'+first.row[7]));
+ if(reviewed?.alias)return reviewed.alias;
  return first?titledTrainer(first.row[1],archiveRole(first.file,first.row)):null;
 }
 function archiveLookup(name,game){
@@ -179,6 +184,8 @@ export function archiveEncounterLabel(file,row,ordinal,count,game){
  if(sourceMatch)return {kind:sourceMatch.kind,area:sourceMatch.location,key:sourceMatch.locationKey,condition:sourceMatch.condition,verified:true,sources:sourceMatch.sources};
  const sinnoh=sinnohTrainerReview(game,'archive:'+id);
  if(sinnoh)return sinnoh;
+ const regionalUnova=unovaTrainerReview(game,file+':'+id);
+ if(regionalUnova)return regionalUnova;
  const area=location||'Location unverified';
  const rematch=rawName.match(/\brematch\s*(\d+)?/i);
  const namedPair=display.includes(' & ')?display.split(' & ').slice(1).join(' & '):null;
@@ -225,7 +232,7 @@ export function archivedBattles(name,game){
   const t={name:encounter.alias||display,role:encounter.role??(encounter.alias?null:archiveRole(file,row)),reward,team,
    condition,source,archive:true,...(encounter.starter?{starter:encounter.starter}:{}),
    ...(encounter.encounterLocation?{encounterLocation:encounter.encounterLocation}:{}),
-   ...(encounter.sources?{extraSources:encounter.sources}:{}),...(encounter.verified&&file==='black2_white2'?{extraSources:[row[0]==='benga'?(String(id)==='201'?'https://bulbapedia.bulbagarden.net/wiki/White_Treehollow':'https://bulbapedia.bulbagarden.net/wiki/Black_Tower'):'https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City',row[0]==='benga'?'https://www.serebii.net/black2white2/bswth/':'https://bulbapedia.bulbagarden.net/wiki/Battle_Subway']}: {})};
+   ...(encounter.sources?{extraSources:encounter.sources}:encounter.verified&&file==='black2_white2'?{extraSources:[row[0]==='benga'?(String(id)==='201'?'https://bulbapedia.bulbagarden.net/wiki/White_Treehollow':'https://bulbapedia.bulbagarden.net/wiki/Black_Tower'):'https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City',row[0]==='benga'?'https://www.serebii.net/black2white2/bswth/':'https://bulbapedia.bulbagarden.net/wiki/Battle_Subway']}: {})};
   const battleLabel=trainerBattleKind(encounter.kind,encounter.condition)+' — '+area;
   const window=encounter.callWindow;
   return {key:encounter.key||slug(area)||'unknown',v:{key:game,name:game},t,battle:'archive:'+file+':'+id,battleLabel,verified:encounter.verified,

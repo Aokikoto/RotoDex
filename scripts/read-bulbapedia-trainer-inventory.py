@@ -23,7 +23,8 @@ GAMES = {
     'gold and silver': 'gold silver', 'gold, silver, and crystal': 'gold silver crystal', 'crystal': 'crystal',
     'ruby and sapphire': 'ruby sapphire', 'emerald': 'emerald', 'firered and leafgreen': 'firered leafgreen',
     'diamond and pearl': 'diamond pearl', 'platinum': 'platinum', 'heartgold and soulsilver': 'heartgold soulsilver',
-    'black and white': 'black white', 'black 2 and white 2': 'black-2 white-2', 'x and y': 'x y',
+    'black and white': 'black white', 'black': 'black', 'white': 'white',
+    'black 2 and white 2': 'black-2 white-2', 'x and y': 'x y',
     'omega ruby and alpha sapphire': 'omega-ruby alpha-sapphire', 'sun and moon': 'sun moon',
     'ultra sun and ultra moon': 'ultra-sun ultra-moon', 'let\'s go, pikachu! and let\'s go, eevee!': 'lets-go-pikachu lets-go-eevee',
     'let\'s go, pikachu!': 'lets-go-pikachu', 'let\'s go, eevee!': 'lets-go-eevee',
@@ -47,6 +48,15 @@ GENERATION_REGIONS = {
     ('generation iii', 'kanto'): 'firered leafgreen', ('generation iii', 'hoenn'): 'ruby sapphire emerald',
     ('generation iv', 'johto'): 'heartgold soulsilver', ('generation vi', 'hoenn'): 'omega-ruby alpha-sapphire',
     ('generation iv', 'kanto'): 'heartgold soulsilver', ('generation vii', 'kanto'): 'lets-go-pikachu lets-go-eevee',
+}
+
+UNOVA_EXCLUSIVE_AREAS = {
+    **dict.fromkeys(('Unova_Route_10', 'Cold_Storage', "Challenger's_Cave"), 'black white'),
+    **dict.fromkeys((
+        'Unova_Route_20', 'Unova_Route_21', 'Unova_Route_22', 'Unova_Route_23',
+        'Castelia_Sewers', 'Clay_Tunnel', 'Floccesy_Town', 'Floccesy_Ranch', 'Plasma_Frigate',
+        'Reversal_Mountain', 'Relic_Passage', 'Seaside_Cave', 'Strange_House', 'Virbank_City', 'Virbank_Complex',
+    ), 'black-2 white-2'),
 }
 
 EDITION_MARKS = {
@@ -186,9 +196,10 @@ def read_location(file, title, paths, issues):
         issues['page without a Trainers heading'] += 1
         return
     for heading in encounter_headings:
-        directories = {0: REGION_DEFAULTS.get(region)}
+        directories = {0: UNOVA_EXCLUSIVE_AREAS.get(title) if region == 'unova' else REGION_DEFAULTS.get(region)}
         floors = {}
         voyages = {}
+        segments = {}
         rank = int(heading.tag[1:])
         area = title.replace('_', ' ')
         for element in heading.itersiblings():
@@ -199,6 +210,7 @@ def read_location(file, title, paths, issues):
                 directories = {level: games for level, games in directories.items() if level < depth}
                 floors = {level: label for level, label in floors.items() if level < depth}
                 voyages = {level: label for level, label in voyages.items() if level < depth}
+                segments = {level: label for level, label in segments.items() if level < depth}
                 section = re.sub(r'^pokémon[: ]+', '', text(element).lower())
                 if section.startswith('generation '):
                     directories[depth] = GENERATION_REGIONS.get((section, region))
@@ -206,6 +218,15 @@ def read_location(file, title, paths, issues):
                     directories[depth] = GAMES[section]
                 if re.fullmatch(r'(?:B?\d+F(?: \d+)?|Deck)', text(element)):
                     floors[depth] = text(element)
+                if title == 'Plasma_Frigate':
+                    hall = re.fullmatch(r'(B1F)(B2|W2) (\([^)]+\))', text(element))
+                    if hall:
+                        directories[depth] = EDITION_MARKS[hall[2]]
+                        floors[depth] = hall[1]+' '+hall[3]
+                    elif depth == rank+1:
+                        segments[depth] = text(element)
+                    elif depth == rank+2 and depth not in floors:
+                        floors[depth] = text(element)
                 if area == 'SS Aqua' and section in ('first voyage','olivine city to vermilion city','vermilion city to olivine city'):
                     voyages[depth] = text(element)
                 continue
@@ -243,7 +264,8 @@ def read_location(file, title, paths, issues):
                     games=exact
                 for game in games:
                     voyage = voyages[max(voyages)] if voyages else None
-                    detail = {k:v for k,v in {'floor':floor,'voyage':voyage,**details}.items() if v and k!='rematches'}
+                    segment = segments[max(segments)] if segments else None
+                    detail = {k:v for k,v in {'floor':floor,'voyage':voyage,'segment':segment,**details}.items() if v and k!='rematches'}
                     yield [game, area, trainer, party, source, detail] if detail else [game, area, trainer, party, source]
 
 
