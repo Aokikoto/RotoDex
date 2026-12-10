@@ -78,7 +78,7 @@ export function trainerRecords(name,game){
  const q=trainerLookupKey(name),g=game?group(normalize(game)):'',matches=[];
  if(!trainerBattlesInEdition(q,game))return [];
  for(const [key,guide] of Object.entries(guides))for(const v of guide.versions)if(!g||g===v.key||game===v.key)for(const a of v.areas)for(const t of a.trainers??[]){
-  if(curatedTrainerKey(t)!==q||(t.location&&t.location!==key))continue;
+  if((curatedTrainerKey(t)!==q&&!t.alternateTrainers?.includes(q))||(t.location&&t.location!==key))continue;
   const areaSlug=String(a.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   const battle=[key,String(t.order??0),areaSlug].join(':');
   const battleLabel=(t.order!=null?'Battle '+t.order+' — ':'')+a.name+(areaSlug.startsWith(normalize(key))||areaSlug===normalize(label(key).replace(/^(Hoenn|Sinnoh|Unova|Kanto|Johto|Alola|Kalos|Galar|Paldea) /i,''))?'':' · '+label(key));

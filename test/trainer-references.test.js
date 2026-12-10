@@ -400,6 +400,32 @@ test('Paldea trainers preserve starter, academy edition, tournament progression 
  ]);
 });
 
+test('Kitakami story stages, clan battles and Mochi Mayhem pairings retain the published teams',()=>{
+ for(const game of ['the-teal-mask-scarlet','the-teal-mask-violet']){
+  const kieran=trainerRecords('kieran',game);
+  assert.equal(kieran.length,11);
+  assert.deepEqual(kieran.slice(0,6).map(row=>row.t.team[0].level),[12,59,15,62,22,64]);
+  assert.match(kieran[9].choiceLabel,/Fifth Battle \(After The Way Home\).*Dreaded Den/);
+  assert.match(kieran[10].choiceLabel,/Mochi Mayhem Multi Battle Partner/);
+  const carmine=trainerRecords('carmine',game);
+  assert.equal(carmine.length,10);
+  assert.deepEqual(carmine.slice(4,6).map(row=>[row.t.encounterLocation,row.t.team.at(-1).name]),[
+   ['Crystal Pool','Poltchageist'],['Crystal Pool','Sinistcha'],
+  ]);
+  const pair=trainerRecords('penny',game);
+  assert.equal(pair.length,1);
+  assert.deepEqual(trainerRecords('arven',game),pair);
+  assert.deepEqual(pair[0].t.team.map(mon=>mon.trainer),['Arven','Arven','Arven','Penny','Penny','Penny']);
+  assert.equal(trainerRecords('muramasa',game)[0].t.team.at(-1).name,'Kingambit');
+  assert.match(trainerRecords('muramasa',game)[0].t.condition,/Defeat the other seven/);
+  assert.deepEqual(trainerRecords('onare',game).map(row=>row.t.team.at(-1).level),[65,65,69]);
+  assert.match(trainerRecords('perrin',game)[0].t.condition,/150 Pokémon/);
+ }
+ const search=name=>nativeChoices('trainer',[{name:'game',value:'bundle-sv'},{name:'name',value:name,focused:true}]);
+ assert.deepEqual(search('yukito'),[{name:'Yukito & Hideko',value:'yukito-hideko'}]);
+ assert.deepEqual(search('shige'),[{name:'Shige & Aya',value:'shige-aya'}]);
+});
+
 test('Legends Z-A and DLC opponents are searchable through the existing trainer menus',()=>{
  const choices=nativeChoices('trainer',[{name:'game',value:'bundle-za'},{name:'name',value:'Jacinthe',focused:true}]);
  assert.ok(choices.some(choice=>choice.value==='jacinthe'));

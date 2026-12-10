@@ -73,6 +73,7 @@ function curatedTrainerLabels(versions){
 function trainerTitle(key,versions,entry,primary=false){
  if(entry?.roles.size>1&&!primary)return entry.name+' — '+[...entry.roles].join(' / ');
  if(entry?.roles.size)return titledTrainer(entry.name,[...entry.roles][0]);
+ if(entry?.name.includes(' & '))return entry.name;
  for(const game of versions){
   const title=archiveTrainerTitle(key,game)||modernArchiveTitle(key,game)||referenceTrainerTitle(key,game)||facilityTrainerTitle(key,game);
   if(title)return title;

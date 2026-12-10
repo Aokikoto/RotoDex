@@ -117,6 +117,16 @@ const primaryAliases={
  'team-star-eri':'eri','team-star-boss-eri':'eri',
  mimoza:'miriam',rehooru:'raifort',sawaro:'saguaro',seiji:'salvatore',taimu:'tyme',jinia:'jacq',
  'team-star-member-inugaya':'harrington',inugaya:'harrington','team-star-member-tanaka':'carmen',tanaka:'carmen',
+ suguri:'kieran',zeiyu:'carmine',sazare:'perrin',nea:'onare','o-nare':'onare','glitterati-onare':'onare',
+ 'pokémon-trainer-kieran':'kieran','pokemon-trainer-kieran':'kieran','bb-league-champion-kieran':'kieran',
+ 'pokémon-trainer-carmine':'carmine','pokemon-trainer-carmine':'carmine','photographer-perrin':'perrin',
+ 'shige-and-aya':'shige-aya',shige:'shige-aya',aya:'shige-aya',
+ 'pokemon-trainer-shige':'shige-aya','pokémon-trainer-shige':'shige-aya',
+ 'pokemon-trainer-aya':'shige-aya','pokémon-trainer-aya':'shige-aya',
+ 'yukito-and-hideko':'yukito-hideko',yukito:'yukito-hideko',hideko:'yukito-hideko',
+ 'grandfather-yukito':'yukito-hideko','grandpa-yukito':'yukito-hideko',
+ 'grandmother-hideko':'yukito-hideko','grandma-hideko':'yukito-hideko',gfather:'yukito-hideko',ggmother:'yukito-hideko',
+ kunitua:'kunitsuna',munetika:'munechika',kanemitu:'kanemitsu',kotetu:'kotetsu',
 };
 export const trainerClassKey=key=>key.replace(/^cool-trainer(?=-|$)/,'cooltrainer')
  .replace(/^(pokefan|swimmer|cooltrainer)[mf](?=-)/,'$1');
