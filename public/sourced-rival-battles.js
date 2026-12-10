@@ -698,7 +698,7 @@ const catalog=[
  ["Maxie", "emerald",[
   [1,"mt-chimney","Mt. Chimney","First Battle",null,null,2000,[["Mightyena",24,"Intimidate",null,"Sand-Attack|Bite|Odor Sleuth|Roar"],["Zubat",24,"Inner Focus",null,"Supersonic|Astonish|Bite|Wing Attack"],["Camerupt",25,"Magma Armor",null,"Tackle|Ember|Magnitude|Focus Energy"]],"https://bulbapedia.bulbagarden.net/wiki/Maxie#First_battle_2",null,"Team Magma Boss"],
   [2,"team-magma-hideout","Magma Hideout","Rival Battle",null,null,3120,[["Mightyena",37,"Intimidate",null,"Roar|Swagger|Scary Face|Take Down"],["Crobat",38,"Inner Focus",null,"Bite|Wing Attack|Confuse Ray|Air Cutter"],["Camerupt",39,"Magma Armor",null,"Take Down|Amnesia|Rock Slide|Earthquake"]],"https://bulbapedia.bulbagarden.net/wiki/Maxie#Second_battle_2",null,"Team Magma Boss"],
-  [3,"mossdeep-city","Mossdeep Space Center","Double Battle with Tabitha",null,null,5120,[["Mightyena",42,"Intimidate",null,"Swagger|Scary Face|Take Down|Taunt"],["Crobat",43,"Inner Focus",null,"Wing Attack|Confuse Ray|Air Cutter|Mean Look"],["Camerupt",44,"Magma Armor",null,"Take Down|Amnesia|Rock Slide|Earthquake"]],"https://bulbapedia.bulbagarden.net/wiki/Maxie#Third_battle",null,"Team Magma Boss"],
+  [3,"mossdeep-space-center","Mossdeep Space Center","Multi Battle","Steven Stone partners with the player against Maxie and Tabitha after the Mossdeep Gym battle.",null,5120,[["Mightyena",42,"Intimidate",null,"Swagger|Scary Face|Take Down|Taunt","Maxie"],["Crobat",43,"Inner Focus",null,"Wing Attack|Confuse Ray|Air Cutter|Mean Look","Maxie"],["Camerupt",44,"Magma Armor",null,"Take Down|Amnesia|Rock Slide|Earthquake","Maxie"],["Camerupt",36,"Magma Armor",null,"Focus Energy|Take Down|Amnesia|Rock Slide","Tabitha"],["Mightyena",38,"Intimidate",null,"Roar|Swagger|Scary Face|Take Down","Tabitha"],["Golbat",40,"Inner Focus",null,"Bite|Wing Attack|Confuse Ray|Air Cutter","Tabitha"]],"https://bulbapedia.bulbagarden.net/wiki/Maxie#Third_battle",null,"Team Magma Boss"],
  ]],
  ["Maxie", "omega-ruby",[
   [1,"mt-chimney","Mt. Chimney","First Battle",null,null,4320,[["Mightyena",25,"Intimidate",null,"Roar|Snarl|Swagger|Assurance"],["Golbat",25,"Inner Focus",null,"Wing Attack|Confuse Ray|Air Cutter|Swift"],["Camerupt",27,"Solid Rock",null,"Flame Burst|Amnesia|Lava Plume|Earth Power"]],"https://bulbapedia.bulbagarden.net/wiki/Maxie#First_battle_3",null,"Team Magma Boss"],
@@ -803,6 +803,8 @@ export const sourcedRivalBattles=catalog.flatMap(([name,versions,rows])=>{
   condition:[starter?'Player chose '+starter:null,note].filter(Boolean).join(' • '),
   ...(pokearth?{extraSources:[pokearth]}:{}),
   ...(location==='rustboro-city'?{alternateLocations:['hoenn-route-104']}:{}),
-  team:party.map(([name,level,ability,heldItem,moves])=>({name,level,ability,heldItem,moves:moves.split('|').map(name=>({name}))})),
+  team:party.map(([name,level,ability,heldItem,moves,trainer])=>({
+   name,level,ability,heldItem,moves:moves.split('|').map(name=>({name})),...(trainer?{trainer}:{}),
+  })),
  }));
 });

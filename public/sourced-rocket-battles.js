@@ -1,3 +1,5 @@
+import {publishedTrainerBattles} from './published-trainer-battles.js';
+
 // Published releases, encounter order and teams, including the original unnamed counterparts.
 // Each team entry records species, level, ability, held item, moves and partner ownership when relevant.
 const catalog=[
@@ -22,12 +24,4 @@ const catalog=[
  ["proton","heartgold soulsilver",2,"radio-tower","Goldenrod Radio Tower, 4F","Proton","Team Rocket Executive","Rematch",null,1320,[["Golbat",28,"Inner Focus",null,"Wing Attack|Confuse Ray|Leech Life|Bite"],["Weezing",33,"Levitate",null,"Sludge|Double Hit|SmokeScreen|Smog"]],"https://bulbapedia.bulbagarden.net/wiki/Proton#Second_battle_2","https://www.serebii.net/pokearth/johto/radiotower.shtml","https://archives.bulbagarden.net/media/upload/8/8f/Spr_HGSS_Proton.png"],
 ];
 
-export const sourcedRocketBattles=catalog.map(([
- trainerKey,editions,order,location,area,name,role,battleKind,condition,reward,party,source,pokearth,portrait
-])=>({
- trainerKey,games:editions.split(' '),order,location,area,encounterLocation:area,name,role,battleKind,condition,reward,
- source,extraSources:[pokearth],portrait,sourcedRival:true,
- team:party.map(([name,level,ability,heldItem,moves,trainer])=>({
-  name,level,ability,heldItem,moves:moves.split('|').map(name=>({name})),...(trainer?{trainer}:{}),
- })),
-}));
+export const sourcedRocketBattles=publishedTrainerBattles(catalog);

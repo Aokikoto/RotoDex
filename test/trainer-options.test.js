@@ -8,6 +8,7 @@ import {trainerSprite} from '../src/trainer-sprites.js';
 import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
 import {sourcedRivalBattles} from '../public/sourced-rival-battles.js';
 import {sourcedRocketBattles} from '../public/sourced-rocket-battles.js';
+import {sourcedHoennAdminBattles} from '../public/sourced-hoenn-admin-battles.js';
 const origin='https://example.com',owner='123456789012345678';
 const base=[{name:'game',value:'emerald'},{name:'name',value:'may'}];
 const choices=(options,name,value='')=>nativeChoices('trainer',[...options,{name,value,focused:true}]);
@@ -451,6 +452,45 @@ test('Rocket Warehouse admins and Archer’s three Kanto fights have accurate ro
   const records=trainerRecords(battle.trainerKey,game);
   assert.equal(records.filter(r=>r.t.order===battle.order&&r.key===battle.location).length,1);
  }
+});
+
+test('Hoenn admin records follow the opposing edition and include the complete encounter sequence',async()=>{
+ const editions=['ruby','sapphire','emerald','omega-ruby','alpha-sapphire'];
+ const expected={tabitha:[2,0,3,3,0],courtney:[2,0,0,5,0],shelly:[0,2,2,0,3],matt:[0,2,1,0,5]};
+ for(const [name,counts] of Object.entries(expected)){
+  for(const [i,game] of editions.entries()){
+   const records=trainerRecords(name,game);
+   assert.equal(records.length,counts[i],game+' '+name);
+   assert.ok(records.every(record=>record.t.team.every(mon=>mon.moves.length)&&record.t.portrait&&record.verified));
+   assert.deepEqual(records.map(record=>record.t.order),Array.from({length:counts[i]},(_,i)=>i+1));
+  }
+  const role=['tabitha','courtney'].includes(name)?'magma':'aqua';
+  assert.deepEqual(choices([],'name',role+'-admin-'+name),[
+   {name:'Team '+role[0].toUpperCase()+role.slice(1)+' Admin '+name[0].toUpperCase()+name.slice(1),value:name},
+  ]);
+ }
+ for(const name of ['shelly','matt']){
+  const unrelated=await browseTrainer(name+'-other-trainers');
+  assert.ok(trainerMenu(unrelated,'Choose a game').options.every(row=>!['bundle-rs','bundle-emerald','bundle-oras'].includes(row.value)));
+ }
+ for(const battle of sourcedHoennAdminBattles){
+  const [game]=battle.games;
+  assert.deepEqual(trainerRecords(battle.trainerKey,game)[battle.order-1].t.team,battle.team);
+ }
+ const courtney=await chooseTrainerOption(await browseTrainer('courtney'),'Choose a game','bundle-oras');
+ const battles=trainerMenu(courtney,'Choose a battle').options;
+ assert.deepEqual(battles.map(row=>row.label),[
+  'Multi Battle — Southern Island','Rematch — Mt. Pyre','Third Battle — Team Magma Hideout',
+  'Delta Episode Battle — Petalburg City','Delta Episode Multi Battle — Mossdeep Space Center',
+ ]);
+ const finale=await chooseTrainerOption(courtney,'Choose a battle',battles.at(-1).value);
+ assert.match(headline(finale),/Courtney Mega Evolves Camerupt/);
+ assert.match(JSON.stringify(finale.components),/Weezing • Lv\. 51.*\*\*Trainer:\*\* Team Magma Grunt/);
+ assert.equal(trainerMenu(finale,'Choose your starter'),undefined);
+ const maxie=trainerRecords('maxie','emerald').at(-1);
+ const tabitha=trainerRecords('tabitha','emerald').at(-1);
+ assert.deepEqual(maxie.t.team,tabitha.t.team);
+ assert.deepEqual(tabitha.t.team.map(mon=>mon.trainer),['Maxie','Maxie','Maxie','Tabitha','Tabitha','Tabitha']);
 });
 test('starter alone preserves the selection across locations',async()=>{
  const filters={starter:'treecko'};

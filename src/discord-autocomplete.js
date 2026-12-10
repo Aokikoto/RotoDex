@@ -107,7 +107,8 @@ function allTrainerChoices(query){
  let lookup=query;
  try{lookup=trainerLookupKey(query);}catch{ /* Partial trainer names can include punctuation. */ }
  const exact=clean(lookup);
- const matches=matchingChoices([...trainerDirectory.keys()],lookup,key=>trainerDirectory.get(key));
+ const keys=exact!==clean(query)&&trainerDirectory.has(lookup)?[lookup]:[...trainerDirectory.keys()];
+ const matches=matchingChoices(keys,lookup,key=>trainerDirectory.get(key));
  matches.sort((a,b)=>Number(clean(b.value)===exact)-Number(clean(a.value)===exact));
  const names=new Set();
  return matches.filter(choice=>{

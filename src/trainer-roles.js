@@ -60,10 +60,13 @@ const primaryTitles={
  giovanni:'Team Rocket Boss Giovanni',
  archer:'Team Rocket Executive Archer',ariana:'Team Rocket Executive Ariana',petrel:'Team Rocket Executive Petrel',
  proton:'Team Rocket Executive Proton','team-rocket-admin':'Team Rocket Admin',
+ tabitha:'Team Magma Admin Tabitha',courtney:'Team Magma Admin Courtney',
+ shelly:'Team Aqua Admin Shelly',matt:'Team Aqua Admin Matt',
 };
 // These story characters share a name with unrelated route or facility trainers.
+const hoennAdminGames=['bundle-rs','bundle-emerald','bundle-oras'];
 const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],larry:['bundle-sv'],trace:['bundle-lgpe'],
- ariana:['bundle-gsc','bundle-hgss']};
+ ariana:['bundle-gsc','bundle-hgss'],shelly:hoennAdminGames,matt:hoennAdminGames};
 const sharedNameSuffix='-other-trainers';
 const primaryAliases={
  'rival-barry':'barry','gym-leader-larry':'larry','elite-four-larry':'larry','rival-trace':'trace','rival-silver':'silver',
@@ -80,18 +83,23 @@ const primaryAliases={
  'executive-archer':'archer','executive-ariana':'ariana','executive-petrel':'petrel','executive-proton':'proton',
  'team-rocket-executive-archer':'archer','team-rocket-executive-ariana':'ariana','team-rocket-executive-petrel':'petrel',
  'team-rocket-executive-proton':'proton','team-rocket-admin-archer':'archer','pokemon-trainer-archer':'archer',
+ 'magma-admin-tabitha':'tabitha','team-magma-admin-tabitha':'tabitha',
+ 'magma-admin-courtney':'courtney','team-magma-admin-courtney':'courtney',
+ 'aqua-admin-shelly':'shelly','team-aqua-admin-shelly':'shelly','aqua-admin-matt':'matt','team-aqua-admin-matt':'matt',
 };
 export const preferredTrainerKey=key=>Object.hasOwn(primaryAliases,key)?primaryAliases[key]:key;
 export const trainerLookupKey=value=>preferredTrainerKey(normalize(String(value??'').replace(/\s*&\s*/g,' ')));
 export const curatedTrainerKey=t=>trainerLookupKey(t.trainerKey??t.name);
 
-// The opposing faction's leader is an ally in these editions. Published
-// character tables list their playable opposing battles in the other game.
-const allyEditions={archie:['ruby','omega-ruby'],maxie:['sapphire','alpha-sapphire']};
+// These character profiles have no playable opposing fights in the listed editions.
+const nonBattleEditions={
+ archie:['ruby','omega-ruby'],maxie:['sapphire','alpha-sapphire'],tabitha:['sapphire','alpha-sapphire'],
+ courtney:['sapphire','emerald','alpha-sapphire'],shelly:['ruby','omega-ruby'],matt:['ruby','omega-ruby'],
+};
 // Johto's six class-only slots are now indexed by their documented counterparts.
 const johtoExecutiveSlots=new Set(['executivem','executivef','rocket-executive']);
 const originalJohto=new Set(['gold','silver','crystal']);
-export const trainerBattlesInEdition=(name,game)=>!(Object.hasOwn(allyEditions,name)&&allyEditions[name].includes(game))&&
+export const trainerBattlesInEdition=(name,game)=>!(Object.hasOwn(nonBattleEditions,name)&&nonBattleEditions[name].includes(game))&&
  !(originalJohto.has(game)&&johtoExecutiveSlots.has(name));
 
 export function trainerRecordKey(key){

@@ -134,7 +134,7 @@ export function renderTrainerRecords(matches,game,origin,page,emojiIds){
  const pageLabel=t.roster?'Page':'Battle';
  const callTime=callWindow?'**Pokégear call window** · '+callWindow.day+' '+callWindow.period+' ('+callWindow.hours+' in-game)':'';
  const learned=t.team.some(mon=>mon.learnset)&&!t.condition?.includes('derived from level-up learnsets')?'Some moves derived from level-up learnsets':null;
- const location=t.sourcedRival&&key.startsWith('hoenn-route-')?'Hoenn '+t.encounterLocation:
+ const location=t.sourcedRival&&key.startsWith('hoenn-route-')&&/^Route /i.test(t.encounterLocation)?'Hoenn '+t.encounterLocation:
   t.encounterLocation||(t.archive?(battleLabel.split(' — ').slice(1).join(' — ')||'Archive record'):label(key));
  const description=[gameLabel+' • '+location,'**'+shownLabel+'**',callTime,t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition,learned,pageLabel+' '+(index+1)+' of '+matches.length].filter(Boolean).join('\n');
  const result=response(titledTrainer(t.name,t.role),description,[],{url:href(origin,'location',key),footer:{text:(t.roster?'RotoDex • Trainer rosters':'RotoDex • Trainer battles')+(t.archive?' • ROM archive':'')}});
