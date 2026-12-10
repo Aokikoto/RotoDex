@@ -310,6 +310,8 @@ def read_location(file, title, paths, issues):
         default_games = UNOVA_EXCLUSIVE_AREAS.get(title) if region == 'unova' else REGION_DEFAULTS.get(region)
         if region == 'alola':
             default_games = ALOLA_AREA_EDITIONS.get(title)
+        if region == 'johto' and title == 'Johto_Route_47':
+            default_games = 'heartgold soulsilver'
         if region == 'lumiosecity' and title in KALOS_LUMIOSE_TABLES:
             default_games = 'x y'
         sevii = region == 'kanto' and title in SEVII_LOCATIONS
@@ -443,6 +445,9 @@ def main():
     for title, filename, paths, status in catalog:
         if title == 'Galactic_Warehouse' and any(name=='Team_Galactic_HQ' and status=='ok' for name,_,_,status in catalog):
             continue  # This redirects to the same article and repeats both venues.
+        if title == 'Rocket_Hideout' and paths[0].split('/')[2] == 'johto':
+            # This article covers the Celadon hideout. Johto's Mahogany base has its own Team_Rocket_HQ entry.
+            continue
         if status != 'ok':
             unreadable.append({'location':title,'status':status})
             continue

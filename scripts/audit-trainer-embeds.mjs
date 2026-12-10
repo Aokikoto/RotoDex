@@ -172,6 +172,13 @@ const editions=games.map(game=>{
  }
  function matchingParties(location,trainer,party,details){
   const locationId=areaKey(location);
+  if(locationId==='teamrockethq'&&['gold','silver','crystal','heartgold','soulsilver'].includes(game)){
+   const opponent=trainer==='Rocket Executive'?'Team Rocket Executive':trainer;
+   const matches=visible.filter(row=>row.locationKey==='team-rocket-hq'&&(!details?.floor||row.location.endsWith(details.floor))&&
+    (identity(row.trainer)===identity(opponent)||trainer==='Ariana & Grunt'&&row.opponents==='Team Rocket Executive Ariana & Team Rocket Grunt'))
+    .map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));
+   if(matches.length)return {matches,reason:'party differs'};
+  }
   if(unova&&locationId==='nimbasacity'&&trainer==='Nate & Rosa'){
    const matches=visible.filter(row=>row.locationKey==='nimbasa-city'&&row.label.startsWith('Multi Battle Partner')&&
     ['Nate','Rosa'].includes(row.trainer.replace(/^Pokémon Trainer /,''))).map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));

@@ -764,6 +764,13 @@ const venues=[
 ];
 
 const retiredReferences=[
+ ["gold silver crystal","55c4461a06a4739b","95ea9d0416ff100e"], // Mt. Mortar’s Karate King is documented under one lookup.
+ ["heartgold soulsilver","92de0f0836a33988"],
+ ["gold silver","139cd5ea9c89b561","a258dacd6ea51b36","547677bb48a0ceb5","57c65e34ce9e9df5","2ddd99200bcbc610",
+  "8b369c1780b87e51","d645fd8d837f9b78","53f8295f636ec3b5","d5cba11b4ceddf9b","41aaefecc6f6a938","5d9770fa8bd2965a"],
+ ["crystal","71dfb22393d68042","6538d541622d44da","2580e624077a8c3d","55a6f4aa2a56a1bf","cfddab032d6467ac",
+  "b6bfdb9e0a903630","5cd5ad24d2512ba1","394d049d874575c7","0cfb98906af8a39e","167a11980d023603","58886cc698ab5068"],
+ ["heartgold soulsilver","cae748e99f0fe201","e174d5a49c874f8f","6992b9f28d0d8824"],
  // The last Crystal Huey rematch has two level 38 Pokémon in the Lighthouse table.
  ["crystal","21549dd423b2f7d9"],
  // The Dragon's Den opponent teams are already present together in the Multi Battle.
@@ -777,6 +784,9 @@ const retiredReferences=[
 ];
 
 const retiredArchiveBattles=[
+ ["gold silver","gold_silver:Super Nerd 3","gold_silver:Super Nerd 4","gold_silver:Super Nerd 5"],
+ ["crystal","crystal:Super Nerd 3","crystal:Super Nerd 4","crystal:Super Nerd 5"],
+ ["heartgold soulsilver","heartgold_soulsilver:473","heartgold_soulsilver:474","heartgold_soulsilver:475"],
  ["crystal","crystal:Blackbelt 1","crystal:Blackbelt 3","crystal:Juggler 4","crystal:Juggler 5","crystal:Juggler 6","crystal:PokefanM 10","crystal:PokefanM 11","crystal:Twins 3"],
  ["gold silver","gold_silver:Twins 3"],
  ["heartgold soulsilver","heartgold_soulsilver:426","heartgold_soulsilver:436","heartgold_soulsilver:437","heartgold_soulsilver:438","heartgold_soulsilver:439","heartgold_soulsilver:454","heartgold_soulsilver:455","heartgold_soulsilver:527","heartgold_soulsilver:610","heartgold_soulsilver:611"],
@@ -787,6 +797,30 @@ for(const [games,id,venue,alias,kind,condition,order,partyOrder] of battles){
  const [key,area,path]=venues[venue];
  const sources=['https://bulbapedia.bulbagarden.net/wiki/'+path];
  for(const game of games.split(' '))encounters.set(game+'|'+id,{key,area,encounterLocation:area,alias,kind,condition,order,partyOrder,sources,verified:true});
+}
+const rocketGrunt='Team Rocket Grunt';
+const statueGuard='Triggered by a Persian statue until the security switch is turned off.';
+const headquarters=[
+ ['B1F','GruntM 16','216',rocketGrunt],
+ ['B1F','Scientist 3','470','Scientist Jed','Scientist Gregg'],
+ ['B1F','GruntM 20','223',rocketGrunt,rocketGrunt,statueGuard],
+ ['B1F','GruntM 21','224',rocketGrunt,rocketGrunt,statueGuard],
+ ['B2F','GruntM 19','220',rocketGrunt],
+ ['B2F','GruntM 17','218',rocketGrunt],
+ ['B2F','GruntM 18','219',rocketGrunt],
+ ['B3F','GruntF 5','404',rocketGrunt],
+ ['B3F','GruntM 28','222',rocketGrunt],
+ ['B3F','Scientist 1','468','Scientist Ross'],
+ ['B3F','Scientist 2','469','Scientist Mitch'],
+];
+for(const [floor,original,remake,originalTitle,remakeTitle=originalTitle,condition] of headquarters){
+ const key='team-rocket-hq',area='Team Rocket HQ, '+floor;
+ const encounter={key,area,encounterLocation:area,referenceArea:key,verified:true,kind:condition?'Statue Guard Battle':'Battle',condition,
+  sources:['https://bulbapedia.bulbagarden.net/wiki/Team_Rocket_HQ#Trainers']};
+ for(const [game,file] of [['gold','gold_silver'],['silver','gold_silver'],['crystal','crystal']]){
+  encounters.set(game+'|'+file+':'+original,{...encounter,alias:originalTitle});
+ }
+ for(const game of ['heartgold','soulsilver'])encounters.set(game+'|heartgold_soulsilver:'+remake,{...encounter,alias:remakeTitle});
 }
 
 // https://bulbapedia.bulbagarden.net/wiki/Dragon%27s_Den#Trainers

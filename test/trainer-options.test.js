@@ -923,6 +923,22 @@ test('Kanto Gym records keep their venue, format and trainer identity across the
  }
 });
 
+test('Johto reconciles the Mahogany headquarters floors and Mt. Mortar’s single Kiyo lookup',()=>{
+ for(const game of ['gold','silver','crystal','heartgold','soulsilver']){
+  const [kiyo,...duplicates]=trainerRecords('blackbelt-kiyo',game);
+  assert.equal(duplicates.length,0);
+  assert.match(kiyo.choiceLabel,/Mt. Mortar, B1F/);
+  assert.match(kiyo.t.condition,/Tyrogue/);
+  assert.deepEqual(kiyo.t.team.map(mon=>mon.moves[0].name),game==='heartgold'||game==='soulsilver'?
+   ['Focus Energy','Vacuum Wave']:['Jump Kick','Mach Punch']);
+  const guards=trainerRecords('team-rocket-grunt',game).filter(row=>row.key==='team-rocket-hq');
+  assert.equal(guards.length,8);
+  assert.equal(guards.filter(row=>row.t.condition.includes('Persian statue')).length,2);
+  assert.ok(guards.some(row=>row.t.encounterLocation==='Team Rocket HQ, B3F'&&row.t.team[0].name==='Raticate'));
+  assert.ok(trainerRecords('scientist-mitch',game).some(row=>row.t.encounterLocation==='Team Rocket HQ, B3F'));
+ }
+});
+
 test('Unova keeps story rematches in order, combines both opponents and displays trade scaling by mode',()=>{
  const city=' — Driftveil City, west of the market';
  for(const [game,labels] of [

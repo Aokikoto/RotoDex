@@ -5,6 +5,16 @@ const archives='https://archives.bulbagarden.net/media/upload/';
 const sproutTower=wiki+'Sprout_Tower#Trainers';
 
 export const sourcedJohtoBattles=publishedTrainerBattles([
+ ['black-belt-kiyo','gold silver crystal',1,'mt-mortar','Mt. Mortar, B1F','Kiyo','Blackbelt','Battle',
+  'Reach the back of Mt. Mortar using Surf and Waterfall. After the battle, Kiyo gives you a Tyrogue if there is space in your party.',816,[
+   ['Hitmonlee',34,null,null,'Jump Kick|High Jump Kick|Focus Energy|Mind Reader'],
+   ['Hitmonchan',34,null,null,'Mach Punch|Thunder Punch|Ice Punch|Fire Punch'],
+  ],wiki+'Kiyo#Pokémon_Gold,_Silver,_and_Crystal','https://www.serebii.net/pokearth/johto/2nd/mt.mortar.shtml',archives+'4/43/Spr_GS_Blackbelt.png'],
+ ['black-belt-kiyo','heartgold soulsilver',1,'mt-mortar','Mt. Mortar, B1F','Kiyo','Black Belt','Battle',
+  'Reach the back of Mt. Mortar using Surf and Waterfall. After the battle, Kiyo gives you a Tyrogue if there is space in your party.',816,[
+   ['Hitmonlee',34,'Reckless',null,'Focus Energy|Mind Reader|High Jump Kick|Feint'],
+   ['Hitmonchan',34,'Iron Fist',null,'Vacuum Wave|Thunder Punch|Ice Punch|Fire Punch'],
+  ],wiki+'Kiyo#Pokémon_HeartGold_and_SoulSilver','https://www.serebii.net/pokearth/johto/mt.mortar.shtml',archives+'3/37/Spr_HGSS_Black_Belt.png'],
  ['eusine','crystal',1,'cianwood-city','Cianwood City','Eusine','Mysticalman','Battle',
   'After seeing Suicune flee from northern Cianwood City.',2500,[
    ['Drowzee',23,null,null,'Hypnosis|Disable|Confusion|Dream Eater'],
