@@ -466,6 +466,12 @@ test('Kitakami story stages, clan battles and Mochi Mayhem pairings retain the p
  const search=name=>nativeChoices('trainer',[{name:'game',value:'bundle-sv'},{name:'name',value:name,focused:true}]);
  assert.deepEqual(search('yukito'),[{name:'Yukito & Hideko',value:'yukito-hideko'}]);
  assert.deepEqual(search('shige'),[{name:'Shige & Aya',value:'shige-aya'}]);
+ assert.ok(search('aya').some(choice=>choice.name==='Shige & Aya'&&choice.value==='shige-aya'));
+ const battleTowerChoices=nativeChoices('trainer',[{name:'game',value:'bundle-swsh'},{name:'name',value:'aya',focused:true}]);
+ assert.ok(battleTowerChoices.some(choice=>choice.name==='Aya'&&choice.value==='aya'));
+ assert.ok(trainerRecords('aya','sword').length>0);
+ assert.equal(trainerRecords('aya','the-teal-mask-scarlet')[0].t.name,'Shige & Aya');
+ assert.match(trainerRecords('kotetsu','the-teal-mask-violet')[0].t.condition,/Crystal Pool/);
 });
 
 test('Blueberry battles preserve the trial venues, daily rematches and secret director battle',()=>{

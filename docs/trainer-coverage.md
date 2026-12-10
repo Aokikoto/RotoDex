@@ -178,7 +178,7 @@ The Sword and Shield base-game follow-up matched all 363 parsed party rows, incl
 
 Route doubles and the Rose Tower elevator battles show both opponents. Macro Cosmos’s Eric has three ordered encounters in Wyndon’s plaza with the correct stat boost for each, and Pokémon Breeder Chloe has all three teams and seven documented Wild Area venues. The parser recognizes Gigantamax species and separates the DLC area tables from Sword and Shield’s base inventory. [Rose Tower](https://bulbapedia.bulbagarden.net/wiki/Rose_Tower#Trainers) · [Wyndon](https://bulbapedia.bulbagarden.net/wiki/Wyndon#Trainers) · [Rolling Fields](https://bulbapedia.bulbagarden.net/wiki/Rolling_Fields#Trainers)
 
-The Galar source manifest still has 38 unsupported table rows and one unsupported detailed party across the base game and expansions. The audit also found that Galar’s Battle Tower Trainer Aya is affected by an alias shared with Kitakami. The facility lookup needs to distinguish the two characters.
+The Galar source manifest still has 38 unsupported table rows and one unsupported detailed party across the base game and expansions. The Kitakami follow-up fixed the alias that previously blocked Galar’s Battle Tower Trainer Aya.
 
 ### Isle of Armor
 
@@ -205,6 +205,10 @@ Coin’s Golden Lowlands story battle uses the level 23 Toxicroak with Venoshock
 The follow-up matched all 590 parsed party rows across Scarlet and Violet, including 44 detailed move comparisons. Eighteen trainers filed by Pokéarth under Dalizapa Passage now display the passage’s position in Glaseado Mountain, corroborated by the mountain’s trainer table. The audit also matches Nemona’s Poco Path battle to its parent area in South Province. [Pokéarth’s Dalizapa Passage](https://www.serebii.net/pokearth/paldea/dalizapapassage.shtml) · [Glaseado Mountain](https://bulbapedia.bulbagarden.net/wiki/Glaseado_Mountain#Trainers) · [Poco Path](https://bulbapedia.bulbagarden.net/wiki/Poco_Path)
 
 The cards identify Paldean Tauros’s breeds, Julia’s Amped Form Toxtricity, and Carolina’s White Flower Florges. The Florges sprite URL returned a PNG image. The manifest still reports 27 unsupported trainer-table rows and 12 unsupported detailed parties. [Glaseado Mountain](https://bulbapedia.bulbagarden.net/wiki/Glaseado_Mountain#Trainers) · [North Province Area Two](https://bulbapedia.bulbagarden.net/wiki/North_Province_Area_Two#Trainers) · [West Province Area Three](https://bulbapedia.bulbagarden.net/wiki/West_Province_Area_Three#Trainers)
+
+### Kitakami
+
+The follow-up matched all 158 parsed parties and 102 detailed move comparisons across both editions. It used the area inventory and the complete Ogre Clan and Mochi Mayhem battle tables. The seven clan members have their published location clues, and Muramasa’s card gives his Kitakami Hall unlock. The Shige & Aya battle retains its joint lookup, and Galar’s Battle Tower Trainer Aya has a separate lookup. Nine area table rows remain unsupported by the inventory parser. [Kitakami Ogre Clan](https://bulbapedia.bulbagarden.net/wiki/Kitakami_Ogre_Clan) · [Mochi Mayhem](https://bulbapedia.bulbagarden.net/wiki/Mochi_Mayhem)
 
 ## Refresh and audit
 

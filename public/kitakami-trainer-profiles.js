@@ -73,12 +73,21 @@ const trainers=[
  ]],
 ];
 
+const ogreClanClues={
+ Raikiri:'Look in the ravine beside the water that flows from Oni Mountain.',
+ Masamune:'Follow the water away from Oni Mountain to the bamboo.',
+ Hasebe:'Look where visitors gather to view Oni Mountain’s horn.',
+ Kanemitsu:'Look among the unusual rock formations in Paradise Barrens.',
+ Kunitsuna:'Look low beside the water between Infernal Pass and Paradise Barrens.',
+ Munechika:'Look on top of the shorter horn of Oni Mountain.',
+ Kotetsu:'Descend the opening beside Crystal Pool.',
+};
 export const kitakamiTrainerProfiles=trainers.flatMap(([trainerKey,records])=>records.map(
  ([location,area,battleKind,name,role,note,starter,reward,source,party,alternateLocations,alternateTrainers],index)=>({
   name,trainerKey,order:index+1,games:['the-teal-mask-scarlet','the-teal-mask-violet'],
   location,area,encounterLocation:area,battleKind,role,starter,reward,source,sourcedRival:true,
-  condition:[starter?'Player chose '+starter:null,note].filter(Boolean).join(' • '),
-  alternateLocations,alternateTrainers,
+  condition:[starter?'Player chose '+starter:null,note,ogreClanClues[name]].filter(Boolean).join(' • '),
+  alternateLocations,alternateTrainers:trainerKey==='shige-aya'?[...(alternateTrainers??[]),'aya']:alternateTrainers,
   team:party.map(([name,level,ability,heldItem,moves,teraType,trainer])=>({
    name,level,ability,heldItem,moves:moves.split('|').map(name=>({name})),
    ...(teraType?{teraType}:{}),...(trainer?{trainer}:{}),

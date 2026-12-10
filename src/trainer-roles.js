@@ -142,7 +142,7 @@ const primaryAliases={
  suguri:'kieran',zeiyu:'carmine',sazare:'perrin',nea:'onare','o-nare':'onare','glitterati-onare':'onare',
  'pokémon-trainer-kieran':'kieran','pokemon-trainer-kieran':'kieran','bb-league-champion-kieran':'kieran',
  'pokémon-trainer-carmine':'carmine','pokemon-trainer-carmine':'carmine','photographer-perrin':'perrin',
- 'shige-and-aya':'shige-aya',shige:'shige-aya',aya:'shige-aya',
+ 'shige-and-aya':'shige-aya',shige:'shige-aya',
  'pokemon-trainer-shige':'shige-aya','pokémon-trainer-shige':'shige-aya',
  'pokemon-trainer-aya':'shige-aya','pokémon-trainer-aya':'shige-aya',
  'yukito-and-hideko':'yukito-hideko',yukito:'yukito-hideko',hideko:'yukito-hideko',
