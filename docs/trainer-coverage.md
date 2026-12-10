@@ -194,6 +194,12 @@ The dedicated pass matched all 44 parsed party rows across both editions, includ
 
 Milo has one team per edition. Klara, Avery and the version-exclusive Gym Leaders appear in the editions where they enter the tournament. Hop uses the starter-specific lineup, and Mustard uses the Urshifu form that follows the player’s tower choice. The twenty tournament portrait URLs returned PNG images. The shared Galar manifest still includes unsupported rows that require separate source review.
 
+### Hisui
+
+The follow-up matched all 321 audited parties, including 242 Path of Solitude challenges and 45 Path of Tenacity parties. Every Solitude comparison included the required player Pokémon, and all 321 detailed move sets matched. Rei’s and Akari’s Training Grounds rematch before Request 98 now precedes the Ginkgo Landing battle in both pickers. [Path of Solitude](https://www.serebii.net/legendsarceus/pathofsolitude.shtml) · [Path of Tenacity](https://www.serebii.net/legendsarceus/pathoftenacity.shtml) · [Ginkgo Landing](https://bulbapedia.bulbagarden.net/wiki/Ginkgo_Landing#Trainers)
+
+Coin’s Golden Lowlands story battle uses the level 23 Toxicroak with Venoshock and Rock Smash. The Miss Fortune sisters’ story battles are listed in order, and their wandering rematches include the opponent level. The source inventory still has 15 unsupported table rows. The exact locations and unlocks of every wandering spawn have yet to be reconciled. [Coin](https://bulbapedia.bulbagarden.net/wiki/Coin_(Hisui)) · [Clover](https://bulbapedia.bulbagarden.net/wiki/Clover) · [Charm](https://bulbapedia.bulbagarden.net/wiki/Charm_(Hisui))
+
 ## Refresh and audit
 
 Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.

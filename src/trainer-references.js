@@ -62,6 +62,16 @@ const hisuiIngoStages={
  '299c3dc1e72c2298':[3,'Training Grounds Battle (Tougher Team)','After Mission 27, “The Deified Pokémon”.'],
  'a3585a8e7685ee25':[4,'Training Grounds Battle (Alpha Team)','After defeating Ingo’s tougher team. All three opponents are alphas.'],
 };
+const hisuiBanditPages={
+ 'The Bandit Coin':['Coin_(Hisui)','4/48/VSCoin.png'],
+ 'The Bandit Clover':['Clover','f/f6/VSClover.png'],
+ 'The Bandit Charm':['Charm_(Hisui)','f/f7/VSCharm.png'],
+};
+const hisuiBanditAreas={
+ 'Golden Lowlands':['First Battle',1],
+ 'Molten Arena':['First Battle',1],
+ 'Primeval Grotto':['Second Battle',2],
+};
 const lumioseMissionBattles={
  b0d7d2ad1a50058e:['Vernal Avenue','53be9c3a8041d933'],
  '09f36bc32229bc03':['Vernal Avenue','4703250a58626b23'],
@@ -173,7 +183,9 @@ function trainerRecord(row,game){
  const kanto=kantoTrainerVenue(game,'reference:'+id);
  const sinnoh=sinnohTrainerReview(game,'reference:'+id);
  const hoenn=hoennTrainerReview(game,'reference:'+id);
- const roster=correction?correction.party.map(([name,level])=>({name,level,moves:[]})):readMembers(party);
+ const coinStory=game==='legends-arceus'&&id==='b055816b0416e4fe';
+ const roster=coinStory?[{name:'Toxicroak',id:454,level:23,moves:[{name:'Venoshock'},{name:'Rock Smash'}]}]:
+  correction?correction.party.map(([name,level])=>({name,level,moves:[]})):readMembers(party);
  const team=sinnoh?.partyOrder?.map(index=>roster[index])??roster;
  if(sinnoh?.partner){
   const [partner,partnerKey]=sinnoh.partner;
@@ -183,7 +195,10 @@ function trainerRecord(row,game){
    team.push(...readMembers(other[9]).map(mon=>({...mon,trainer:partner})));
   }
  }
- const sourceUrl=correction?.source??trainerSources[source];
+ const bandit=game==='legends-arceus'?hisuiBanditPages[name]:null;
+ const banditStage=bandit?(name==='The Bandit Coin'&&rawArea==='Molten Arena'?['Second Battle',2]:hisuiBanditAreas[rawArea]):null;
+ const banditPage=bandit?'https://bulbapedia.bulbagarden.net/wiki/'+bandit[0]:null;
+ const sourceUrl=coinStory?banditPage+'#First_battle':correction?.source??trainerSources[source];
  const stage=isFrlg(game)&&name==='Blue'?frlgBlueReferenceBattle(sourceUrl,team):null;
  const leagueStage=bdsp.has(game)?bdspLeagueOrder.get(id):undefined;
  const towerTeam=bdsp.has(game)&&name==='Cynthia'&&rawKind==='Battle Tower Singles'?condition.match(/^Possible team (\d+)$/)?.[1]:null;
@@ -194,24 +209,27 @@ function trainerRecord(row,game){
  const mission=lumioseMissionBattles[id];
  const battleMaster=id==='33979ee73c6b3b81';
  const area=battleMaster?'Indigo Plateau, outside the Pokémon League':mission?.[0]??stage?.area??kanto?.area??sinnoh?.area??hoenn?.area??rawArea;
- const kind=battleMaster?'Battle Master Battle':league?.[0]??ingo?.[1]??stage?.kind??sinnoh?.kind??hoenn?.kind??rawKind;
+ const banditKind=bandit&&(banditStage?.[0]??`Wandering Rematch (Lv. ${team.map(mon=>mon.level).join('–')})`);
+ const kind=battleMaster?'Battle Master Battle':league?.[0]??ingo?.[1]??stage?.kind??sinnoh?.kind??hoenn?.kind??(banditKind||rawKind);
  const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion.':league?.[1]??ingo?.[2]??stage?.note??[...new Set([condition,sinnoh?.condition,hoenn?.condition].filter(Boolean))].join(' • ');
  const nighttime=game==='legends-za'&&/^(?:(?:Infinite )?Z-A Royale|Rank [A-Z]) Battle$/.test(rawKind);
  const availability=nighttime?'Available in the nighttime battle zones.':'';
- const battleLabel=(towerTeam?'Rank 9 Singles':league?kind:trainerBattleKind(kind,note))+' — '+area;
+ const battleLabel=(towerTeam?'Rank 9 Singles':league||bandit?kind:trainerBattleKind(kind,note))+' — '+area;
  const gruntRoster=nighttime&&name==='Rust Syndicate Grunt'&&note.startsWith('Streak ');
- const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league||ingo?battleLabel:
+ const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league||ingo||bandit?battleLabel:
   gruntRoster?note+' — '+team.map(mon=>mon.name).join(' / '):
   mission?.[2]?battleLabel+' · '+mission[2]:note?battleLabel+' · '+note:battleLabel;
  return {key:battleMaster?'indigo-plateau':stage?.key??kanto?.key??sinnoh?.key??hoenn?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
   t:{name:hoenn?.alias&&name.replace(/s$/,'')!==hoenn.alias?hoenn.alias:name,role:stage?.role??role,team,condition:[note,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward,source:sourceUrl,encounterLocation:area,
-   ...(battleMaster?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:
+   ...(bandit?{storyOrder:banditStage?.[1]??4,portrait:'https://archives.bulbagarden.net/media/upload/thumb/'+bandit[1]+'/150px-'+bandit[1].split('/').at(-1),extraSources:[banditPage]}:
+    battleMaster?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:
     ingo?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Ingo#Pokémon_Legends:_Arceus_2']}:
     solitude?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Path_of_Solitude']}:
     kanto?{extraSources:kanto.sources}:sinnoh?{extraSources:sinnoh.sources}:hoenn?{extraSources:hoenn.sources}:{})},
   battle:'reference:'+id,battleLabel,choiceLabel,verified:true,...(correction?{reviewedParty:true}:{}),
   ...(mission?{battleAliases:['reference:'+mission[1]]}:{}),
   ...(leagueStage||towerTeam?{battleOrder:leagueStage??Number(towerTeam)+3}:
+   bandit?{battleOrder:banditStage?.[1]??4}:
    ingo||solitude?{battleOrder:ingo?.[0]??5}:(sinnoh?.order??hoenn?.order)?{battleOrder:sinnoh?.order??hoenn.order}:{})};
 }
 

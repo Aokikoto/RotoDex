@@ -333,6 +333,8 @@ test('Hisui trainer cards retain story order and choose a starter only when it c
  for(const [name,player] of [['akari','Rei'],['rei','Akari']]){
   const first=trainerPickerResult(name,game,origin,{});
   assert.equal(first.trainerSelection.battles.length,6);
+  assert.match(first.trainerSelection.battles[3],/Before Request 98/);
+  assert.match(first.trainerSelection.battles[4],/Ginkgo Landing/);
   assert.deepEqual(first.trainerSelection.starters,[]);
   assert.match(first.embeds[0].description,new RegExp('play as '+player));
   assert.equal(first.embeds[1].title,'Pikachu • Lv. 9');
@@ -356,6 +358,12 @@ test('Hisui trainer cards retain story order and choose a starter only when it c
  assert.match(ingo[0].choiceLabel,/Clamberclaw Cliffs/);
  assert.match(ingo[3].choiceLabel,/Alpha Team/);
  assert.match(ingo[4].choiceLabel,/Path of Solitude/);
+ const coin=trainerRecords('the-bandit-coin',game);
+ assert.match(coin[0].choiceLabel,/First Battle — Golden Lowlands/);
+ assert.deepEqual(coin[0].t.team.map(mon=>[mon.name,mon.level,mon.moves.map(move=>move.name)]),
+  [['Toxicroak',23,['Venoshock','Rock Smash']]]);
+ assert.match(coin[1].choiceLabel,/Second Battle — Molten Arena/);
+ assert.match(coin[2].choiceLabel,/Wandering Rematch/);
 });
 
 test('Paldea DLC trainer slots use their documented names, venues and edition badges',()=>{

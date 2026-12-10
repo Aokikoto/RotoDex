@@ -92,7 +92,7 @@ export function trainerRecords(name,game){
   const choiceLabel=labelKind+' — '+loc+(hallOfFame?' (20 Hall of Fame entries)':'');
   matches.push({key,v,t:{...t,role:curatedRole(t,a.name,game||v.key)},battle,battleLabel,choiceLabel,headerLabel:choiceLabel,...(t.sourcedRival?{verified:true}:{})});
  }
- const curated=matches.sort((a,b)=>(a.t.order??0)-(b.t.order??0)||a.key.localeCompare(b.key)||a.battle.localeCompare(b.battle));
+ const curated=matches.sort((a,b)=>(a.t.storyOrder??a.t.order??0)-(b.t.storyOrder??b.t.order??0)||a.key.localeCompare(b.key)||a.battle.localeCompare(b.battle));
  if(!game)return curated;
  const sourced=curated.filter(record=>record.t.sourcedRival&&record.v.key===game);
  if(sourced.length){

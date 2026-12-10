@@ -117,10 +117,18 @@ const profiles=[
  ]],
 ];
 
+const daybreakOrder={'Rematch (Before Request 98)':4,'Fourth Battle (Daybreak)':5};
+const portraits={
+ Akari:'https://archives.bulbagarden.net/media/upload/thumb/9/9b/VSAkari.png/150px-VSAkari.png',
+ Rei:'https://archives.bulbagarden.net/media/upload/thumb/b/b4/VSRei.png/150px-VSRei.png',
+ Kamado:'https://archives.bulbagarden.net/media/upload/thumb/a/a4/VSKamado.png/150px-VSKamado.png',
+};
 export const hisuiTrainerProfiles=profiles.flatMap(([name,rows])=>rows.map(
  ([order,location,area,battleKind,role,starter,note,source,party])=>({
   name,games:['legends-arceus'],order,location,area,encounterLocation:area,battleKind,role,starter,source,sourcedRival:true,
   condition:[starter?'Player chose '+starter:null,note].filter(Boolean).join(' • '),
+  storyOrder:daybreakOrder[battleKind]??order,
+  ...(portraits[name]?{portrait:portraits[name]}:{}),
   team:party.map(([name,level,moves])=>({name,level,moves:moves.split('|').map(name=>({name}))})),
  })
 ));

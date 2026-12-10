@@ -38,7 +38,8 @@ const listedTrainerKey=value=>{
  }catch{ /* Some published labels contain punctuation unsupported by the lookup. */ }
  return trainerKey(value);
 };
-const hisuiName=value=>trainerLookupKey(value.replace(/^Survey Corps[’']? |^Clan Leader /i,''));
+const hisuiName=value=>trainerLookupKey(value.trim().replace(
+ /^(?:The )?(?:(?:Survey Corps|Security Corps|Galaxy Team|Diamond Clan|Pearl Clan)(?:[’']s?| s)?|Clan Leader|Warden|Bandit) /i,''));
 function lumioseName(value){
  try{return trainerLookupKey(value);}
  catch{return trainerKey(value);}
@@ -143,6 +144,8 @@ const editions=games.map(game=>{
   game==='legends-za'||game==='mega-dimension'?lumioseName:listedTrainerKey;
  const partyIdentity=game==='legends-za'||game==='mega-dimension'?party=>partyKey(party.map(([name,level])=>[
   name.replace(/\s*\((?:Male |Female )?Mega(?: [XYZ])?\)|\s*\((?:Male|Female)\)/gi,''),level,
+ ])):game==='legends-arceus'?party=>partyKey(party.map(([name,level])=>[
+  name.replace(/^Hisuian (.+)$/i,'$1 (Hisuian)').replace(/ \(Hisuian\)$/i,'').replace(/ \(Origin\)$/i,''),level,
  ])):alola?party=>partyKey(party.map(([name,level])=>[
   name.replace(/^Zygarde \(10%\)$/i,'Zygarde').replace(/^(Silvally|Oricorio) \(.+\)$/i,'$1'),level,
  ])):game==='sword'||game==='shield'||game.startsWith('the-isle-of-armor-')||game.startsWith('the-crown-tundra-')?party=>partyKey(party.map(([name,level])=>[
@@ -158,7 +161,7 @@ const editions=games.map(game=>{
  for(const name of referenceTrainerNames(game))for(const row of referenceTrainerBattles(name,game)){
   if(row.t.source.startsWith('https://www.serebii.net/pokearth/'))pokearthParties.set(JSON.stringify([row.battle,row.t.starter,row.t.team]),row);
  }
- function matchingParties(location,trainer,party){
+ function matchingParties(location,trainer,party,details){
   const locationId=areaKey(location);
   if(['gold','silver','crystal'].includes(game)){
    if(locationId==='route42'&&trainer==='Fisher Chris/Tully')trainer='Fisher Tully';
@@ -221,28 +224,34 @@ const editions=games.map(game=>{
     .map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));
    return {matches,reason:'trainer or venue does not match a visible card'};
   }
+  if(game==='legends-arceus'&&trainer==='Rei & Akari'){
+   const matches=visible.filter(row=>['rei','akari'].includes(identity(row.trainer))&&areaKey(row.locationKey)===locationId)
+    .map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));
+   return {matches,reason:'party differs'};
+  }
   const matchingLocation=areaKey(location);
   const listed=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>
-   [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey),...(row.alternateLocations??[]).map(areaKey)].includes(matchingLocation));
+   [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey),...(row.alternateLocations??[]).map(areaKey)].includes(matchingLocation)&&
+   (!details?.solitudeRequirement||row.label.endsWith(' · '+details.solitudeRequirement)));
   const signature=partyIdentity(party);
   const matches=listed.flatMap(row=>[row.party,row.ownParty,...(row.opponentParties??[])].filter(team=>team&&partyIdentity(team)===signature));
   return {matches,reason:listed.length?'party differs':'trainer or venue does not match a visible card'};
  }
- function compareParty(location,trainer,party,source){
-  const {matches,reason}=matchingParties(location,trainer,party);
+ function compareParty(location,trainer,party,source,details){
+  const {matches,reason}=matchingParties(location,trainer,party,details);
   return matches.length?null:{trainer,location,party,source,reason};
  }
  const pokearthUnmatched=[...pokearthParties.values()].map(({t})=>compareParty(t.encounterLocation,titledTrainer(t.name,t.role),
   t.team.map(mon=>[mon.name,mon.level]),t.source)).filter(Boolean);
  const wiki=wikiByGame.get(game)??[];
- const publishedUnmatched=wiki.map(([,location,trainer,party,source])=>compareParty(location,trainer,party,source)).filter(Boolean);
+ const publishedUnmatched=wiki.map(([,location,trainer,party,source,details])=>compareParty(location,trainer,party,source,details)).filter(Boolean);
  const documentedMoves=team=>JSON.stringify(team.map(([name,level,moves])=>
   [partyIdentity([[name,level]]),moves.map(moveKey).sort()]).sort());
  let bulbapediaMoveComparisons=0;
  const publishedMoveDiscrepancies=[];
  for(const [,location,trainer,party,source,details] of wiki){
   if(!details?.moves?.every(moves=>moves.length))continue;
-  const {matches}=matchingParties(location,trainer,party);
+  const {matches}=matchingParties(location,trainer,party,details);
   if(!matches.length)continue;
   bulbapediaMoveComparisons++;
   const expected=party.map(([name,level],i)=>[name,level,details.moves[i]]);
