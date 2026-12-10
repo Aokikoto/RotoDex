@@ -508,6 +508,48 @@ test('Rocket Warehouse admins and Archer’s three Kanto fights have accurate ro
  }
 });
 
+test('Archie and Maxie have one lookup each, with their teams and titles for every applicable edition',async()=>{
+ const editions=['ruby','sapphire','emerald','omega-ruby','alpha-sapphire','ultra-sun','ultra-moon'];
+ const expectations=[
+  ['archie','Aqua',[0,2,1,0,3,1,1],'Kyogre','Sharpedonite'],
+  ['maxie','Magma',[2,0,3,3,0,1,1],'Groudon','Cameruptite'],
+ ];
+ for(const [key,faction,counts,legendary,stone] of expectations){
+  const shortTitle='Team '+faction+' '+key[0].toUpperCase()+key.slice(1);
+  const bossTitle=shortTitle.replace(faction+' ',faction+' Boss ');
+  for(const query of [key,shortTitle,bossTitle]){
+   assert.deepEqual(choices([],'name',query),[{name:bossTitle,value:key}]);
+   for(const [i,game] of editions.entries())assert.equal(trainerRecords(query,game).length,counts[i],game+' '+query);
+  }
+  const result=await browseTrainer(shortTitle);
+  assert.deepEqual(trainerMenu(result,'Choose a game').options.map(row=>row.value),
+   ['bundle-rs','bundle-emerald','bundle-oras','bundle-usum']);
+  const remake=await chooseTrainerOption(result,'Choose a game','bundle-oras');
+  const remakeBattles=trainerMenu(remake,'Choose a battle').options;
+  assert.deepEqual(remakeBattles.map(row=>row.label),[
+   'First Battle — Mt. Chimney','Second Battle — Seafloor Cavern','Multi Battle Partner — Battle Maison',
+  ]);
+  const second=await chooseTrainerOption(remake,'Choose a battle',remakeBattles[1].value);
+  assert.match(JSON.stringify(second.components),new RegExp(stone));
+  const rainbow=await chooseTrainerOption(result,'Choose a game','bundle-usum');
+  assert.ok(headline(rainbow).startsWith('## ['+shortTitle+']'));
+  assert.equal(trainerMenu(rainbow,'Choose a battle'),undefined);
+  assert.equal(trainerMenu(rainbow,'Choose your starter'),undefined);
+  assert.match(JSON.stringify(rainbow.components),new RegExp(legendary+' • Lv\\. 66'));
+  const records=trainerRecords(key,'bundle-usum');
+  assert.deepEqual(records[0].editions,['ultra-sun','ultra-moon']);
+  assert.match(renderTrainerRecords(records,'bundle-usum',origin,1).embeds[0].thumbnail.url,/bulbagarden/);
+ }
+});
+
+test('Emerald Pokémon Ranger Jackson uses the Route 119 rematch teams under one lookup',()=>{
+ const matches=choices([],'name','jackson').filter(row=>/ranger/i.test(row.name));
+ assert.deepEqual(matches,[{name:'Pokémon Ranger Jackson',value:'pokemon-ranger-jackson'}]);
+ const records=trainerRecords(matches[0].value,'emerald');
+ assert.deepEqual(records.map(row=>row.t.team.map(mon=>mon.level)),[[27],[31],[34],[37],[39,39]]);
+ assert.ok(records.every(row=>row.verified&&row.t.encounterLocation==='Hoenn Route 119'&&row.t.team.every(mon=>mon.moves.length)));
+});
+
 test('Hoenn admin records follow the opposing edition and include the complete encounter sequence',async()=>{
  const editions=['ruby','sapphire','emerald','omega-ruby','alpha-sapphire'];
  const expected={tabitha:[2,0,3,3,0],courtney:[2,0,0,5,0],shelly:[0,2,2,0,3],matt:[0,2,1,0,5]};

@@ -61,6 +61,7 @@ const primaryTitles={
  giovanni:'Team Rocket Boss Giovanni',
  archer:'Team Rocket Executive Archer',ariana:'Team Rocket Executive Ariana',petrel:'Team Rocket Executive Petrel',
  proton:'Team Rocket Executive Proton','team-rocket-admin':'Team Rocket Admin',
+ archie:'Team Aqua Boss Archie',maxie:'Team Magma Boss Maxie',
  tabitha:'Team Magma Admin Tabitha',courtney:'Team Magma Admin Courtney',
  shelly:'Team Aqua Admin Shelly',matt:'Team Aqua Admin Matt',
  mars:'Team Galactic Commander Mars',jupiter:'Team Galactic Commander Jupiter',
@@ -93,6 +94,8 @@ const primaryAliases={
  'executive-archer':'archer','executive-ariana':'ariana','executive-petrel':'petrel','executive-proton':'proton',
  'team-rocket-executive-archer':'archer','team-rocket-executive-ariana':'ariana','team-rocket-executive-petrel':'petrel',
  'team-rocket-executive-proton':'proton','team-rocket-admin-archer':'archer','pokemon-trainer-archer':'archer',
+ 'aqua-leader-archie':'archie','team-aqua-leader-archie':'archie','team-aqua-boss-archie':'archie','team-aqua-archie':'archie',
+ 'magma-leader-maxie':'maxie','team-magma-leader-maxie':'maxie','team-magma-boss-maxie':'maxie','team-magma-maxie':'maxie',
  'magma-admin-tabitha':'tabitha','team-magma-admin-tabitha':'tabitha',
  'magma-admin-courtney':'courtney','team-magma-admin-courtney':'courtney',
  'aqua-admin-shelly':'shelly','team-aqua-admin-shelly':'shelly','aqua-admin-matt':'matt','team-aqua-admin-matt':'matt',
@@ -147,6 +150,7 @@ const primaryAliases={
  'lebanne-of':'lebanne','philippe-of':'philippe',
 };
 export const trainerClassKey=key=>key.replace(/^cool-trainer(?=-|$)/,'cooltrainer')
+ .replace(/^pkmn-ranger(?=-|$)/,'pokemon-ranger')
  .replace(/^(pokefan|swimmer|cooltrainer)[mf](?=-)/,'$1');
 export function preferredTrainerKey(key){
  const oldRaid=key.match(/(?:^|-)raid-partner-(\d{2})$/)?.[1];

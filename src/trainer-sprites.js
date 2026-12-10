@@ -2,6 +2,13 @@
 // https://play.pokemonshowdown.com/sprites/trainers/?view=sprites
 // Includes game sprites and community-made avatars; missing mappings stay text-only.
 const base='https://play.pokemonshowdown.com/sprites/trainers/';
+const archives='https://archives.bulbagarden.net/media/upload/';
+const hoennBossPortraits={
+ archie:{'sapphire emerald':'f/fe/Spr_RS_Archie.png','alpha-sapphire':'thumb/e/e4/VSArchie.png/150px-VSArchie.png',
+  'ultra-sun ultra-moon':'thumb/f/fa/VSArchie_USUM.png/150px-VSArchie_USUM.png'},
+ maxie:{'ruby emerald':'e/e3/Spr_RS_Maxie.png','omega-ruby':'thumb/2/23/VSMaxie.png/150px-VSMaxie.png',
+  'ultra-sun ultra-moon':'thumb/e/e9/VSMaxie_USUM.png/150px-VSMaxie_USUM.png'},
+};
 const mappings={
  blue:{'red blue red-japan green-japan blue-japan':'blue-gen1rb','yellow':'blue-gen1','firered leafgreen frlg firered-leafgreen':'blue-gen3','gold silver crystal':'blue-gen2','heartgold soulsilver hgss heartgold-soulsilver':'blue'},
  silver:{'gold silver crystal':'silver-gen2','heartgold soulsilver hgss heartgold-soulsilver':'silver'},
@@ -22,6 +29,9 @@ const mappings={
 };
 export function trainerSprite(name,game){
  const key=String(name??'').trim().toLowerCase(),version=String(game??'').trim().toLowerCase();
+ const boss=Object.hasOwn(hoennBossPortraits,key)&&Object.entries(hoennBossPortraits[key])
+  .find(([games])=>games.split(' ').includes(version))?.[1];
+ if(boss)return archives+boss;
  // https://archives.bulbagarden.net/wiki/File:Spr_Y_Jessie_James.png
  if(key==='jessie & james'&&version==='yellow')return 'https://archives.bulbagarden.net/media/upload/8/8f/Spr_Y_Jessie_James.png';
  if(!Object.hasOwn(mappings,key))return null;
