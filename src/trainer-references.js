@@ -11,6 +11,7 @@ import {retiredJohtoReference} from '../public/johto-trainer-review.js';
 import {retiredHoennReference} from '../public/hoenn-trainer-review.js';
 import {retiredSinnohReference,sinnohTrainerReview} from '../public/sinnoh-trainer-review.js';
 import {retiredUnovaReference} from '../public/unova-trainer-review.js';
+import {retiredKalosReference} from '../public/kalos-trainer-review.js';
 
 const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[.’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -58,7 +59,7 @@ function trainerReferenceIndex(){
    readParty(party).map(([name,,level])=>[name,level]))):null;
   for(const edition of editions){
    const reviewed=reviewedTrainerParties.get(entry[0])?.games.includes(edition);
-   if(retiredKantoReference(edition,entry[0])||(!reviewed&&(retiredJohtoReference(edition,entry[0])||retiredHoennReference(edition,entry[0])||retiredSinnohReference(edition,entry[0])||retiredUnovaReference(edition,entry[0]))))continue;
+   if(retiredKantoReference(edition,entry[0])||(!reviewed&&(retiredJohtoReference(edition,entry[0])||retiredHoennReference(edition,entry[0])||retiredSinnohReference(edition,entry[0])||retiredUnovaReference(edition,entry[0])||retiredKalosReference(edition,entry[0]))))continue;
    if(exact&&!exact.has(edition))continue;
    // The unnumbered Pokéarth URL repeats the HGSS event on a Let's Go route.
    if(entry[0]==='8e0382b90e5f5816')continue;

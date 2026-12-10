@@ -76,7 +76,7 @@ const primaryAliases={
  'pokemon-trainer-brendan':'brendan','pokemon-trainer-may':'may','pokemon-trainer-wally':'wally','pokémon-trainer-brendan':'brendan',
  'pokémon-trainer-may':'may','pokémon-trainer-wally':'wally',
  'rival-blue':'blue','champion-blue':'blue','gym-leader-blue':'blue','pokemon-trainer-blue':'blue','pokémon-trainer-blue':'blue',
- 'rival-gary':'blue','champion-gary':'blue',dianthe:'diantha','tate-liza':'tate-and-liza','liza-and-tate':'tate-and-liza','liza-tate':'tate-and-liza',
+ 'rival-gary':'blue','champion-gary':'blue',dianthe:'diantha','grand-duchess-diantha':'diantha','tate-liza':'tate-and-liza','liza-and-tate':'tate-and-liza','liza-tate':'tate-and-liza',
  'gym-leader-koga':'koga','elite-four-koga':'koga',
  'champion-steven':'steven','pokemon-trainer-steven':'steven','pokémon-trainer-steven':'steven','steven-stone':'steven',
  'boss-giovanni':'giovanni','rocket-boss-giovanni':'giovanni','team-rocket-boss-giovanni':'giovanni',

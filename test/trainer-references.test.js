@@ -84,6 +84,26 @@ test('Unova trainers retain stadium schedules, League modes and the edition-excl
  assert.equal(trainerRecords('drayden','black')[0].battleLabel,'Gym Battle — Opelucid Gym');
 });
 
+test('Kalos Chateau teams use their titles, ranks, moves and form sprites',()=>{
+ for(const game of ['x','y']){
+  const olympia=trainerRecords('olympia',game);
+  assert.equal(olympia.length,3);
+  assert.equal(olympia[0].t.role,'Gym Leader');
+  assert.deepEqual(olympia.slice(1).map(row=>row.t.team.at(-1).level),[40,50]);
+  assert.ok(olympia.slice(1).every(row=>row.t.name==='Marchioness Olympia'&&row.key==='battle-chateau'));
+  assert.match(olympia[2].t.condition,/Duke or Duchess.*defeating the Champion/);
+  const selected=trainerMessage('olympia',game,origin,1,{battle:olympia[2].battle});
+  assert.equal(selected.embeds[0].title,'Marchioness Olympia');
+  assert.equal(selected.embeds.at(-1).thumbnail.url,'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10025.png');
+  assert.match(selected.embeds.at(-1).description,/\*\*Moves\*\*\n• /);
+  const diantha=trainerRecords('grand-duchess-diantha',game);
+  assert.equal(diantha.length,6);
+  assert.equal(diantha[0].t.role,'Champion');
+  assert.ok(diantha.slice(1).every(row=>row.t.role==='Grand Duchess'));
+  assert.deepEqual(diantha.slice(1).map(row=>row.t.team[0].level),[60,65,50,70,80]);
+ }
+});
+
 test('the references cover every main-series edition and DLC with valid source teams',()=>{
  for(const game of gameVersions)assert.ok(referenceTrainerCount(game)>0,game);
  for(const [id,editions,name,,area,kind,,,,team,source] of trainerEncounters){

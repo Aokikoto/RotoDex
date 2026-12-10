@@ -11,8 +11,12 @@ const speciesKey=name=>String(name??'').normalize('NFKD').replace(/\p{M}/gu,'').
  .replace(/♀/g,'-f').replace(/♂/g,'-m').replace(/[.’']/g,'')
  .replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const regionForms={alolan:'alola',galarian:'galar',hisuian:'hisui',paldean:'paldea'};
+const archiveForms={'basculin-b':'Basculin (Blue-Striped)','meowstic-f':'Meowstic (Female)',
+ 'pumpkaboo-s':'Pumpkaboo (Small)','pumpkaboo-m':'Pumpkaboo (Average)','pumpkaboo-l':'Pumpkaboo (Large)','pumpkaboo-xl':'Pumpkaboo (Super)',
+ 'gourgeist-s':'Gourgeist (Small)','gourgeist-m':'Gourgeist (Average)','gourgeist-l':'Gourgeist (Large)','gourgeist-xl':'Gourgeist (Super)'};
+export const battlePokemonName=name=>archiveForms[speciesKey(name)]??name;
 function nameId(name){
- const key=speciesKey(name)
+ const key=speciesKey(battlePokemonName(name))
   .replace(/^(alolan|galarian|hisuian|paldean)-(.+)$/,(match,region,species)=>species+'-'+regionForms[region])
   .replace(/-(alolan|galarian|hisuian|paldean)$/,(match,region)=>'-'+regionForms[region]);
  return spriteIds[key]??typing.aliases[key];

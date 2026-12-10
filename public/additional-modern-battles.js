@@ -34,7 +34,7 @@ gym('xy','shalour-city','Shalour Gym','Korrina','Mienfoo|29|Fake Out;Double Slap
 gym('xy','coumarine-city','Coumarine Gym','Ramos','Jumpluff|30|Bullet Seed;Acrobatics;Leech Seed|Chlorophyll/Weepinbell|31|Grass Knot;Poison Powder;Acid;Gastro Acid|Chlorophyll/Gogoat|34|Bulldoze;Grass Knot;Take Down|Sap Sipper');
 gym('xy','lumiose-city','Lumiose Gym','Clemont','Emolga|35|Volt Switch;Quick Attack;Aerial Ace|Static/Magneton|35|Thunderbolt;Electric Terrain;Mirror Shot|Sturdy/Heliolisk|37|Thunderbolt;Quick Attack;Grass Knot|Dry Skin');
 gym('xy','laverre-city','Laverre Gym','Valerie','Mawile|38|Feint Attack;Crunch;Iron Defense|Hyper Cutter/Mr. Mime|39|Light Screen;Reflect;Psychic;Dazzling Gleam|Soundproof||122/Sylveon|42|Dazzling Gleam;Quick Attack;Swift;Charm|Cute Charm');
-gym('xy','anistar-city','Anistar Gym','Olympia','Sigilyph|44|Psychic;Air Slash;Light Screen;Reflect|Magic Guard/Slowking|45|Psychic;Calm Mind;Power Gem;Yawn|Oblivious/Meowstic|48|Psychic;Calm Mind;Fake Out;Shadow Ball|Infiltrator');
+gym('xy','anistar-city','Anistar Gym','Olympia','Sigilyph|44|Psychic;Air Slash;Light Screen;Reflect|Magic Guard/Slowking|45|Psychic;Calm Mind;Power Gem;Yawn|Oblivious/Meowstic (Female)|48|Psychic;Calm Mind;Fake Out;Shadow Ball|Infiltrator');
 gym('xy','snowbelle-city','Snowbelle Gym','Wulfric','Abomasnow|56|Ice Beam;Ice Shard;Energy Ball|Snow Warning/Cryogonal|55|Ice Beam;Confuse Ray;Flash Cannon;Hail|Levitate/Avalugg|59|Avalanche;Crunch;Curse;Gyro Ball|Ice Body');
 gym('lg','pewter-city','Pewter Gym','Brock','Geodude|11|Tackle/Onix|12|Headbutt;Bind;Rock Throw');
 gym('lg','cerulean-city','Cerulean Gym','Misty','Psyduck|18|Water Gun;Confusion/Starmie|19|Scald;Psywave;Swift');
