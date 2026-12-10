@@ -136,7 +136,7 @@ export function renderTrainerRecords(matches,game,origin,page,emojiIds){
  const index=Math.min(matches.length-1,Math.max(0,Math.floor(Number(page)||1)-1));
  const current=matches[index],{key,v,t,battleLabel,editions,callWindow}=current;
  const gameLabel=[editions?.map(releaseName).join(' / ')||label(game||v.name),gameTags(editions??[game],emojiIds)].filter(Boolean).join(' ');
- const shownLabel=current.headerLabel??(t.encounterLocation&&!current.reference&&!current.battle.startsWith('reference:')?current.choiceLabel:battleLabel);
+ const shownLabel=current.headerLabel??(t.encounterLocation&&!current.reference&&!current.battle.startsWith('reference:')?current.choiceLabel??battleLabel:battleLabel);
  const pageLabel=t.roster?'Page':'Battle';
  const callTime=callWindow?'**Pokégear call window** · '+callWindow.day+' '+callWindow.period+' ('+callWindow.hours+' in-game)':'';
  const learned=t.team.some(mon=>mon.learnset)&&!t.condition?.includes('derived from level-up learnsets')?'Some moves derived from level-up learnsets':null;

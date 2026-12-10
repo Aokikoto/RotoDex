@@ -51,11 +51,21 @@ export async function resolvePlace(dex,category,name,game){
  throw new LookupError('No matching '+(category==='location-area'?'encounter area':'location')+' found for '+pretty(q)+(game?' in '+selectionName(game):'')+'.',404);
 }
 // Keep query state in a bot-authored title link (legacy embed or trainer container), leaving custom IDs below Discord's 100-character limit.
+const trainerConditions=[
+ ['edition','trainerEdition','rdtraineredition','Choose an edition'],
+ ['mode','trainerMode','rdmode','Choose a mode'],
+ ['season','trainerSeason','rdseason','Choose a season'],
+ ['day','trainerDay','rdday','Choose a day'],
+];
 function stateUrl(origin,cmd,name,game,page,base,filters={}){
  const u=new URL(base||origin+'/',origin);
  if(cmd==='trainer'){
-  for(const [key,value] of [['rdbattle',filters.battle],['rdstarter',filters.starter],['rdtrainer',filters.trainerBattle]]){
+  for(const [key,value] of [['rdbattle',filters.battle],['rdstarter',filters.starter],['rdtrainer',filters.trainerBattle],['rdencounter',filters.trainerEncounterKey]]){
    if(value)u.searchParams.set(key,value);
+   else u.searchParams.delete(key);
+  }
+  for(const [,filter,key] of trainerConditions){
+   if(filters[filter])u.searchParams.set(key,filters[filter]);
    else u.searchParams.delete(key);
   }
  }
@@ -138,7 +148,8 @@ export function readGuideControl(data,owner,message,origin){
  if(parts.length!==5||parts[0]!=='rdguide')return null;
  const [,cmd,expectedOwner,action,page]=parts;
  if(!guideCommands.includes(cmd)||!/^\d{1,22}$/.test(expectedOwner))return null;
- const trainerAction=cmd==='trainer'&&['trainer-game','trainer-battle','trainer-starter'].includes(action);
+ const trainerAction=cmd==='trainer'&&(['trainer-game','trainer-battle','trainer-starter'].includes(action)||
+  trainerConditions.some(([key])=>action==='trainer-'+key));
  if(!(/^(menu|prev|next|pick\d+)$/.test(action)||cmd!=='map'&&action==='browse'||cmd==='map'&&action==='map'||cmd==='encounters'&&action==='method'||['place','game'].includes(cmd)&&action==='edition'||trainerAction))return null;
  if(owner!==expectedOwner)return {forbidden:true};
  const container=message?.components?.find(c=>c.type===17);
@@ -158,13 +169,23 @@ export function readGuideControl(data,owner,message,origin){
   const starter=action==='trainer-starter'?data.values[0]:url.searchParams.get('rdstarter');
   if(action==='trainer-starter'&&!/^[a-z0-9-]{1,79}$/.test(starter??''))return null;
   if(browsing){
-   filters.trainerBattle=action==='trainer-game'?1:action==='trainer-battle'?selectedPage(data):Number(url.searchParams.get('rdtrainer'))||1;
+   filters.trainerBattle=['trainer-game','trainer-edition'].includes(action)?1:action==='trainer-battle'?selectedPage(data):Number(url.searchParams.get('rdtrainer'))||1;
    if(filters.trainerBattle===null)return null;
   }else{
    const battle=url.searchParams.get('rdbattle');
    if(battle)filters.battle=battle;
   }
   if(starter&&action!=='trainer-game')filters.starter=starter;
+  for(const [key,filter,param] of trainerConditions){
+   const selecting=action==='trainer-'+key;
+   const value=selecting?data.values?.[0]:url.searchParams.get(param);
+   if(selecting&&!/^[a-z0-9-]{1,79}$/.test(value??''))return null;
+   if(value&&action!=='trainer-game')filters[filter]=value;
+  }
+  if(trainerConditions.some(([key])=>action==='trainer-'+key)){
+   const encounter=url.searchParams.get('rdencounter');
+   if(encounter&&encounter.length<=128)filters.trainerEncounterKey=encounter;
+  }
  }
  if(action==='map'){
   const mapId=data.values?.[0];
@@ -197,6 +218,14 @@ function trainerControlRows(selection,owner,emojiIds){
  const rows=[select('trainer-game','Choose a game',games.map(value=>({
   value,label:mapBundleFor(value).name,default:value===game,...gameOptionEmoji(value,emojiIds),
  })))];
+ const addCondition=([key,,,placeholder])=>{
+  const options=selection[key==='day'?'days':key+'s'];
+  if(options?.length>1)rows.push(select('trainer-'+key,placeholder,options.map(option=>({
+   ...option,default:option.value===selection[key],
+   ...(key==='edition'&&option.value!=='all'?gameOptionEmoji(option.value,emojiIds):{}),
+  }))));
+ };
+ trainerConditions.slice(0,2).forEach(addCondition);
  if(battles.length>1){
   // Reserve two slots for navigation in the same Discord select menu.
   const size=battles.length>25?23:25;
@@ -209,6 +238,7 @@ function trainerControlRows(selection,owner,emojiIds){
   if(end<battles.length)options.push({label:'More battles',value:String(end+1)});
   rows.push(select('trainer-battle','Choose a battle',options));
  }
+ trainerConditions.slice(2).forEach(addCondition);
  if(starters.length)rows.push(select('trainer-starter','Choose your starter',starters.map(option=>({...option,default:option.value===starter}))));
  return rows;
 }
@@ -218,7 +248,9 @@ export function withGuideControls(payload,cmd,name,game,owner,origin,filters={})
  const embed=message.embeds[0],match=embed.description?.match(/(?:Map|Guide page|Battle|Page)\s+(\d+)\s*(?:of|\/)\s*(\d+)/i),page=Number(match?.[1]||1),total=Number(match?.[2]||1);
  if(trainerSelection){
   game=trainerSelection.game;
-  filters={...filters,battle:undefined,trainerBattle:trainerSelection.battle,starter:trainerSelection.starter};
+  filters={...filters,battle:undefined,trainerBattle:trainerSelection.battle,starter:trainerSelection.starter,
+   trainerEncounterKey:trainerSelection.encounterKey};
+  for(const [key,filter] of trainerConditions)filters[filter]=trainerSelection[key];
  }
  embed.url=stateUrl(origin,cmd,name,game,page,embed.url,{...filters,edition:selectedEdition??filters.edition,method:encounterMethod});
  if(cmd==='map'){

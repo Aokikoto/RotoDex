@@ -128,6 +128,14 @@ def trainer_details(cell, region):
             'partner':text(partners[0]).removeprefix('Double Battle with ') if partners else None}
 
 
+def mode_numbers(node):
+    for label in node.xpath('.//*[contains(@title," in Easy Mode")]/@title'):
+        result = re.match(r'([\d,]+) in Easy Mode, ([\d,]+) in Challenge Mode', label)
+        if result:
+            return [int(value.replace(',', '')) for value in result.groups()]
+    return None
+
+
 def encounter_rows(table, issues, region):
     remaining = 0
     name, party = '', []
@@ -135,6 +143,8 @@ def encounter_rows(table, issues, region):
     details = {}
     day = None
     room = None
+    prizes = None
+    levels_by_mode = []
     for row in direct_rows(table)[1:]:
         cells = row.xpath('./td')
         if not cells:
@@ -163,11 +173,15 @@ def encounter_rows(table, issues, region):
                 continue
             remaining = int(rowspan)
             party = []
+            levels_by_mode = []
+            prizes = mode_numbers(cells[0]) if region == 'unova' else None
         mon = cells[-1]
         species = mon.xpath('./table//a[contains(@title," (Pokémon)") and not(.//img)]')
         level = re.search(r'\bLv\.\s*(\d{1,3}(?:/\d{1,3})*)\b', text(mon))
         if len(species) == 1 and level:
             party.append([text(species[0]), [int(value) for value in level[1].split('/')]])
+            if region == 'unova':
+                levels_by_mode.append(mode_numbers(mon))
         else:
             issues['unsupported Pokémon slot'] += 1
             name = ''
@@ -188,7 +202,8 @@ def encounter_rows(table, issues, region):
             for variant in range(variants):
                 roster = [[species, levels[variant] if len(levels)>1 else levels[0]] for species, levels in party]
                 stage = stages[variant] if variant < len(stages) else None
-                yield name, roster, edition_marks, {**details,'stage':stage,'day':day,'room':room}
+                modes = list(zip(*levels_by_mode)) if levels_by_mode and all(levels_by_mode) else None
+                yield name, roster, edition_marks, {**details,'stage':stage,'day':day,'room':room,'modeLevels':modes,'modePrizes':prizes if modes else None}
 
 
 def read_location(file, title, paths, issues):

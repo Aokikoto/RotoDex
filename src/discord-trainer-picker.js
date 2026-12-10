@@ -1,7 +1,8 @@
 import {renderTrainerRecords,trainerRecords} from './discord-guides.js';
-import {mapGameBundles,releaseName} from './map-game-bundles.js';
+import {mapBundleFor,mapGameBundles,releaseName} from './map-game-bundles.js';
 import {LookupError,normalize} from './pokeapi.js';
 import {trainerLookupKey,trainerNameFitsBundle,trainerRecordKey} from './trainer-roles.js';
+import {trainerDayCard,trainerDays,trainerEditions,trainerModeCard,trainerRecordsForEdition,trainerSeasons,unovaTrainerModes} from './discord-trainer-conditions.js';
 
 function levelRange(records){
  const levels=records.flatMap(row=>row.t.team.map(mon=>mon.level)).filter(Number.isFinite);
@@ -10,7 +11,7 @@ function levelRange(records){
  return 'Lv. '+low+(low===high?'':'–'+high);
 }
 
-const oneTeamPerStarter=records=>new Set(records.map(row=>normalize(row.t.starter||'default'))).size===records.length;
+const oneTeamPerStarter=records=>new Set(records.map(row=>[row.season,normalize(row.t.starter||'default')].join('|'))).size===records.length;
 const isFacility=({battle,t})=>t.roster||t.encounterLocation==='Battle Tower'||battle.startsWith('facility:');
 
 function editionBattles(encounter){
@@ -47,7 +48,7 @@ export function trainerBattles(records){
   const label=(row.choiceLabel||row.battleLabel).replace(/ · Player (?:starter:|chose) .*$/i,'');
   // Imports may assign different IDs to starter branches of one encounter.
   // Levels keep separate versions of recurring fights at the same venue selectable.
-  const key=row.t.starter&&!row.t.sourcedRival?JSON.stringify([row.key,label,levelRange([row])]):row.battle;
+  const key=row.encounterKey||(row.t.starter&&!row.t.sourcedRival?JSON.stringify([row.key,label,levelRange([row])]):row.battle);
   if(!groups.has(key))groups.set(key,{label,records:[]});
   groups.get(key).records.push(row);
  }
@@ -89,14 +90,34 @@ export function trainerPickerResult(name,game,origin,filters){
  }
  if(!games.size)throw new LookupError('No recorded battles for this trainer. Choose a trainer from the suggestions.',404);
  const selected=game??games.keys().next().value;
- const records=games.get(selected);
+ let records=games.get(selected);
  if(!records)throw new LookupError('No recorded battles for this trainer in that game bundle.',404);
+ const editions=trainerEditions(records,mapBundleFor(selected));
+ const edition=editions.find(option=>option.value===filters.trainerEdition)?.value??editions[0]?.value;
+ records=trainerRecordsForEdition(records,edition);
+ let modes=[],mode;
+ if(selected==='bundle-b2w2'){
+  const variants=unovaTrainerModes(records,recordKey);
+  modes=variants.modes;
+  mode=modes.find(option=>option.value===filters.trainerMode)?.value??modes[0]?.value;
+  if(mode)records=variants.records.filter(row=>row.mode===mode||row.mode==='all').map(row=>trainerModeCard(row,mode))
+   .sort((a,b)=>Number(Boolean(a.season))-Number(Boolean(b.season)));
+ }
  const battles=trainerBattles(records);
- const battle=Math.max(1,Math.min(battles.length,filters.trainerBattle??1));
+ const stored=filters.trainerEncounterKey?battles.findIndex(group=>group.records.some(row=>
+  (row.encounterKey??row.battle)===filters.trainerEncounterKey)):-1;
+ const battle=stored>=0?stored+1:Math.max(1,Math.min(battles.length,filters.trainerBattle??1));
  const encounter=battles[battle-1];
- const starters=starterTeams(encounter.records);
+ const seasons=trainerSeasons.filter(value=>encounter.records.some(row=>row.season===value))
+  .map(label=>({value:label.toLowerCase(),label}));
+ const season=seasons.find(option=>option.value===filters.trainerSeason)?.value??seasons[0]?.value;
+ const seasonal=season?encounter.records.filter(row=>row.season?.toLowerCase()===season):encounter.records;
+ const starters=starterTeams(seasonal);
  const starter=starters.find(option=>option.value===filters.starter)?.value??starters[0]?.value;
- const row=starter?encounter.records.find(row=>row.t.starter&&normalize(row.t.starter)===starter):encounter.records[0];
- const result=renderTrainerRecords([row],selected,origin,1,filters.emojiIds);
- return {...result,trainerSelection:{game:selected,games:[...games.keys()],battle,battles:battles.map(row=>row.label),starter,starters}};
+ const row=starter?seasonal.find(row=>row.t.starter&&normalize(row.t.starter)===starter):seasonal[0];
+ const days=trainerDays(row);
+ const day=days.find(option=>option.value===filters.trainerDay)?.value??days[0]?.value;
+ const result=renderTrainerRecords([trainerDayCard(row,day)],selected,origin,1,filters.emojiIds);
+ return {...result,trainerSelection:{game:selected,games:[...games.keys()],battle,battles:battles.map(row=>row.label),starter,starters,
+  edition,editions,mode,modes,season,seasons,day,days,encounterKey:row.encounterKey??row.battle}};
 }

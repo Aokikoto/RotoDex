@@ -165,16 +165,69 @@ test('Silver uses only the documented Johto encounters with one choice per battl
  assert.deepEqual(menus(),['Choose a game','Choose a battle','Choose your starter']);
 });
 
-test('version-dependent teams are available from the battle selector without a team or starter menu',async()=>{
+test('version-dependent teams can be filtered by edition',async()=>{
  const card=await browseTrainer('trace');
  const menus=trainerMenus(card);
- assert.deepEqual(menus.map(menu=>menu.placeholder),['Choose a game','Choose a battle']);
- const first=menus[1].options.slice(0,2);
+ assert.deepEqual(menus.map(menu=>menu.placeholder),['Choose a game','Choose an edition','Choose a battle']);
+ const first=trainerMenu(card,'Choose a battle').options.slice(0,2);
  assert.match(first[0].label,/Laboratory.*Pikachu/);
  assert.match(first[1].label,/Laboratory.*Eevee/);
- const other=await chooseTrainerOption(card,'Choose a battle',first[1].value);
+ const other=await chooseTrainerOption(card,'Choose an edition','lets-go-eevee');
  assert.match(JSON.stringify(other.components),/Pikachu • Lv\. 6/);
- assert.equal(trainerMenus(other).length,2);
+ assert.equal(trainerMenu(other,'Choose an edition').options.find(option=>option.default).value,'lets-go-eevee');
+ assert.equal(trainerMenu(other,'Choose your starter'),undefined);
+});
+
+test('N keeps the selected season while mode and edition change',async()=>{
+ let card=await chooseTrainerOption(await browseTrainer('n'),'Choose a game','bundle-b2w2');
+ assert.deepEqual(trainerMenu(card,'Choose a mode').options.map(option=>option.value),['regular','challenge','easy']);
+ assert.equal(trainerMenu(card,'Choose a season'),undefined);
+ const rematch=trainerMenu(card,'Choose a battle').options.find(option=>option.label.startsWith('Seasonal Rematch'));
+ card=await chooseTrainerOption(card,'Choose a battle',rematch.value);
+ assert.deepEqual(trainerMenu(card,'Choose a season').options.map(option=>option.label),['Spring','Summer','Autumn','Winter']);
+ card=await chooseTrainerOption(card,'Choose a season','winter');
+ card=await chooseTrainerOption(card,'Choose a mode','challenge');
+ assert.match(JSON.stringify(card.components),/Abomasnow • Lv\. 82/);
+ card=await chooseTrainerOption(card,'Choose an edition','white-2');
+ assert.match(headline(card),/White 2.*Challenge Mode • Winter/is);
+ assert.match(headline(card),/Ferris wheel.*Friday/);
+ card=await chooseTrainerOption(card,'Choose a mode','easy');
+ assert.match(JSON.stringify(card.components),/Abomasnow • Lv\. 72/);
+ const first=trainerMenu(card,'Choose a battle').options.find(option=>option.label.startsWith('Postgame Battle'));
+ const initial=await chooseTrainerOption(card,'Choose a battle',first.value);
+ assert.match(JSON.stringify(initial.components),/Reshiram • Lv\. 65/);
+ assert.equal(trainerMenu(initial,'Choose a season'),undefined);
+});
+
+test('mode selectors show published regular, easy and challenge parties and rewards',async()=>{
+ let roxie=await browseTrainer('roxie',null);
+ assert.match(JSON.stringify(roxie.components),/Whirlipede • Lv\. 18/);
+ roxie=await chooseTrainerOption(roxie,'Choose a mode','challenge');
+ assert.match(headline(roxie),/Gym Battle.*₽2,280/);
+ assert.match(JSON.stringify(roxie.components),/Grimer • Lv\. 17/);
+ roxie=await chooseTrainerOption(roxie,'Choose a mode','easy');
+ assert.match(headline(roxie),/Gym Battle.*₽2,040/);
+ assert.match(JSON.stringify(roxie.components),/Whirlipede • Lv\. 17/);
+ assert.doesNotMatch(JSON.stringify(roxie.components),/Grimer •/);
+ let terrell=await chooseTrainerOption(await browseTrainer('youngster-terrell'),'Choose a game','bundle-b2w2');
+ terrell=await chooseTrainerOption(terrell,'Choose a mode','easy');
+ assert.match(JSON.stringify(terrell.components),/Patrat • Lv\. 3/);
+ assert.match(headline(terrell),/₽48/);
+ terrell=await chooseTrainerOption(terrell,'Choose a mode','challenge');
+ assert.match(JSON.stringify(terrell.components),/Patrat • Lv\. 5/);
+ assert.match(headline(terrell),/₽80/);
+});
+
+test('weekday selection updates the documented Pokémon Center location',async()=>{
+ let card=await chooseTrainerOption(await browseTrainer('reporter-kinsey'),'Choose a game','bundle-platinum');
+ assert.match(headline(card),/Jubilife City Pokémon Center/);
+ card=await chooseTrainerOption(card,'Choose a day','saturday');
+ assert.match(headline(card),/Fight Area Pokémon Center.*\*\*Battle\*\*/s);
+ assert.match(headline(card),/key=fight-area/);
+ const raised=await chooseTrainerOption(card,'Choose a battle','2');
+ assert.match(headline(raised),/Fight Area Pokémon Center/);
+ assert.match(JSON.stringify(raised.components),/Drifloon • Lv\. 22/);
+ assert.equal(trainerMenu(raised,'Choose a mode'),undefined);
 });
 
 test('published profiles replace duplicate aliases and exclude opposing-version boss fights',async()=>{

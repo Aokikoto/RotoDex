@@ -32,6 +32,7 @@ import {johtoTrainerReview,retiredJohtoArchive} from '../public/johto-trainer-re
 import {hoennTrainerReview} from '../public/hoenn-trainer-review.js';
 import {excludedSinnohArchive,sinnohTrainerReview} from '../public/sinnoh-trainer-review.js';
 import {excludedUnovaArchive,unovaTrainerReview} from '../public/unova-trainer-review.js';
+import {trainerWeekdayLocations} from './discord-trainer-conditions.js';
 const sinnohParties=new Map([['diamond_pearl',new Map(diamond_pearl.map(row=>[row[7],row[6]]))],
  ['platinum',new Map(platinum.map(row=>[row[7],row[6]]))]]);
 const slug=s=>String(s??'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -232,6 +233,8 @@ export function archivedBattles(name,game){
   const t={name:encounter.alias||display,role:encounter.role??(encounter.alias?null:archiveRole(file,row)),reward,team,
    condition,source,archive:true,...(encounter.starter?{starter:encounter.starter}:{}),
    ...(encounter.encounterLocation?{encounterLocation:encounter.encounterLocation}:{}),
+   ...(file==='platinum'&&encounter.sources?.some(url=>url.endsWith('/Pok%C3%A9mon_Center#Trainers'))?
+    {dayLocations:trainerWeekdayLocations(encounter.condition)}:{}),
    ...(encounter.sources?{extraSources:encounter.sources}:encounter.verified&&file==='black2_white2'?{extraSources:[row[0]==='benga'?(String(id)==='201'?'https://bulbapedia.bulbagarden.net/wiki/White_Treehollow':'https://bulbapedia.bulbagarden.net/wiki/Black_Tower'):'https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City',row[0]==='benga'?'https://www.serebii.net/black2white2/bswth/':'https://bulbapedia.bulbagarden.net/wiki/Battle_Subway']}: {})};
   const battleLabel=trainerBattleKind(encounter.kind,encounter.condition)+' — '+area;
   const window=encounter.callWindow;
