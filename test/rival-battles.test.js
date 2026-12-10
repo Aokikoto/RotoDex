@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {rivalBattles,rivalsAt} from '../public/rival-battles.js';
-import {guideMessage,trainerMessage} from '../src/discord-guides.js';
+import {guideMessage,trainerMessage,trainerRecords} from '../src/discord-guides.js';
 import {namesFor} from '../src/discord-autocomplete.js';
 const origin='https://example.com';
 test('rival records retain version, location, starter and real teams',()=>{
@@ -53,10 +53,23 @@ test('Isle of Armor rival battles preserve scaling, rematches and form sprites',
  assert.ok(namesFor('trainer',shield).includes('avery'));
  const variants=rivalsAt('fields-of-honor',shield);
  assert.deepEqual(variants.map(r=>r.team[1].level),[12,60]);
- const battle=trainerMessage('avery',shield,origin,2,{battle:'fields-of-honor:1:fields-of-honor'});
+ const battle=trainerMessage('avery',shield,origin,1,{battle:'fields-of-honor:2:fields-of-honor'});
  assert.ok(battle.embeds.some(e=>e.title==='Galarian Slowpoke • Lv. 60'&&e.thumbnail?.url.endsWith('/10164.png')));
- const rematches=rivalsAt('master-dojo',shield).filter(r=>r.name==='Avery'&&r.order>=4);
+ const rematches=rivalsAt('master-dojo',shield).filter(r=>r.name==='Avery'&&r.order>=7);
  assert.equal(rematches.length,2);
  assert.equal(rematches[1].team.at(-1).id,10172);
  assert.match(rematches[1].condition,/Galarian Star Tournament/);
+ for(const [edition,trainer] of [[sword,'klara'],[shield,'avery']]){
+  const battles=trainerRecords(trainer,edition);
+  assert.equal(battles.length,8);
+  assert.equal(new Set(battles.map(row=>row.battle)).size,8);
+  assert.deepEqual(battles.slice(0,2).map(row=>row.choiceLabel),[
+   'First Battle (Before Darkest Day) — Fields of Honor',
+   'First Battle (After Darkest Day) — Fields of Honor',
+  ]);
+  assert.ok(battles.slice(0,-1).every(row=>row.t.role==='Pokémon Trainer'));
+  assert.equal(battles.at(-1).t.role,'Gym Leader');
+ }
+ assert.deepEqual(trainerRecords('klara','sword'),[]);
+ assert.deepEqual(trainerRecords('avery','shield'),[]);
 });

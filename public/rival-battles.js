@@ -86,15 +86,19 @@ const armorRivals = [
 ];
 
 const armorStages = [
-  ['fields-of-honor', 'Fields of Honor', 'First_battle'],
-  ['warm-up-tunnel', 'Warm-Up Tunnel', 'Second_battle'],
-  ['master-dojo', 'Battle Court', 'Third_battle'],
-  ['master-dojo', 'Battle Court rematch', 'Rematches'],
-  ['master-dojo', 'Battle Court rematch', 'After_completing_the_Galarian_Star_Tournament'],
+  ['fields-of-honor', 'Fields of Honor', 'First_battle', 'First Battle'],
+  ['warm-up-tunnel', 'Warm-Up Tunnel', 'Second_battle', 'Second Trial'],
+  ['master-dojo', 'Battle Court, Master Dojo', 'Third_battle', 'Final Trial'],
+  ['master-dojo', 'Battle Court, Master Dojo', 'Rematches', 'Daily Rematch (Rare League Card)'],
+  ['master-dojo', 'Battle Court, Master Dojo', 'After_completing_the_Galarian_Star_Tournament', 'Daily Rematch (After Galarian Star Tournament)'],
 ];
+const armorRivalPortraits={
+  Klara:'https://archives.bulbagarden.net/media/upload/thumb/1/14/VSKlara.png/150px-VSKlara.png',
+  Avery:'https://archives.bulbagarden.net/media/upload/thumb/9/94/VSAvery.png/150px-VSAvery.png',
+};
 for (const [trainer, game, battles] of armorRivals) {
   for (const [i, [rewards, party]] of battles.entries()) {
-    const [location, area, anchor] = armorStages[i];
+    const [location, area, anchor, label] = armorStages[i];
     for (const [variant, reward] of rewards.entries()) {
       const team = party.map(([name, levels, ability, moves, id]) => ({
         ...m(name, levels[variant], ability, moves),
@@ -105,10 +109,13 @@ for (const [trainer, game, battles] of armorRivals) {
         : [i === 3 ? 'Daily rematch after obtaining the rare League Card' : 'Daily rematch after completing the Galarian Star Tournament'];
       if (i === 2) conditions.push(game === 'sword' ? 'Two layers of Toxic Spikes on the player’s side' : 'Psychic Terrain at battle start');
       if (i === 2 || i === 3) conditions.push('Dynamax: Galarian Slowbro');
-      if (i === 4 && game === 'shield') conditions.push('Dynamax: Galarian Slowking');
-      add('the-isle-of-armor-' + game, location, area, trainer, i + 1, reward, trainer + '#' + anchor,
+      if (i === 4) conditions.push(game === 'shield' ? 'Dynamax: Galarian Slowking' : 'Dynamax: Galarian Slowbro');
+      const order=i<3?2*i+variant+1:i+4;
+      const battleKind=i<3?label+(variant===0?' (Before Darkest Day)':' (After Darkest Day)'):label;
+      add('the-isle-of-armor-' + game, location, area, trainer, order, reward, trainer + '#' + anchor,
         team, null, conditions.join(' • '), {
-          role: i === 4 ? 'Gym Leader' : 'Rival',
+          role: i === 4 ? 'Gym Leader' : 'Pokémon Trainer',
+          battleKind,encounterLocation:area,portrait:armorRivalPortraits[trainer],sourcedRival:true,
           extraSources: ['https://www.serebii.net/swordshield/klaraavery.shtml'],
         });
     }

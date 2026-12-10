@@ -180,6 +180,14 @@ Route doubles and the Rose Tower elevator battles show both opponents. Macro Cos
 
 The Galar source manifest still has 38 unsupported table rows and one unsupported detailed party across the base game and expansions. The audit also found that Galar’s Battle Tower Trainer Aya is affected by an alias shared with Kitakami. The facility lookup needs to distinguish the two characters.
 
+### Isle of Armor
+
+The dedicated pass matched 43 of 44 parsed parties and all 43 detailed move comparisons. Klara and Avery each have eight distinct battle options, including the low- and high-level trial teams on either side of the Darkest Day. The final trial shows Klara’s Toxic Spikes or Avery’s Psychic Terrain. The daily rematches use the rare League Card and Galarian Star Tournament unlocks and show each trainer’s in-game title. [Klara](https://bulbapedia.bulbagarden.net/wiki/Klara) · [Avery](https://bulbapedia.bulbagarden.net/wiki/Avery) · [Serebii’s Klara and Avery tables](https://www.serebii.net/swordshield/klaraavery.shtml)
+
+Mustard’s tower battle uses the fifth floor, and each Battle Court team preserves its Urshifu form and prize. Honey’s rematches are once per day after donating 1,000,000 watts, with the team determined by the player’s dojo starter. [Mustard](https://bulbapedia.bulbagarden.net/wiki/Mustard) · [Honey](https://bulbapedia.bulbagarden.net/wiki/Honey_(character))
+
+The Master Dojo area lists Klara’s rare-card Scolipede at level 69. Her character table and Serebii both give level 66, which the bot uses. [Master Dojo](https://bulbapedia.bulbagarden.net/wiki/Master_Dojo#Trainers) · [Klara’s rematches](https://bulbapedia.bulbagarden.net/wiki/Klara#Rematches) · [Serebii’s rematch table](https://www.serebii.net/swordshield/klaraavery.shtml)
+
 ## Refresh and audit
 
 Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.

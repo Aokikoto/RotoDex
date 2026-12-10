@@ -122,6 +122,8 @@ const primaryAliases={
  'team-skull-boss-guzma':'guzma','team-skull-admin-plumeria':'plumeria','trial-captain-ilima':'ilima','captain-ilima':'ilima',
  'aether-branch-chief-faba':'faba','aether-foundation-faba':'faba',
  'aether-president-lusamine':'lusamine','team-skull-gladion':'gladion',
+ 'pokemon-trainer-klara':'klara','pokémon-trainer-klara':'klara','rival-klara':'klara','gym-leader-klara':'klara',
+ 'pokemon-trainer-avery':'avery','pokémon-trainer-avery':'avery','rival-avery':'avery','gym-leader-avery':'avery',
  'ultra-recon-squad-dulse':'dulse','ultra-recon-squad-soliera':'soliera',
  'rival-hop':'hop','pokémon-trainer-hop':'hop','pokemon-trainer-hop':'hop',
  'diamond-clan-adaman':'adaman','clan-leader-adaman':'adaman','pearl-clan-irida':'irida','clan-leader-irida':'irida',
@@ -183,6 +185,7 @@ const nonBattleEditions={
  'team-aqua-grunt':['ruby'],'team-magma-grunt':['sapphire'],
  courtney:['sapphire','emerald','alpha-sapphire'],shelly:['ruby','omega-ruby'],matt:['ruby','omega-ruby'],
  dulse:['ultra-moon'],soliera:['ultra-sun'],
+ klara:['sword','shield','the-isle-of-armor-shield'],avery:['sword','shield','the-isle-of-armor-sword'],
  mustard:['sword','shield'],honey:['sword','shield'],peony:['sword','shield'],
  sada:['violet'],turo:['scarlet'],
 };

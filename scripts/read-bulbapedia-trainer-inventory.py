@@ -131,6 +131,10 @@ def detailed_encounter(element, region, area_title):
             cloak = next((form for type_name,form in {'Grass':'Plant','Ground':'Sandy','Steel':'Trash'}.items() if type_name in types),None)
             if cloak:
                 species += f' ({cloak})'
+        if region == 'galar' and species == 'Urshifu':
+            form = next((variant for variant in ('Rapid_Strike','Single_Strike') if any(variant in url for url in picture)), None)
+            if form:
+                species += f' ({form.replace("_", " ")})'
         party.append([species, options])
         moves.append([text(move) for move in by_class(box, 'PKMNmovename') if text(move)])
     if not 1 <= len(party) <= 6:
