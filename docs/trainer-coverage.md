@@ -200,6 +200,12 @@ The follow-up matched all 321 audited parties, including 242 Path of Solitude ch
 
 Coin’s Golden Lowlands story battle uses the level 23 Toxicroak with Venoshock and Rock Smash. The Miss Fortune sisters’ story battles are listed in order, and their wandering rematches include the opponent level. The source inventory still has 15 unsupported table rows. The exact locations and unlocks of every wandering spawn have yet to be reconciled. [Coin](https://bulbapedia.bulbagarden.net/wiki/Coin_(Hisui)) · [Clover](https://bulbapedia.bulbagarden.net/wiki/Clover) · [Charm](https://bulbapedia.bulbagarden.net/wiki/Charm_(Hisui))
 
+### Paldea
+
+The follow-up matched all 590 parsed party rows across Scarlet and Violet, including 44 detailed move comparisons. Eighteen trainers filed by Pokéarth under Dalizapa Passage now display the passage’s position in Glaseado Mountain, corroborated by the mountain’s trainer table. The audit also matches Nemona’s Poco Path battle to its parent area in South Province. [Pokéarth’s Dalizapa Passage](https://www.serebii.net/pokearth/paldea/dalizapapassage.shtml) · [Glaseado Mountain](https://bulbapedia.bulbagarden.net/wiki/Glaseado_Mountain#Trainers) · [Poco Path](https://bulbapedia.bulbagarden.net/wiki/Poco_Path)
+
+The cards identify Paldean Tauros’s breeds, Julia’s Amped Form Toxtricity, and Carolina’s White Flower Florges. The Florges sprite URL returned a PNG image. The manifest still reports 27 unsupported trainer-table rows and 12 unsupported detailed parties. [Glaseado Mountain](https://bulbapedia.bulbagarden.net/wiki/Glaseado_Mountain#Trainers) · [North Province Area Two](https://bulbapedia.bulbagarden.net/wiki/North_Province_Area_Two#Trainers) · [West Province Area Three](https://bulbapedia.bulbagarden.net/wiki/West_Province_Area_Three#Trainers)
+
 ## Refresh and audit
 
 Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.

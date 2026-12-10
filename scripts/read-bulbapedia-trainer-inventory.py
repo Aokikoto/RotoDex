@@ -236,6 +236,13 @@ def encounter_rows(table, issues, region):
             name_with_form = text(species[0])
             if region == 'galar' and 'Galarian form' in slot_text:
                 name_with_form += ' (Galarian)'
+            if region == 'paldea':
+                if name_with_form == 'Tauros' and 'Combat Breed' in slot_text:
+                    name_with_form += ' (Paldean Combat Breed)'
+                if name_with_form == 'Toxtricity' and 'Amped Form' in slot_text:
+                    name_with_form += ' (Amped)'
+                if name_with_form == 'Florges' and mon.xpath('.//img[contains(@src,"0671-White.png")]'):
+                    name_with_form += ' (White Flower)'
             party.append([name_with_form, [int(value) for value in level[1].split('/')]])
             if region == 'unova':
                 levels_by_mode.append(mode_numbers(mon))

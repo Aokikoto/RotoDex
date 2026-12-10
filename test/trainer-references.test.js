@@ -366,6 +366,21 @@ test('Hisui trainer cards retain story order and choose a starter only when it c
  assert.match(coin[2].choiceLabel,/Wandering Rematch/);
 });
 
+test('Paldea mountain trainers retain the passage venue and published Pokémon forms',()=>{
+ for(const game of ['scarlet','violet']){
+  const [carolina]=trainerRecords('artist-carolina',game);
+  assert.equal(carolina.key,'dalizapa-passage');
+  assert.match(carolina.choiceLabel,/Dalizapa Passage, Glaseado Mountain/);
+  assert.equal(carolina.t.team[0].name,'Florges (White Flower)');
+  assert.match(carolina.t.team[0].sprite,/0671-White\.png/);
+  assert.equal(trainerRecords('musician-julia',game)[0].t.team[0].name,'Toxtricity (Amped)');
+  assert.equal(trainerRecords('courier-martin',game)[0].t.team[0].id,10250);
+  const emilio=trainerRecords('student-emilio',game);
+  assert.equal(emilio.length,1);
+  assert.equal(emilio[0].t.team[0].name,'Tauros (Paldean Combat Breed)');
+ }
+});
+
 test('Paldea DLC trainer slots use their documented names, venues and edition badges',()=>{
  const options=name=>[{name:'game',value:'bundle-sv'},{name:'name',value:name,focused:true}];
  const placeholders=/\bdlc[12]\b|challenge-\d|side-villager/;

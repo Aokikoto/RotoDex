@@ -229,6 +229,9 @@ const editions=games.map(game=>{
     .map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));
    return {matches,reason:'party differs'};
   }
+  if((game==='scarlet'||game==='violet')&&locationId==='southprovinceareaone'&&trainer==='Pokémon Trainer Nemona'){
+   return matchingParties('Poco Path',trainer,party,details);
+  }
   const matchingLocation=areaKey(location);
   const listed=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>
    [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey),...(row.alternateLocations??[]).map(areaKey)].includes(matchingLocation)&&

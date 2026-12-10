@@ -15,6 +15,7 @@ import {retiredUnovaReference} from '../public/unova-trainer-review.js';
 import {retiredKalosReference} from '../public/kalos-trainer-review.js';
 import {retiredAlolaReference} from '../public/alola-trainer-review.js';
 import {retiredGalarReference} from '../public/galar-trainer-review.js';
+import {paldeaTrainerReview,paldeanTaurosBreed} from '../public/paldea-trainer-review.js';
 import {kantoMasterTrainerBattles} from '../public/kanto-master-trainer-battles.js';
 
 const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
@@ -183,10 +184,15 @@ function trainerRecord(row,game){
  const kanto=kantoTrainerVenue(game,'reference:'+id);
  const sinnoh=sinnohTrainerReview(game,'reference:'+id);
  const hoenn=hoennTrainerReview(game,'reference:'+id);
+ const paldea=paldeaTrainerReview(game,id);
  const coinStory=game==='legends-arceus'&&id==='b055816b0416e4fe';
  const roster=coinStory?[{name:'Toxicroak',id:454,level:23,moves:[{name:'Venoshock'},{name:'Rock Smash'}]}]:
   correction?correction.party.map(([name,level])=>({name,level,moves:[]})):readMembers(party);
  const team=sinnoh?.partyOrder?.map(index=>roster[index])??roster;
+ if(game==='scarlet'||game==='violet')for(const mon of team){
+  if(paldeanTaurosBreed[mon.id])mon.name=paldeanTaurosBreed[mon.id];
+ }
+ if(paldea?.leadForm)Object.assign(team[0],paldea.leadForm);
  if(sinnoh?.partner){
   const [partner,partnerKey]=sinnoh.partner;
   const other=getTrainerEncounters().find(row=>row[0]===partnerKey.slice('reference:'.length));
@@ -208,7 +214,7 @@ function trainerRecord(row,game){
  const solitude=game==='legends-arceus'&&rawKind==='Path of Solitude';
  const mission=lumioseMissionBattles[id];
  const battleMaster=id==='33979ee73c6b3b81';
- const area=battleMaster?'Indigo Plateau, outside the Pokémon League':mission?.[0]??stage?.area??kanto?.area??sinnoh?.area??hoenn?.area??rawArea;
+ const area=battleMaster?'Indigo Plateau, outside the Pokémon League':mission?.[0]??stage?.area??kanto?.area??sinnoh?.area??hoenn?.area??paldea?.area??rawArea;
  const banditKind=bandit&&(banditStage?.[0]??`Wandering Rematch (Lv. ${team.map(mon=>mon.level).join('–')})`);
  const kind=battleMaster?'Battle Master Battle':league?.[0]??ingo?.[1]??stage?.kind??sinnoh?.kind??hoenn?.kind??(banditKind||rawKind);
  const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion.':league?.[1]??ingo?.[2]??stage?.note??[...new Set([condition,sinnoh?.condition,hoenn?.condition].filter(Boolean))].join(' • ');
@@ -219,13 +225,14 @@ function trainerRecord(row,game){
  const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league||ingo||bandit?battleLabel:
   gruntRoster?note+' — '+team.map(mon=>mon.name).join(' / '):
   mission?.[2]?battleLabel+' · '+mission[2]:note?battleLabel+' · '+note:battleLabel;
- return {key:battleMaster?'indigo-plateau':stage?.key??kanto?.key??sinnoh?.key??hoenn?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
+ return {key:battleMaster?'indigo-plateau':stage?.key??kanto?.key??sinnoh?.key??hoenn?.key??paldea?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
   t:{name:hoenn?.alias&&name.replace(/s$/,'')!==hoenn.alias?hoenn.alias:name,role:stage?.role??role,team,condition:[note,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward,source:sourceUrl,encounterLocation:area,
    ...(bandit?{storyOrder:banditStage?.[1]??4,portrait:'https://archives.bulbagarden.net/media/upload/thumb/'+bandit[1]+'/150px-'+bandit[1].split('/').at(-1),extraSources:[banditPage]}:
     battleMaster?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:
     ingo?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Ingo#Pokémon_Legends:_Arceus_2']}:
     solitude?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Path_of_Solitude']}:
-    kanto?{extraSources:kanto.sources}:sinnoh?{extraSources:sinnoh.sources}:hoenn?{extraSources:hoenn.sources}:{})},
+    kanto?{extraSources:kanto.sources}:sinnoh?{extraSources:sinnoh.sources}:hoenn?{extraSources:hoenn.sources}:
+    paldea?{extraSources:[paldea.source],alternateLocations:paldea.alternateLocations}:{})},
   battle:'reference:'+id,battleLabel,choiceLabel,verified:true,...(correction?{reviewedParty:true}:{}),
   ...(mission?{battleAliases:['reference:'+mission[1]]}:{}),
   ...(leagueStage||towerTeam?{battleOrder:leagueStage??Number(towerTeam)+3}:

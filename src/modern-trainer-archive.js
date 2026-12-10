@@ -11,6 +11,7 @@ import {hoennTrainerReview} from '../public/hoenn-trainer-review.js';
 import {excludedKalosArchive,kalosTrainerReview} from '../public/kalos-trainer-review.js';
 import {alolaTrainerReview,excludedAlolaArchive} from '../public/alola-trainer-review.js';
 import {excludedGalarArchive,galarTrainerReview} from '../public/galar-trainer-review.js';
+import {paldeanTaurosBreed} from '../public/paldea-trainer-review.js';
 import {battlePokemonName} from './pokemon-battle-typing.js';
 import data0 from './modern-archive/x.js';
 import data1 from './modern-archive/y.js';
@@ -208,10 +209,14 @@ export function modernArchivedBattles(name,game){
   if(verified===false)continue;
   const area=verified?.[1]||location||'Location unverified';
   const toTeam=(party,review,trainer)=>(review?.partyOrder?.map(index=>party[index])??party)
-   .map(([name,level,ability,heldItem,moves,id,types,possibleAbilities,learnset,form],index)=>({
-    name:battlePokemonName(name),level,ability,heldItem,moves:(review?.moves?.[index]??moves).map(name=>({name})),
-    types,possibleAbilities,learnset:!review?.moves&&!!learnset,form,...(id?{id}:{}),...(trainer?{trainer}:{}),
-   }));
+   .map(([name,level,ability,heldItem,moves,id,types,possibleAbilities,learnset,form],index)=>{
+    const breedId=Object.hasOwn(paldeaTrainerIdentities,parent)&&name==='Tauros'&&form>=1&&form<=3?10249+form:null;
+    const pokemonId=breedId??id;
+    return {
+     name:paldeanTaurosBreed[breedId]??battlePokemonName(name),level,ability,heldItem,moves:(review?.moves?.[index]??moves).map(name=>({name})),
+     types,possibleAbilities,learnset:!review?.moves&&!!learnset,form,...(pokemonId?{id:pokemonId}:{}),...(trainer?{trainer}:{}),
+    };
+   });
   const partnership=reviewed?.partner;
   const partner=partnership&&datasets[parent].find(row=>row[7]===partnership[0]);
   const team=toTeam(party,reviewed,partner?partnership[1]:null);
