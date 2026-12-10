@@ -110,6 +110,14 @@ The dedicated Master Trainer catalog supersedes duplicate Pokéarth rows when th
 
 Kanto remains open. The report contains 157 unmatched published party rows, including source differences and rows that still need a precise venue or trainer match. The Japanese releases have additional conflicting reference teams. FireRed and LeafGreen’s Trainer Tower has 52 published party records per edition with moves still to verify. The area parser also reported rows it could not assign to a specific edition. [Trainer Tower](https://bulbapedia.bulbagarden.net/wiki/Trainer_Tower)
 
+### Johto
+
+The follow-up matched all 1,281 playable party rows parsed from 62 Johto area pages across Gold, Silver, Crystal, HeartGold and SoulSilver. HeartGold and SoulSilver each accounted for 275 rows. The source’s demo-only Route 37 trainers were excluded from the playable inventory. [Johto Route 37](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_37#Trainers)
+
+Clair and Lance’s Dragon’s Den battle now appears once under each trainer and shows all six opposing Pokémon with their owners and moves. Silver’s Goldenrod battle has its correct floor and unlock. Eusine and Li have their era-specific titles and teams under one lookup each. Route 42’s Fisher Chris and Tully share one lookup while displaying the name each game uses. Crystal’s final Huey rematch and the floors for the Mt. Mortar and Wise Trio fights have been corrected. [Dragon’s Den](https://bulbapedia.bulbagarden.net/wiki/Dragon%27s_Den#Trainers) · [Goldenrod Tunnel](https://bulbapedia.bulbagarden.net/wiki/Goldenrod_Tunnel#Trainers) · [Eusine](https://bulbapedia.bulbagarden.net/wiki/Eusine) · [Sprout Tower](https://bulbapedia.bulbagarden.net/wiki/Sprout_Tower#Trainers) · [Route 42](https://bulbapedia.bulbagarden.net/wiki/Johto_Route_42#Trainers) · [Olivine Lighthouse](https://bulbapedia.bulbagarden.net/wiki/Olivine_Lighthouse#Trainers)
+
+Johto remains open. The area parser reported 39 rows without a clear edition assignment and 91 unsupported rows. Among parties with published moves, Bulbapedia and Serebii still differ on whether Elder Li’s Hoothoot has Foresight in HeartGold and SoulSilver. The cards show Serebii’s documented set. [Bulbapedia’s Sprout Tower table](https://bulbapedia.bulbagarden.net/wiki/Sprout_Tower#Trainers) · [Serebii’s Sprout Tower table](https://www.serebii.net/pokearth/johto/4th/sprouttower.shtml)
+
 ## Refresh and audit
 
 Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.

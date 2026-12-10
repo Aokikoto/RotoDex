@@ -61,6 +61,7 @@ const primaryTitles={
  giovanni:'Team Rocket Boss Giovanni',
  archer:'Team Rocket Executive Archer',ariana:'Team Rocket Executive Ariana',petrel:'Team Rocket Executive Petrel',
  proton:'Team Rocket Executive Proton','team-rocket-admin':'Team Rocket Admin',
+ eusine:'Mystery Man Eusine',li:'Elder Li','fisher-tully':'Fisherman Tully',
  archie:'Team Aqua Boss Archie',maxie:'Team Magma Boss Maxie',
  aarune:'Secret Base Expert Aarune',wallace:'Gym Leader Wallace',zinnia:'Lorekeeper Zinnia',
  tabitha:'Team Magma Admin Tabitha',courtney:'Team Magma Admin Courtney',
@@ -82,6 +83,8 @@ const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],lar
 const sharedNameSuffix='-other-trainers';
 const primaryAliases={
  'rival-barry':'barry','gym-leader-larry':'larry','elite-four-larry':'larry','rival-trace':'trace','rival-silver':'silver',
+ 'mysticalman-eusine':'eusine','mystical-man-eusine':'eusine','mystery-man-eusine':'eusine',
+ 'sage-li':'li','elder-li':'li','fisher-chris':'fisher-tully','fisherman-tully':'fisher-tully',
  '3-brendan':'brendan','3-may':'may','3-wally':'wally','rival-brendan':'brendan','rival-may':'may','rival-wally':'wally',
  'pokemon-trainer-brendan':'brendan','pokemon-trainer-may':'may','pokemon-trainer-wally':'wally','pokémon-trainer-brendan':'brendan',
  'pokémon-trainer-may':'may','pokémon-trainer-wally':'wally',

@@ -58,12 +58,12 @@ test('PWT and archive version limitations remain visible; navigation uses archiv
 
 test('Lance HGSS battle labels expose verified locations and no ROM IDs',()=>{
  const choices=nativeChoices('trainer',[{name:'game',value:'heartgold'},{name:'name',value:'lance'},{name:'battle',value:'',focused:true}]);
- assert.deepEqual(choices.map(c=>c.name),['First Battle — Indigo Plateau','Double Battle with Player — Team Rocket HQ','Rematch (after earning all 16 badges) — Indigo Plateau','Double Battle with Clair — Dragon’s Den']);
+ assert.deepEqual(choices.map(c=>c.name),['First Battle — Indigo Plateau','Double Battle with Player — Team Rocket HQ','Rematch (after earning all 16 badges) — Indigo Plateau','Multi Battle with Clair — Dragon’s Den']);
  for(const choice of choices){
   const r=trainerMessage('lance','heartgold',origin,1,{battle:choice.value});
   assert.ok(r.embeds[0].description.includes(choice.name));
  }
- assert.ok(nativeChoices('trainer',[{name:'game',value:'soulsilver'},{name:'name',value:'clair'},{name:'battle',value:'',focused:true}]).some(c=>c.name==='Double Battle with Lance — Dragon’s Den'));
+ assert.ok(nativeChoices('trainer',[{name:'game',value:'soulsilver'},{name:'name',value:'clair'},{name:'battle',value:'',focused:true}]).some(c=>c.name==='Multi Battle with Lance — Dragon’s Den'));
  assert.ok(archivedBattles('falkner','heartgold').some(r=>r.battleLabel==='Rematch — Fighting Dojo, Saffron City'));
  assert.ok(archivedBattles('red','heartgold').some(r=>r.battleLabel==='First Battle — Mt. Silver'));
 });

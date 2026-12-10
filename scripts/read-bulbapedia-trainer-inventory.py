@@ -255,6 +255,7 @@ def read_location(file, title, paths, issues):
         floors = {}
         voyages = {}
         segments = {}
+        inactive_sections = set()
         rank = int(heading.tag[1:])
         area = title.replace('_', ' ')
         for element in heading.itersiblings():
@@ -266,7 +267,10 @@ def read_location(file, title, paths, issues):
                 floors = {level: label for level, label in floors.items() if level < depth}
                 voyages = {level: label for level, label in voyages.items() if level < depth}
                 segments = {level: label for level, label in segments.items() if level < depth}
+                inactive_sections = {level for level in inactive_sections if level < depth}
                 section = re.sub(r'^pokémon[: ]+', '', text(element).lower())
+                if re.fullmatch(r'(?:demo-only|unused)(?: trainers)?', section):
+                    inactive_sections.add(depth)
                 if section.startswith('generation '):
                     directories[depth] = GENERATION_REGIONS.get((section, region))
                 elif section in GAMES:
@@ -294,7 +298,9 @@ def read_location(file, title, paths, issues):
                     games, trainer, parties, moves = result
                     for game in games:
                         for party in parties:
-                            yield [game, area, trainer, party, source, {'floor':floor,'moves':moves}]
+                            yield [game, area, trainer, party, source, {
+                                'floor':floor,'moves':moves,'unused':bool(inactive_sections),
+                            }]
                 else:
                     issues['unsupported detailed party'] += 1
                 continue
@@ -324,6 +330,8 @@ def read_location(file, title, paths, issues):
                     voyage = voyages[max(voyages)] if voyages else None
                     segment = segments[max(segments)] if segments else None
                     detail = {k:v for k,v in {'floor':floor,'voyage':voyage,'segment':segment,**details}.items() if v and k!='rematches'}
+                    if inactive_sections:
+                        detail['unused'] = True
                     yield [game, area, trainer, party, source, detail] if detail else [game, area, trainer, party, source]
 
 

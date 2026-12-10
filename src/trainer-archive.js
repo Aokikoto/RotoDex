@@ -58,6 +58,9 @@ function legacyTrainerIndex(){
    const unova=unovaTrainerReview(game,file+':'+row[7]);
    const keys=kanto?.[3]?[row[0],slug(kanto[3]),...kanto[3].split(' & ').map(slug)]:[row[0]];
    if(frlgBlue)keys.push('blue');
+   if(/^(?:gold_silver|crystal|heartgold_soulsilver)$/.test(file)&&/^fisher(?:man)?-(?:chris|tully)$/.test(row[0])){
+    keys.push('fisher-tully');
+   }
    if((hoenn||sinnoh)&&row[3]&&row[1].startsWith(row[3]+' '))keys.push(slug(row[1].slice(row[3].length+1)));
    if(unova?.alias)keys.push(slug(unova.alias));
    for(const key of new Set(keys.map(trainerClassKey))){const list=names.get(key)||[];list.push({file,row,kanto,frlgBlue});names.set(key,list);}
@@ -136,8 +139,7 @@ const hgss={
  8:['First Battle','Johto Route 30'],279:['Rematch','Johto Route 30','After earning seven badges and clearing the Goldenrod Radio Tower'],
  280:['Rematch','Johto Route 30','After entering the Hall of Fame'],510:['Rematch','Johto Route 30','After earning all 16 badges'],
  244:['First Battle','Indigo Plateau'],675:['Double Battle with Player','Team Rocket HQ'],
- 701:['Rematch','Indigo Plateau','After earning all 16 badges'],733:['Double Battle with Clair',"Dragon’s Den"],
- 734:['Double Battle with Lance',"Dragon’s Den"],260:['First Battle','Mt. Silver'],
+ 701:['Rematch','Indigo Plateau','After earning all 16 badges'],260:['First Battle','Mt. Silver'],
  478:['Rematch','Goldenrod Radio Tower'],479:['Double Battle with Team Rocket Grunt','Team Rocket HQ'],
  485:['First Battle','Goldenrod Radio Tower'],486:['First Battle','Slowpoke Well'],
  487:['Rematch','Goldenrod Radio Tower'],488:['First Battle','Team Rocket HQ'],706:['Rematch','Goldenrod Radio Tower']
@@ -227,7 +229,7 @@ export function archivedBattles(name,game){
    !pwt&&!location&&!encounter.verified?'Exact encounter location / availability not confirmed':null].filter(Boolean).join(' • ');
   const mapMember=([name,level,ability,heldItem,moves,id],index)=>({name,level,ability,heldItem,
    moves:(encounter.moves?.[index]??moves).map(name=>({name})),...(id?{id}:{})});
-  const team=(encounter.partyOrder?.map(index=>party[index])??party).slice(0,6).map(mapMember);
+  const team=encounter.team??(encounter.partyOrder?.map(index=>party[index])??party).slice(0,6).map(mapMember);
   if(encounter.partner){
    const [partner,partnerKey]=encounter.partner;
    const partnerParty=sinnohParties.get(file)?.get(partnerKey.slice('archive:'.length));
@@ -236,7 +238,7 @@ export function archivedBattles(name,game){
     team.push(...partnerParty.map((mon,index)=>({...mapMember(mon,index),trainer:partner})));
    }
   }
-  const t={name:encounter.alias||display,role:encounter.role??(encounter.alias?null:archiveRole(file,row)),reward,team,
+  const t={name:encounter.alias||display,role:encounter.role??(encounter.alias?null:archiveRole(file,row)),reward:encounter.reward??reward,team,
    condition,source,archive:true,...(encounter.starter?{starter:encounter.starter}:{}),
    ...(encounter.encounterLocation?{encounterLocation:encounter.encounterLocation}:{}),
    ...(file==='platinum'&&encounter.sources?.some(url=>url.endsWith('/Pok%C3%A9mon_Center#Trainers'))?

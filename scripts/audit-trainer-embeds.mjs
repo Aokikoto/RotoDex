@@ -45,11 +45,13 @@ const areaKey=value=>nameKey(String(value??'')
  .replace(/^sea[ -](?=route[ -]\d)/i,'')
  .replace(/^team rocket hideout$/i,'Rocket Hideout')
  .replace(/^celadon city — game corner$/i,'Celadon Game Corner')
+ .replace(/^goldenrod tunnel$/i,'Goldenrod Underground')
+ .replace(/^mount mortar$/i,'Mt. Mortar')
  .replace(/^underground path\s*\((?:kanto routes|rt\.)\s*(\d)[–-](\d)\)$/i,'Underground Path $1-$2')
  .replace(/^jubilife tv lobby$/i,'Jubilife TV'));
 const venueKey=value=>areaKey(String(value??'').split(/\s+—\s+|, (?:B?\d+F|Deck)\b/i)[0]);
 const partyKey=team=>JSON.stringify(team.map(([name,level])=>[nameKey(name),level]).sort());
-const moveKey=name=>nameKey(name).replace(/^faintattack$/,'feintattack').replace(/^vicegrip$/,'visegrip');
+const moveKey=name=>nameKey(name).replace(/^faintattack$/,'feintattack').replace(/^vicegrip$/,'visegrip').replace(/^hijumpkick$/,'highjumpkick');
 const article=source=>/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net)\//.test(source??'');
 const wikiByGame=Map.groupBy(inventory?.battles??[],row=>row[0]);
 const trainerSuggestions=new Map();
@@ -82,9 +84,11 @@ function inspectBattle(row,game){
  }
  const trainer=titledTrainer(t.name,t.role);
  const slot=mon=>[mon.name,mon.level,trainerMoves(mon).map(move=>move.name)];
+ const owners=[...new Set(t.team.map(mon=>mon.trainer).filter(Boolean))];
  const ownParty=t.team.filter(mon=>mon.trainer&&trainerKey(mon.trainer)===trainerKey(trainer));
  return {battle,trainer,location,locationKey:row.key,label:row.choiceLabel??battleLabel,starter:t.starter??null,
-  source:source??t.source??null,party:t.team.map(slot),...(ownParty.length?{ownParty:ownParty.map(slot)}:{}),flags};
+  source:source??t.source??null,party:t.team.map(slot),...(ownParty.length?{ownParty:ownParty.map(slot)}:{}),
+  ...(owners.length>1?{opponents:owners.join(' & ')}:{}),flags};
 }
 
 const editions=games.map(game=>{
@@ -130,7 +134,7 @@ const editions=games.map(game=>{
  const partyIdentity=game==='legends-za'||game==='mega-dimension'?party=>partyKey(party.map(([name,level])=>[
   name.replace(/\s*\((?:Male |Female )?Mega(?: [XYZ])?\)|\s*\((?:Male|Female)\)/gi,''),level,
  ])):partyKey;
- const visibleByTrainer=Map.groupBy(visible,card=>identity(card.trainer));
+ const visibleByTrainer=Map.groupBy(visible.flatMap(card=>[card,...(card.opponents?[{...card,trainer:card.opponents}]:[])]),card=>identity(card.trainer));
  const pending=visible.filter(card=>card.flags.length);
  const flags={};
  for(const row of pending)for(const flag of row.flags)flags[flag]=(flags[flag]??0)+1;
@@ -140,6 +144,10 @@ const editions=games.map(game=>{
  }
  function matchingParties(location,trainer,party){
   const locationId=areaKey(location);
+  if(['gold','silver','crystal'].includes(game)){
+   if(locationId==='route42'&&trainer==='Fisher Chris/Tully')trainer='Fisher Tully';
+   if(locationId==='cherrygrovecity'&&trainer==='???')trainer='Silver';
+  }
   const listed=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>
    [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey)].includes(locationId));
   const signature=partyIdentity(party);

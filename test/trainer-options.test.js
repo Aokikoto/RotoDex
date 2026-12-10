@@ -155,7 +155,7 @@ test('Silver uses only the documented Johto encounters with one choice per battl
  const battles=trainerMenu(card,'Choose a battle').options;
  assert.deepEqual(battles.map(option=>option.label),[
   'First Battle — Cherrygrove City','Rival Battle — Azalea Town, west exit','Rival Battle — Burned Tower',
-  'Rival Battle — Goldenrod Tunnel','Rival Battle — Victory Road','Postgame Rematch — Mt. Moon',
+  'Rival Battle — Goldenrod Tunnel, B2F','Rival Battle — Victory Road','Postgame Rematch — Mt. Moon',
   'Multi Battle Partner — Dragon’s Den','League Rematch — Indigo Plateau',
  ]);
  card=await chooseTrainerOption(card,'Choose a battle',battles.at(-1).value);
@@ -601,6 +601,60 @@ test('Kanto adds the documented missing field fights and keeps their move data o
   }
   assert.deepEqual(choices([{name:'game',value:game}],'name','prita'),[{name:'Beauty Prita',value:'beauty-prita'}]);
  }
+});
+
+test('Johto looks up Eusine, Li, and Tully once and keeps their edition-specific names',()=>{
+ const trainerCases=[
+  ['eusine','Mystery Man Eusine',['crystal','heartgold','soulsilver'],['Mysticalman','Mystery Man','Mystery Man']],
+  ['li','Elder Li',['gold','crystal','heartgold'],['Sage','Sage','Elder']],
+ ];
+ for(const [key,title,games,roles] of trainerCases){
+  assert.deepEqual(choices([],'name',title),[{name:title,value:key}]);
+  for(const [index,game] of games.entries()){
+   const fights=trainerRecords(key,game);
+   assert.equal(fights.length,1);
+   assert.equal(fights[0].t.role,roles[index]);
+   assert.ok(fights[0].t.portrait&&fights[0].t.team.every(mon=>mon.moves.length));
+  }
+ }
+ assert.deepEqual(trainerRecords('eusine','gold'),[]);
+ const tully=choices([],'name','Fisherman Tully');
+ assert.deepEqual(tully,[{name:'Fisherman Tully',value:'fisher-tully'}]);
+ assert.equal(trainerRecords('fisher-chris','gold')[0].t.name,'Fisher Chris');
+ assert.equal(trainerRecords('fisher-chris','crystal')[0].t.name,'Fisher Tully');
+ assert.equal(trainerRecords('fisher-chris','heartgold')[0].t.name,'Fisherman Tully');
+});
+
+test('HeartGold and SoulSilver show both complete enemy teams in the Dragon’s Den Multi Battle',async()=>{
+ for(const game of ['heartgold','soulsilver']){
+  const atDen=name=>trainerRecords(name,game).filter(row=>row.key==='dragons-den');
+  const clair=atDen('clair');
+  const lance=atDen('lance');
+  assert.equal(clair.length,1);
+  assert.equal(lance.length,1);
+  assert.deepEqual(clair[0].t.team,lance[0].t.team);
+  assert.deepEqual(lance[0].t.team.map(mon=>[mon.trainer,mon.name,mon.level]),[
+   ['Clair','Dragonair',52],['Clair','Kingdra',56],['Clair','Dragonite',60],
+   ['Lance','Gyarados',68],['Lance','Charizard',68],['Lance','Dragonite',75],
+  ]);
+  assert.equal(lance[0].t.reward,22200);
+ }
+ const result=await browseTrainer('clair','bundle-hgss');
+ const choices=trainerMenu(result,'Choose a battle').options;
+ const den=choices.find(row=>/Dragon’s Den/.test(row.label));
+ const battle=await chooseTrainerOption(result,'Choose a battle',den.value);
+ assert.match(headline(battle),/Silver partners with the player/);
+ assert.match(JSON.stringify(battle.components),/Dragonite • Lv\. 75.*\*\*Trainer:\*\* Lance/);
+ assert.equal(trainerMenu(battle,'Choose your starter'),undefined);
+});
+
+test('Crystal fixes the location of the Wise Trio and Mt. Mortar fighters and removes Huey’s duplicate',()=>{
+ const encounters=[['sage-masa','Ecruteak City, Barrier Station'],['super-nerd-hugh','Mt. Mortar, 2F'],['pokemaniac-miller','Mt. Mortar, 1F']];
+ for(const [name,area] of encounters)assert.equal(trainerRecords(name,'crystal')[0].t.encounterLocation,area);
+ const huey=trainerRecords('sailor-huey','crystal');
+ assert.equal(huey.length,4);
+ assert.deepEqual(huey.at(-1).t.team.map(mon=>mon.level),[38,38]);
+ assert.match(huey.at(-1).t.condition,/returning the Machine Part/);
 });
 
 test('Hoenn admin records follow the opposing edition and include the complete encounter sequence',async()=>{
