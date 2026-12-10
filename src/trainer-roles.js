@@ -121,6 +121,7 @@ const primaryAliases={
  'pokemon-ranger-m-cyrus':'pokemon-ranger-cyrus',
  'team-skull-boss-guzma':'guzma','team-skull-admin-plumeria':'plumeria','trial-captain-ilima':'ilima','captain-ilima':'ilima',
  'aether-branch-chief-faba':'faba','aether-foundation-faba':'faba',
+ 'aether-president-lusamine':'lusamine','team-skull-gladion':'gladion',
  'ultra-recon-squad-dulse':'dulse','ultra-recon-squad-soliera':'soliera',
  'rival-hop':'hop','pokémon-trainer-hop':'hop','pokemon-trainer-hop':'hop',
  'diamond-clan-adaman':'adaman','clan-leader-adaman':'adaman','pearl-clan-irida':'irida','clan-leader-irida':'irida',

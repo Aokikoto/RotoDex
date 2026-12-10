@@ -164,6 +164,14 @@ The Poké Ball Factory battle shows both Bryony and Celosia. The three hallway p
 
 Kalos remains open. The area parser reported 52 unsupported trainer-table rows, and the two public tables disagree on whether Serena’s Vaporeon uses Muddy Water in Kiloude City. The trainer card uses the three moves in Serena’s character table. [Kiloude City](https://bulbapedia.bulbagarden.net/wiki/Kiloude_City#Trainers) · [Serena](https://bulbapedia.bulbagarden.net/wiki/Serena_(game))
 
+### Alola
+
+The follow-up matched 1,145 of 1,338 parsed parties across 97 readable area pages. It combines eight Double Battles that the existing reference had split into individual opponents and restores published classes for route trainers. Each half-party removed from the command has a combined card with both teams. [Alola Route 5](https://bulbapedia.bulbagarden.net/wiki/Alola_Route_5#Trainers) · [Alola Route 8](https://bulbapedia.bulbagarden.net/wiki/Alola_Route_8#Trainers) · [Alola Route 12](https://bulbapedia.bulbagarden.net/wiki/Alola_Route_12#Trainers) · [Hano Grand Resort](https://bulbapedia.bulbagarden.net/wiki/Hano_Grand_Resort#Trainers)
+
+The Heahea City fight shows Dexio in the Sun editions and Sina in the Moon editions. Dexio’s Mega Evolution battle appears at Ancient Poni Path in Sun and Moon and Poni Plains in the Ultra games, followed by the Route 16 Zygarde battle in the Ultra games. Lana’s Mina trial battle appears in Ultra Moon. Lusamine’s cards show her boosted team in the Ultra Deep Sea and her monthly Ultra-game title defense. Gladion’s header follows his in-game title, and Hau’s Alolan Raichu displays its Electric and Psychic typing. [Dexio](https://bulbapedia.bulbagarden.net/wiki/Dexio) · [Sina](https://bulbapedia.bulbagarden.net/wiki/Sina) · [Lana](https://bulbapedia.bulbagarden.net/wiki/Lana) · [Lusamine](https://bulbapedia.bulbagarden.net/wiki/Lusamine) · [Gladion](https://bulbapedia.bulbagarden.net/wiki/Gladion)
+
+Alola remains open with 193 unmatched parties, 12 move disagreements and 142 unsupported table rows. Outstanding venues include Vast Poni Canyon, Poni Gauntlet, Malie Garden, and the Thrifty Megamart. The move comparison flags Hau’s and Gladion’s partner teams at Aether Paradise and Nanu’s Seafolk Village team. [Vast Poni Canyon](https://bulbapedia.bulbagarden.net/wiki/Vast_Poni_Canyon#Trainers) · [Poni Gauntlet](https://bulbapedia.bulbagarden.net/wiki/Poni_Gauntlet#Trainers) · [Aether Paradise](https://bulbapedia.bulbagarden.net/wiki/Aether_Paradise#Trainers) · [Seafolk Village](https://bulbapedia.bulbagarden.net/wiki/Seafolk_Village#Trainers)
+
 ## Refresh and audit
 
 Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.

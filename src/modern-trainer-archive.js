@@ -9,7 +9,7 @@ import {trainerBattleKind} from './trainer-battle-labels.js';
 import {paldeaTrainerIdentities} from './paldea-trainer-identities.js';
 import {hoennTrainerReview} from '../public/hoenn-trainer-review.js';
 import {excludedKalosArchive,kalosTrainerReview} from '../public/kalos-trainer-review.js';
-import {alolaTrainerReview} from '../public/alola-trainer-review.js';
+import {alolaTrainerReview,excludedAlolaArchive} from '../public/alola-trainer-review.js';
 import {galarTrainerReview} from '../public/galar-trainer-review.js';
 import {battlePokemonName} from './pokemon-battle-typing.js';
 import data0 from './modern-archive/x.js';
@@ -40,7 +40,7 @@ function indexTrainers(edition){
  if(indexed.has(game)||!Object.hasOwn(datasets,game))return;
  const rows=datasets[game];
  for(const row of rows){
-  if(excludedKalosArchive(game,row[7]))continue;
+  if(excludedKalosArchive(game,row[7])||excludedAlolaArchive(game,row[7]))continue;
   // Both ROMs retain opponent slots for the opposite version's exclusive gyms.
   if(game==='sword'&&['allister','melony'].includes(row[0]))continue;
   if(game==='shield'&&['bea','gordie'].includes(row[0]))continue;
@@ -62,7 +62,7 @@ function indexTrainers(edition){
    unlisted.get(edition).add(key);
   }else canonical.get(edition).add(key);
   if(identity)identityCounts.set(edition,(identityCounts.get(edition)??0)+1);
-  const aliases=new Set([key,original,row[0]]);
+  const aliases=new Set([key,original,row[0],...(review?.aliases??[])]);
   if(identity)aliases.add(slug(titledTrainer(identity[0],identity[1])));
   if(review?.alias)aliases.add(slug(review.alias));
   for(const alias of aliases){if(!alias||alias.length>79)continue;const list=map.get(alias)||[];list.push(row);map.set(alias,list);}
@@ -84,8 +84,8 @@ export function modernArchiveTitle(name,game){
  }
  const hoenn=hoennTrainerReview(game,'modern:'+r[7]);
  if(hoenn)return hoenn.alias;
- const kalos=kalosTrainerReview(game,r[7]);
- if(kalos?.alias)return kalos.alias;
+ const regional=kalosTrainerReview(game,r[7])??alolaTrainerReview(game,r[7]);
+ if(regional?.alias)return regional.alias;
  return roles.length>1?r[1]+' — '+roles.join(' / '):titledTrainer(r[4]?r[1]:r[2],r[4]);
 }
 // Keys match the extracted teams, not an assumed order of ROM entries.
@@ -200,7 +200,7 @@ export function modernArchivedBattles(name,game){
   const kalosReview=kalosTrainerReview(game,id);
   const alolaReview=alolaTrainerReview(game,id);
   const regional=kalosReview??alolaReview??galarTrainerReview(game,id);
-  const useRegional=!existing||kalosReview||alolaReview?.key==='aether-paradise';
+  const useRegional=!existing||kalosReview||alolaReview;
   const reviewed=hoenn??(useRegional?regional:null);
   const name=reviewed?.alias??named,role=reviewed?.alias?null:knownRole;
   const verified=reviewed?[reviewed.kind,reviewed.area]:existing;
@@ -220,10 +220,11 @@ export function modernArchivedBattles(name,game){
   const levels=team.map(p=>p.level),range=Math.min(...levels)===Math.max(...levels)?'Lv. '+levels[0]:'Lv. '+Math.min(...levels)+'–'+Math.max(...levels);
   const kind=verified?.[0]||format||'Battle';
   const label=trainerBattleKind(kind,reviewed?.condition??sourced?.condition??identity?.[4])+' — '+area;
-  const conditions=kalosReview?[...new Set([reviewed.condition,sourced?.condition?.split('; Pokéarth')[0]].filter(Boolean))]:reviewed?[reviewed.condition]:[identity?.[4],sourced?.condition];
+  const keepPublishedContext=kalosReview||alolaReview;
+  const conditions=keepPublishedContext?[...new Set([reviewed.condition,sourced?.condition?.split('; Pokéarth')[0]].filter(Boolean))]:reviewed?[reviewed.condition]:[identity?.[4],sourced?.condition];
   const existingSources=sourced?.sources??kalos?.sources??[];
-  const additionalKalosSources=kalosReview?existingSources.filter(url=>!reviewed.sources.some(source=>source.split('#')[0]===url.split('#')[0])):[];
-  const sources=reviewed?[...reviewed.sources,...additionalKalosSources,...(eye?[trainerEyeSources[0]]:[])]:identity?[identity[5]]:sourced?.sources||kalos?.sources||(eye?trainerEyeSources:encounterSources(game,name));
+  const additionalSources=keepPublishedContext?existingSources.filter(url=>!reviewed.sources.some(source=>source.split('#')[0]===url.split('#')[0])):[];
+  const sources=reviewed?[...reviewed.sources,...additionalSources,...(eye?[trainerEyeSources[0]]:[])]:identity?[identity[5]]:sourced?.sources||kalos?.sources||(eye?trainerEyeSources:encounterSources(game,name));
   const t={name:reviewed?.alias||identity||role?name:display,role,team,source,archive:true,condition:[...conditions,verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(identity?.[7]?{starter:identity[7]}:{}),...(reviewed?{encounterLocation:area}:{}),...(verified?{extraSources:sources}: {})};
   const choiceLabel=verified?[label,identity?.[6]?identity[4]:null].filter(Boolean).join(' · '):kind+' ('+range+') — '+area;
   results.push({key:reviewed?.key??slug(area),v:{key:game,name:game},t,battle:'modern:'+parent+':'+id,battleLabel:label,choiceLabel,verified:!!verified,

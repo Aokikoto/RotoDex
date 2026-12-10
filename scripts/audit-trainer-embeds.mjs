@@ -136,11 +136,15 @@ const editions=games.map(game=>{
   if(visibleChoices.length<2)continue;
   possibleDuplicateLookups.push(visibleChoices.map(([key,{trainer,location,label,party,source}])=>({key,trainer,location,label,party,source})));
  }
- const identity=game==='legends-arceus'?hisuiName:game.startsWith('the-indigo-disk-')?
+ const alola=['sun','moon','ultra-sun','ultra-moon'].includes(game);
+ const identity=alola?value=>listedTrainerKey(value.replace(/^(?:Aether President|Team Skull(?= Gladion)) /i,'').replace(/^Faba & Employee$/,'Faba & Aether Foundation Employee')):
+  game==='legends-arceus'?hisuiName:game.startsWith('the-indigo-disk-')?
   value=>trainerKey(value.replace(/^(.*) the Student$/i,'$1').replace(/^(?:League Club|Student)\s+/i,'')):
   game==='legends-za'||game==='mega-dimension'?lumioseName:listedTrainerKey;
  const partyIdentity=game==='legends-za'||game==='mega-dimension'?party=>partyKey(party.map(([name,level])=>[
   name.replace(/\s*\((?:Male |Female )?Mega(?: [XYZ])?\)|\s*\((?:Male|Female)\)/gi,''),level,
+ ])):alola?party=>partyKey(party.map(([name,level])=>[
+  name.replace(/^Zygarde \(10%\)$/i,'Zygarde').replace(/^(Silvally|Oricorio) \(.+\)$/i,'$1'),level,
  ])):game==='x'||game==='y'?party=>partyKey(party.map(([name,level])=>[
   name.replace(/^(Meowstic|Pumpkaboo|Gourgeist|Basculin|Pyroar) \(.+\)$/i,'$1'),level,
  ])):partyKey;
@@ -192,6 +196,11 @@ const editions=games.map(game=>{
   if(['black','white','black-2','white-2'].includes(game)){
    if(trainer==='Team Plasma N'||trainer==='Team Plasma Ghetsis')trainer=trainer.slice('Team Plasma '.length);
    if(locationId==='casteliacity'&&trainer==='PKMN Trainer Bianca')location='Castelia Gate';
+  }
+  if(alola&&locationId==='aetherparadise'&&trainer==='Faba & Employee'){
+   const matches=visible.filter(row=>areaKey(row.locationKey)===locationId&&row.opponents==='Faba & Aether Foundation Employee')
+    .map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));
+   return {matches,reason:'trainer or venue does not match a visible card'};
   }
   if((game==='x'||game==='y')&&['Trevor & Tierno','Bryony & Celosia'].includes(trainer)){
    const pair=name=>name?.split(' & ').sort().join(' & ');

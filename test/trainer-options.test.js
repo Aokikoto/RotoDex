@@ -974,6 +974,44 @@ test('Kalos preserves story order, changing class titles and complete paired opp
  assert.equal(admins.filter(row=>row.t.team.some(mon=>mon.trainer==='Team Flare Grunt')).length,3);
 });
 
+test('Alola uses the published edition, progression, titles and teams for story opponents',()=>{
+ for(const game of ['sun','moon','ultra-sun','ultra-moon']){
+  const story=name=>trainerRecords(name,game).filter(row=>!row.t.roster);
+  const dexio=story('dexio'),sina=story('sina'),lana=story('lana'),lusamine=story('lusamine');
+  assert.equal(dexio.some(row=>row.key==='heahea-city'),game.endsWith('sun'));
+  assert.equal(sina.some(row=>row.key==='heahea-city'),game.endsWith('moon'));
+  const ultra=game.startsWith('ultra-');
+  assert.equal(dexio.find(row=>row.key===(ultra?'poni-plains':'ancient-poni-path')).t.team[1].name,'Raichu (Alolan)');
+  if(ultra){
+   assert.match(dexio.at(-1).choiceLabel,/Route 16, Aether Foundation laboratory/);
+   assert.equal(dexio.at(-1).t.team.at(-1).name,'Zygarde (10%)');
+   assert.match(lusamine[1].t.condition,/first day of each month/);
+   assert.equal(lusamine[1].t.team[0].level,68);
+  }else{
+   assert.match(lusamine[1].choiceLabel,/Ultra Deep Sea/);
+   assert.match(lusamine[1].t.condition,/Sp\. Def \+1/);
+  }
+  assert.equal(lana.some(row=>row.key==='lush-jungle'),game==='ultra-moon');
+  assert.equal(lana.at(-1).key,'brooklet-hill');
+  assert.equal(lana.at(-1).t.team.at(-1).heldItem,'Waterium Z');
+  assert.ok(lusamine.every(row=>row.t.role==='Aether President'&&row.t.team.every(mon=>mon.moves.length)));
+  const gladion=story('gladion');
+  assert.equal(gladion[0].t.role,'Team Skull');
+  assert.equal(gladion.at(-1).t.role,'Pokémon Trainer');
+  const moves=renderTrainerRecords([dexio.at(-1)],game,origin,1).embeds.at(-1).description;
+  assert.match(moves,/\*\*Moves\*\*\n• /);
+ }
+ assert.ok(trainerRecords('sina','sun').some(row=>row.t.roster));
+ for(const game of ['sun','moon','ultra-sun','ultra-moon']){
+  const twins=trainerRecords('isa',game);
+  assert.equal(twins.length,1);
+  assert.equal(twins[0].t.name,'Twins Isa & Nico');
+  assert.deepEqual(twins[0].t.team.map(mon=>mon.trainer),['Isa','Nico']);
+  assert.deepEqual(trainerRecords('nico',game),twins);
+  assert.equal(trainerRecords('haruki',game)[0].t.name,'Police Officer Haruki');
+ }
+});
+
 test('trainer card without an available portrait keeps working navigation',()=>{
  const raw=trainerMessage('may','emerald',origin);
  delete raw.embeds[0].thumbnail;

@@ -418,6 +418,57 @@ for(const [editions,id,venue,kind,alias,condition,order,partyOrder] of battles){
  const data={key,area,kind,alias,condition,order,partyOrder,verified:true,sources:[source],encounterLocation:area};
  for(const game of editions.split(' '))reviewed.set(game+'|'+id,data);
 }
+const alolaEditions=['sun','moon','ultra-sun','ultra-moon'];
+const pairings=[
+ ['Twins Isa & Nico','alola-route-5','Alola Route 5','97','98','Isa','Nico'],
+ ['Rising Star Duo Lauren & Justin','alola-route-5','Alola Route 5','93','92','Lauren','Justin'],
+ ['Dancing Family Jen & Fumiko','alola-route-6','Alola Route 6','529','530','Jen','Fumiko',null,alolaEditions.slice(2)],
+ ['Karate Family Samuel & Guy','alola-route-8','Alola Route 8','332','331','Samuel','Guy','Requires Lapras Paddle or Sharpedo Jet.'],
+ ['Athletic Siblings Alyssa & Sho','alola-route-11','Alola Route 11','421','422','Alyssa','Sho'],
+ ['Punk Pair Yoko & Lane','alola-route-12','Alola Route 12','426','425','Yoko','Lane','Requires Mudsdale Gallop.'],
+ ['Swimmers Yumi & Jake','alola-route-15','Alola Route 15','299','270','Yumi','Jake','Requires Lapras Paddle or Sharpedo Jet.'],
+ ['Golf Buddies Tara & Tina','hano-grand-resort','Hano Grand Resort, inside','375','376','Tara','Tina'],
+];
+const pairedSlots=new Set();
+for(const [alias,key,area,first,second,firstName,secondName,condition,editions=alolaEditions] of pairings){
+ const article=area.split(',')[0].replaceAll(' ','_');
+ const lookup=alias.toLowerCase().replace(' & ',' ').replaceAll(' ','-');
+ for(const edition of editions){
+  pairedSlots.add(edition+'|'+second);
+  reviewed.set(edition+'|'+first,{key,area,kind:'Double Battle',alias,lookup,condition,
+   aliases:[firstName.toLowerCase(),secondName.toLowerCase()],partner:[second,firstName,secondName],
+   sources:[`https://bulbapedia.bulbagarden.net/wiki/${article}#Trainers`],verified:true});
+ }
+}
+const verifiedTitles=[
+ ['64','Sightseer Scotty','Alola Route 4'],['513','Sightseer Perdita','Alola Route 4'],
+ ['170','Golfer Alan','Alola Route 8'],['171','Golfer Maile','Alola Route 8'],
+ ['335','Police Officer Haruki','Alola Route 9'],['173','Police Officer Mitchell','Alola Route 10'],
+ ['518','Veteran Brone','Alola Route 14'],['391','Veteran Roger','Hano Grand Resort'],
+];
+for(const [id,alias,area] of verifiedTitles)for(const game of alolaEditions){
+ const existing=reviewed.get(game+'|'+id);
+ if(!existing)continue;
+ const article=area.replaceAll(' ','_');
+ reviewed.set(game+'|'+id,{...existing,alias,sources:[`https://bulbapedia.bulbagarden.net/wiki/${article}#Trainers`]});
+}
 const redundant=new Set(redundantReferences.flatMap(([editions,...ids])=>editions.split(' ').flatMap(game=>ids.map(id=>game+'|'+id))));
 export const alolaTrainerReview=(game,id)=>reviewed.get(game+'|'+id);
-export const retiredAlolaReference=(game,id)=>redundant.has(game+'|'+id);
+const replacedReferences=new Set([
+ '763c1616285c316d','26f4517bad05d5b8','1b6956914453a4b7','bf3d92504b6c3510',
+ // The reference lists each member of the documented Double Battles separately.
+ 'd537ab04bd6014f8','811f6cea400d75fc','5d30cf5aed868362','57b5bf0263b14141',
+ 'd9a58636a76d1289','11af7e285f6edc8b','0bf018b43e8b79d1','bb5d22b708304b68',
+ '242c6b7edab0fdde','f875fff949a7f15a','ff4935bee3ed45d4','d0858cce7f09267e','d8fd325f8678bf14','05483c4059c186b0',
+ '870cd28d2c6c17f2','5fa4b369d27f3d4e','3e1f78d3ca8d95cb','5a1c254b4a2e314b','5af6360b1412795f','c3d2be85c1784826',
+ '89f5146b29a9d5ea','d24bf0593db43c7c','423eb9a5efbb8fff','d0b3328795f165bc','8b993fe7fc34db32','a03007be08283ddb',
+ 'd1db568a303f23bb','b03dd75fab70d09b','f7a38111d10f6338','b3d4e57b5ad89b6c',
+]);
+export const retiredAlolaReference=(game,id)=>redundant.has(game+'|'+id)||replacedReferences.has(id);
+
+// The opposite editions retain the encounter slots even though the player faces a different opponent.
+const inaccessible=new Map([
+ ['sun',new Set(['75'])],['moon',new Set(['74'])],
+ ['ultra-sun',new Set(['75','503'])],['ultra-moon',new Set(['74'])],
+]);
+export const excludedAlolaArchive=(game,id)=>pairedSlots.has(game+'|'+id)||(inaccessible.get(game)?.has(id)??false);
