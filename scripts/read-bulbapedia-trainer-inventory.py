@@ -29,6 +29,7 @@ GAMES = {
     'black 2 and white 2': 'black-2 white-2', 'black 2': 'black-2', 'white 2': 'white-2', 'x and y': 'x y',
     'omega ruby and alpha sapphire': 'omega-ruby alpha-sapphire', 'omega ruby': 'omega-ruby', 'alpha sapphire': 'alpha-sapphire',
     'sun and moon': 'sun moon', 'sun': 'sun', 'moon': 'moon',
+    'sun and pokémon moon special demo version': 'sun-moon-special-demo', 'sm special demo version': 'sun-moon-special-demo',
     'ultra sun and ultra moon': 'ultra-sun ultra-moon', 'let\'s go, pikachu! and let\'s go, eevee!': 'lets-go-pikachu lets-go-eevee',
     'ultra sun': 'ultra-sun', 'ultra moon': 'ultra-moon',
     'let\'s go, pikachu!': 'lets-go-pikachu', 'let\'s go, eevee!': 'lets-go-eevee',
@@ -72,6 +73,7 @@ UNOVA_EXCLUSIVE_AREAS = {
         'Reversal_Mountain', 'Relic_Passage', 'Seaside_Cave', 'Strange_House', 'Virbank_City', 'Virbank_Complex',
     ), 'black-2 white-2'),
 }
+ALOLA_AREA_EDITIONS = {'Big_Wave_Beach':'ultra-sun ultra-moon', 'Ultra_Forest':'ultra-sun'}
 
 EDITION_MARKS = {
     'R':'red', 'B':'blue', 'Y':'yellow', 'G':'gold', 'S':'silver', 'C':'crystal',
@@ -114,7 +116,9 @@ def detailed_encounter(element, region, area_title):
         if links and region == 'galar':
             # Gigantamax is a separate link preceding the species in this table.
             links = [link for link in links if link.get('title') != 'Gigantamax']
-        level = re.fullmatch(r'Lv\.\s*(\d{1,3}(?:\s*/\s*\d{1,3})*)', text(levels[0])) if len(levels) == 1 else None
+        # A stat boost can be annotated separately below the level in the same slot.
+        level_text = ' '.join(levels[0].xpath('.//text()[not(ancestor::small)]')).strip() if len(levels) == 1 else ''
+        level = re.fullmatch(r'Lv\.\s*(\d{1,3}(?:\s*/\s*\d{1,3})*)', level_text)
         if not links or not level:
             return None
         options = tuple(int(n) for n in level[1].split('/'))
@@ -206,6 +210,8 @@ def encounter_rows(table, issues, region):
                 section_edition = 'B2' if heading == 'Black 2' else 'W2'
             continue
         if remaining == 0:
+            if len(cells) == 1 and cells[0].get('colspan') == '2' and not text(cells[0]) and not cells[0].xpath('.//img'):
+                continue
             if len(cells) != 2:
                 issues['unsupported trainer table row'] += 1
                 continue
@@ -234,6 +240,13 @@ def encounter_rows(table, issues, region):
         level = re.search(r'\bLv\.\s*(\d{1,3}(?:/\d{1,3})*)\b', slot_text)
         if len(species) == 1 and level:
             name_with_form = text(species[0])
+            if region == 'alola':
+                if 'Alolan form' in slot_text:
+                    name_with_form += ' (Alolan)'
+                if name_with_form == 'Lycanroc':
+                    form = re.search(r'\b(Midnight|Dusk) Form\b', slot_text)
+                    if form:
+                        name_with_form += f' ({form[1]})'
             if region == 'galar' and 'Galarian form' in slot_text:
                 name_with_form += ' (Galarian)'
             if region == 'paldea':
@@ -280,6 +293,8 @@ def read_location(file, title, paths, issues):
         return
     for heading in encounter_headings:
         default_games = UNOVA_EXCLUSIVE_AREAS.get(title) if region == 'unova' else REGION_DEFAULTS.get(region)
+        if region == 'alola':
+            default_games = ALOLA_AREA_EDITIONS.get(title)
         if region == 'lumiosecity' and title in KALOS_LUMIOSE_TABLES:
             default_games = 'x y'
         sevii = region == 'kanto' and title in SEVII_LOCATIONS
@@ -311,7 +326,7 @@ def read_location(file, title, paths, issues):
                     ((side := re.match(r'^side mission (\d+)', section)) and int(side[1]) >= 120)
                 ):
                     directories[depth] = 'mega-dimension'
-                if re.fullmatch(r'(?:demo-only|unused)(?: trainers)?', section):
+                if re.fullmatch(r'(?:demo-only|unused)(?: trainers)?', section) or GAMES.get(section) == 'sun-moon-special-demo':
                     inactive_sections.add(depth)
                 if section.startswith('generation '):
                     directories[depth] = GENERATION_REGIONS.get((section, region))
@@ -395,6 +410,7 @@ def main():
     parser.add_argument('--region')
     args = parser.parse_args()
     issues = Counter()
+    issue_locations = []
     unreadable = []
     rows = []
     unused = []
@@ -411,7 +427,8 @@ def main():
         if status != 'ok':
             unreadable.append({'location':title,'status':status})
             continue
-        for row in read_location(args.manifest.parent / filename, title, paths, issues):
+        location_issues = Counter()
+        for row in read_location(args.manifest.parent / filename, title, paths, location_issues):
             if title == 'Southern_Island' and row[0] in {'omega-ruby', 'alpha-sapphire'} and row[2] == 'Steven':
                 issues['allied trainer party shown as context'] += 1
                 continue
@@ -428,7 +445,12 @@ def main():
                 unused.append(row)
             else:
                 rows.append(row)
-    report = {'pages':len(catalog),'unreadable':unreadable,'parseIssues':dict(issues),'battles':rows,'unused':unused}
+        issues.update(location_issues)
+        if location_issues:
+            source = 'https://bulbapedia.bulbagarden.net/wiki/' + quote(title, safe='()_,!:-') + '#Trainers'
+            issue_locations.append({'location':title,'source':source,'issues':dict(location_issues)})
+    report = {'pages':len(catalog),'unreadable':unreadable,'parseIssues':dict(issues),
+              'parseIssueLocations':issue_locations,'battles':rows,'unused':unused}
     args.output.write_text(json.dumps(report, ensure_ascii=False, separators=(',',':')), encoding='utf-8')
     print(f'{len(rows)} edition-specific party rows from {len(catalog)-len(unreadable)} readable pages')
     print(dict(issues))

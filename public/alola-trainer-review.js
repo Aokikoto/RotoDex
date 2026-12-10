@@ -419,6 +419,8 @@ for(const [editions,id,venue,kind,alias,condition,order,partyOrder] of battles){
  for(const game of editions.split(' '))reviewed.set(game+'|'+id,data);
 }
 const alolaEditions=['sun','moon','ultra-sun','ultra-moon'];
+const originalAlola=alolaEditions.slice(0,2);
+const ultraAlola=alolaEditions.slice(2);
 const pairings=[
  ['Twins Isa & Nico','alola-route-5','Alola Route 5','97','98','Isa','Nico'],
  ['Rising Star Duo Lauren & Justin','alola-route-5','Alola Route 5','93','92','Lauren','Justin'],
@@ -428,23 +430,76 @@ const pairings=[
  ['Punk Pair Yoko & Lane','alola-route-12','Alola Route 12','426','425','Yoko','Lane','Requires Mudsdale Gallop.'],
  ['Swimmers Yumi & Jake','alola-route-15','Alola Route 15','299','270','Yumi','Jake','Requires Lapras Paddle or Sharpedo Jet.'],
  ['Golf Buddies Tara & Tina','hano-grand-resort','Hano Grand Resort, inside','375','376','Tara','Tina'],
+ ['Twins Harper & Sarah','konikoni-city','Konikoni City, Lana’s house (back room)','371','372','Harper','Sarah','After defeating Olivia.',originalAlola],
+ ['Twins Harper & Sarah','konikoni-city','Konikoni City, Lana’s house (back room)','371','372','Harper','Sarah','After becoming Champion.',ultraAlola],
+ ['Tourist Couple Landon & Yuriko','malie-garden','Malie Garden','521','514','Landon','Yuriko',null,ultraAlola],
+ ['Sparring Partners Allon & Eimar','mount-lanakila','Mount Lanakila, Upper Reaches: Middle','617','618','Allon','Eimar',null,ultraAlola],
+ ['Sparring Partners Craig & Jason','mount-lanakila','Mount Lanakila, Upper Reaches: Middle','619','620','Craig','Jason',null,ultraAlola],
+ ['Master & Apprentice Breon & Kaimana','mount-lanakila','Mount Lanakila, Icy Cave: Right','626','613','Breon','Kaimana',null,ultraAlola],
+ ['Swimmer Girls Kylie & Ashlyn','poni-breaker-coast','Poni Breaker Coast','374','373','Kylie','Ashlyn'],
+ ['Honeymooners Noriko & Devin','poni-coast','Poni Coast','278','280','Noriko','Devin'],
+ ['Tourist Couple Steve & Reika','poni-coast','Poni Coast','515','534','Steve','Reika',null,ultraAlola],
+ ['Punk Pair Marie & Troy','poni-gauntlet','Poni Gauntlet','430','429','Marie','Troy'],
+ ['Veteran Duo Tsunekazu & Nobuko','poni-gauntlet','Poni Gauntlet','303','307','Tsunekazu','Nobuko'],
+ ['Capoeira Couple Cara & Douglas','poni-wilds','Poni Wilds','178','511','Cara','Douglas',null,ultraAlola],
+ ['Ace Duo Kent & Aimee','vast-poni-canyon','Vast Poni Canyon','265','262','Kent','Aimee','After defeating Kahuna Hapu.',originalAlola],
+ ['Ace Duo Kent & Aimee','vast-poni-canyon','Vast Poni Canyon','265','262','Kent','Aimee','After defeating Dulse in Ultra Sun or Soliera in Ultra Moon.',ultraAlola],
+ ['GAME FREAK Morimoto & Iwao','heahea-city','Heahea City, Game Freak office (2F)','578','557','Morimoto','Iwao',
+  'Available once per day after becoming Champion. Win the first battle to receive the Oval Charm.',ultraAlola],
 ];
 const pairedSlots=new Set();
 for(const [alias,key,area,first,second,firstName,secondName,condition,editions=alolaEditions] of pairings){
  const article=area.split(',')[0].replaceAll(' ','_');
- const lookup=alias.toLowerCase().replace(' & ',' ').replaceAll(' ','-');
+ const lookup=first==='578'?'morimoto':alias.toLowerCase().replaceAll(' & ',' ').replaceAll(' ','-');
  for(const edition of editions){
   pairedSlots.add(edition+'|'+second);
   reviewed.set(edition+'|'+first,{key,area,kind:'Double Battle',alias,lookup,condition,
    aliases:[firstName.toLowerCase(),secondName.toLowerCase()],partner:[second,firstName,secondName],
+   sharedBattle:'alola-double:'+lookup,sources:[`https://bulbapedia.bulbagarden.net/wiki/${article}#Trainers`],verified:true});
+ }
+}
+for(const game of alolaEditions){
+ const location='Po Town';
+ reviewed.set(game+'|316',{key:'po-town',area:location,kind:'Double Battle',alias:'Team Skull Grunt',lookup:'team-skull-grunt',
+  condition:'Available before defeating Guzma in the Shady House.',partner:['315','First Grunt','Second Grunt'],
+  sharedBattle:'alola-double:po-town-skull-grunts',sources:['https://bulbapedia.bulbagarden.net/wiki/Po_Town#Trainers'],verified:true});
+ pairedSlots.add(game+'|315');
+ reviewed.set(game+'|458',{key:'shady-house',area:'Shady House, 2F (southwest room)',kind:'Battle',
+  alias:'Team Skull Grunt',condition:'Available before defeating Guzma in the Shady House.',
+  sources:['https://bulbapedia.bulbagarden.net/wiki/Shady_House#Trainers'],verified:true});
+}
+for(const game of ultraAlola){
+ const stages=[
+  ['536','melemele-meadow','Melemele Meadow','First Battle',null,'Melemele_Meadow'],
+  ['537','royal-avenue','Royal Avenue, Thrifty Megamart','Second Battle','After defeating Meredith in Melemele Meadow.','Royal_Avenue'],
+  ['538','ulaula-meadow',"Ula'ula Meadow",'Third Battle','After defeating Meredith at Royal Avenue.','Ula%27ula_Meadow'],
+  ['539','poni-meadow','Poni Meadow','Fourth Battle','After defeating Meredith in Ula’ula Meadow.','Poni_Meadow'],
+ ];
+ for(const [order,[id,key,area,kind,condition,article]] of stages.entries()){
+  reviewed.set(game+'|'+id,{key,area,kind,alias:'Actor Meredith',lookup:'meredith',order:order+1,condition,
+   ...(id==='537'?{alternateLocations:['Thrifty Megamart']}:{}),
    sources:[`https://bulbapedia.bulbagarden.net/wiki/${article}#Trainers`],verified:true});
  }
+ const kenway=reviewed.get(game+'|569');
+ reviewed.set(game+'|569',{...kenway,alternateLocations:['Thrifty Megamart']});
+}
+for(const game of originalAlola)for(const id of ['339','340']){
+ const existing=reviewed.get(game+'|'+id);
+ reviewed.set(game+'|'+id,{...existing,alternateLocations:["Ula'ula Beach"]});
 }
 const verifiedTitles=[
  ['64','Sightseer Scotty','Alola Route 4'],['513','Sightseer Perdita','Alola Route 4'],
  ['170','Golfer Alan','Alola Route 8'],['171','Golfer Maile','Alola Route 8'],
  ['335','Police Officer Haruki','Alola Route 9'],['173','Police Officer Mitchell','Alola Route 10'],
  ['518','Veteran Brone','Alola Route 14'],['391','Veteran Roger','Hano Grand Resort'],
+ ['279','Sightseer Mitch','Malie Garden'],['276','Sightseer Akali','Malie Garden'],['464','Veteran Don','Malie Garden'],
+ ['476','Veteran Akira','Mount Hokulani'],['277','Sightseer Jamie','Poni Breaker Coast'],['181','Veteran Sheri','Poni Gauntlet'],
+ ['180','Veteran Leon','Poni Plains'],['388','Sightseer Marcus','Seafolk Village'],['465','Golfer Dean',"Ula'ula Meadow"],
+ ['306','Veteran Harry','Vast Poni Canyon'],['309','Veteran Lynn','Vast Poni Canyon'],['308','Veteran Heather','Vast Poni Canyon'],
+ ['305','Veteran Eric','Vast Poni Canyon'],['174','Sightseer Mariah','Wela Volcano Park'],['576','Veteran Johnny','Brooklet Hill'],
+ ['540','Reporter Rita','Hano Grand Resort'],['574','Veteran Kiara','Hano Grand Resort'],
+ ['627','Veteran Alonsa','Mount Lanakila'],['628','Veteran Ella','Mount Lanakila'],['528','Police Officer Sheriff','Poni Plains'],
+ ['519','Veteran Leticia','Resolution Cave'],['575','Veteran Angus','Tapu Village'],
 ];
 for(const [id,alias,area] of verifiedTitles)for(const game of alolaEditions){
  const existing=reviewed.get(game+'|'+id);
@@ -463,12 +518,30 @@ const replacedReferences=new Set([
  '870cd28d2c6c17f2','5fa4b369d27f3d4e','3e1f78d3ca8d95cb','5a1c254b4a2e314b','5af6360b1412795f','c3d2be85c1784826',
  '89f5146b29a9d5ea','d24bf0593db43c7c','423eb9a5efbb8fff','d0b3328795f165bc','8b993fe7fc34db32','a03007be08283ddb',
  'd1db568a303f23bb','b03dd75fab70d09b','f7a38111d10f6338','b3d4e57b5ad89b6c',
+ '1b50703c8002f6ce','3655ef24e3916300','5fd7090fe03b9a3d','72befc877c205e4f', // Harper and Sarah
+ '20cedab8ed1d571c','5e91058632d4747d', // Landon and Yuriko
+ '1128f15751bc4cee','e19eebe88c611690','e7dafed9f6c5d824','84a852f168c906bf','973fc5ca6977a34f','799195fca227a2e2', // Mount Lanakila doubles
+ '4fde361f16e8e74b','5100e2b74e84398c','630cfb2360b08261','9708adde85ebf62c', // Kylie and Ashlyn
+ '5cc9b49c81258fa5','f1282e1d39d49100','03d4ca624461b9c4','edf1e0eba154ba8d','f43b24fe1a9ec90f','e9fa78db4b3c4931', // Poni Coast doubles
+ 'a85ce7b8f8d13abb','cf12db269ee2ff80','ef15f3cd5fa7b838','16fff0bc8580f3b4','cdb949de04a95d15','f3644e5a907cabcb',
+ 'e9154eb332f01cb7','354a9f4ab9243e26', // Poni Gauntlet doubles
+ '31c696cc9d07a114','800a01ee5d5956c3', // Cara and Douglas in the Ultra editions
+ '357a7b961bc187da','72b3f37abf862bfd','30080e7ee4024e9c','06bd4251fa66efad', // Kent and Aimee
+ 'ad69aa505ba58f85','750ba37c095b9242', // Morimoto and Iwao in the Ultra editions
+ 'c3a38cbf7ffc9879','f583ce0dc0ec543a','6bb29fb5daf7c7e5','99f893a1bae313e0','d9f539fecd791417', // Kiawe and Sophocles
+ 'f95909687dd52ad6','52caa18ba984f091','318205bc2e74f1cd','00599b5157aa7e75', // Molayne
+ '2d5b70b9e8c58c00','e9926f0aa1ca85df', // Kagetora
+ '0908c2dc0b8009a0','83199311c36a9a35','bafd71db1664f5ef','05e9f71fff4dfd19', // Morimoto and Meredith
+ 'efc1f45219501d18','043d83131ba3f73b','56945c1c1e68bad4','a7a6575e214f456c', // The two halves of the Po Town Double Battle
+ 'c147fa6867318dd4', // Shady House southwest room
+ 'f962683e6a459009','b232e5d5a235e466', // Ghetsis’s edition-specific Pokémon
+ '14fd29eb76085abb', // Two mandatory, Ultra Sun-only Kartenvoy encounters
 ]);
 export const retiredAlolaReference=(game,id)=>redundant.has(game+'|'+id)||replacedReferences.has(id);
 
 // The opposite editions retain the encounter slots even though the player faces a different opponent.
 const inaccessible=new Map([
- ['sun',new Set(['75'])],['moon',new Set(['74'])],
- ['ultra-sun',new Set(['75','503'])],['ultra-moon',new Set(['74'])],
+ ['sun',new Set(['75'])],['moon',new Set(['74','398'])],
+ ['ultra-sun',new Set(['75','503','610','611'])],['ultra-moon',new Set(['74','398','506','610','611'])],
 ]);
 export const excludedAlolaArchive=(game,id)=>pairedSlots.has(game+'|'+id)||(inaccessible.get(game)?.has(id)??false);

@@ -140,7 +140,8 @@ const editions=games.map(game=>{
  const alola=['sun','moon','ultra-sun','ultra-moon'].includes(game);
  const kitakami=game.startsWith('the-teal-mask-');
  const identity=kitakami?value=>listedTrainerKey(value.replace(/^Kitakami Ogre Clan\s+|\s+of the Kitakami Ogre Clan$/i,'')):
-  alola?value=>listedTrainerKey(value.replace(/^(?:Aether President|Team Skull(?= Gladion)) /i,'').replace(/^Faba & Employee$/,'Faba & Aether Foundation Employee')):
+  alola?value=>listedTrainerKey(value.replace(/^(?:Aether President|Team Skull(?= Gladion)|Team Plasma(?: Boss)?(?= Ghetsis)|Team Rainbow Rocket(?: Boss)?(?= Giovanni)) /i,'')
+   .replace(/^Faba & Employee$/,'Faba & Aether Foundation Employee')):
   game==='legends-arceus'?hisuiName:game.startsWith('the-indigo-disk-')?
   value=>listedTrainerKey(value.replace(/^(.*) the Student$/i,'$1').replace(/^(?:League Club|Student|BB League Elite Four)\s+/i,'')):
   game==='legends-za'||game==='mega-dimension'?lumioseName:listedTrainerKey;

@@ -144,4 +144,115 @@ const storyBattles=[
  ],"https://bulbapedia.bulbagarden.net/wiki/Lana#Post-game_battle",null,"https://archives.bulbagarden.net/media/upload/thumb/c/c6/VSLana_USUM.png/150px-VSLana_USUM.png"],
 ];
 
-export const sourcedAlolaBattles=publishedTrainerBattles([...fabaBattles,...storyBattles]);
+const wiki='https://bulbapedia.bulbagarden.net/wiki/';
+const kiawePortrait='https://archives.bulbagarden.net/media/upload/thumb/3/34/VSKiawe.png/150px-VSKiawe.png';
+const sophoclesPortrait='https://archives.bulbagarden.net/media/upload/thumb/a/aa/VSSophocles.png/150px-VSSophocles.png';
+const molaynePortrait='https://archives.bulbagarden.net/media/upload/thumb/c/c0/VSMolayne.png/150px-VSMolayne.png';
+const ultraMolaynePortrait='https://archives.bulbagarden.net/media/upload/thumb/8/86/VSMolayne_USUM.png/150px-VSMolayne_USUM.png';
+const ghetsisPortrait='https://archives.bulbagarden.net/media/upload/thumb/0/09/VSGhetsis_USUM.png/150px-VSGhetsis_USUM.png';
+const sophoclesTitleDefense=(level,ability)=>[
+ ['Togedemaru',level,'Iron Barbs',null,'Electric Terrain|Zing Zap|Spiky Shield|Fell Stinger'],
+ ['Magnezone',level,ability,null,'Flash Cannon|Discharge|Tri Attack|Reflect'],
+ ['Electivire',level,'Motor Drive',null,'Thunder Punch|Giga Impact|Fire Punch|Quick Attack'],
+ ['Vikavolt',level,'Levitate',null,'Bug Buzz|Thunderbolt|Air Slash|Guillotine'],
+ ['Golem (Alolan)',level,'Sturdy',null,'Stone Edge|Steamroller|Thunder Punch|Heavy Slam'],
+];
+const venueBattles=[
+ ['kiawe','sun',1,'royal-avenue','Royal Avenue, outside Thrifty Megamart','Kiawe','Captain','Optional Battle',
+  'After defeating Olivia, visit Kiawe in his room in Paniola Town at night, then meet him on Royal Avenue.',3240,[
+   ['Growlithe',26,'Intimidate',null,'Bite|Fire Fang'],
+   ['Fletchinder',26,'Flame Body',null,'Ember|Quick Attack|Peck'],
+   ['Marowak (Alolan)',27,'Cursed Body',null,'Flame Wheel|Hex|Bonemerang|Will-O-Wisp'],
+  ],wiki+'Kiawe#Pokémon_Sun',wiki+'Thrifty_Megamart#Trainers',kiawePortrait],
+ ['kiawe','ultra-sun ultra-moon',1,'wela-volcano-park','Wela Volcano Park','Kiawe','Captain','Mina’s Trial',
+  'Defeat Kiawe, then Hiker David, to receive the Red Petal.',6120,[
+   ['Arcanine',51,'Intimidate',null,'Crunch|Flare Blitz|Extreme Speed'],
+   ['Talonflame',51,'Flame Body',null,'Quick Attack|Flame Charge|Brave Bird'],
+   ['Marowak (Alolan)',51,'Cursed Body','Firium Z','Flame Wheel|Shadow Bone|Bonemerang'],
+  ],wiki+"Kiawe#Mina's_trial",wiki+'Wela_Volcano_Park#Trainers',kiawePortrait],
+ ['kiawe','ultra-sun',2,'royal-avenue','Royal Avenue, outside Thrifty Megamart','Kiawe','Captain','Postgame Battle',
+  'After becoming Champion, visit Kiawe in his room in Paniola Town at night, then meet him on Royal Avenue.',7200,[
+   ['Arcanine',60,'Intimidate',null,'Crunch|Flare Blitz|Extreme Speed'],
+   ['Talonflame',60,'Flame Body',null,'Quick Attack|Flare Blitz|Brave Bird'],
+   ['Marowak (Alolan)',60,'Cursed Body','Firium Z','Flare Blitz|Shadow Bone|Bone Rush'],
+  ],wiki+'Kiawe#Post-game_battleUS',wiki+'Thrifty_Megamart#Trainers',kiawePortrait],
+ ['sophocles','sun moon',1,'alola-pokemon-league','Pokémon League, Mount Lanakila','Sophocles','Captain','Title Defense',
+  'Sophocles can challenge the player after they become Champion.',7320,sophoclesTitleDefense(61,'Sturdy'),
+  wiki+'Sophocles#Pokémon_Sun_and_Moon_2','https://www.serebii.net/sunmoon/elitefour.shtml',sophoclesPortrait],
+ ['sophocles','ultra-sun',1,'hokulani-observatory','Hokulani Observatory','Sophocles','Captain','Mina’s Trial',
+  'Defeat Sophocles to receive the Yellow Petal.',6120,[
+   ['Togedemaru',51,'Iron Barbs',null,'Spiky Shield|Zing Zap|Fell Stinger'],
+   ['Magnezone',51,'Analytic',null,'Flash Cannon|Discharge|Tri Attack'],
+   ['Golem (Alolan)',51,'Sturdy','Electrium Z','Stone Edge|Thunder Punch|Steamroller'],
+  ],wiki+"Sophocles#Mina's_trialUS",wiki+'Hokulani_Observatory#Trainers',sophoclesPortrait],
+ ['sophocles','ultra-sun ultra-moon',2,'alola-pokemon-league','Pokémon League, Mount Lanakila','Sophocles','Captain','Title Defense',
+  'Sophocles can challenge the player after they become Champion.',8040,sophoclesTitleDefense(67,'Analytic'),
+  wiki+'Sophocles#Title_Defense_battle','https://www.serebii.net/ultrasunultramoon/elitefour.shtml',sophoclesPortrait],
+ ['molayne','sun moon',1,'mount-hokulani','Mount Hokulani, outside Hokulani Observatory','Molayne','Pokémon Trainer','First Battle',
+  'Battle Molayne before starting Sophocles’s trial.',3000,[
+   ['Skarmory',29,'Sturdy',null,'Air Cutter|Metal Claw'],
+   ['Metang',29,'Clear Body',null,'Zen Headbutt|Bullet Punch|Pursuit'],
+   ['Dugtrio (Alolan)',30,'Tangling Hair',null,'Metal Claw|Mud Bomb|Sucker Punch'],
+  ],wiki+'Molayne#First_battle',wiki+'Mount_Hokulani#Trainers',molaynePortrait],
+ ['molayne','sun moon',2,'alola-pokemon-league','Pokémon League, Mount Lanakila','Molayne','Pokémon Trainer','Title Defense',
+  'Molayne can challenge the player after they become Champion.',6100,[
+   ['Skarmory',61,'Sturdy',null,'Spikes|Steel Wing|Aerial Ace|Night Slash'],
+   ['Sandslash (Alolan)',61,'Snow Cloak',null,'Shadow Claw|Icicle Crash|Earthquake|Gyro Ball'],
+   ['Magnezone',61,'Sturdy',null,'Flash Cannon|Thunderbolt|Tri Attack|Screech'],
+   ['Metagross',61,'Clear Body',null,'Meteor Mash|Hammer Arm|Bullet Punch|Zen Headbutt'],
+   ['Dugtrio (Alolan)',61,'Tangling Hair',null,'Earthquake|Iron Head|Sucker Punch|Fissure'],
+  ],wiki+'Molayne#Title_Defense_battle','https://www.serebii.net/sunmoon/elitefour.shtml',molaynePortrait],
+ ['molayne','ultra-sun ultra-moon',1,'alola-pokemon-league','Pokémon League, Mount Lanakila','Molayne','Elite Four','First Battle',
+  'First Pokémon League challenge.',11400,[
+   ['Klefki',56,'Prankster',null,'Spikes|Thunder Wave|Flash Cannon|Reflect'],
+   ['Bisharp',56,'Defiant',null,'Night Slash|Iron Head|X-Scissor|Metal Sound'],
+   ['Magnezone',56,'Sturdy',null,'Flash Cannon|Thunderbolt|Tri Attack|Screech'],
+   ['Metagross',56,'Clear Body',null,'Hammer Arm|Meteor Mash|Bullet Punch|Zen Headbutt'],
+   ['Dugtrio (Alolan)',57,'Tangling Hair','Steelium Z','Earthquake|Iron Head|Sucker Punch|Fissure'],
+  ],wiki+'Molayne#Initial_battle','https://www.serebii.net/ultrasunultramoon/elitefour.shtml',ultraMolaynePortrait],
+ ['molayne','ultra-sun ultra-moon',2,'alola-pokemon-league','Pokémon League, Mount Lanakila','Molayne','Elite Four','Rematch',
+  'Available after becoming Champion.',13200,[
+   ['Klefki',66,'Prankster',null,'Spikes|Thunder Wave|Flash Cannon|Reflect'],
+   ['Bisharp',66,'Defiant',null,'Night Slash|Iron Head|X-Scissor|Poison Jab'],
+   ['Magnezone',66,'Sturdy',null,'Flash Cannon|Thunderbolt|Tri Attack|Signal Beam'],
+   ['Metagross',66,'Clear Body',null,'Hammer Arm|Meteor Mash|Bullet Punch|Zen Headbutt'],
+   ['Dugtrio (Alolan)',66,'Tangling Hair','Steelium Z','Earthquake|Iron Head|Sucker Punch|Stone Edge'],
+  ],wiki+'Molayne#Rematch','https://www.serebii.net/ultrasunultramoon/elitefour.shtml',ultraMolaynePortrait],
+ ['kagetora','sun moon ultra-sun ultra-moon',1,'thrifty-megamart','Thrifty Megamart, Royal Avenue (leftmost cashier)',
+  'Kagetora','Eevee User','Eevee User Challenge','After becoming Champion, defeat the eight other Eevee users. Kagetora awards Eevium Z.',5016,[
+   ['Eevee',57,'Adaptability',null,'Baton Pass|Double-Edge|Last Resort|Trump Card'],
+  ],wiki+'Eevee_users#Eevee_User_Kagetora',wiki+'Thrifty_Megamart#Trainers',
+  'https://archives.bulbagarden.net/media/upload/thumb/f/f5/VSVeteran_M_SM.png/150px-VSVeteran_M_SM.png'],
+ ['morimoto','sun moon',1,'heahea-city','Heahea City, Game Freak office (2F)','Morimoto','GAME FREAK','Postgame Battle',
+  'Available once per day after becoming Champion. Win the first battle to receive the Oval Charm.',5952,[
+   ['Kangaskhan',62,'Scrappy',null,'Fake Out|Dizzy Punch|Sucker Punch|Earthquake'],
+   ['Jolteon',62,'Volt Absorb',null,'Quick Attack|Thunder|Baby-Doll Eyes|Thunder Wave'],
+   ['Flareon',62,'Flash Fire',null,'Quick Attack|Flare Blitz|Baby-Doll Eyes|Will-O-Wisp'],
+   ['Vaporeon',62,'Water Absorb',null,'Quick Attack|Hydro Pump|Baby-Doll Eyes|Toxic'],
+   ['Machamp',62,'No Guard',null,'Dynamic Punch|Stone Edge|Poison Jab|Dual Chop'],
+   ['Dragonite',62,'Multiscale',null,'Hurricane|Draco Meteor|Thunder|Blizzard'],
+  ],wiki+'Heahea_City#Game_Freak',null,null],
+];
+const ghetsisBattles=[
+ ['ultra-sun','Sun','Zekrom','Teravolt','Bolt Strike'],
+ ['ultra-moon','Moon','Reshiram','Turboblaze','Blue Flare'],
+].map(([game,article,legendary,ability,move])=>[
+ 'ghetsis',game,1,'team-rockets-castle','Team Rocket’s Castle, bedroom','Ghetsis','Team Plasma Boss','Episode RR',
+ 'After defeating Cyrus and Lysandre, Ghetsis blocks the warp panel to the Trophy Room.',19040,[
+  ['Cofagrigus',66,'Mummy',null,'Will-O-Wisp|Shadow Ball|Power Split|Dark Pulse'],
+  ['Bouffalant',66,'Reckless',null,'Head Charge|Poison Jab|Earthquake|Megahorn'],
+  ['Bisharp',66,'Defiant',null,'Iron Head|Night Slash|Stone Edge|X-Scissor'],
+  ['Hydreigon',66,'Levitate',null,'Dragon Pulse|Hyper Voice|Dark Pulse|Surf'],
+  [legendary,68,ability,null,move+'|Hyper Voice|Dragon Claw|Zen Headbutt'],
+ ],wiki+'Ghetsis#Pokémon_Ultra_'+article,wiki+'Team_Rocket%27s_Castle#Trainers',ghetsisPortrait,
+]);
+const kartenvoyBattles=['First Battle','Second Battle'].map((kind,index)=>[
+ 'ultra-forest-kartenvoy','ultra-sun',index+1,'ultra-forest','Ultra Forest','Ultra Forest Kartenvoy',null,kind,
+ 'On the forest path after entering a white warp hole that leads to Ultra Forest.',2304,[
+  ['Kartana',48,'Beast Boost',null,'Night Slash|Swords Dance|Leaf Blade|X-Scissor'],
+ ],wiki+'Ultra_Forest#Trainers','https://www.serebii.net/pokearth/alola/ultraforest.shtml#trainers',null,
+]);
+
+export const sourcedAlolaBattles=[...publishedTrainerBattles([...fabaBattles,...storyBattles,...ghetsisBattles,...kartenvoyBattles]),...publishedTrainerBattles(venueBattles).map(battle=>
+ battle.location==='royal-avenue'||battle.location==='thrifty-megamart'?
+  {...battle,alternateLocations:[battle.location==='royal-avenue'?'thrifty-megamart':'royal-avenue']}:battle)];

@@ -1012,6 +1012,40 @@ test('Alola uses the published edition, progression, titles and teams for story 
  }
 });
 
+test('Alola keeps venue fights edition-specific and combines opposing teams under one battle',()=>{
+ const story=(name,game)=>trainerRecords(name,game).filter(row=>!row.t.roster);
+ const editions=['sun','moon','ultra-sun','ultra-moon'];
+ for(const [i,game] of editions.entries()){
+  assert.deepEqual(story('kiawe',game).map(row=>row.key),[
+   ['royal-avenue'],[],['wela-volcano-park','royal-avenue'],['wela-volcano-park'],
+  ][i]);
+  assert.equal(story('sophocles',game).some(row=>row.key==='hokulani-observatory'),game==='ultra-sun');
+  assert.deepEqual(story('molayne',game).map(row=>row.t.team[0].level),i<2?[29,61]:[56,66]);
+  assert.equal(story('kagetora',game)[0].t.team[0].moves.at(-1).name,'Trump Card');
+  assert.match(story('morimoto',game)[0].choiceLabel,/Game Freak office \(2F\)/);
+  const twins=story('harper',game);
+  assert.deepEqual(story('sarah',game),twins);
+  assert.deepEqual(twins.map(row=>row.t.team.map(mon=>mon.trainer)),[['Harper','Sarah']]);
+  const poTown=story('team-skull-grunt',game).filter(row=>row.choiceLabel==='Double Battle — Po Town');
+  assert.deepEqual(poTown.map(row=>row.t.team.map(mon=>mon.name)),[['Raticate (Alolan)','Golbat']]);
+  assert.ok(story('team-skull-grunt',game).some(row=>row.t.encounterLocation==='Shady House, 2F (southwest room)'&&
+   row.t.team[0].name==='Raticate (Alolan)'));
+  if(i<2)continue;
+  assert.deepEqual(story('iwao',game),story('morimoto',game));
+  assert.deepEqual(story('ghetsis',game).map(row=>row.t.team.at(-1).name),[i===2?'Zekrom':'Reshiram']);
+  assert.deepEqual(story('meredith',game).map(row=>row.key),['melemele-meadow','royal-avenue','ulaula-meadow','poni-meadow']);
+ }
+ const [coast]=trainerRecords('kylie','bundle-usum');
+ assert.deepEqual(coast.editions,['ultra-sun','ultra-moon']);
+ assert.deepEqual(coast.t.team.map(mon=>mon.trainer),['Kylie','Ashlyn']);
+ assert.deepEqual(story('ultra-forest-kartenvoy','ultra-sun').map(row=>row.choiceLabel),[
+  'First Battle — Ultra Forest','Second Battle — Ultra Forest',
+ ]);
+ assert.deepEqual(story('ultra-forest-kartenvoy','ultra-moon'),[]);
+ assert.ok(renderTrainerRecords(story('kiawe','sun'),'sun',origin,1).embeds.some(embed=>
+  embed.description?.includes('**Moves**\n• Flame Wheel\n• Hex')));
+});
+
 test('Galar keeps edition-specific royal battles, progression variants and complete opponent pairs',()=>{
  for(const game of ['sword','shield']){
   const story=name=>trainerRecords(name,game).filter(row=>!row.t.roster);
