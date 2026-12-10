@@ -62,6 +62,7 @@ const primaryTitles={
  archer:'Team Rocket Executive Archer',ariana:'Team Rocket Executive Ariana',petrel:'Team Rocket Executive Petrel',
  proton:'Team Rocket Executive Proton','team-rocket-admin':'Team Rocket Admin',
  archie:'Team Aqua Boss Archie',maxie:'Team Magma Boss Maxie',
+ aarune:'Secret Base Expert Aarune',wallace:'Gym Leader Wallace',zinnia:'Lorekeeper Zinnia',
  tabitha:'Team Magma Admin Tabitha',courtney:'Team Magma Admin Courtney',
  shelly:'Team Aqua Admin Shelly',matt:'Team Aqua Admin Matt',
  mars:'Team Galactic Commander Mars',jupiter:'Team Galactic Commander Jupiter',
@@ -97,6 +98,8 @@ const primaryAliases={
  'team-rocket-executive-proton':'proton','team-rocket-admin-archer':'archer','pokemon-trainer-archer':'archer',
  'aqua-leader-archie':'archie','team-aqua-leader-archie':'archie','team-aqua-boss-archie':'archie','team-aqua-archie':'archie',
  'magma-leader-maxie':'maxie','team-magma-leader-maxie':'maxie','team-magma-boss-maxie':'maxie','team-magma-maxie':'maxie',
+ 'secret-base-expert-aarune':'aarune','sootopolitan-wallace':'wallace','gym-leader-wallace':'wallace','champion-wallace':'wallace',
+ 'lorekeeper-zinnia':'zinnia','pokemon-trainer-zinnia':'zinnia',
  'magma-admin-tabitha':'tabitha','team-magma-admin-tabitha':'tabitha',
  'magma-admin-courtney':'courtney','team-magma-admin-courtney':'courtney',
  'aqua-admin-shelly':'shelly','team-aqua-admin-shelly':'shelly','aqua-admin-matt':'matt','team-aqua-admin-matt':'matt',
@@ -164,6 +167,8 @@ export const curatedTrainerKey=t=>trainerLookupKey(t.trainerKey??t.name);
 // These character profiles have no playable opposing fights in the listed editions.
 const nonBattleEditions={
  archie:['ruby','omega-ruby'],maxie:['sapphire','alpha-sapphire'],tabitha:['sapphire','alpha-sapphire'],
+ // Ruby and Sapphire's opposing grunts follow the story's villainous team.
+ 'team-aqua-grunt':['ruby'],'team-magma-grunt':['sapphire'],
  courtney:['sapphire','emerald','alpha-sapphire'],shelly:['ruby','omega-ruby'],matt:['ruby','omega-ruby'],
  dulse:['ultra-moon'],soliera:['ultra-sun'],
  mustard:['sword','shield'],honey:['sword','shield'],peony:['sword','shield'],

@@ -589,6 +589,41 @@ test('Hoenn admin records follow the opposing edition and include the complete e
  assert.deepEqual(tabitha.t.team.map(mon=>mon.trainer),['Maxie','Maxie','Maxie','Tabitha','Tabitha','Tabitha']);
 });
 
+test('Ruby and Sapphire expose the opposing faction’s grunts in the correct edition',()=>{
+ for(const [name,game,other] of [['team-magma-grunt','ruby','sapphire'],['team-aqua-grunt','sapphire','ruby']]){
+  assert.ok(trainerRecords(name,game).length>0);
+  assert.deepEqual(trainerRecords(name,other),[]);
+  assert.ok(trainerRecords(name,'emerald').length>0);
+ }
+});
+
+test('ORAS merges alternate titles and shows Aarune’s stages and both Delta Episode opponents’ teams',async()=>{
+ for(const [name,title] of [['aarune','Secret Base Expert Aarune'],['wallace','Gym Leader Wallace'],['zinnia','Lorekeeper Zinnia']]){
+  assert.deepEqual(choices([],'name',name),[{name:title,value:name}]);
+  for(const game of ['omega-ruby','alpha-sapphire']){
+   const rows=trainerRecords(title,game);
+   assert.equal(rows.length,2);
+   assert.ok(rows.every(row=>row.verified&&row.t.portrait&&row.t.team.every(mon=>mon.moves.length)));
+  }
+ }
+ const aarune=trainerRecords('secret-base-expert-aarune','bundle-oras');
+ assert.deepEqual(aarune.map(row=>row.t.team[0].level),[23,53]);
+ assert.match(aarune[0].t.condition,/before entering the Hall of Fame/);
+ assert.match(aarune[1].t.condition,/after entering the Hall of Fame/);
+ const wallace=await browseTrainer('sootopolitan-wallace','bundle-oras');
+ const delta=trainerMenu(wallace,'Choose a battle').options[1];
+ assert.match(delta.label,/Delta Episode Battle — Route 131/);
+ const rematch=await chooseTrainerOption(wallace,'Choose a battle',delta.value);
+ assert.match(headline(rematch),/^## \[Sootopolitan Wallace\]/);
+ assert.match(JSON.stringify(rematch.components),/Wailord • Lv\. 55.*Water Spout/);
+ const zinnia=await browseTrainer('lorekeeper-zinnia','bundle-oras');
+ assert.match(headline(zinnia),/^## \[Pokémon Trainer Zinnia\][\s\S]+Granite Cave/);
+ const altar=await chooseTrainerOption(zinnia,'Choose a battle',trainerMenu(zinnia,'Choose a battle').options[1].value);
+ assert.match(headline(altar),/^## \[Lorekeeper Zinnia\][\s\S]+Sky Pillar/);
+ assert.match(JSON.stringify(altar.components),/Salamencite/);
+ assert.equal(trainerMenu(altar,'Choose your starter'),undefined);
+});
+
 test('Faba uses one lookup and keeps both opponents in the Aether Paradise Multi Battles',async()=>{
  for(const query of ['faba','aether-branch-chief-faba','aether-foundation-faba']){
   assert.deepEqual(choices([],'name',query),[{name:'Aether Branch Chief Faba',value:'faba'}]);

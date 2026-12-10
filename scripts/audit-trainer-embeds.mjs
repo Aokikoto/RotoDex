@@ -1,6 +1,6 @@
 // Usage: node scripts/audit-trainer-embeds.mjs [--inventory FILE] [--games EDITION,...] [--json] [--strict]
 import {readFileSync} from 'node:fs';
-import {namesFor} from '../src/discord-autocomplete.js';
+import {namesFor,nativeChoices} from '../src/discord-autocomplete.js';
 import {renderTrainerRecords,trainerRecords} from '../src/discord-guides.js';
 import {trainerBattles} from '../src/discord-trainer-picker.js';
 import {gameVersions} from '../src/discord-locations.js';
@@ -17,11 +17,23 @@ if(!games?.length||games.some(game=>!gameVersions.includes(game)))throw new Erro
 const origin='https://example.com';
 const nameKey=value=>String(value??'').normalize('NFKD').toLowerCase().replace(/[^a-z0-9♀♂]/g,'');
 const trainerKey=value=>nameKey(String(value??'').replace(/^(.+) the (.+)$/i,'$2 $1')
- .replace(/^(?:gym leader|elite four|champion|rival|pokémon trainer|team rocket boss)\s+/i,'')
+ .replace(/^(?:gym leader|elite four|champion|rival|pok[eé]mon trainer|pkmn trainer)\s+/i,'')
+ .replace(/^(?:pkmn|pokemon) ranger\b/i,'Pokémon Ranger')
+ .replace(/^(?:team )?rocket(?: grunt)?$/i,'Team Rocket Grunt')
+ .replace(/^Tuber\s+[FM]\s+/i,'Tuber ')
  .replace(/^(Jr\.? Trainer|Cooltrainer)\s+([MF])\b/i,(_,role,sex)=>role+(sex.toUpperCase()==='M'?'♂':'♀'))
  .replace(/^Fisher$/i,'Fisherman').replace(/\bSwimmer\s+(?:[MF]\b|[♀♂])/i,'Swimmer')
  .replace(/^(?:Businessman|Office Lady)\s+/i,'Office Worker ')
  .replace(/\bSwimmer\s*[♀♂]/i,'Swimmer').replace(/\s+and\s+/gi,' & '));
+const listedTrainerKey=value=>{
+ try{
+  const canonical=trainerLookupKey(value);
+  const canonicalKey=nameKey(canonical);
+  const normalizedKey=nameKey(value);
+  if(canonicalKey!==normalizedKey)return canonicalKey;
+ }catch{ /* Some published labels contain punctuation unsupported by the lookup. */ }
+ return trainerKey(value);
+};
 const hisuiName=value=>trainerLookupKey(value.replace(/^Survey Corps[’']? |^Clan Leader /i,''));
 function lumioseName(value){
  try{return trainerLookupKey(value);}
@@ -35,8 +47,17 @@ const areaKey=value=>nameKey(String(value??'')
  .replace(/^jubilife tv lobby$/i,'Jubilife TV'));
 const venueKey=value=>areaKey(String(value??'').split(/\s+—\s+|, (?:B?\d+F|Deck)\b/i)[0]);
 const partyKey=team=>JSON.stringify(team.map(([name,level])=>[nameKey(name),level]).sort());
+const moveKey=name=>nameKey(name).replace(/^faintattack$/,'feintattack').replace(/^vicegrip$/,'visegrip');
 const article=source=>/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net)\//.test(source??'');
 const wikiByGame=Map.groupBy(inventory?.battles??[],row=>row[0]);
+const trainerSuggestions=new Map();
+function suggestedTrainerKeys(query){
+ if(!trainerSuggestions.has(query)){
+  const choices=nativeChoices('trainer',[{name:'name',value:query,focused:true}]);
+  trainerSuggestions.set(query,new Set(choices.map(choice=>choice.value)));
+ }
+ return trainerSuggestions.get(query);
+}
 
 function inspectBattle(row,game){
  const {t,battle,battleLabel}=row;
@@ -67,6 +88,7 @@ function inspectBattle(row,game){
 const editions=games.map(game=>{
  const lookups=namesFor('trainer',game);
  const cards=new Map();
+ const lookupsByEncounter=new Map();
  const emptyLookups=[];
  const repeatedBattleLabels=[];
  for(const lookup of lookups){
@@ -79,12 +101,30 @@ const editions=games.map(game=>{
   for(const row of records){
    const k=JSON.stringify([row.t.name,row.battle,row.t.starter,row.t.team]);
    if(!cards.has(k))cards.set(k,inspectBattle(row,game));
+   const card=cards.get(k);
+   if(!row.t.roster&&!row.t.alternateTrainers?.length&&!/\s(?:&|and|\/)\s/i.test(row.t.name)&&
+    !card.flags.includes('missing battle location')){
+    const lastWord=nameKey(row.t.name.trim().split(/\s+/).at(-1));
+    const stage=areaKey(card.label.split(' — ')[0]);
+    const encounter=JSON.stringify([lastWord,areaKey(card.location),stage,partyKey(card.party),card.starter]);
+    if(!lookupsByEncounter.has(encounter))lookupsByEncounter.set(encounter,new Map());
+    lookupsByEncounter.get(encounter).set(lookup,card);
+   }
   }
  }
  const visible=[...cards.values()];
+ const possibleDuplicateLookups=[];
+ for(const [encounter,lookups] of lookupsByEncounter){
+  if(new Set([...lookups.values()].map(card=>card.trainer)).size<2)continue;
+  const [lastWord]=JSON.parse(encounter);
+  const suggestions=suggestedTrainerKeys(lastWord);
+  const visibleChoices=[...lookups].filter(([key])=>suggestions.has(key));
+  if(visibleChoices.length<2)continue;
+  possibleDuplicateLookups.push(visibleChoices.map(([key,{trainer,location,label,party,source}])=>({key,trainer,location,label,party,source})));
+ }
  const identity=game==='legends-arceus'?hisuiName:game.startsWith('the-indigo-disk-')?
   value=>trainerKey(value.replace(/^(.*) the Student$/i,'$1').replace(/^(?:League Club|Student)\s+/i,'')):
-  game==='legends-za'||game==='mega-dimension'?lumioseName:trainerKey;
+  game==='legends-za'||game==='mega-dimension'?lumioseName:listedTrainerKey;
  const partyIdentity=game==='legends-za'||game==='mega-dimension'?party=>partyKey(party.map(([name,level])=>[
   name.replace(/\s*\((?:Male |Female )?Mega(?: [XYZ])?\)|\s*\((?:Male|Female)\)/gi,''),level,
  ])):partyKey;
@@ -96,27 +136,48 @@ const editions=games.map(game=>{
  for(const name of referenceTrainerNames(game))for(const row of referenceTrainerBattles(name,game)){
   if(row.t.source.startsWith('https://www.serebii.net/pokearth/'))pokearthParties.set(JSON.stringify([row.battle,row.t.starter,row.t.team]),row);
  }
- function compareParty(location,trainer,party,source){
+ function matchingParties(location,trainer,party){
   const locationId=areaKey(location);
   const listed=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>
    [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey)].includes(locationId));
   const signature=partyIdentity(party);
-  if(listed.some(row=>partyIdentity(row.party)===signature||(row.ownParty&&partyIdentity(row.ownParty)===signature)))return null;
-  return {trainer,location,party,source,reason:listed.length?'party differs':'trainer or venue does not match a visible card'};
+  const matches=listed.flatMap(row=>[row.party,row.ownParty].filter(team=>team&&partyIdentity(team)===signature));
+  return {matches,reason:listed.length?'party differs':'trainer or venue does not match a visible card'};
+ }
+ function compareParty(location,trainer,party,source){
+  const {matches,reason}=matchingParties(location,trainer,party);
+  return matches.length?null:{trainer,location,party,source,reason};
  }
  const pokearthUnmatched=[...pokearthParties.values()].map(({t})=>compareParty(t.encounterLocation,titledTrainer(t.name,t.role),
   t.team.map(mon=>[mon.name,mon.level]),t.source)).filter(Boolean);
  const wiki=wikiByGame.get(game)??[];
  const publishedUnmatched=wiki.map(([,location,trainer,party,source])=>compareParty(location,trainer,party,source)).filter(Boolean);
+ const documentedMoves=team=>JSON.stringify(team.map(([name,level,moves])=>
+  [partyIdentity([[name,level]]),moves.map(moveKey).sort()]).sort());
+ let bulbapediaMoveComparisons=0;
+ const publishedMoveDiscrepancies=[];
+ for(const [,location,trainer,party,source,details] of wiki){
+  if(!details?.moves?.every(moves=>moves.length))continue;
+  const {matches}=matchingParties(location,trainer,party);
+  if(!matches.length)continue;
+  bulbapediaMoveComparisons++;
+  const expected=party.map(([name,level],i)=>[name,level,details.moves[i]]);
+  if(!matches.some(team=>documentedMoves(team)===documentedMoves(expected))){
+   publishedMoveDiscrepancies.push({trainer,location,source,expected,recorded:matches});
+  }
+ }
  return {game,lookups:lookups.length,partyVariants:visible.length,withPublishedCitation:visible.filter(row=>article(row.source)).length,
   flaggedVariants:pending.length,flags,pokearthParties:pokearthParties.size,pokearthMatches:pokearthParties.size-pokearthUnmatched.length,
   bulbapediaParties:wiki.length,bulbapediaMatches:wiki.length-publishedUnmatched.length,complete:false,
-  emptyLookups,repeatedBattleLabels,pokearthUnmatched,publishedUnmatched,cards:visible};
+  bulbapediaMoveComparisons,emptyLookups,repeatedBattleLabels,possibleDuplicateLookups,
+  pokearthUnmatched,publishedUnmatched,publishedMoveDiscrepancies,cards:visible};
 });
 
-const summary=editions.map(({game,lookups,partyVariants,withPublishedCitation,flaggedVariants,flags,pokearthParties,pokearthMatches,bulbapediaParties,bulbapediaMatches,emptyLookups})=>
+const summary=editions.map(({game,lookups,partyVariants,withPublishedCitation,flaggedVariants,flags,pokearthParties,pokearthMatches,bulbapediaParties,bulbapediaMatches,bulbapediaMoveComparisons,publishedMoveDiscrepancies,possibleDuplicateLookups,emptyLookups})=>
  ({game,lookups,partyVariants,withPublishedCitation,flaggedVariants,withoutMoves:flags['missing moves']??0,
-  withoutVenue:flags['missing battle location']??0,pokearthParties,pokearthMatches,bulbapediaParties,bulbapediaMatches,emptyLookups:emptyLookups.length}));
+  withoutVenue:flags['missing battle location']??0,pokearthParties,pokearthMatches,bulbapediaParties,bulbapediaMatches,
+  bulbapediaMoveComparisons,bulbapediaMoveDiscrepancies:publishedMoveDiscrepancies.length,
+  possibleDuplicateLookups:possibleDuplicateLookups.length,emptyLookups:emptyLookups.length}));
 if(args.includes('--json')){
  const {battles:_,...inventoryStatus}=inventory??{};
  console.log(JSON.stringify({inventory:inventoryStatus,editions}));

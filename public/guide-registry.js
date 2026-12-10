@@ -12,6 +12,7 @@ import {megaDimensionTrainerProfiles} from './mega-dimension-trainer-profiles.js
 import {additionalModernBattles} from './additional-modern-battles.js';
 import {sourcedRocketBattles} from './sourced-rocket-battles.js';
 import {sourcedHoennAdminBattles} from './sourced-hoenn-admin-battles.js';
+import {sourcedHoennBattles} from './sourced-hoenn-battles.js';
 import {sourcedGalacticBattles} from './sourced-galactic-battles.js';
 import {sourcedAlolaBattles} from './sourced-alola-battles.js';
 import {kantoMasterTrainerBattles} from './kanto-master-trainer-battles.js';
@@ -30,7 +31,7 @@ const baseModernBattles=modernBattles.filter(record=>record.name!=='Geeta');
 const trainerGuides=[rivalBattles,[battles.roxanneEmerald],baseModernBattles,hisuiTrainerProfiles,paldeaTrainerProfiles,
  paldeaRaidPartnerProfiles,kitakamiTrainerProfiles,terariumTrainerProfiles,lumioseTrainerProfiles,megaDimensionTrainerProfiles,
  additionalModernBattles,
- sourcedRocketBattles,sourcedHoennAdminBattles,
+ sourcedRocketBattles,sourcedHoennAdminBattles,sourcedHoennBattles,
  sourcedGalacticBattles,sourcedAlolaBattles,kantoMasterTrainerBattles];
 for(const records of trainerGuides)for(const record of records){
  for(const location of [record.location,...(record.alternateLocations??[])]){

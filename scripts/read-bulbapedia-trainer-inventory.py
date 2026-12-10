@@ -21,15 +21,18 @@ GAMES = {
     'red, blue, and yellow': 'red blue yellow',
     'rgby': 'red blue yellow red-japan green-japan blue-japan',
     'gold and silver': 'gold silver', 'gold, silver, and crystal': 'gold silver crystal', 'crystal': 'crystal',
-    'ruby and sapphire': 'ruby sapphire', 'emerald': 'emerald', 'firered and leafgreen': 'firered leafgreen',
+    'ruby and sapphire': 'ruby sapphire', 'ruby': 'ruby', 'sapphire': 'sapphire', 'emerald': 'emerald',
+    'ruby, sapphire, and emerald': 'ruby sapphire emerald', 'firered and leafgreen': 'firered leafgreen',
     'diamond and pearl': 'diamond pearl', 'platinum': 'platinum', 'heartgold and soulsilver': 'heartgold soulsilver',
     'black and white': 'black white', 'black': 'black', 'white': 'white',
-    'black 2 and white 2': 'black-2 white-2', 'x and y': 'x y',
-    'omega ruby and alpha sapphire': 'omega-ruby alpha-sapphire', 'sun and moon': 'sun moon', 'sun': 'sun', 'moon': 'moon',
+    'black 2 and white 2': 'black-2 white-2', 'black 2': 'black-2', 'white 2': 'white-2', 'x and y': 'x y',
+    'omega ruby and alpha sapphire': 'omega-ruby alpha-sapphire', 'omega ruby': 'omega-ruby', 'alpha sapphire': 'alpha-sapphire',
+    'sun and moon': 'sun moon', 'sun': 'sun', 'moon': 'moon',
     'ultra sun and ultra moon': 'ultra-sun ultra-moon', 'let\'s go, pikachu! and let\'s go, eevee!': 'lets-go-pikachu lets-go-eevee',
     'ultra sun': 'ultra-sun', 'ultra moon': 'ultra-moon',
     'let\'s go, pikachu!': 'lets-go-pikachu', 'let\'s go, eevee!': 'lets-go-eevee',
-    'sword and shield': 'sword shield', 'brilliant diamond and shining pearl': 'brilliant-diamond shining-pearl',
+    'sword and shield': 'sword shield', 'sword': 'sword', 'shield': 'shield',
+    'brilliant diamond and shining pearl': 'brilliant-diamond shining-pearl',
     'legends: arceus': 'legends-arceus', 'scarlet and violet': 'scarlet violet', 'legends: z-a': 'legends-za',
     'the isle of armor': 'the-isle-of-armor-sword the-isle-of-armor-shield',
     'the crown tundra': 'the-crown-tundra-sword the-crown-tundra-shield',
@@ -45,6 +48,10 @@ REGION_DEFAULTS = {
 
 # These shared Lumiose articles put their unqualified trainer tables under X and Y.
 KALOS_LUMIOSE_TABLES = {'North_Boulevard', 'South_Boulevard', 'Lysandre_Labs'}
+
+GALAR_DLC_AREAS = {
+    'Fields_of_Honor':'the-isle-of-armor', 'Master_Dojo':'the-isle-of-armor', 'Max_Lair':'the-crown-tundra',
+}
 
 GENERATION_REGIONS = {
     ('generation i', 'kanto'): 'red blue red-japan green-japan blue-japan yellow',
@@ -91,7 +98,7 @@ def by_class(node, cls):
     return node.xpath('.//*[contains(concat(" ",normalize-space(@class)," "),$token)]', token=f' {cls} ')
 
 
-def detailed_encounter(element):
+def detailed_encounter(element, region, area_title):
     names = [text(node) for node in by_class(element, 'partyname')]
     releases = [text(node).lower() for node in by_class(element, 'partygame')]
     if not names or len(releases) != 1 or releases[0] not in GAMES:
@@ -101,17 +108,37 @@ def detailed_encounter(element):
         labels = by_class(box, 'PKMNnamebox')
         levels = by_class(box, 'PKMNlevel')
         links = labels[0].xpath('.//a[not(.//img)]') if labels else []
-        level = re.fullmatch(r'Lv\.\s*(\d{1,3})', text(levels[0])) if len(levels) == 1 else None
-        if not links or not level or not 1 <= int(level[1]) <= 100:
+        level = re.fullmatch(r'Lv\.\s*(\d{1,3}(?:\s*/\s*\d{1,3})*)', text(levels[0])) if len(levels) == 1 else None
+        if not links or not level:
             return None
-        party.append([text(links[0]), int(level[1])])
+        options = tuple(int(n) for n in level[1].split('/'))
+        if not all(1 <= n <= 100 for n in options):
+            return None
+        species = text(links[0])
+        picture = box.xpath('.//a[contains(@href,"File:")]/img/@src')
+        form = next(filter(None, (re.search(r'-(Alola|Galar|Hisui|Paldea)\.png', url) for url in picture)), None)
+        if form:
+            label = {'Alola':'Alolan', 'Galar':'Galarian', 'Hisui':'Hisuian', 'Paldea':'Paldean'}[form[1]]
+            species += f' ({label})'
+        party.append([species, options])
         moves.append([text(move) for move in by_class(box, 'PKMNmovename') if text(move)])
     if not 1 <= len(party) <= 6:
         return None
     roles = [text(node).strip("' ") for node in by_class(element, 'partyclass')]
     if len(names) == 1 and roles and roles[0] and roles[0].lower() != names[0].lower():
         names[0] = roles[0] + ' ' + names[0]
-    return GAMES[releases[0]].split(), ' & '.join(names), party, moves
+    games = GAMES[releases[0]].split()
+    if games == ['scarlet', 'violet'] and region in ('kitakami', 'terarium'):
+        games = REGION_DEFAULTS[region].split()
+    expansion = GALAR_DLC_AREAS.get(area_title)
+    if expansion:
+        games = [f'{expansion}-{game}' if game in ('sword', 'shield') else game for game in games]
+    variants = max(len(levels) for _, levels in party)
+    if any(len(levels) not in (1, variants) for _, levels in party):
+        return None
+    parties = [[[species, levels[i] if len(levels) > 1 else levels[0]] for species, levels in party]
+               for i in range(variants)]
+    return games, ' & '.join(names), parties, moves
 
 
 def trainer_details(cell, region):
@@ -261,14 +288,15 @@ def read_location(file, title, paths, issues):
                     voyages[depth] = text(element)
                 continue
             floor = floors[max(floors)] if floors else None
-            if region == 'kanto' and 'partycontainer' in element.get('class', '').split():
-                result = detailed_encounter(element)
+            if 'partycontainer' in element.get('class', '').split():
+                result = detailed_encounter(element, region, title)
                 if result:
-                    games, trainer, party, moves = result
+                    games, trainer, parties, moves = result
                     for game in games:
-                        yield [game, area, trainer, party, source, {'floor':floor,'moves':moves}]
+                        for party in parties:
+                            yield [game, area, trainer, party, source, {'floor':floor,'moves':moves}]
                 else:
-                    issues['unsupported detailed Kanto party'] += 1
+                    issues['unsupported detailed party'] += 1
                 continue
             if element.tag != 'table':
                 continue
