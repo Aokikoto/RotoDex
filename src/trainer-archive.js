@@ -28,6 +28,7 @@ import {trainerBattleKind} from './trainer-battle-labels.js';
 import {hgssCallHours,hgssCallPeriod,hgssGymRematches,hgssRematchSources} from './hgss-gym-rematches.js';
 import {frlgBlueArchiveBattle} from './frlg-blue-battles.js';
 import {kantoTrainerCitation,kantoTrainerVenue} from '../public/kanto-trainer-review.js';
+import {seviiTrainerReview} from '../public/sevii-trainer-review.js';
 import {johtoTrainerReview,retiredJohtoArchive} from '../public/johto-trainer-review.js';
 import {hoennTrainerReview} from '../public/hoenn-trainer-review.js';
 import {excludedSinnohArchive,sinnohTrainerReview} from '../public/sinnoh-trainer-review.js';
@@ -121,7 +122,7 @@ export function archiveTrainerTitle(name,game){
  if(first?.frlgBlue)return titledTrainer(first.frlgBlue.alias,first.frlgBlue.role);
  if(first?.kanto?.[3])return first.kanto[3];
  const reviewed=first&&(johtoTrainerReview(game,first.file+':'+first.row[7])||hoennTrainerReview(game,'archive:'+first.row[7])||
-  unovaTrainerReview(game,first.file+':'+first.row[7]));
+  unovaTrainerReview(game,first.file+':'+first.row[7])||(first.file==='firered_leafgreen'&&seviiTrainerReview(first.row[7])));
  if(reviewed?.alias)return reviewed.alias;
  return first?titledTrainer(first.row[1],archiveRole(first.file,first.row)):null;
 }
@@ -178,6 +179,8 @@ export function archiveEncounterLabel(file,row,ordinal,count,game){
   const alias=display.toLowerCase()==='lt. surge'?'Lt. Surge':null;
   return {...publishedVenue,alias,role,kind:role==='Gym Leader'?'Gym Battle':'Battle'};
  }
+ const sevii=file==='firered_leafgreen'?seviiTrainerReview(id):null;
+ if(sevii)return sevii;
  const unova={201:['Facility Boss Battle','White Treehollow — Area 10'],202:['Facility Boss Battle','Black Tower — Area 10'],732:['Multi Battle with Emmet','Nimbasa City — Gear Station'],733:['Multi Battle with Ingo','Nimbasa City — Gear Station']};
  const gym=file==='heartgold_soulsilver'?hgssGymBattles.get(id):null;
  if(gym)return gym;

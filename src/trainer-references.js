@@ -7,6 +7,7 @@ import {frlgBlueReferenceBattle,isFrlg} from './frlg-blue-battles.js';
 import {restoreTrainerMoves} from './trainer-team-moves.js';
 import {reviewedTrainerParties} from './reviewed-trainer-parties.js';
 import {kantoTrainerVenue,retiredKantoReference} from '../public/kanto-trainer-review.js';
+import {retiredSeviiReference} from '../public/sevii-trainer-review.js';
 import {retiredJohtoReference} from '../public/johto-trainer-review.js';
 import {hoennReferenceEdition,hoennTrainerReview,retiredHoennReference} from '../public/hoenn-trainer-review.js';
 import {retiredSinnohReference,sinnohTrainerReview} from '../public/sinnoh-trainer-review.js';
@@ -97,6 +98,7 @@ function trainerReferenceIndex(){
    if(duplicateLumioseMissions.has(entry[0]))continue;
    if((edition==='legends-za'||edition==='mega-dimension')&&/^Taunie\s*\/\s*Urbain(?: of Team MZ)?$/.test(rawName))continue;
    const reviewed=reviewedTrainerParties.get(entry[0])?.games.includes(edition);
+   if(retiredSeviiReference(edition,entry[0],trainerSources[entry[10]]))continue;
    if(retiredKantoReference(edition,entry[0])||(!reviewed&&redundantRegionalReferences.some(excludes=>excludes(edition,entry[0]))))continue;
    if(exact&&!exact.has(edition))continue;
    // The unnumbered Pokéarth URL repeats the HGSS event on a Let's Go route.

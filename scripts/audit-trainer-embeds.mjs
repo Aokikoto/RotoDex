@@ -20,6 +20,7 @@ const nameKey=value=>String(value??'').normalize('NFKD').toLowerCase().replace(/
 const trainerKey=value=>nameKey(String(value??'').replace(/^(.+) the (.+)$/i,'$2 $1')
  .replace(/^(?:gym leader|leader|elite four|champion|rival|pok[eé]mon trainer|pkmn trainer)\s+/i,'')
  .replace(/^(?:pkmn|pokemon) ranger\b/i,'Pokémon Ranger')
+ .replace(/^pkmn breeder\b/i,'Pokémon Breeder')
  .replace(/^(?:team )?rocket(?: grunt)?$/i,'Team Rocket Grunt')
  .replace(/^Tuber\s+[FM]\s+/i,'Tuber ')
  .replace(/^(Jr\.? Trainer|Cooltrainer)\s+([MF])\b/i,(_,role,sex)=>role+(sex.toUpperCase()==='M'?'♂':'♀'))

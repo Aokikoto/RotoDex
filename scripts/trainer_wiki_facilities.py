@@ -206,18 +206,20 @@ def trainer_tower_sources(cache, trainer, mon_id, field):
     file=cache/'wiki__Trainer_Tower.html'
     if not file.is_file():
         return
-    international=False
+    edition_section=''
     mode=''
     for element in wiki_body(parse(str(file))):
         if element.tag=='h2':
-            international=text(element)=='International versions'
-        if not international:
+            edition_section=text(element)
+            mode='Japanese default' if edition_section=='Japanese versions (Default)' else ''
+        japanese=edition_section=='Japanese versions (Default)'
+        if edition_section!='International versions' and not japanese:
             continue
         if element.tag=='h3':
             mode=text(element)
-        if element.tag!='table' or not mode.endswith(' Mode'):
+        if element.tag!='table' or (not japanese and not mode.endswith(' Mode')):
             continue
-        source=WIKI+'/wiki/Trainer_Tower#'+mode.replace(' ','_')
+        source=WIKI+'/wiki/Trainer_Tower#'+(edition_section if japanese else mode).replace(' ','_')
         floor=''
         teams=[]
         for row in direct_rows(element):
@@ -232,7 +234,11 @@ def trainer_tower_sources(cache, trainer, mon_id, field):
                 names=parts[0].xpath('.//td/b[1]')
                 if not names:
                     continue
-                name,role=trainer(text(names[0]),'kanto','','Trainer Tower')
+                romanized=names[0].getparent().xpath('./small/i[1]') if japanese else []
+                if romanized:
+                    role,name=text(names[0]),text(romanized[0]).replace(' and ',' & ')
+                else:
+                    name,role=trainer(text(names[0]),'kanto','','Trainer Tower')
                 teams.append((floor,name,role,[]))
             if not teams:
                 continue
@@ -249,5 +255,6 @@ def trainer_tower_sources(cache, trainer, mon_id, field):
             teams[-1][3].append([name,dex_id,None,held,[],[],None,None])
         for floor,name,role,party in teams:
             if floor and party and len(party)<=6 and all(mon[1] for mon in party):
+                region='Japanese default course' if japanese else 'International course'
                 yield (('firered','leafgreen'),name,role,'Trainer Tower',mode+' · '+floor,None,party,source,
-                       'International course · Opponent levels match your highest-level Pokémon',True)
+                       region+' · Opponent levels match your highest-level Pokémon',True)

@@ -912,6 +912,23 @@ test('Hoenn trainer results keep verified venues, rematch stages and faction-exc
  }
 });
 
+test('Sevii battles distinguish the tower exterior, Japanese course and postgame rematches',()=>{
+ for(const name of ['psychic-dario','psychic-rodette']){
+  const rows=trainerRecords(name,'bundle-frlg');
+  assert.deepEqual(rows.map(row=>row.battleLabel),[
+   'First Battle — Trainer Tower, exterior','Rematch (after delivering the Sapphire to Celio) — Trainer Tower, exterior',
+  ]);
+  assert.ok(rows.every(row=>row.t.team.every(mon=>mon.moves.length)));
+  assert.equal(trainerRecords(name,'bundle-lgpe').length,0);
+ }
+ const [first]=trainerRecords('shokichi','bundle-frlg');
+ assert.equal(first.battleLabel,'Japanese default · 1F — Trainer Tower');
+ assert.deepEqual(first.t.team.map(mon=>[mon.name,mon.level]),[['Raticate',null],['Golbat',null]]);
+ assert.match(first.t.condition,/match your highest-level Pokémon/);
+ assert.match(trainerRecords('cool-couple-lex-nya','bundle-frlg')[1].battleLabel,/Double Battle Rematch.*Sevault Canyon/);
+ assert.equal(trainerRecords('ruin-maniac-lawson','bundle-frlg')[0].t.encounterLocation,'Lost Cave');
+});
+
 test('trainer card without an available portrait keeps working navigation',()=>{
  const raw=trainerMessage('may','emerald',origin);
  delete raw.embeds[0].thumbnail;

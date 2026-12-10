@@ -10,10 +10,12 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from lxml.html import parse
+from trainer_sevii import SEVII_LOCATIONS
 
 ROOT = Path(sys.argv[-1])
 SEREBII = 'https://www.serebii.net'
 BULBA = 'https://bulbapedia.bulbagarden.net/wiki/'
+SEVII_POKEARTH_PAGES = {title.replace('_','').lower()+'.shtml' for title in SEVII_LOCATIONS}
 VERSIONS = {
     'Red, Blue & Green': 'red blue red-japan green-japan blue-japan', 'Yellow': 'yellow',
     'Gold & Silver': 'gold silver', 'Crystal': 'crystal',
@@ -271,6 +273,8 @@ def import_area(path, place):
     parts = path.split('/')
     region = parts[2]
     branch = parts[3] if len(parts) == 5 else ''
+    if region == 'kanto' and not branch and parts[-1] in SEVII_POKEARTH_PAGES:
+        return  # The numbered FireRed and LeafGreen branch owns these records.
     legacy_branch = {('johto','2nd'):'Gold & Silver',('hoenn','3rd'):'Ruby & Sapphire',
                      ('sinnoh','4th'):'Diamond/Pearl'}
     group = legacy_branch.get((region,branch),AREA_DEFAULTS[branch if region=='kanto' and branch else region])

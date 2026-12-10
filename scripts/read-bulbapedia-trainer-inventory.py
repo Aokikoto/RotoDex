@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from lxml.html import parse
+from trainer_sevii import SEVII_LOCATIONS
 
 
 GAMES = {
@@ -173,6 +174,7 @@ def encounter_rows(table, issues, region):
     details = {}
     day = None
     room = None
+    section_stage = None
     prizes = None
     levels_by_mode = []
     for row in direct_rows(table)[1:]:
@@ -183,6 +185,8 @@ def encounter_rows(table, issues, region):
                 day = heading
             if region == 'alola' and not remaining and row.xpath('./th[@colspan="2"]'):
                 room = heading or None
+            if region == 'sevii' and heading in ('Rematch', 'Rematches'):
+                section_stage = 'Rematch'
             continue
         if remaining == 0:
             if len(cells) != 2:
@@ -193,7 +197,7 @@ def encounter_rows(table, issues, region):
             edition_marks = []
             if heading:
                 edition_marks = [(text(mark), mark.get('title', '')) for mark in heading[0].xpath('.//sup[contains(@class,"noexcerpt")]/a')]
-                details = trainer_details(cells[0], region) if region in ('johto', 'hoenn', 'sinnoh', 'alola') else {}
+                details = trainer_details(cells[0], region) if region in ('johto', 'hoenn', 'sinnoh', 'alola', 'sevii') else {}
                 for mark in heading[0].xpath('.//sup'):
                     mark.drop_tree()
                 name = text(heading[0]).rstrip('*')
@@ -231,7 +235,7 @@ def encounter_rows(table, issues, region):
                 continue
             for variant in range(variants):
                 roster = [[species, levels[variant] if len(levels)>1 else levels[0]] for species, levels in party]
-                stage = stages[variant] if variant < len(stages) else None
+                stage = stages[variant] if variant < len(stages) else section_stage
                 modes = list(zip(*levels_by_mode)) if levels_by_mode and all(levels_by_mode) else None
                 yield name, roster, edition_marks, {**details,'stage':stage,'day':day,'room':room,'modeLevels':modes,'modePrizes':prizes if modes else None}
 
@@ -248,6 +252,9 @@ def read_location(file, title, paths, issues):
         default_games = UNOVA_EXCLUSIVE_AREAS.get(title) if region == 'unova' else REGION_DEFAULTS.get(region)
         if region == 'lumiosecity' and title in KALOS_LUMIOSE_TABLES:
             default_games = 'x y'
+        sevii = region == 'kanto' and title in SEVII_LOCATIONS
+        if sevii:
+            default_games = 'firered leafgreen'
         rocket_castle = title == "Team_Rocket's_Castle"
         if rocket_castle:
             default_games = 'ultra-sun ultra-moon'
@@ -309,7 +316,7 @@ def read_location(file, title, paths, issues):
             first = direct_rows(element)
             if not first or [text(cell) for cell in first[0].xpath('./th')] != ['Trainer', 'Pokémon']:
                 continue
-            for trainer, party, marks, details in encounter_rows(element, issues, region):
+            for trainer, party, marks, details in encounter_rows(element, issues, 'sevii' if sevii else region):
                 directory = directories[max(directories)]
                 if not directory:
                     issues['trainer team without explicit edition'] += 1

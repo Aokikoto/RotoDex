@@ -8625,7 +8625,16 @@ export const facilitySetData=[
 "[\"Omastar\",139,null,\"leftovers\",[],[\"surf\",\"ancient-power\",\"blizzard\",\"toxic\"],null,null,[15,11,14,7],[50000,50000,50000,50000,50000]]",
 "[\"Golem\",76,null,\"bright-powder\",[],[\"explosion\",\"earthquake\",\"rock-slide\",\"fire-blast\"],null,null,[7,4,4,6],[30000,30000,30000,30000,30000]]",
 "[\"Hitmonchan\",107,null,\"focus-band\",[],[\"counter\",\"fire-punch\",\"thunder-punch\",\"ice-punch\"],null,null,[6,7,7,6],[30000,30000,30000,30000,30000]]",
-"[\"Lanturn\",171,null,\"quick-claw\",[],[\"surf\",\"rain-dance\",\"zap-cannon\",\"confuse-ray\"],null,null,[7,6,5,7],[30000,30000,30000,30000,30000]]"
+"[\"Lanturn\",171,null,\"quick-claw\",[],[\"surf\",\"rain-dance\",\"zap-cannon\",\"confuse-ray\"],null,null,[7,6,5,7],[30000,30000,30000,30000,30000]]",
+"[\"Raticate\",20,null,null,[],[],null,null]",
+"[\"Golbat\",42,null,null,[],[],null,null]",
+"[\"Marowak\",105,null,null,[],[],null,null]",
+"[\"Slowbro\",80,null,null,[],[],null,null]",
+"[\"Primeape\",57,null,null,[],[],null,null]",
+"[\"Venomoth\",49,null,null,[],[],null,null]",
+"[\"Dodrio\",85,null,null,[],[],null,null]",
+"[\"Sandslash\",28,null,null,[],[],null,null]",
+"[\"Arbok\",24,null,null,[],[],null,null]"
 ];
 export const facilityRosters=[
 [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44],
@@ -9591,7 +9600,13 @@ export const facilityRosters=[
 [8542,8543,8544,8545,8546,8547,8548,8549,8550,8551,8552,8553,8554,8555,8556,8557,8558,8559,8560,8561,8562],
 [8563,8564,8565,8566,8567,8568,8569,8570,8571,8572,8573,8574,8575,8576,8577,8578,8579,8580,8581,8582,8583],
 [8584,8585,8586,8587,8588,8589,8590,8591,8592,8593,8594,8595,8596,8597,8598,8599,8600,8601,8602,8603,8604],
-[8605,8606,8607,8608,8609,8610,8611,8612,8613,8614,8615,8616,8617,8618,8619,8620,8621,8622,8623,8624,8625]
+[8605,8606,8607,8608,8609,8610,8611,8612,8613,8614,8615,8616,8617,8618,8619,8620,8621,8622,8623,8624,8625],
+[8626,8627],
+[8628,8629],
+[8630],
+[8631],
+[8632],
+[8633,8634]
 ];
 export const facilityOpponents=[
 ["3fb88c8f5ce2f092",["black","white"],"Dylan","Ace Trainer","Battle Subway","Super Line",50,0,"https://www.serebii.net/blackwhite/subway/dylan.shtml",""],
@@ -13452,5 +13467,11 @@ export const facilityOpponents=[
 ["9fec60485923c97c",["crystal"],"Wong","Firebreather","Battle Tower","Level 70 room",70,960,"https://github.com/pret/pokecrystal/blob/96e5274b540c3b7f82be6622c18b6c419ea81f72/data/battle_tower/classes.asm","International Crystal 1.1 · Opponent names and Pokémon are drawn independently"],
 ["9373cc627c7d042e",["crystal"],"Wong","Firebreather","Battle Tower","Level 80 room",80,961,"https://github.com/pret/pokecrystal/blob/96e5274b540c3b7f82be6622c18b6c419ea81f72/data/battle_tower/classes.asm","International Crystal 1.1 · Opponent names and Pokémon are drawn independently"],
 ["e35b5c5e5b79da0e",["crystal"],"Wong","Firebreather","Battle Tower","Level 90 room",90,962,"https://github.com/pret/pokecrystal/blob/96e5274b540c3b7f82be6622c18b6c419ea81f72/data/battle_tower/classes.asm","International Crystal 1.1 · Opponent names and Pokémon are drawn independently"],
-["c4931074bf912d2f",["crystal"],"Wong","Firebreather","Battle Tower","Level 100 room",100,963,"https://github.com/pret/pokecrystal/blob/96e5274b540c3b7f82be6622c18b6c419ea81f72/data/battle_tower/classes.asm","International Crystal 1.1 · Opponent names and Pokémon are drawn independently"]
+["c4931074bf912d2f",["crystal"],"Wong","Firebreather","Battle Tower","Level 100 room",100,963,"https://github.com/pret/pokecrystal/blob/96e5274b540c3b7f82be6622c18b6c419ea81f72/data/battle_tower/classes.asm","International Crystal 1.1 · Opponent names and Pokémon are drawn independently"],
+["b1b72994cb1c7342",["firered","leafgreen"],"Shōkichi","Youngster","Trainer Tower","Japanese default · 1F",null,964,"https://bulbapedia.bulbagarden.net/wiki/Trainer_Tower#Japanese_versions_(Default)","Japanese default course · Opponent levels match your highest-level Pokémon",true],
+["aa78c6e127fc9acb",["firered","leafgreen"],"Maho & Toshi","Young Couple","Trainer Tower","Japanese default · 2F",null,965,"https://bulbapedia.bulbagarden.net/wiki/Trainer_Tower#Japanese_versions_(Default)","Japanese default course · Opponent levels match your highest-level Pokémon",true],
+["ef5622be46b9b724",["firered","leafgreen"],"Junta","Camper","Trainer Tower","Japanese default · 3F",null,966,"https://bulbapedia.bulbagarden.net/wiki/Trainer_Tower#Japanese_versions_(Default)","Japanese default course · Opponent levels match your highest-level Pokémon",true],
+["e7b1fc6817c7c3a9",["firered","leafgreen"],"Shihori","Picnicker","Trainer Tower","Japanese default · 3F",null,967,"https://bulbapedia.bulbagarden.net/wiki/Trainer_Tower#Japanese_versions_(Default)","Japanese default course · Opponent levels match your highest-level Pokémon",true],
+["bddb398ea1ff525f",["firered","leafgreen"],"Hibiki","Bird Keeper","Trainer Tower","Japanese default · 3F",null,968,"https://bulbapedia.bulbagarden.net/wiki/Trainer_Tower#Japanese_versions_(Default)","Japanese default course · Opponent levels match your highest-level Pokémon",true],
+["1ad8f570c4710c94",["firered","leafgreen"],"Yoshinari","Tamer","Trainer Tower","Japanese default · 4F",null,969,"https://bulbapedia.bulbagarden.net/wiki/Trainer_Tower#Japanese_versions_(Default)","Japanese default course · Opponent levels match your highest-level Pokémon",true]
 ];

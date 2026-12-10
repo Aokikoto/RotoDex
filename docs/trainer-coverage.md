@@ -128,6 +128,14 @@ The hideout patrols show each edition’s faction and ORAS distinguishes the fir
 
 Hoenn remains open. The six unmatched party rows are the same three source conflicts in each remake. Pokéarth places Sheryl on Route 132 and lists different levels for one Pokémon each on David’s and Franklin’s teams. The audit also records ten move disagreements, 46 rows without a clear edition assignment, 154 unsupported trainer-table rows, and an unreadable Soaring in the Sky article. [David on Route 109](https://www.serebii.net/pokearth/hoenn/route109.shtml) · [Sheryl on Route 132](https://www.serebii.net/pokearth/hoenn/route132.shtml) · [Franklin on Route 133](https://www.serebii.net/pokearth/hoenn/route133.shtml)
 
+### Sevii Islands
+
+The dedicated pass matched all 264 parsed playable party rows across 35 readable pages. It gives Sevault Canyon and Lost Cave their correct venues, preserves both Pokémon in each trainer-pair battle and distinguishes the first encounter from the documented Vs. Seeker unlocks. Dario and Rodette are outside Trainer Tower. Eight detailed move comparisons matched across the two editions. [Sevault Canyon](https://bulbapedia.bulbagarden.net/wiki/Sevault_Canyon#Trainers) · [Lost Cave](https://bulbapedia.bulbagarden.net/wiki/Lost_Cave#Trainers) · [Trainer Tower exterior](https://bulbapedia.bulbagarden.net/wiki/Trainer_Tower#Trainers)
+
+The pass retired 80 overlapping FireRed and LeafGreen references per edition after confirming the same opponents, venues and parties. It also removed 128 Sevii Islands references per edition that Pokéarth's unnumbered Kanto links had assigned to Let's Go. [Pokéarth’s Trainer Tower page](https://www.serebii.net/pokearth/kanto/trainertower.shtml) · [Pokéarth’s FireRed and LeafGreen Trainer Tower page](https://www.serebii.net/pokearth/kanto/3rd/trainertower.shtml)
+
+Trainer Tower’s Japanese default course now has all six published opposing parties across four floors. Their levels scale to the player's highest-level Pokémon. The independent sources still leave moves open for the 52 international course parties and the six Japanese default parties. The Japanese e-Reader card variations and 20 unsupported location-table rows remain open. [Bulbapedia’s Trainer Tower catalog](https://bulbapedia.bulbagarden.net/wiki/Trainer_Tower) · [Serebii’s Trainer Tower guide](https://www.serebii.net/fireredleafgreen/trainertower.shtml)
+
 ## Refresh and audit
 
 Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.
