@@ -72,14 +72,14 @@ test('ORAS named route trainers expose source-linked first battles and rematches
 test('Kalos routes 2–8 include standard, double, sky and story multi encounters',()=>{
  for(const game of ['x','y']){
   for(const [name,id,label] of [
-   ['austin','37','First Battle — Route 2'],
-   ['wheaton','70','First Battle — Route 4'],
-   ['grover','72','First Battle — Route 4'],
-   ['faith-joy','88','Double Battle — Route 5'],
-   ['jan-erin','69','Double Battle — Route 6'],
-   ['tierno','438','Multi Battle with Trevor — Route 7'],
-   ['trevor','439','Multi Battle with Tierno — Route 7'],
-   ['howe','20','Sky Battle — Route 8']
+   ['austin','37','First Battle — Kalos Route 2'],
+   ['wheaton','70','First Battle — Kalos Route 4'],
+   ['grover','72','First Battle — Kalos Route 4'],
+   ['faith-joy','88','Double Battle — Kalos Route 5'],
+   ['jan-erin','69','Double Battle — Kalos Route 6'],
+   ['tierno','438','Multi Battle with Trevor — Kalos Route 7'],
+   ['trevor','439','Multi Battle with Tierno — Kalos Route 7'],
+   ['howe','20','Sky Battle — Kalos Route 8']
   ]){
    const battle=modernArchivedBattles(name,game).find(r=>r.battle==='modern:'+game+':'+id);
    assert.ok(battle,game+' '+name);
@@ -96,7 +96,7 @@ import {reconcileInventory} from '../src/trainer-source-reconcile.js';
 test('independent source inventory matches all eighteen route 9–12 records per Kalos version',()=>{
  for(const game of ['x','y']){
   assert.deepEqual(modernSourceCoverage(game),{matched:18,issues:[]});
-  for(const [name,id,label] of [['orion','118','Sky Battle — Route 9'],['robert','484','First Battle — Route 10'],['grunt','129','First Battle — Route 10'],['frank-sly','114','Double Battle — Route 11'],['alessandro','152','First Battle — Route 12']]){
+  for(const [name,id,label] of [['orion','118','Sky Battle — Kalos Route 9'],['robert','484','First Battle — Kalos Route 10'],['grunt','129','Battle — Kalos Route 10'],['frank-sly','114','Double Battle — Kalos Route 11'],['alessandro','152','First Battle — Kalos Route 12']]){
    const row=modernArchivedBattles(name,game).find(r=>r.battle==='modern:'+game+':'+id);
    assert.ok(row,game+' '+name);
    assert.equal(row.battleLabel,label);

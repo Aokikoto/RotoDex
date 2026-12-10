@@ -294,6 +294,10 @@ def read_location(file, title, paths, issues):
                     directories[depth] = GAMES[section]
                 if re.fullmatch(r'(?:B?\d+F(?: \d+)?|Deck)', text(element)):
                     floors[depth] = text(element)
+                if title == 'Lysandre_Labs' and re.fullmatch(r'B\d+',text(element)):
+                    floors[depth] = text(element)+'F'
+                if title == 'Team_Flare_Secret_HQ' and text(element) in ('Walkway','Legendary Pokémon Room'):
+                    segments[depth] = text(element)
                 if title == 'Plasma_Frigate':
                     hall = re.fullmatch(r'(B1F)(B2|W2) (\([^)]+\))', text(element))
                     if hall:
@@ -388,6 +392,9 @@ def main():
                 issues['allied trainer party shown as context'] += 1
                 continue
             if title == 'Spear_Pillar' and re.fullmatch(r'(?:Pokémon|PKMN) Trainer Barry', row[2]):
+                issues['allied trainer party shown as context'] += 1
+                continue
+            if title == 'Team_Flare_Secret_HQ' and row[2] in ('Pokémon Trainer Calem','Pokémon Trainer Serena'):
                 issues['allied trainer party shown as context'] += 1
                 continue
             if len(row)>5 and row[5].get('unused'):

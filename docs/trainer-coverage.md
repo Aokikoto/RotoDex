@@ -154,6 +154,16 @@ Morimoto and Nishino now show the Game Freak office on 22F, their daily availabi
 
 Unova remains open. There are 102 unmatched rows, four published move disagreements, and 134 unsupported trainer-table rows. The Route 5 area table and Cheren’s character table assign different Pokémon to the three Memory Link parties. The bot shows the character table's starter-specific lineups. [Route 5](https://bulbapedia.bulbagarden.net/wiki/Unova_Route_5#Trainers) · [Cheren](https://bulbapedia.bulbagarden.net/wiki/Cheren)
 
+### Kalos
+
+The follow-up matched all 782 parsed opposing parties from 60 readable area pages across X and Y. It restored published trainer titles on the routes and at Lost Hotel, and retired duplicate swimmer lookups for Coral and Romy. The Route 7 Multi Battle shows both Tierno’s and Trevor’s Pokémon under either trainer, including Flabébé’s Tackle. [Route 7](https://bulbapedia.bulbagarden.net/wiki/Kalos_Route_7#Trainers) · [Trevor](https://bulbapedia.bulbagarden.net/wiki/Trevor) · [Lost Hotel](https://bulbapedia.bulbagarden.net/wiki/Lost_Hotel#Trainers)
+
+Lysandre’s three battles use his encounter-specific titles and the correct branch of Team Flare’s headquarters. Korrina’s three story fights include the single-Lucario Mega Evolution battle at the Tower of Mastery. Emma has one lookup for all seven Looker Bureau encounters, with her disguises and Essentia shown in the appropriate headers. [Lysandre](https://bulbapedia.bulbagarden.net/wiki/Lysandre) · [Korrina](https://bulbapedia.bulbagarden.net/wiki/Korrina) · [Emma](https://bulbapedia.bulbagarden.net/wiki/Emma)
+
+The Poké Ball Factory battle shows both Bryony and Celosia. The three hallway pairings in Team Flare Secret HQ show each Admin with the correct Grunt. The four Admin battles in the Legendary Pokémon Room have separate records. The importer leaves three archive-only Admin slots out of the picker pending independent evidence of an encounter. [Poké Ball Factory](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9_Ball_Factory#Trainers) · [Team Flare Secret HQ](https://bulbapedia.bulbagarden.net/wiki/Team_Flare_Secret_HQ#Trainers)
+
+Kalos remains open. The area parser reported 52 unsupported trainer-table rows, and the two public tables disagree on whether Serena’s Vaporeon uses Muddy Water in Kiloude City. The trainer card uses the three moves in Serena’s character table. [Kiloude City](https://bulbapedia.bulbagarden.net/wiki/Kiloude_City#Trainers) · [Serena](https://bulbapedia.bulbagarden.net/wiki/Serena_(game))
+
 ## Refresh and audit
 
 Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.

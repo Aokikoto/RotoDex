@@ -955,6 +955,25 @@ test('Sinnoh distinguishes companion teams, weekend opponents and the Fight Area
  assert.equal(trainerRecords('team-galactic-grunt','diamond').length,trainerRecords('galactic-grunt','diamond').length);
 });
 
+test('Kalos preserves story order, changing class titles and complete paired opponents',()=>{
+ const lysandre=trainerRecords('lysandre','x');
+ assert.deepEqual(lysandre.map(row=>row.t.role),['Team Flare','Team Flare','Team Flare Boss']);
+ assert.match(lysandre.at(-1).t.condition,/Mega Evolves Gyarados/);
+ const korrina=trainerRecords('korrina','x');
+ assert.deepEqual(korrina.slice(0,3).map(row=>row.t.role),['Gym Leader','Gym Leader','Successor']);
+ assert.match(korrina[2].choiceLabel,/Tower of Mastery/);
+ assert.equal(trainerRecords('emma','y').length,7);
+ assert.deepEqual(trainerRecords('essentia','y'),trainerRecords('emma','y'));
+ const [first,second,last]=trainerRecords('tierno','x');
+ assert.match(first.battleLabel,/Route 5/);
+ assert.deepEqual(second.t.team.map(mon=>mon.trainer),['Tierno','Trevor','Trevor']);
+ assert.match(last.battleLabel,/Route 19/);
+ assert.ok(trainerRecords('bryony','x')[0].t.team.some(mon=>mon.trainer==='Celosia'));
+ const admins=trainerRecords('team-flare-admin','y');
+ assert.equal(admins.length,9);
+ assert.equal(admins.filter(row=>row.t.team.some(mon=>mon.trainer==='Team Flare Grunt')).length,3);
+});
+
 test('trainer card without an available portrait keeps working navigation',()=>{
  const raw=trainerMessage('may','emerald',origin);
  delete raw.embeds[0].thumbnail;

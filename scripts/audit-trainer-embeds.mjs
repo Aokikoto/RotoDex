@@ -141,6 +141,8 @@ const editions=games.map(game=>{
   game==='legends-za'||game==='mega-dimension'?lumioseName:listedTrainerKey;
  const partyIdentity=game==='legends-za'||game==='mega-dimension'?party=>partyKey(party.map(([name,level])=>[
   name.replace(/\s*\((?:Male |Female )?Mega(?: [XYZ])?\)|\s*\((?:Male|Female)\)/gi,''),level,
+ ])):game==='x'||game==='y'?party=>partyKey(party.map(([name,level])=>[
+  name.replace(/^(Meowstic|Pumpkaboo|Gourgeist|Basculin|Pyroar) \(.+\)$/i,'$1'),level,
  ])):partyKey;
  const visibleByTrainer=Map.groupBy(visible.flatMap(card=>[card,...(card.opponents?[{...card,trainer:card.opponents}]:[])]),card=>identity(card.trainer));
  const pending=visible.filter(card=>card.flags.length);
@@ -190,6 +192,12 @@ const editions=games.map(game=>{
   if(['black','white','black-2','white-2'].includes(game)){
    if(trainer==='Team Plasma N'||trainer==='Team Plasma Ghetsis')trainer=trainer.slice('Team Plasma '.length);
    if(locationId==='casteliacity'&&trainer==='PKMN Trainer Bianca')location='Castelia Gate';
+  }
+  if((game==='x'||game==='y')&&['Trevor & Tierno','Bryony & Celosia'].includes(trainer)){
+   const pair=name=>name?.split(' & ').sort().join(' & ');
+   const matches=visible.filter(row=>areaKey(row.locationKey)===locationId&&pair(row.opponents)===pair(trainer))
+    .map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));
+   return {matches,reason:'trainer or venue does not match a visible card'};
   }
   const matchingLocation=areaKey(location);
   const listed=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>

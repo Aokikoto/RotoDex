@@ -362,5 +362,68 @@ for(const [editions,id,venue,kind,alias,condition,order,partyOrder] of battles){
  for(const game of editions.split(' '))reviewed.set(game+'|'+id,data);
 }
 const redundant=new Set(redundantReferences.flatMap(([editions,...ids])=>editions.split(' ').flatMap(game=>ids.map(id=>game+'|'+id))));
+
+const wiki='https://bulbapedia.bulbagarden.net/wiki/';
+const rivalPartner='Calem or Serena partners with the player.';
+function kalosFollowup(id,key,area,kind,alias,order,article,condition=null,partner=null,lookup=null,moves=null){
+ const battle={key,area,kind,alias,order,condition,partner,lookup,moves,verified:true,encounterLocation:area,sources:[wiki+article]};
+ for(const game of ['x','y'])reviewed.set(game+'|'+id,battle);
+}
+kalosFollowup(573,'kalos-route-5','Kalos Route 5','First Battle','Pokémon Trainer Tierno',1,'Kalos_Route_5#Trainers');
+kalosFollowup(438,'kalos-route-7','Kalos Route 7','Multi Battle with Trevor','Pokémon Trainer Tierno',2,'Kalos_Route_7#Trainers',rivalPartner,['439','Tierno','Trevor']);
+kalosFollowup(439,'kalos-route-7','Kalos Route 7','Multi Battle with Tierno','Pokémon Trainer Trevor',1,'Kalos_Route_7#Trainers',rivalPartner,
+ ['438','Trevor','Tierno'],null,[['Thunder Shock','Quick Attack'],['Vine Whip','Fairy Wind','Tackle']]);
+kalosFollowup(324,'kalos-route-19','Kalos Route 19','Rematch','Pokémon Trainer Tierno',3,'Kalos_Route_19#Trainers');
+kalosFollowup(325,'kalos-route-19','Kalos Route 19','Rematch','Pokémon Trainer Trevor',2,'Kalos_Route_19#Trainers');
+
+const factory='Poké Ball Factory';
+const labs='Lysandre Labs';
+const secret='Team Flare Secret HQ';
+kalosFollowup(350,'poke-ball-factory',factory,'Multi Battle with Celosia','Team Flare Bryony',1,'Poke_Ball_Factory#Trainers',rivalPartner,['348','Bryony','Celosia']);
+kalosFollowup(348,'poke-ball-factory',factory,'Multi Battle with Bryony','Team Flare Celosia',1,'Poke_Ball_Factory#Trainers',rivalPartner,['350','Celosia','Bryony']);
+kalosFollowup(175,'kalos-power-plant','Kalos Power Plant','First Battle','Team Flare Aliana',1,'Kalos_Power_Plant#Trainers');
+kalosFollowup(346,'frost-cavern','Frost Cavern, 3F','First Battle','Team Flare Mable',1,'Frost_Cavern#Trainers');
+for(const [id,name] of [[344,'Aliana'],[349,'Celosia'],[351,'Bryony'],[347,'Mable']]){
+ kalosFollowup(id,'lysandre-labs',labs+', B1F','Rematch','Team Flare '+name,2,'Lysandre_Labs#Trainers');
+}
+kalosFollowup(345,'lysandre-labs',labs+', B3F','Battle','Team Flare Xerosic',1,'Lysandre_Labs#Trainers');
+
+const admin='Team Flare Admin';
+const grunt='Team Flare Grunt';
+const adminKey='team-flare-admin';
+const gruntKey='team-flare-grunt';
+kalosFollowup(174,'kalos-power-plant','Kalos Power Plant','Battle',admin,1,'Kalos_Power_Plant#Trainers',null,null,adminKey);
+kalosFollowup(304,'poke-ball-factory',factory,'Battle',admin,2,'Poke_Ball_Factory#Trainers',null,null,adminKey);
+for(const [i,[adminId,gruntId]] of [[470,611],[476,612],[472,610]].entries()){
+ kalosFollowup(adminId,'team-flare-secret-hq',secret+', Walkway','Multi Battle with a Grunt',admin,i+3,
+  'Team_Flare_Secret_HQ#Walkway',rivalPartner,[String(gruntId),admin,grunt],adminKey);
+ kalosFollowup(gruntId,'team-flare-secret-hq',secret+', Walkway','Multi Battle with an Admin',grunt,i+3,
+  'Team_Flare_Secret_HQ#Walkway',rivalPartner,[String(adminId),grunt,admin],gruntKey);
+}
+for(const [i,id] of [477,478,473,479].entries()){
+ kalosFollowup(id,'team-flare-secret-hq',secret+', Legendary Pokémon Room','Battle',admin,i+6,
+  'Team_Flare_Secret_HQ#Legendary_Pokémon_Room',null,null,adminKey);
+}
+for(const id of [109,112,129])kalosFollowup(id,'kalos-route-10','Kalos Route 10','Battle',grunt,0,'Kalos_Route_10#Trainers',null,null,gruntKey);
+kalosFollowup(114,'kalos-route-11','Kalos Route 11','Double Battle','Brains & Brawn Frank & Sly',1,'Kalos_Route_11#Trainers');
+for(const [route,trainers] of [
+ [14,[[158,'Pokémon Ranger Melina'],[161,'Pokémon Ranger Nash'],[160,'Pokémon Ranger Reed'],[156,'Fairy Tale Girl Imogen']]],
+ [15,[[430,'Pokémon Ranger Silas'],[431,'Pokémon Ranger Keith'],[428,'Pokémon Ranger Pedro'],[410,'Fairy Tale Girl Mahalyn']]],
+ [16,[[549,'Pokémon Ranger Lee'],[411,'Fairy Tale Girl Alice']]],
+ [19,[[412,'Fairy Tale Girl Lovelyn'],[433,'Pokémon Ranger Clementine'],[434,'Pokémon Ranger Ambre'],[432,'Pokémon Ranger Shinobu']]],
+ [20,[[557,'Fairy Tale Girl Wynne']]],
+ [21,[[408,'Veteran Trisha'],[406,'Veteran Louis']]],
+])for(const [id,title] of trainers){
+ kalosFollowup(id,'kalos-route-'+route,'Kalos Route '+route,'Battle',title,0,'Kalos_Route_'+route+'#Trainers');
+}
+kalosFollowup(427,'lost-hotel','Lost Hotel','Triple Battle','Punk Couple Zoya & Asa',1,'Lost_Hotel#Trainers');
+
+for(const game of ['x','y'])for(const id of ['c814da7da7a0f1ad','78c04de3a10f3450','d0e715858b2560b0','b3c674510760d9a4',
+ '2a2176f96d7d6bbf','7428833a4ed926f6','2d2250d7b2a8206d','3d5042a735bb0b49']){
+ redundant.add(game+'|'+id);
+}
+// Three extra Admin slots and a second Scrafty slot have no independent encounter.
+const unsupported=new Set(['471','474','475','552']);
+export const excludedKalosArchive=(game,id)=>(game==='x'||game==='y')&&unsupported.has(id);
 export const kalosTrainerReview=(game,id)=>reviewed.get(game+'|'+id);
 export const retiredKalosReference=(game,id)=>redundant.has(game+'|'+id);
