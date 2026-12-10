@@ -54,6 +54,8 @@ The Johto executive profiles link Archer, Ariana, Petrel and Proton to the publi
 
 Thirty published Hoenn admin battles establish the edition and story order for Courtney, Tabitha, Matt and Shelly across Ruby, Sapphire, Emerald, Omega Ruby and Alpha Sapphire. The cards include Shelly’s optional Emerald battle and the Delta Episode fights. The Emerald Mossdeep card shows both Maxie’s and Tabitha’s Pokémon from either lookup. [Courtney](https://bulbapedia.bulbagarden.net/wiki/Courtney) · [Tabitha](https://bulbapedia.bulbagarden.net/wiki/Tabitha) · [Matt](https://bulbapedia.bulbagarden.net/wiki/Matt_(Team_Aqua)) · [Shelly](https://bulbapedia.bulbagarden.net/wiki/Shelly) · [Delta Episode](https://www.serebii.net/omegarubyalphasapphire/deltaepisode.shtml)
 
+Published location tables resolve 33 conflicting Pokéarth variants in Gold, Silver, Crystal, Emerald, X and Y. The corrected parties link to the existing encounter when the trainer, location, species and levels agree. The encounter keeps its recorded moves and stable ID. [Kanto Route 9](https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_9#Trainers) · [Hoenn Route 119](https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_119#Trainers) · [Kalos Route 8](https://bulbapedia.bulbagarden.net/wiki/Kalos_Route_8#Trainers)
+
 An edition can have records even while some battles are missing. Japanese Kanto uses explicitly grouped source tables. Older combined-version archive slots, remaining battle facility pools, exact story or rematch unlocks, source discrepancies and unmapped venue details still require reconciliation. The strict audit continues to fail while every edition's independent inventory is incomplete.
 
 ## Refresh and audit

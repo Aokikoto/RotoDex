@@ -6,6 +6,8 @@ import {trainerRecords,trainerMessage,selectedTrainerRecords} from '../src/disco
 import {withGuideControls} from '../src/discord-game-picker.js';
 import {trainerEncounters,trainerPartyData,trainerSources} from '../src/trainer-reference-data.js';
 import {referenceTrainerBattles,referenceTrainerCount} from '../src/trainer-references.js';
+import {reviewedTrainerParties} from '../src/reviewed-trainer-parties.js';
+import {titledTrainer} from '../src/trainer-roles.js';
 
 const origin='https://example.com';
 const owner='123456789012345678';
@@ -21,6 +23,28 @@ test('the references cover every main-series edition and DLC with valid source t
    assert.ok(pokemon&&Number.isInteger(id)&&id>0&&(level===null||Number.isInteger(level)&&level>=1&&level<=100),name+' '+pokemon);
   }
  }
+});
+
+test('reviewed Pokéarth discrepancies resolve to one party with the published species and levels',()=>{
+ const sourceRows=new Map(trainerEncounters.map(row=>[row[0],row]));
+ for(const [id,{games,party,source}] of reviewedTrainerParties){
+  const [,editions,name,role]=sourceRows.get(id);
+  const trainer=titledTrainer(name,role);
+  for(const game of games){
+   assert.ok(editions.includes(game));
+   const rows=trainerRecords(trainer,game);
+   assert.equal(rows.length,1,trainer+' in '+game);
+   const [row]=rows;
+   assert.equal(row.reference,'reference:'+id);
+   assert.equal(row.t.source,source);
+   assert.deepEqual(row.t.team.map(mon=>[mon.name,mon.level]),party);
+   assert.ok(row.t.team.every(mon=>mon.moves.length));
+  }
+ }
+ const carolina=nativeChoices('trainer',[{name:'name',value:'carolina',focused:true}]);
+ assert.deepEqual(carolina.filter(option=>/^Cool ?trainer Carolina$/i.test(option.name)),[
+  {name:'Cooltrainer Carolina',value:'cooltrainer-carolina'},
+ ]);
 });
 
 test('new Kanto, Sinnoh and Hisui trainer lookups render the documented team',()=>{

@@ -1,13 +1,15 @@
 import {trainerEncounters,trainerPartyData,trainerSources} from './trainer-reference-data.js';
-import {titledTrainer} from './trainer-roles.js';
+import {titledTrainer,trainerClassKey} from './trainer-roles.js';
 import {unovaTrainerInventory} from './unova-trainer-inventory.js';
 import {partySignature} from './trainer-source-reconcile.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
 import {frlgBlueReferenceBattle,isFrlg} from './frlg-blue-battles.js';
 import {restoreTrainerMoves} from './trainer-team-moves.js';
+import {reviewedTrainerParties} from './reviewed-trainer-parties.js';
 
 const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[.’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const lookupKey=value=>trainerClassKey(key(value));
 const readParty=index=>JSON.parse(trainerPartyData[index]);
 const hoennRivalNames={'Pokemon Trainer Brendan':'Brendan','Pokemon Trainer May':'May','Pokemon Trainer Wally':'Wally'};
 const editionKey=(name,area,kind,party)=>[key(name),key(area),key(kind),partySignature(party)].join('|');
@@ -66,7 +68,7 @@ function trainerReferenceIndex(){
    rowsByEdition.get(edition).push(row);
    if(!choicesByEdition.has(edition))choicesByEdition.set(edition,new Map());
    const names=choicesByEdition.get(edition);
-   const aliases=new Set([key(name),key(titledTrainer(name,role))]);
+   const aliases=new Set([lookupKey(name),lookupKey(titledTrainer(name,role))]);
    if(role==='Galaxy Team’s'){
     aliases.add(key('s '+name));
     aliases.add(key('Galaxy Team s '+name));
@@ -89,11 +91,11 @@ function trainerReferenceIndex(){
 }
 
 export function referenceTrainerNames(game){
- return [...new Set((trainerReferenceIndex().rowsByEdition.get(game)??[]).map(([, ,name])=>key(name)))];
+ return [...new Set((trainerReferenceIndex().rowsByEdition.get(game)??[]).map(([, ,name])=>lookupKey(name)))];
 }
 
 export function referenceTrainerTitle(name,game){
- const records=trainerReferenceIndex().choicesByEdition.get(game)?.get(key(name));
+ const records=trainerReferenceIndex().choicesByEdition.get(game)?.get(lookupKey(name));
  if(!records?.length)return null;
  const [, ,display,role]=records[0];
  const roles=new Set(records.map(row=>row[3]).filter(Boolean));
@@ -102,10 +104,12 @@ export function referenceTrainerTitle(name,game){
 
 function trainerRecord(row,game){
  const [id,,name,role,rawArea,rawKind,condition,starter,reward,party,source]=row;
- const team=readParty(party).map(([name,id,level,ability,heldItem,types,moves])=>({
+ const reviewed=reviewedTrainerParties.get(id);
+ const correction=reviewed?.games.includes(game)?reviewed:null;
+ const team=correction?correction.party.map(([name,level])=>({name,level,moves:[]})):readParty(party).map(([name,id,level,ability,heldItem,types,moves])=>({
   name,id,level,ability,heldItem,types,moves:moves.map(name=>({name})),
  }));
- const sourceUrl=trainerSources[source];
+ const sourceUrl=correction?.source??trainerSources[source];
  const stage=isFrlg(game)&&name==='Blue'?frlgBlueReferenceBattle(sourceUrl,team):null;
  const leagueStage=bdsp.has(game)?bdspLeagueOrder.get(id):undefined;
  const towerTeam=bdsp.has(game)&&name==='Cynthia'&&rawKind==='Battle Tower Singles'?condition.match(/^Possible team (\d+)$/)?.[1]:null;
@@ -116,12 +120,12 @@ function trainerRecord(row,game){
  const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league?battleLabel:note?battleLabel+' · '+note:battleLabel;
  return {key:stage?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
   t:{name,role:stage?.role??role,team,condition:note,starter,reward,source:sourceUrl,encounterLocation:area},
-  battle:'reference:'+id,battleLabel,choiceLabel,verified:true,
+  battle:'reference:'+id,battleLabel,choiceLabel,verified:true,...(correction?{reviewedParty:true}:{}),
   ...(leagueStage||towerTeam?{battleOrder:leagueStage??Number(towerTeam)+3}:{})};
 }
 
 export const referenceTrainerBattles=(name,game)=>
- (trainerReferenceIndex().choicesByEdition.get(game)?.get(key(name))??[]).map(row=>trainerRecord(row,game))
+ (trainerReferenceIndex().choicesByEdition.get(game)?.get(lookupKey(name))??[]).map(row=>trainerRecord(row,game))
   .sort((a,b)=>(a.battleOrder??0)-(b.battleOrder??0));
 export const referenceTrainerCount=game=>trainerReferenceIndex().rowsByEdition.get(game)?.length??0;
 
@@ -161,6 +165,15 @@ export function reconcileTrainerReferences(existing,references){
   if(!reference)return record;
   used.add(reference);
   const team=restoreTrainerMoves(record.t.team,[reference.t.team]);
+  if(reference.reviewedParty){
+   const {key:location,battle,battleLabel,choiceLabel,t:{source,encounterLocation}}=reference;
+   const identity=mon=>key(mon.name)+'|'+mon.level;
+   const members=Map.groupBy(team,identity);
+   const orderedTeam=reference.t.team.map(mon=>members.get(identity(mon)).shift());
+   const extraSources=[...new Set([record.t.source,...(record.t.extraSources??[])])].filter(url=>url&&url!==source);
+   return {...record,key:location,reference:battle,battleLabel,choiceLabel,verified:true,
+    t:{...record.t,team:orderedTeam,source,encounterLocation,extraSources}};
+  }
   if(record.reference===reference.battle&&record.verified){
    const t={...record.t,team,reward:record.t.reward??reference.t.reward};
    // Pokéarth puts these battles under the League Club Room heading on its academy page.

@@ -87,7 +87,8 @@ const primaryAliases={
  'magma-admin-courtney':'courtney','team-magma-admin-courtney':'courtney',
  'aqua-admin-shelly':'shelly','team-aqua-admin-shelly':'shelly','aqua-admin-matt':'matt','team-aqua-admin-matt':'matt',
 };
-export const preferredTrainerKey=key=>Object.hasOwn(primaryAliases,key)?primaryAliases[key]:key;
+export const trainerClassKey=key=>key.replace(/^cool-trainer(?=-|$)/,'cooltrainer');
+export const preferredTrainerKey=key=>Object.hasOwn(primaryAliases,key)?primaryAliases[key]:trainerClassKey(key);
 export const trainerLookupKey=value=>preferredTrainerKey(normalize(String(value??'').replace(/\s*&\s*/g,' ')));
 export const curatedTrainerKey=t=>trainerLookupKey(t.trainerKey??t.name);
 
