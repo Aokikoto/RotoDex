@@ -93,6 +93,38 @@ test('both Let’s Go editions expose the 145 Master Trainer battles and Red’s
  assert.ok(louey.embeds[1].thumbnail?.url);
 });
 
+test('Johto rematches and ship battles follow the published edition and order',()=>{
+ for(const game of ['heartgold','soulsilver']){
+  const liz=trainerRecords('picnicker-liz',game);
+  assert.deepEqual(liz.map(row=>row.t.team[0].level),[8,35,39,47]);
+  assert.ok(liz.every(row=>row.key==='johto-route-32'&&row.verified));
+  assert.match(liz[3].battleLabel,/Third Rematch Onward/);
+  assert.match(liz[3].t.condition,/Thursday Day/);
+  const kenji=trainerRecords('black-belt-kenji',game);
+  assert.deepEqual(kenji.map(row=>row.t.team[0].level),[28,27,30,41]);
+  assert.ok(kenji.every(row=>row.key==='johto-route-45'&&row.t.team.every(mon=>mon.moves.length)));
+  assert.deepEqual(kenji[3].t.team.map(mon=>mon.name),['Onix','Hitmonlee','Onix','Machamp']);
+  for(const name of ['pokefan-derek','pokefan-beverly','juggler-irwin'])assert.equal(trainerRecords(name,game).length,1,name);
+  const fritz=trainerRecords('juggler-fritz',game);
+  assert.equal(fritz.length,1);
+  assert.equal(fritz[0].key,'ss-aqua');
+  assert.match(fritz[0].battleLabel,/First Voyage Battle/);
+  assert.deepEqual(fritz[0].t.team.map(mon=>mon.name),['Mr. Mime','Machoke','Magmar']);
+  const twins=trainerRecords('twins-meg-peg',game);
+  assert.equal(twins.length,1);
+  assert.equal(twins[0].key,'ss-aqua');
+ }
+ const joey=trainerRecords('youngster-joey','crystal');
+ assert.deepEqual(joey.map(row=>row.t.team[0].level),[4,15,21,30,37]);
+ assert.match(joey[4].t.condition,/After becoming Champion/);
+ assert.equal(trainerRecords('pokefan-derek','crystal').length,1);
+ const derek=trainerRecords('pokefanm-derek','gold');
+ assert.deepEqual(derek.map(row=>row.t.team[0].level),[17,19,36]);
+ assert.match(derek[1].t.condition,/After reaching the Lake of Rage/);
+ const colin=trainerRecords('pokefan-colin','crystal');
+ assert.ok(colin.some(row=>row.key==='ss-aqua'&&row.t.team[0].name==='Delibird'));
+});
+
 test('new Kanto, Sinnoh and Hisui trainer lookups render the documented team',()=>{
  const brock=trainerRecords('brock','red-japan').find(row=>row.t.team.some(mon=>mon.name==='Onix'));
  assert.equal(brock.t.role,'Gym Leader');

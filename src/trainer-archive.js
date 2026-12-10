@@ -23,11 +23,12 @@ import {reconcileInventory} from './trainer-source-reconcile.js';
 import {unovaTrainerInventory} from './unova-trainer-inventory.js';
 import {sinnohTrainerInventory} from './sinnoh-trainer-inventory.js';
 import {japaneseKantoSources,kantoTrainerAreas,kantoTrainerInventory} from './kanto-trainer-inventory.js';
-import {archiveRole,titledTrainer} from './trainer-roles.js';
+import {archiveRole,titledTrainer,trainerClassKey} from './trainer-roles.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
 import {hgssCallHours,hgssCallPeriod,hgssGymRematches,hgssRematchSources} from './hgss-gym-rematches.js';
 import {frlgBlueArchiveBattle} from './frlg-blue-battles.js';
 import {kantoTrainerCitation} from '../public/kanto-trainer-review.js';
+import {johtoTrainerReview,retiredJohtoArchive} from '../public/johto-trainer-review.js';
 const slug=s=>String(s??'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const kantoByFile=new Map(Object.entries(kantoTrainerInventory).map(([file,[,rows]])=>
  [file,new Map(rows.map(row=>[row[0],row]))]));
@@ -39,6 +40,7 @@ function legacyTrainerIndex(){
   const names=index.get(game)||new Map();index.set(game,names);
   const locations=kantoByFile.get(file);
   for(const row of rows){
+   if(retiredJohtoArchive(game,file+':'+row[7]))continue;
    const kanto=locations?.get(row[7]);
    const frlgBlue=file==='firered_leafgreen'?frlgBlueArchiveBattle(row[7]):null;
    // Emerald's protagonist placeholders and Barry's Lv. 75 party are unused.
@@ -47,7 +49,7 @@ function legacyTrainerIndex(){
    if(locations&&!kanto&&row[4]==='Unused')continue;
    const keys=kanto?.[3]?[row[0],slug(kanto[3]),...kanto[3].split(' & ').map(slug)]:[row[0]];
    if(frlgBlue)keys.push('blue');
-   for(const key of keys){const list=names.get(key)||[];list.push({file,row,kanto,frlgBlue});names.set(key,list);}
+   for(const key of new Set(keys.map(trainerClassKey))){const list=names.get(key)||[];list.push({file,row,kanto,frlgBlue});names.set(key,list);}
   }
  }
  for(const game of Object.keys(japaneseKantoSources))index.set(game,index.get('red'));
@@ -100,10 +102,12 @@ export function archiveTrainerTitle(name,game){
  const first=records.find(({file,row})=>archiveRole(file,row))||records[0];
  if(first?.frlgBlue)return titledTrainer(first.frlgBlue.alias,first.frlgBlue.role);
  if(first?.kanto?.[3])return first.kanto[3];
+ const johto=first&&johtoTrainerReview(game,first.file+':'+first.row[7]);
+ if(johto)return johto.alias;
  return first?titledTrainer(first.row[1],archiveRole(first.file,first.row)):null;
 }
 function archiveLookup(name,game){
- const query=slug(name),names=legacyTrainerIndex().index.get(game);
+ const query=trainerClassKey(slug(name)),names=legacyTrainerIndex().index.get(game);
  const exact=names?.get(query);
  if(exact)return exact;
  if(!['heartgold','soulsilver'].includes(game)||!query.startsWith('gym-leader-'))return [];
@@ -154,6 +158,10 @@ export function archiveEncounterLabel(file,row,ordinal,count,game){
  const gym=file==='heartgold_soulsilver'?hgssGymBattles.get(id):null;
  if(gym)return gym;
  const known=file==='heartgold_soulsilver'?hgss[id]:file==='black2_white2'?unova[id]:file==='emerald'&&String(id)==='804'?['Special Battle','Meteor Falls']:null;
+ const johto=johtoTrainerReview(game,file+':'+id);
+ if(johto){
+  return known?{...johto,kind:known[0],condition:[known[2],johto.condition].filter(Boolean).join(' • ')}:johto;
+ }
  if(known)return {kind:known[0],area:known[1],verified:true,condition:known[2]};
  const pwt=file.endsWith('_pwt'),challenge=file.endsWith('_challenge');
  const inventory=legacyTrainerIndex().legacySources.get(game);
@@ -192,15 +200,17 @@ export function archivedBattles(name,game){
    !pwt&&!encounter.verified&&['red_blue','gold_silver','firered_leafgreen','diamond_pearl','heartgold_soulsilver','black_white','black2_white2','black2_white2_challenge'].includes(file)?'Combined-version data; individual version availability not confirmed':null,
    !pwt&&!location&&!encounter.verified?'Exact encounter location / availability not confirmed':null].filter(Boolean).join(' • ');
   const t={name:encounter.alias||display,role:encounter.role??(encounter.alias?null:archiveRole(file,row)),reward,
-   team:party.slice(0,6).map(([name,level,ability,heldItem,moves,id])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),...(id?{id}:{})})),
+   team:(encounter.partyOrder?.map(index=>party[index])??party).slice(0,6)
+    .map(([name,level,ability,heldItem,moves,id])=>({name,level,ability,heldItem,moves:moves.map(name=>({name})),...(id?{id}:{})})),
    condition,source,archive:true,...(encounter.starter?{starter:encounter.starter}:{}),
    ...(encounter.encounterLocation?{encounterLocation:encounter.encounterLocation}:{}),
    ...(encounter.sources?{extraSources:encounter.sources}:{}),...(encounter.verified&&file==='black2_white2'?{extraSources:[row[0]==='benga'?(String(id)==='201'?'https://bulbapedia.bulbagarden.net/wiki/White_Treehollow':'https://bulbapedia.bulbagarden.net/wiki/Black_Tower'):'https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City',row[0]==='benga'?'https://www.serebii.net/black2white2/bswth/':'https://bulbapedia.bulbagarden.net/wiki/Battle_Subway']}: {})};
   const battleLabel=trainerBattleKind(encounter.kind,encounter.condition)+' — '+area;
   const window=encounter.callWindow;
   return {key:encounter.key||slug(area)||'unknown',v:{key:game,name:game},t,battle:'archive:'+file+':'+id,battleLabel,verified:encounter.verified,
+   ...(encounter.order?{battleOrder:encounter.order}:{}),
    ...(window?{callWindow:window,choiceLabel:battleLabel+' · '+window.day+' '+window.period}:{}),
    ...(encounter.referenceArea?{referenceArea:encounter.referenceArea}:{}),
    ...(kantoByFile.has(file)&&encounter.condition?{choiceLabel:battleLabel+' · '+encounter.condition}:{})};
- });
+ }).sort((a,b)=>(a.battleOrder??Infinity)-(b.battleOrder??Infinity));
 }

@@ -7,6 +7,7 @@ import {frlgBlueReferenceBattle,isFrlg} from './frlg-blue-battles.js';
 import {restoreTrainerMoves} from './trainer-team-moves.js';
 import {reviewedTrainerParties} from './reviewed-trainer-parties.js';
 import {retiredKantoReference} from '../public/kanto-trainer-review.js';
+import {retiredJohtoReference} from '../public/johto-trainer-review.js';
 
 const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[.’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -50,7 +51,8 @@ function trainerReferenceIndex(){
   const exact=area.startsWith('Unova Route ')?editionByTrainer.get(editionKey(titledTrainer(rawName,rawRole),area,kind,
    readParty(party).map(([name,,level])=>[name,level]))):null;
   for(const edition of editions){
-   if(retiredKantoReference(edition,entry[0]))continue;
+   const reviewed=reviewedTrainerParties.get(entry[0])?.games.includes(edition);
+   if(retiredKantoReference(edition,entry[0])||(retiredJohtoReference(edition,entry[0])&&!reviewed))continue;
    if(exact&&!exact.has(edition))continue;
    // The unnumbered Pokéarth URL repeats the HGSS event on a Let's Go route.
    if(entry[0]==='8e0382b90e5f5816')continue;

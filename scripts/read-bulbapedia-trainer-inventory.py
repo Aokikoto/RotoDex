@@ -98,10 +98,22 @@ def detailed_encounter(element):
     return GAMES[releases[0]].split(), ' & '.join(names), party, moves
 
 
-def encounter_rows(table, issues):
+def trainer_details(cell):
+    labels = list(dict.fromkeys(cell.xpath('.//span[contains(@class,"explain")]/@title')))
+    rematches = [label for label in labels if re.fullmatch(r'\w+ rematch(?: onwards?)?', label, re.I)]
+    conditions = cell.xpath('.//small[starts-with(normalize-space(.),"After ")]')
+    days = cell.xpath('.//a[@title="Days of the week"]//span/@title')
+    periods = cell.xpath('.//a[@title="Time"]//span/text()')
+    condition = ' '.join(' '.join(conditions[0].xpath('.//text()[not(ancestor::sup)]')).split()) if conditions else None
+    return {'unused':'Unused' in labels,'rematches':rematches,'condition':condition,
+            'callWindow':' '.join((days[0],periods[0])) if days and periods else None}
+
+
+def encounter_rows(table, issues, johto=False):
     remaining = 0
     name, party = '', []
     edition_marks = []
+    details = {}
     for row in direct_rows(table)[1:]:
         cells = row.xpath('./td')
         if not cells:
@@ -115,6 +127,7 @@ def encounter_rows(table, issues):
             edition_marks = []
             if heading:
                 edition_marks = [(text(mark), mark.get('title', '')) for mark in heading[0].xpath('.//sup[contains(@class,"noexcerpt")]/a')]
+                details = trainer_details(cells[0]) if johto else {}
                 for mark in heading[0].xpath('.//sup'):
                     mark.drop_tree()
                 name = text(heading[0]).rstrip('*')
@@ -126,15 +139,23 @@ def encounter_rows(table, issues):
             party = []
         mon = cells[-1]
         species = mon.xpath('./table//a[contains(@title," (Pokémon)") and not(.//img)]')
-        level = re.search(r'\bLv\.\s*(\d{1,3})\b', text(mon))
+        level = re.search(r'\bLv\.\s*(\d{1,3}(?:/\d{1,3})*)\b', text(mon))
         if len(species) == 1 and level:
-            party.append([text(species[0]), int(level[1])])
+            party.append([text(species[0]), [int(value) for value in level[1].split('/')]])
         else:
             issues['unsupported Pokémon slot'] += 1
             name = ''
         remaining -= 1
-        if remaining == 0 and name and 1 <= len(party) <= 6 and all(1 <= n <= 100 for _,n in party):
-            yield name, party, edition_marks
+        if remaining == 0 and name and 1 <= len(party) <= 6 and all(1 <= n <= 100 for _, levels in party for n in levels):
+            variants = max(len(levels) for _, levels in party) if johto else 1
+            stages = details.get('rematches', [])
+            if variants > 1 and (len(stages) != variants or any(len(levels) not in (1, variants) for _, levels in party)):
+                issues['unsupported Johto rematch level variants'] += 1
+                continue
+            for variant in range(variants):
+                roster = [[species, levels[variant] if len(levels)>1 else levels[0]] for species, levels in party]
+                stage = stages[variant] if variant < len(stages) else None
+                yield name, roster, edition_marks, {**details,'stage':stage} if johto else {}
 
 
 def read_location(file, title, paths, issues):
@@ -148,6 +169,7 @@ def read_location(file, title, paths, issues):
     for heading in encounter_headings:
         directories = {0: REGION_DEFAULTS.get(region)}
         floors = {}
+        voyages = {}
         rank = int(heading.tag[1:])
         area = title.replace('_', ' ')
         for element in heading.itersiblings():
@@ -157,6 +179,7 @@ def read_location(file, title, paths, issues):
                     break
                 directories = {level: games for level, games in directories.items() if level < depth}
                 floors = {level: label for level, label in floors.items() if level < depth}
+                voyages = {level: label for level, label in voyages.items() if level < depth}
                 section = re.sub(r'^pokémon[: ]+', '', text(element).lower())
                 if section.startswith('generation '):
                     directories[depth] = GENERATION_REGIONS.get((section, region))
@@ -164,6 +187,8 @@ def read_location(file, title, paths, issues):
                     directories[depth] = GAMES[section]
                 if re.fullmatch(r'(?:B?\d+F|Deck)', text(element)):
                     floors[depth] = text(element)
+                if area == 'SS Aqua' and section in ('first voyage','olivine city to vermilion city','vermilion city to olivine city'):
+                    voyages[depth] = text(element)
                 continue
             floor = floors[max(floors)] if floors else None
             if region == 'kanto' and 'partycontainer' in element.get('class', '').split():
@@ -180,7 +205,7 @@ def read_location(file, title, paths, issues):
             first = direct_rows(element)
             if not first or [text(cell) for cell in first[0].xpath('./th')] != ['Trainer', 'Pokémon']:
                 continue
-            for trainer, party, marks in encounter_rows(element, issues):
+            for trainer, party, marks, details in encounter_rows(element, issues, johto=region=='johto'):
                 directory = directories[max(directories)]
                 if not directory:
                     issues['trainer team without explicit edition'] += 1
@@ -198,7 +223,9 @@ def read_location(file, title, paths, issues):
                         continue
                     games=exact
                 for game in games:
-                    yield [game, area, trainer, party, source, {'floor':floor}] if floor else [game, area, trainer, party, source]
+                    voyage = voyages[max(voyages)] if voyages else None
+                    detail = {k:v for k,v in {'floor':floor,'voyage':voyage,**details}.items() if v and k!='rematches'}
+                    yield [game, area, trainer, party, source, detail] if detail else [game, area, trainer, party, source]
 
 
 def main():
@@ -210,6 +237,7 @@ def main():
     issues = Counter()
     unreadable = []
     rows = []
+    unused = []
     catalog = json.loads(args.manifest.read_text(encoding='utf-8'))
     if args.region:
         catalog = [
@@ -221,8 +249,12 @@ def main():
         if status != 'ok':
             unreadable.append({'location':title,'status':status})
             continue
-        rows.extend(read_location(args.manifest.parent / filename, title, paths, issues))
-    report = {'pages':len(catalog),'unreadable':unreadable,'parseIssues':dict(issues),'battles':rows}
+        for row in read_location(args.manifest.parent / filename, title, paths, issues):
+            if len(row)>5 and row[5].get('unused'):
+                unused.append(row)
+            else:
+                rows.append(row)
+    report = {'pages':len(catalog),'unreadable':unreadable,'parseIssues':dict(issues),'battles':rows,'unused':unused}
     args.output.write_text(json.dumps(report, ensure_ascii=False, separators=(',',':')), encoding='utf-8')
     print(f'{len(rows)} edition-specific party rows from {len(catalog)-len(unreadable)} readable pages')
     print(dict(issues))

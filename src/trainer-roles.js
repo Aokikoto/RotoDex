@@ -94,7 +94,8 @@ const primaryAliases={
  'galactic-boss-cyrus':'cyrus','boss-cyrus':'cyrus','team-galactic-boss-cyrus':'cyrus','team-galactic-cyrus':'cyrus',
  'pokemon-ranger-m-cyrus':'pokemon-ranger-cyrus',
 };
-export const trainerClassKey=key=>key.replace(/^cool-trainer(?=-|$)/,'cooltrainer');
+export const trainerClassKey=key=>key.replace(/^cool-trainer(?=-|$)/,'cooltrainer')
+ .replace(/^(pokefan|swimmer|cooltrainer)[mf](?=-)/,'$1');
 export const preferredTrainerKey=key=>Object.hasOwn(primaryAliases,key)?primaryAliases[key]:trainerClassKey(key);
 export const trainerLookupKey=value=>preferredTrainerKey(normalize(String(value??'').replace(/\s*&\s*/g,' ')));
 export const curatedTrainerKey=t=>trainerLookupKey(t.trainerKey??t.name);
