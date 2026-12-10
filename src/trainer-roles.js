@@ -139,6 +139,12 @@ const primaryAliases={
  'dyn4mo-canari':'canari','dyn4mos-canari':'canari','bolts-brawn-canari':'canari',
  'team-flare-nouveau-grisham':'grisham','nouveaus-grisham':'grisham',
  'team-flare-nouveau-griselle':'griselle','nouveaus-griselle':'griselle',
+ 'team-flare-nouveaus-grisham':'grisham','team-flare-nouveaus-griselle':'griselle',
+ 'fist-of-justices-ivor':'ivor','fist-of-justice-gwynn':'gwynn','fist-of-justices-gwynn':'gwynn',
+ 'dyn4mo-tarragon':'tarragon','dyn4mos-tarragon':'tarragon',
+ 'sbcs-jacinthe':'jacinthe','sbc-lebanne':'lebanne','sbcs-lebanne':'lebanne',
+ 'rust-syndicates-corbeau':'corbeau','rust-syndicate-philippe':'philippe','rust-syndicates-philippe':'philippe',
+ 'lebanne-of':'lebanne','philippe-of':'philippe',
 };
 export const trainerClassKey=key=>key.replace(/^cool-trainer(?=-|$)/,'cooltrainer')
  .replace(/^(pokefan|swimmer|cooltrainer)[mf](?=-)/,'$1');

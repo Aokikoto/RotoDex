@@ -16,7 +16,8 @@ const field=(name,value,inline=false)=>({name:clip(name,256),value:clip(value,10
 const chunks=(array,size)=>Array.from({length:Math.ceil(array.length/size)},(_,i)=>array.slice(i*size,(i+1)*size));
 export const pokemonSprite=(name,id)=>{
  const nationalId=battlePokemonId(name,id);
- return nationalId?'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+nationalId+'.png':null;
+ const variant=nationalId===668&&/female/i.test(name)?'female/':'';
+ return nationalId?'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+variant+nationalId+'.png':null;
 };
 const mini=(title,description,thumbnail,limit=600)=>({title:clip(title,256),description:clipTypeText(description,limit),color:ROTOM_ORANGE,...(thumbnail?{thumbnail:{url:thumbnail}}:{})});
 const page=(section,description,{rows=[],fields=[],image,menuLabel=section}={})=>({section,description,rows,fields,image,menuLabel});

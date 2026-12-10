@@ -4,7 +4,7 @@ import {gameVersions} from '../src/game-versions.js';
 import {namesFor,nativeChoices} from '../src/discord-autocomplete.js';
 import {trainerRecords,trainerMessage,selectedTrainerRecords} from '../src/discord-guides.js';
 import {withGuideControls} from '../src/discord-game-picker.js';
-import {trainerPickerResult} from '../src/discord-trainer-picker.js';
+import {trainerBattles,trainerPickerResult} from '../src/discord-trainer-picker.js';
 import {getTrainerEncounters,trainerPartyData,trainerSources} from '../src/trainer-reference-data.js';
 import {referenceTrainerBattles,referenceTrainerCount} from '../src/trainer-references.js';
 import {reviewedTrainerParties} from '../src/reviewed-trainer-parties.js';
@@ -490,6 +490,49 @@ test('Lumiose rivals have distinct starts, starter teams and ordered Royale rema
  const malam=trainerMessage('emma','legends-za',origin,2).embeds.at(-1);
  assert.match(malam.thumbnail.url,/10297\.png$/);
  assert.ok(trainerRecords('brigitte','legends-za').some(row=>row.t.condition.includes('nighttime battle zones')));
+});
+
+test('Mega Dimension preserves Hyperspace phases, opponent pairings and Hyper Levels',()=>{
+ const edition='mega-dimension';
+ const canari=trainerRecords('canari',edition);
+ assert.deepEqual(canari.slice(0,2).map(row=>[row.t.team[0].level,row.t.team.at(-1).level]),[
+  [70,71],[74,75],
+ ]);
+ assert.match(canari[0].choiceLabel,/Hyperspace Mission 9 \(Before Reward Match 20\)/);
+ assert.match(canari[1].choiceLabel,/Hyperspace Mission 9 \(After Reward Match 20\)/);
+ assert.ok(canari[0].t.team.slice(0,3).every(mon=>mon.trainer==='Canari'));
+ assert.ok(canari[0].t.team.slice(3).every(mon=>mon.trainer==='Ivor'));
+ const corbeau=trainerRecords('corbeau',edition);
+ const scuffle=corbeau.find(row=>row.choiceLabel.startsWith('Side Mission 153'));
+ const slugfest=corbeau.find(row=>row.choiceLabel.startsWith('Side Mission 183'));
+ assert.deepEqual(scuffle.t.team.map(mon=>mon.level),[144,144,145,143,143,144]);
+ assert.ok(slugfest.t.team.every(mon=>mon.level===200));
+ assert.equal(slugfest.t.name,'Corbeau & Philippe');
+ assert.match(slugfest.t.condition,/Hyper Levels/);
+ const selected=trainerMessage('philippe',edition,origin,1,{battle:slugfest.battle});
+ assert.match(selected.embeds.at(-1).description,/Trainer:\*\* Philippe/);
+ assert.equal(selected.embeds.at(-1).title,'Skarmory (Mega) • Lv. 200');
+ assert.match(selected.embeds.at(-1).thumbnail.url,/10284\.png$/);
+ const taunie=trainerRecords('taunie',edition);
+ assert.equal(taunie.filter(row=>row.choiceLabel.startsWith('Side Mission 200')).length,3);
+ assert.ok(taunie.some(row=>row.t.condition.includes('previous 199 side missions')));
+ const intro=trainerBattles(taunie).slice(0,2);
+ assert.match(intro[0].label,/Side Mission 120/);
+ assert.match(intro[1].label,/Hyperspace Missions 1 and 3/);
+ assert.deepEqual(intro.map(group=>group.records.length),[3,3]);
+ const pyroar=trainerMessage('grisham','legends-za',origin).embeds.find(embed=>embed.title.startsWith('Pyroar'));
+ assert.match(pyroar.thumbnail.url,/female\/668\.png$/);
+ assert.match(pyroar.description,/Fire \/ Normal/);
+ const adver=trainerRecords('adver',edition);
+ assert.deepEqual(trainerRecords('adver','legends-za'),[]);
+ assert.deepEqual(adver.map(row=>[row.t.team[0].name,row.choiceLabel.split(' · ')[1]]),[
+  ['Armarouge','Malicious Armor'],['Ceruledge','Auspicious Armor'],
+ ]);
+ const arcannes=trainerRecords('arcannes',edition);
+ assert.deepEqual(arcannes.map(row=>row.choiceLabel.split(' · ')[1]),['Frenzy Plant','Blast Burn','Hydro Cannon']);
+ const arden=trainerRecords('arden','legends-za');
+ assert.equal(arden.length,3);
+ assert.ok(arden.every(row=>row.t.encounterLocation==='Vernal Avenue'));
 });
 
 test('scaling battles retain their condition and omit a made-up level',()=>{

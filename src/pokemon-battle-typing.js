@@ -17,13 +17,14 @@ const archiveForms={'basculin-b':'Basculin (Blue-Striped)','meowstic-f':'Meowsti
  'oricorio-e':'Oricorio (Pom-Pom)','oricorio-p':'Oricorio (Pa’u)','oricorio-g':'Oricorio (Sensu)','minior-c':'Minior (Core)',
  'darmanitan-galar':'Galarian Darmanitan','toxtricity-low-key-form':'Toxtricity (Low Key)',
  'urshifu-single-strike-style':'Urshifu (Single Strike)','urshifu-rapid-strike-style':'Urshifu (Rapid Strike)'};
-const defaultForms={'minior-core':'minior-red','darmanitan-galar':'darmanitan-galar-standard'};
+const defaultForms={'minior-core':'minior-red','darmanitan-galar':'darmanitan-galar-standard','pyroar-female':'pyroar'};
 export const battlePokemonName=name=>archiveForms[speciesKey(name)]??name;
 function nameId(name){
  const key=speciesKey(battlePokemonName(name))
   .replace(/^(alolan|galarian|hisuian|paldean)-(.+)$/,(match,region,species)=>species+'-'+regionForms[region])
   .replace(/-(alolan|galarian|hisuian|paldean)$/,(match,region)=>'-'+regionForms[region]);
- return spriteIds[defaultForms[key]??key]??typing.aliases[key];
+ const form=defaultForms[key]??key;
+ return spriteIds[form]??typing.aliases[form];
 }
 const family=id=>speciesByForm.get(id)??id;
 export function battlePokemonId(name,id){

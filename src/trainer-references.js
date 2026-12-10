@@ -48,6 +48,17 @@ const hisuiIngoStages={
  '299c3dc1e72c2298':[3,'Training Grounds Battle (Tougher Team)','After Mission 27, “The Deified Pokémon”.'],
  'a3585a8e7685ee25':[4,'Training Grounds Battle (Alpha Team)','After defeating Ingo’s tougher team. All three opponents are alphas.'],
 };
+const lumioseMissionBattles={
+ b0d7d2ad1a50058e:['Vernal Avenue','53be9c3a8041d933'],
+ '09f36bc32229bc03':['Vernal Avenue','4703250a58626b23'],
+ '098b845444f8ca0b':['Vernal Avenue','7c0f1f4c38491393'],
+ d0bf72349f59e03a:['Vert District','67a61203483f1a6d','Malicious Armor'],
+ '4c1eff18c5403a80':['Vert District','60aff1682365e16e','Auspicious Armor'],
+ '48a47b6ab2403c41':['Wild Zone 6','0050e6c2d4bfe227','Frenzy Plant'],
+ '4bfa0991e9d584b2':['Wild Zone 6','0da25645c9fe1953','Blast Burn'],
+ f9232e1a5b5e64e2:['Wild Zone 6','a4bbff84f6c19b38','Hydro Cannon'],
+};
+const duplicateLumioseMissions=new Set(Object.values(lumioseMissionBattles).map(([,id])=>id));
 const redundantRegionalReferences=[retiredJohtoReference,retiredHoennReference,retiredSinnohReference,
  retiredUnovaReference,retiredKalosReference,retiredAlolaReference,retiredGalarReference];
 
@@ -68,7 +79,8 @@ function trainerReferenceIndex(){
   const exact=area.startsWith('Unova Route ')?editionByTrainer.get(editionKey(titledTrainer(rawName,rawRole),area,kind,
    readParty(party).map(([name,,level])=>[name,level]))):null;
   for(const edition of editions){
-   if(edition==='legends-za'&&/^Taunie\s*\/\s*Urbain(?: of Team MZ)?$/.test(rawName))continue;
+   if(duplicateLumioseMissions.has(entry[0]))continue;
+   if((edition==='legends-za'||edition==='mega-dimension')&&/^Taunie\s*\/\s*Urbain(?: of Team MZ)?$/.test(rawName))continue;
    const reviewed=reviewedTrainerParties.get(entry[0])?.games.includes(edition);
    if(retiredKantoReference(edition,entry[0])||(!reviewed&&redundantRegionalReferences.some(excludes=>excludes(edition,entry[0]))))continue;
    if(exact&&!exact.has(edition))continue;
@@ -151,20 +163,25 @@ function trainerRecord(row,game){
   leagueStage?bdspLeagueLabels[leagueStage-1]:null;
  const ingo=hisuiIngoStages[id];
  const solitude=game==='legends-arceus'&&rawKind==='Path of Solitude';
+ const mission=lumioseMissionBattles[id];
  const battleMaster=id==='33979ee73c6b3b81';
- const area=battleMaster?'Indigo Plateau, outside the Pokémon League':stage?.area??sinnoh?.area??rawArea;
+ const area=battleMaster?'Indigo Plateau, outside the Pokémon League':mission?.[0]??stage?.area??sinnoh?.area??rawArea;
  const kind=battleMaster?'Battle Master Battle':league?.[0]??ingo?.[1]??stage?.kind??sinnoh?.kind??rawKind;
  const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion.':league?.[1]??ingo?.[2]??stage?.note??[...new Set([condition,sinnoh?.condition].filter(Boolean))].join(' • ');
  const nighttime=game==='legends-za'&&/^(?:(?:Infinite )?Z-A Royale|Rank [A-Z]) Battle$/.test(rawKind);
  const availability=nighttime?'Available in the nighttime battle zones.':'';
  const battleLabel=(towerTeam?'Rank 9 Singles':league?kind:trainerBattleKind(kind,note))+' — '+area;
- const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league||ingo?battleLabel:note?battleLabel+' · '+note:battleLabel;
+ const gruntRoster=nighttime&&name==='Rust Syndicate Grunt'&&note.startsWith('Streak ');
+ const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league||ingo?battleLabel:
+  gruntRoster?note+' — '+team.map(mon=>mon.name).join(' / '):
+  mission?.[2]?battleLabel+' · '+mission[2]:note?battleLabel+' · '+note:battleLabel;
  return {key:battleMaster?'indigo-plateau':stage?.key??sinnoh?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
-  t:{name,role:stage?.role??role,team,condition:[note,availability].filter(Boolean).join(' • '),starter,reward,source:sourceUrl,encounterLocation:area,
+  t:{name,role:stage?.role??role,team,condition:[note,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward,source:sourceUrl,encounterLocation:area,
    ...(battleMaster?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:
     ingo?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Ingo#Pokémon_Legends:_Arceus_2']}:
     solitude?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Path_of_Solitude']}:sinnoh?{extraSources:sinnoh.sources}:{})},
   battle:'reference:'+id,battleLabel,choiceLabel,verified:true,...(correction?{reviewedParty:true}:{}),
+  ...(mission?{battleAliases:['reference:'+mission[1]]}:{}),
   ...(leagueStage||towerTeam?{battleOrder:leagueStage??Number(towerTeam)+3}:
    ingo||solitude?{battleOrder:ingo?.[0]??5}:sinnoh?.order?{battleOrder:sinnoh.order}:{})};
 }

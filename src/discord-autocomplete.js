@@ -57,7 +57,13 @@ export function placesFor(game,{includeMaps=true}={}){
  return [...result];
 }
 function trainersFor(game){
- const out=[];for(const guide of Object.values(guides))for(const v of guide.versions)if(group(game)===v.key||game===v.key)for(const a of v.areas)for(const t of a.trainers||[])out.push(curatedTrainerKey(t));
+ const out=[];
+ for(const guide of Object.values(guides))for(const version of guide.versions){
+  if(group(game)!==version.key&&game!==version.key)continue;
+  for(const area of version.areas)for(const trainer of area.trainers??[]){
+   out.push(...(trainer.alternateTrainers?.length>1?trainer.alternateTrainers:[curatedTrainerKey(trainer)]));
+  }
+ }
  return unique([...out,...archiveNames(game).filter(n=>n.length<=79),...modernArchiveNames(game),...referenceTrainerNames(game),...facilityTrainerNames(game)].map(preferredTrainerKey))
   .filter(name=>trainerBattlesInEdition(name,game));
 }

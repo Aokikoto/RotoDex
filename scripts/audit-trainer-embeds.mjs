@@ -23,6 +23,10 @@ const trainerKey=value=>nameKey(String(value??'').replace(/^(.+) the (.+)$/i,'$2
  .replace(/^(?:Businessman|Office Lady)\s+/i,'Office Worker ')
  .replace(/\bSwimmer\s*[♀♂]/i,'Swimmer').replace(/\s+and\s+/gi,' & '));
 const hisuiName=value=>trainerLookupKey(value.replace(/^Survey Corps[’']? |^Clan Leader /i,''));
+function lumioseName(value){
+ try{return trainerLookupKey(value);}
+ catch{return trainerKey(value);}
+}
 const areaKey=value=>nameKey(String(value??'')
  .replace(/\s*\(Kanto\)$/, '')
  .replace(/^(?:johto|kanto|hoenn|sinnoh|unova|kalos|alola|galar|paldea)[ -](?=(?:sea[ -])?route[ -]\d)/i,'')
@@ -80,7 +84,7 @@ const editions=games.map(game=>{
  const visible=[...cards.values()];
  const identity=game==='legends-arceus'?hisuiName:game.startsWith('the-indigo-disk-')?
   value=>trainerKey(value.replace(/^(.*) the Student$/i,'$1').replace(/^(?:League Club|Student)\s+/i,'')):
-  game==='legends-za'||game==='mega-dimension'?trainerLookupKey:trainerKey;
+  game==='legends-za'||game==='mega-dimension'?lumioseName:trainerKey;
  const partyIdentity=game==='legends-za'||game==='mega-dimension'?party=>partyKey(party.map(([name,level])=>[
   name.replace(/\s*\((?:Male |Female )?Mega(?: [XYZ])?\)|\s*\((?:Male|Female)\)/gi,''),level,
  ])):partyKey;
