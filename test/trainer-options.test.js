@@ -1290,6 +1290,57 @@ test('FireRed and LeafGreen Mt. Moon and Rock Tunnel use published parties and c
  }
 });
 
+test('FireRed and LeafGreen Gym cards preserve the verified leaders, order and access requirements',()=>{
+ const leaders=[
+  ['brock','Pewter Gym','Boulder','TM39',1400],['misty','Cerulean Gym','Cascade','TM03',2100],
+  ['lt-surge','Vermilion Gym','Thunder','TM34',2400],['erika','Celadon Gym','Rainbow','TM19',2900],
+  ['koga','Fuchsia Gym','Soul','TM06',4300],['sabrina','Saffron Gym','Marsh','TM04',4300],
+  ['blaine','Cinnabar Gym','Volcano','TM38',4700],['giovanni','Viridian Gym','Earth','TM26',5000],
+ ];
+ for(const game of ['firered','leafgreen']){
+  for(const [name,area,badge,tm,reward] of leaders){
+   const [row,...copies]=trainerRecords(name,game).filter(row=>row.t.encounterLocation===area);
+   assert.equal(copies.length,0,name);
+   assert.equal(row.t.role,'Gym Leader');
+   assert.equal(row.t.reward,reward);
+   assert.match(row.t.condition,new RegExp(badge+' Badge and '+tm));
+   assert.ok(row.t.team.every(mon=>mon.ability&&mon.moves.length));
+  }
+  for(const [name,area,team] of [
+   ['beauty-bridget','Celadon Gym',['Oddish','Oddish','Bellsprout','Bellsprout']],
+   ['tamer-edgar','Fuchsia Gym',['Arbok','Arbok','Sandslash']],
+   ['psychic-johan','Saffron Gym',['Kadabra','Mr. Mime','Slowpoke','Kadabra']],
+  ]){
+   const [row,...copies]=trainerRecords(name,game).filter(row=>row.t.encounterLocation===area);
+   assert.equal(copies.length,0,name);
+   assert.deepEqual(row.t.team.map(mon=>mon.name),team);
+  }
+  const [quinn]=trainerRecords('burglar-quinn',game);
+  assert.equal(quinn.battleLabel,'Optional Gym Trainer Battle — Cinnabar Gym');
+  assert.match(quinn.t.condition,/Secret Key.*Correct quiz answers/);
+  assert.equal(trainerRecords('rocker-randall',game).length,0);
+ }
+});
+
+test('Swimmer Luis keeps the Cerulean and Hoenn battles distinct from the Route 20 trainer',()=>{
+ const matches=choices([],'name','swimmer luis');
+ assert.deepEqual(matches.map(({value})=>value).sort(),['swimmer-luis','swimmer-luis-route-20']);
+ for(const game of ['firered','leafgreen']){
+  const [luis,...duplicates]=trainerRecords('swimmer-luis',game);
+  assert.equal(duplicates.length,0);
+  assert.equal(luis.t.name,'Swimmer Luis');
+  assert.equal(luis.t.encounterLocation,'Cerulean Gym');
+  assert.equal(trainerRecords('swimmer-m-luis',game)[0].battle,luis.battle);
+ }
+ for(const game of ['ruby','sapphire','emerald','omega-ruby','alpha-sapphire']){
+  assert.equal(trainerRecords('swimmer-luis',game)[0].key,'hoenn-route-105');
+ }
+ for(const game of ['heartgold','soulsilver']){
+  assert.equal(trainerRecords('swimmer-luis',game).length,0);
+  assert.equal(trainerRecords('swimmer-luis-route-20',game)[0].t.encounterLocation,'Kanto Route 20');
+ }
+});
+
 test('Johto looks up Eusine, Li, and Tully once and keeps their edition-specific names',()=>{
  const trainerCases=[
   ['eusine','Mystery Man Eusine',['crystal','heartgold','soulsilver'],['Mysticalman','Mystery Man','Mystery Man']],

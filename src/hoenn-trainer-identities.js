@@ -6,7 +6,7 @@ const trainersByArea={
  '102':'lass-tiana youngster-allen',
  '103':'pokefan-miguel',
  '104':'youngster-billy',
- '105':'ruin-maniac-foster swimmer-austin swimmer-beverly swimmer-dawn',
+ '105':'ruin-maniac-foster swimmer-austin swimmer-beverly swimmer-dawn swimmer-luis',
  '106':'swimmer-nicole triathlete-caleb',
  '107':'swimmer-beth swimmer-darrin swimmer-denise swimmer-tony',
  '108':'swimmer-darrin swimmer-jerome swimmer-matthew swimmer-missy swimmer-tara',

@@ -72,6 +72,7 @@ const primaryTitles={
  proton:'Team Rocket Executive Proton','team-rocket-admin':'Team Rocket Admin',
  eusine:'Mystery Man Eusine',li:'Elder Li','fisher-tully':'Fisherman Tully',
  'gentleman-tucker':'Gentleman Tucker','lady-anette':'Lady Anette',
+ 'swimmer-luis':'Swimmer Luis','swimmer-luis-route-20':'Swimmer Luis (Kanto Route 20)',
  archie:'Team Aqua Boss Archie',maxie:'Team Magma Boss Maxie',
  aarune:'Secret Base Expert Aarune',wallace:'Gym Leader Wallace',zinnia:'Lorekeeper Zinnia',
  tabitha:'Team Magma Admin Tabitha',courtney:'Team Magma Admin Courtney',
@@ -100,6 +101,7 @@ const primaryAliases={
  'double-team-pat-jo':'double-team-jo-pat','double-team-pat-and-jo':'double-team-jo-pat',
  'double-team-jo-and-pat':'double-team-jo-pat','double-team-al-and-kay':'double-team-al-kay',
  'swimmer-f-debra':'swimmer-debra','swimmer-m-franklin':'swimmer-franklin',
+ 'm-luis':'swimmer-luis',
  'camper-ruben':'biker-ruben','fisher-kyle':'fisherman-kyle','schoolboy-billy':'school-kid-billy',
  'fisher-walter':'fisherman-walter','fisher-erick':'fisherman-erick','fisher-travis':'fisherman-travis',
  'wake':'crasher-wake','leader-wake':'crasher-wake','gym-leader-wake':'crasher-wake',
@@ -215,6 +217,7 @@ const primaryAliases={
 };
 export const trainerClassKey=key=>key.replace(/^cool-trainer(?=-|$)/,'cooltrainer')
  .replace(/^pkmn-ranger(?=-|$)/,'pokemon-ranger')
+ .replace(/^swimmer-m-luis$/,'swimmer-luis')
  .replace(/^(pokefan|swimmer|cooltrainer)[mf](?=-)/,'$1');
 export function preferredTrainerKey(key){
  const oldRaid=key.match(/(?:^|-)raid-partner-(\d{2})$/)?.[1];

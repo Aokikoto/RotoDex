@@ -95,7 +95,9 @@ export function kantoTrainerCitation(game,battle){
 export const retiredKantoReference=(game,id)=>retiredByReference.get(id)?.has(game)??false;
 const retiredArchiveBattles=new Set(['heartgold_soulsilver:377','heartgold_soulsilver:416','gold_silver:Twins 6','crystal:Twins 6',
  // Published opponents Arnie, Rocket Grunt 370, Tammy and Angelica already cover these parties.
- 'firered_leafgreen:217','firered_leafgreen:372','firered_leafgreen:454','firered_leafgreen:459']);
+ 'firered_leafgreen:217','firered_leafgreen:372','firered_leafgreen:454','firered_leafgreen:459',
+ 'firered_leafgreen:284', // The Vermilion Gym article identifies Rocker Randall as unused.
+]);
 export const retiredKantoArchive=battle=>retiredArchiveBattles.has(battle);
 
 // The town-level Pokéarth rows match these indoor parties by name and exact team.
@@ -168,6 +170,84 @@ const publishedVenues=[
  ]]),
 ];
 
+const frlgGymAccess={
+ 'Vermilion Gym':'Reach the Gym by using Cut on the tree or surfing around it.',
+ 'Celadon Gym':'Use Cut to enter the Gym.',
+ 'Fuchsia Gym':'Navigate the Gym’s invisible walls.',
+ 'Saffron Gym':'Defeat Giovanni at Silph Co. to open the Gym. Use the warp panels to reach the side rooms.',
+ 'Cinnabar Gym':'Use the Secret Key from Pokémon Mansion B1F to enter the Gym.',
+ 'Viridian Gym':'The Gym opens after you earn the other seven Kanto Badges.',
+};
+const frlgGymTrainerDetails={
+ // Each array follows the published in-game order after any partyOrder correction.
+ 132:{abilities:['Chlorophyll','Chlorophyll']},
+ 133:{abilities:['Chlorophyll','Chlorophyll']},
+ 141:{abilities:['Static','Static']},
+ 142:{abilities:['Rock Head','Sand Veil']},
+ 150:{abilities:['Swift Swim']},
+ 160:{abilities:['Overgrow','Overgrow']},
+ 177:{abilities:['Flash Fire','Flash Fire','Flash Fire']},
+ 178:{abilities:['Run Away','Blaze','Flash Fire','Intimidate']},
+ 179:{abilities:['Run Away']},
+ 180:{abilities:['Intimidate','Flash Fire']},
+ 213:{abilities:['Intimidate','Flash Fire','Flash Fire']},
+ 214:{abilities:['Run Away']},
+ 215:{abilities:['Flash Fire','Intimidate']},
+ 220:{abilities:['Soundproof','Magnet Pull']},
+ 234:{lookup:'swimmer-luis',alias:'Swimmer Luis',abilities:['Swift Swim','Shell Armor']},
+ 265:{partyOrder:[0,2,1,3],abilities:['Chlorophyll','Chlorophyll','Chlorophyll','Chlorophyll']},
+ 266:{abilities:['Chlorophyll','Chlorophyll']},
+ 267:{abilities:['Chlorophyll']},
+ 280:{partyOrder:[0,2,1,3],abilities:['Synchronize','Soundproof','Oblivious','Synchronize']},
+ 281:{abilities:['Soundproof','Synchronize']},
+ 282:{abilities:['Oblivious','Oblivious','Oblivious']},
+ 283:{abilities:['Oblivious']},
+ 288:{abilities:['Insomnia','Insomnia','Synchronize','Insomnia']},
+ 289:{abilities:['Insomnia','Insomnia']},
+ 292:{abilities:['Insomnia']},
+ 293:{abilities:['Insomnia','Synchronize']},
+ 294:{abilities:['Sand Veil','Intimidate']},
+ 295:{partyOrder:[0,2,1],abilities:['Intimidate','Intimidate','Sand Veil']},
+ 296:{abilities:['Lightning Rod']},
+ 297:{abilities:['Intimidate','Intimidate']},
+ 322:{abilities:['Guts','Guts']},
+ 323:{abilities:['Guts']},
+ 324:{abilities:['Guts','Guts','Guts']},
+ 392:{abilities:['Sand Veil','Sand Veil','Lightning Rod','Poison Point','Poison Point']},
+ 400:{abilities:['Sand Veil','Rock Head','Rock Head','Rock Head','Rock Head']},
+ 401:{abilities:['Rock Head','Rock Head','Lightning Rod','Poison Point','Poison Point']},
+ 402:{abilities:['Chlorophyll','Chlorophyll','Chlorophyll','Chlorophyll','Overgrow']},
+ 414:{kind:'Gym Battle',abilities:['Rock Head','Rock Head'],condition:'Earn the Boulder Badge and TM39 Rock Tomb.'},
+ 415:{kind:'Gym Battle',abilities:['Natural Cure','Natural Cure'],condition:'Earn the Cascade Badge and TM03 Water Pulse.'},
+ 416:{kind:'Gym Battle',abilities:['Soundproof','Static','Static'],condition:'Find two hidden switches in adjacent trash cans to reach Lt. Surge. Earn the Thunder Badge and TM34 Shock Wave.'},
+ 417:{kind:'Gym Battle',abilities:['Chlorophyll','Chlorophyll','Chlorophyll'],condition:'Use Cut inside the Gym and defeat at least one Gym Trainer to reach Erika. Earn the Rainbow Badge and TM19 Giga Drain.'},
+ 418:{kind:'Gym Battle',abilities:['Levitate','Sticky Hold','Levitate','Levitate'],condition:'Earn the Soul Badge and TM06 Toxic.'},
+ 420:{kind:'Gym Battle',abilities:['Synchronize','Soundproof','Shield Dust','Synchronize'],condition:'From the southeast room, use the northwest, southwest, then southwest warp panels to reach Sabrina. Earn the Marsh Badge and TM04 Calm Mind.'},
+ 423:{abilities:['Static']},
+ 462:{abilities:['Levitate','Levitate']},
+ 463:{abilities:['Levitate']},
+ 464:{abilities:['Levitate','Levitate','Levitate']},
+};
+const frlgGymGuides={
+ 'Pewter Gym':['深灰道館','Ar%C3%A8ne_d%27Argenta','pewtercity'],
+ 'Cerulean Gym':['華藍道館','Ar%C3%A8ne_d%27Azuria','ceruleancity'],
+ 'Vermilion Gym':['枯葉道館','Ar%C3%A8ne_de_Carmin_sur_Mer','vermilioncity'],
+ 'Celadon Gym':['玉虹道館','Ar%C3%A8ne_de_C%C3%A9ladopole','celadoncity'],
+ 'Fuchsia Gym':['淺紅道館','Ar%C3%A8ne_de_Parmanie','fuchsiacity'],
+ 'Saffron Gym':['金黃道館','Ar%C3%A8ne_de_Safrania','saffroncity'],
+ 'Cinnabar Gym':['紅蓮道館','Ar%C3%A8ne_de_Cramois%27%C3%8Ele','cinnabarisland'],
+ 'Viridian Gym':['常青道館','Ar%C3%A8ne_de_Jadielle','viridiancity'],
+};
+// Every retired reference matched the published name, location and party in both editions.
+for(const id of [
+ '8821ebb69c2eb9a4','c1fb84bbb709ed93','c32439327e518f47','c3a75a583fe1c646','8fc4ad1698f40ded','d44e21c642c57f3d',
+ '934623d1b425d9c0','3176fb75148c8e82','e8478252419dce15','d65e09e6bcf9e6b5','4206cdfa6e24043e','8d593e20507a870d',
+ '8f3567605844af15','7d5c3ec1af388d1d','567a48893bf06f8e','47ce7521b0daac10','7594d96aa6401c87','55cdb359c14cf312',
+ '947f65f625138aed','1c5fe172cc1703fa','85a969e00464731b','dabfc261531cd6c8','4589b6179b5b3a6e','b8708b2e3ecfbe7e','dcb50a159fbd0762',
+ 'd1d291fa2f27627a','e24e89fbfc4ce286','3e703c8694e4829d','dcb99e4c97c54fd7','893f746a373ff732','e5745610859df23c','4346b5ab87eb3c90',
+ '20cce935168cb393','bb756be092c63298','903ec66d37386ff9','7ea39b5881cc5614','c064a3338a36c406',
+])retiredByReference.set(id,new Set([...(retiredByReference.get(id)??[]),'firered','leafgreen']));
+
 const venuesByBattle=new Map();
 for(const [area,key,catalog] of publishedVenues){
  const article=area.split(',')[0].replaceAll(' ','_');
@@ -176,8 +256,26 @@ for(const [area,key,catalog] of publishedVenues){
   sources:['https://bulbapedia.bulbagarden.net/wiki/'+article+'#Trainers']};
  for(const [editions,...battles] of catalog)for(const game of editions.split(' '))for(const battle of battles){
   const label=battle.endsWith(':SwimmerM 21')?'Swimmer Parker':null;
-  venuesByBattle.set(game+'|'+battle,label?{...venue,alias:label}:venue);
+  const details=battle.startsWith('archive:firered_leafgreen:')&&Object.hasOwn(frlgGymGuides,area)?frlgGymTrainerDetails[battle.split(':').at(-1)]:null;
+  if(details){
+   const [chinese,french,town]=frlgGymGuides[area];
+   const publishedSource='https://bulbapedia.bulbagarden.net/wiki/'+article+'#Pokémon_FireRed_and_LeafGreen';
+   const sources=['https://wiki.52poke.com/wiki/'+chinese,'https://www.pokepedia.fr/'+french+'#Troisième_génération',
+    'https://www.serebii.net/pokearth/kanto/3rd/'+town+'.shtml'];
+   const kind=details.kind??(area==='Cinnabar Gym'?'Optional Gym Trainer Battle':'Gym Trainer Battle');
+   const condition=[frlgGymAccess[area],area==='Cinnabar Gym'?'Correct quiz answers let you pass the Gym Trainers.':null,details.condition].filter(Boolean).join(' ');
+   venuesByBattle.set(game+'|'+battle,{...venue,...details,publishedSource,sources,kind,condition});
+  }else{
+   venuesByBattle.set(game+'|'+battle,label?{...venue,alias:label}:venue);
+  }
  }
+}
+// Cerulean and Hoenn share Yōhei. Route 20's Toshimitsu is a different trainer named Luis in English.
+const route20Luis={lookup:'swimmer-luis-route-20',key:'kanto-route-20',area:'Kanto Route 20',encounterLocation:'Kanto Route 20',verified:true,
+ publishedSource:'https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20#Trainers',
+ sources:['https://www.serebii.net/pokearth/kanto/4th/route20.shtml']};
+for(const game of ['heartgold','soulsilver'])for(const battle of ['archive:heartgold_soulsilver:586','reference:cfaf6f59867dd366']){
+ venuesByBattle.set(game+'|'+battle,route20Luis);
 }
 const joseVenue={key:'kanto-route-27',area:'Kanto Route 27',encounterLocation:'Kanto Route 27',verified:true,
  sources:['https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_27#Trainers','https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9gear#Phone']};
