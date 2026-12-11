@@ -2,20 +2,20 @@ import {facilityOpponents,facilityRosters,facilitySetData} from './trainer-facil
 import {titledTrainer} from './trainer-roles.js';
 import {internationalTowerDetails,trainerTowerCardOpponents} from './sevii-trainer-tower.js';
 import {hoennFrontierOpponents} from '../public/hoenn-frontier-brains.js';
-import {sinnohFrontierOpponents} from '../public/sinnoh-frontier-brains.js';
+import {frontierBrainOpponents} from '../public/frontier-brain-challenges.js';
 
 const slug=value=>String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[’'.]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const evLabels=['HP','Atk','Def','Sp. Atk','Sp. Def','Spe'];
 const facilityIndex=new Map();
-const sinnohReviewedEditions=new Map(sinnohFrontierOpponents.map(([id,games])=>[id,games]));
+const reviewedOpponents=Map.groupBy(frontierBrainOpponents,([id])=>id);
 const importedOpponents=facilityOpponents.flatMap(row=>{
- const reviewed=sinnohReviewedEditions.get(row[0]);
+ const reviewed=reviewedOpponents.get(row[0]);
  if(!reviewed)return [row];
- const otherEditions=row[1].filter(game=>!reviewed.includes(game));
+ const otherEditions=row[1].filter(game=>!reviewed.some(([,editions])=>editions.includes(game)));
  return otherEditions.length?[[row[0],otherEditions,...row.slice(2)]]:[];
 });
-const opponents=[...importedOpponents,...trainerTowerCardOpponents,...hoennFrontierOpponents,...sinnohFrontierOpponents];
+const opponents=[...importedOpponents,...trainerTowerCardOpponents,...hoennFrontierOpponents,...frontierBrainOpponents];
 function entryFor(game){
  if(facilityIndex.has(game))return facilityIndex.get(game);
  const entry={names:new Set(),aliases:new Map(),rosters:0,battles:0};

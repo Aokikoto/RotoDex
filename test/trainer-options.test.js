@@ -363,7 +363,6 @@ test('Sinnoh gives Palmer exactly two original Battle Tower challenges per editi
   assert.equal(records[0].t.team[0].heldItem,game==='platinum'?'Shell Bell':'Salac Berry');
  }
  assert.equal(selectedTrainerRecords('palmer','diamond','reference:b4150585f7fd3ad5')[0].key,'sinnoh-battle-tower');
- assert.equal(trainerRecords('palmer','heartgold')[0].t.team[0].heldItem,'shell-bell');
 });
 
 test('Platinum exposes Thorton and Argenta with their actual variable parties and streaks',async()=>{
@@ -401,6 +400,49 @@ test('Platinum keeps Darach’s two move sets on one team card per Print challen
  assert.match(card,/Castle Valet Darach/);
  const arcade=trainerRecords('dahlia','platinum');
  assert.ok(arcade.every(row=>row.t.team.every(mon=>mon.heldItem===null&&mon.nature)));
+});
+
+test('Johto Frontier Brains have two shared Print choices and the postgame access requirement',()=>{
+ const brains=[
+  ['palmer','Tower Tycoon','Battle Tower',[21,49]],['dahlia','Arcade Star','Battle Arcade',[21,49]],
+  ['darach','Castle Valet','Battle Castle',[21,49]],['thorton','Factory Head','Battle Factory',[21,49]],
+  ['argenta','Hall Matron','Battle Hall',[50,170]],
+ ];
+ for(const [name,title,venue,streaks] of brains){
+  const bundled=trainerRecords(name,'bundle-hgss');
+  assert.deepEqual(bundled.map(record=>record.choiceLabel),['Silver','Gold'].map(rank=>`${rank} Print challenge — ${venue}`));
+  assert.equal(trainerBattles(bundled).length,2);
+  for(const [index,record] of bundled.entries()){
+   assert.deepEqual(record.editions,['heartgold','soulsilver']);
+   assert.equal(record.key,'frontier-access');
+   assert.equal(record.t.role,title);
+   assert.match(record.t.condition,/Hall of Fame.+Frontier Access west of Olivine City/);
+   assert.ok(record.t.condition.includes(`${streaks[index]}${streaks[index]===21?'st':'th'} consecutive Single Battle.`));
+   assert.ok(record.t.extraSources[0].startsWith('https://www.serebii.net/heartgoldsoulsilver/'));
+   assert.match(record.t.portrait,/archives\.bulbagarden\.net\/media\/upload\/.+\.png$/);
+  }
+ }
+ assert.equal(trainerRecords('palmer','heartgold')[0].t.team[0].heldItem,'Shell Bell');
+ assert.ok(choices([],'name','thorton').some(choice=>choice.value==='thorton'));
+});
+
+test('HeartGold and SoulSilver show Darach’s alternate movesets and the edition-specific rental rules',()=>{
+ for(const game of ['heartgold','soulsilver']){
+  const [silver,gold]=trainerRecords('darach',game);
+  assert.ok([silver,gold].every(record=>record.t.team.length===3&&record.t.team.every(mon=>mon.alternateMoves.length===4)));
+  assert.equal(gold.t.team.find(mon=>mon.name==='Empoleon').alternateMoves[0].name,'Hydro Cannon');
+  assert.equal(selectedTrainerRecords('darach',game,'pool:112dc68bfb713a19')[0].battle,gold.battle);
+  const [silverRental,goldRental]=trainerRecords('thorton',game);
+  assert.match(silverRental.t.condition,/first set.+12 IVs/);
+  assert.match(goldRental.t.condition,/fourth set.+31 IVs/);
+  for(const record of [silverRental,goldRental,...trainerRecords('argenta',game)]){
+   assert.ok(record.t.variableParty);
+   assert.equal(record.t.team.length,0);
+   assert.match(record.t.condition,/\[Published Pokémon sets\]/);
+   assert.doesNotMatch(record.t.condition,/Japanese and English versions of Platinum/);
+  }
+  assert.deepEqual(trainerRecords('caitlin',game),[]);
+ }
 });
 
 test('Remake Palmer lists both version-dependent Doubles teams under either opponent',()=>{

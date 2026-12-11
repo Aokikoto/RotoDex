@@ -1,4 +1,4 @@
-// Published player-facing challenges at the Sinnoh Battle Frontier and Battle Park.
+// Published player-facing challenges at the Battle Frontier and Battle Park.
 const fixedChallenges=[
  ["de44e8219bc20790","diamond pearl","Palmer","On 21st consecutive Single Battle","On_21st_consecutive_battle","21st","b4150585f7fd3ad5",[
   [350,"Milotic","Salac Berry","Hydro Pump|Dragon Pulse|Recover|Hypnosis","Timid",[0,0,252,0,0,252]],
@@ -44,6 +44,15 @@ const fixedChallenges=[
 
 const wiki='https://bulbapedia.bulbagarden.net/wiki/';
 const serebii='https://www.serebii.net/';
+const archives='https://archives.bulbagarden.net/media/upload/';
+const johtoEditions=['heartgold','soulsilver'];
+const johtoGuides=serebii+'heartgoldsoulsilver/';
+const johtoAccess='After entering the Hall of Fame, enter through Frontier Access west of Olivine City.';
+const johtoAccessSource=wiki+'Frontier_Access';
+const johtoPortraits={
+ Palmer:'8/83/Spr_Pt_Palmer.png',Dahlia:'3/36/Spr_Pt_Dahlia.png',Darach:'f/f6/Spr_Pt_Darach_Caitlin.png',
+ Thorton:'1/18/Spr_Pt_Thorton.png',Argenta:'f/f5/Spr_Pt_Argenta.png',
+};
 const gen4Tower='pokearth/sinnoh/4th/battlepark.shtml';
 const platinumTower='pokearth/sinnoh/battlefrontier.shtml';
 const platinumArcade='platinum/battleroulette.shtml';
@@ -51,14 +60,14 @@ const platinumCastle='platinum/battlecastle.shtml';
 const japaneseCastle='https://wiki.pokemonwiki.com/wiki/コクラン#プラチナ・ハートゴールド・ソウルシルバー';
 const evLabels=['HP','Atk','Def','Sp. Atk','Sp. Def','Spe'];
 const fixedTrainers={
- Palmer:['Tower Tycoon','Battle Tower','sinnoh-battle-tower'],
- Dahlia:['Arcade Star','Battle Arcade','battle-arcade'],
- Darach:['Castle Valet','Battle Castle','battle-castle'],
+ Palmer:['Tower Tycoon','Battle Tower','sinnoh-battle-tower','battletower.shtml'],
+ Dahlia:['Arcade Star','Battle Arcade','battle-arcade','battleroulette.shtml'],
+ Darach:['Castle Valet','Battle Castle','battle-castle','battlecastle.shtml'],
 };
 const movesFor=value=>value.split('|').map(name=>({name}));
 
-const fixedOpponents=fixedChallenges.map(([id,games,name,stage,section,when,previousReference,party])=>{
- const [role,venue,locationKey]=fixedTrainers[name];
+const fixedOpponents=fixedChallenges.flatMap(([id,games,name,stage,section,when,previousReference,party])=>{
+ const [role,venue,locationKey,johtoGuide]=fixedTrainers[name];
  const prefix=name==='Dahlia'?' The game board sets the starting battle effect.'+(when==='49th'?' It can grant held items at this stage.':''):
   name==='Darach'?' Darach can use either listed moveset for each Pokémon.':'';
  const note=when+' consecutive Single Battle. Awards 20 BP.'+prefix;
@@ -70,10 +79,17 @@ const fixedOpponents=fixedChallenges.map(([id,games,name,stage,section,when,prev
   effortValues:evs.flatMap((points,index)=>points?[evLabels[index]+' '+points]:[]),
   ...(alternateMoves?{alternateMoves:movesFor(alternateMoves)}:{}),
  }));
- const battleAliases=previousReference?['reference:'+previousReference]:name==='Darach'?['pool:'+id]:undefined;
- return [id,games.split(' '),name,role,venue,stage,null,null,primary,note,true,team,{
-  locationKey,extraSources:name==='Darach'?[serebii+corroboration,japaneseCastle]:[serebii+corroboration],battleAliases,
+ const darachSources=name==='Darach'?[japaneseCastle]:[];
+ const darachAliases=name==='Darach'?['pool:'+id]:undefined;
+ const battleAliases=previousReference?['reference:'+previousReference]:darachAliases;
+ const battle=[id,games.split(' '),name,role,venue,stage,null,null,primary,note,true,team,{
+  locationKey,extraSources:[serebii+corroboration,...darachSources],battleAliases,
  }];
+ if(games!=='platinum')return [battle];
+ return [battle,[id,johtoEditions,name,role,venue,stage,null,null,primary,johtoAccess+' '+note,true,team,{
+  locationKey:'frontier-access',portrait:archives+johtoPortraits[name],
+  extraSources:[johtoGuides+johtoGuide,johtoAccessSource,...darachSources],battleAliases:darachAliases,
+ }]];
 });
 
 const factoryPool=wiki+'List_of_Battle_Frontier_Pok%C3%A9mon_in_Generation_IV/Group_2';
@@ -82,25 +98,38 @@ const factoryModeNote='Level 50 and Open Level use Lv. 50 and Lv. 100 Pokémon, 
 const randomChallenges=[
  ['thorton','Thorton','Factory Head','Battle Factory','factory','Silver','21st',
   'Thorton draws three rental Pokémon. The Silver Print pool normally uses each species’s first set, excludes Legendary Pokémon and uses 12 IVs in each stat. '+
-  factoryModeNote+' The Japanese and English versions of Platinum use the Gold pool for this challenge in Open Level.',
-  'Battle_Factory_(Generation_IV)#Factory_Head','platinum/battlefactory.shtml',factoryPool],
+  factoryModeNote,
+  'Battle_Factory_(Generation_IV)#Factory_Head','battlefactory.shtml',factoryPool,
+  'The Japanese and English versions of Platinum use the Gold pool for this challenge in Open Level.'],
  ['thorton','Thorton','Factory Head','Battle Factory','factory','Gold','49th',
   'Thorton draws three rental Pokémon. The Gold Print pool normally uses each species’s fourth set, allows any set for Legendary Pokémon and uses 31 IVs in each stat. '+
-  factoryModeNote+' The Japanese and English versions of Platinum use the Silver pool for this challenge in Level 50.',
-  'Battle_Factory_(Generation_IV)#Factory_Head','platinum/battlefactory.shtml',factoryPool],
+  factoryModeNote,
+  'Battle_Factory_(Generation_IV)#Factory_Head','battlefactory.shtml',factoryPool,
+  'The Japanese and English versions of Platinum use the Silver pool for this challenge in Level 50.'],
  ['argenta','Argenta','Hall Matron','Battle Hall','hall','Silver','50th',
   'Argenta brings one random Pokémon from your Pokémon’s base stat total group (339 or lower, 340–439, 440–499, or 500 and above). It matches your Pokémon’s level. The type you choose does not limit the draw.',
-  'Battle_Hall#Hall_Matron','platinum/battlestage.shtml',hallPool],
+  'Battle_Hall#Hall_Matron','battlestage.shtml',hallPool],
  ['argenta','Argenta','Hall Matron','Battle Hall','hall','Gold','170th',
   'Appears in the final Rank 10 challenge after 169 wins. Argenta brings one random Pokémon with a base stat total of 500 or higher. It matches your Pokémon’s level.',
-  'Battle_Hall#Hall_Matron','platinum/battlestage.shtml',hallPool+'#Group_4'],
+  'Battle_Hall#Hall_Matron','battlestage.shtml',hallPool+'#Group_4'],
 ];
-const randomOpponents=randomChallenges.map(([key,name,role,venue,slug,rank,when,condition,article,guide,pool])=>[
- 'sinnoh-frontier:'+key+':'+rank.toLowerCase(),['platinum'],name,role,venue,rank+' Print challenge',null,null,wiki+article,
- when+' consecutive Single Battle. '+condition+' [Published Pokémon sets]('+pool+')',true,[],{
-  locationKey:'battle-'+slug,extraSources:[serebii+guide,pool],variableParty:true,
- },
-]);
+const randomOpponents=randomChallenges.flatMap(([key,name,role,venue,slug,rank,when,condition,article,guide,pool,platinumNote])=>{
+ const details=when+' consecutive Single Battle. '+condition;
+ const sourceLink='[Published Pokémon sets]('+pool+')';
+ const rankLabel=rank+' Print challenge';
+ const battleKey=key+':'+rank.toLowerCase();
+ return [
+  ['sinnoh-frontier:'+battleKey,['platinum'],name,role,venue,rankLabel,null,null,wiki+article,
+   [details,platinumNote,sourceLink].filter(Boolean).join(' '),true,[],{
+    locationKey:'battle-'+slug,extraSources:[serebii+'platinum/'+guide,pool],variableParty:true,
+   }],
+  ['johto-frontier:'+battleKey,johtoEditions,name,role,venue,rankLabel,null,null,wiki+article,
+   [johtoAccess,details,sourceLink].join(' '),true,[],{
+    locationKey:'frontier-access',portrait:archives+johtoPortraits[name],
+    extraSources:[johtoGuides+guide,johtoAccessSource,pool],variableParty:true,
+   }],
+ ];
+});
 
 // The first Doubles team is identical in both published patch groups.
 const bdspTeams=[
@@ -185,4 +214,4 @@ const bdspOpponents=bdspTeams.map(([id,stage,course,section,patch,party])=>{
   }];
 });
 
-export const sinnohFrontierOpponents=[...fixedOpponents,...randomOpponents,...bdspOpponents];
+export const frontierBrainOpponents=[...fixedOpponents,...randomOpponents,...bdspOpponents];
