@@ -1219,6 +1219,38 @@ test('FireRed and LeafGreen Victory Road shows one sourced fight per published t
  assert.deepEqual(bundled[0].editions,['firered','leafgreen']);
 });
 
+test('FireRed and LeafGreen S.S. Anne shows the published floors and departure restrictions',()=>{
+ const floors={
+  Deck:['sailor-trevor','sailor-edmond'],
+  B1F:['fisherman-barny','sailor-phillip','sailor-huey','sailor-dylan','sailor-duncan','sailor-leonard'],
+  '1F':['gentleman-thomas','gentleman-arthur','lass-ann','youngster-tyler'],
+  '2F':['fisherman-dale','gentleman-brooks','lass-dawn','gentleman-lamar'],
+ };
+ for(const game of ['firered','leafgreen']){
+  const aboard=name=>trainerRecords(name,game).filter(row=>row.key==='ss-anne');
+  for(const [floor,trainers] of Object.entries(floors))for(const name of trainers){
+   const [record,...copies]=aboard(name);
+   assert.equal(copies.length,0,name);
+   assert.equal(record.t.encounterLocation,'S.S. Anne, '+floor);
+   assert.match(record.t.condition,/S\.S\. Ticket.*dock.*HM01 Cut/);
+   assert.ok(record.t.team.every(mon=>mon.ability&&mon.moves.length));
+  }
+  assert.deepEqual(aboard('fisherman-dale')[0].t.team.map(mon=>[mon.name,mon.ability]),[
+   ['Goldeen','Swift Swim'],['Tentacool','Clear Body'],['Goldeen','Swift Swim'],
+  ]);
+  const blue=aboard('blue');
+  assert.deepEqual(blue.map(row=>row.t.starter).sort(),['Bulbasaur','Charmander','Squirtle']);
+  assert.ok(blue.every(row=>row.t.encounterLocation==='S.S. Anne, 2F'&&row.t.reward===720));
+  assert.ok(blue.every(row=>/captain’s quarters.*Lavender Town/.test(row.t.condition)&&row.t.source.endsWith('#Fourth_battle')));
+  assert.ok(blue.every(row=>row.t.team[1].name==='Raticate'&&row.t.team[1].ability==='Guts'));
+  assert.ok(blue.every(row=>row.t.team[2].moves.some(move=>move.name==='Teleport')));
+  assert.equal(aboard('gentleman-walter').length,0);
+ }
+ const [lamar,...copies]=trainerRecords('gentleman-lamar','bundle-frlg').filter(row=>row.key==='ss-anne');
+ assert.equal(copies.length,0);
+ assert.deepEqual(lamar.editions,['firered','leafgreen']);
+});
+
 test('Johto looks up Eusine, Li, and Tully once and keeps their edition-specific names',()=>{
  const trainerCases=[
   ['eusine','Mystery Man Eusine',['crystal','heartgold','soulsilver'],['Mysticalman','Mystery Man','Mystery Man']],

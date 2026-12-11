@@ -1,7 +1,15 @@
 // Each row starts at the Squirtle-opponent slot in pret/pokefirered's opponents.h.
 const scripts='https://github.com/pret/pokefirered/blob/ce6406d8c2eaf46d543c8a2606de0c3cb1951982/data/maps/';
 const guide='https://bulbapedia.bulbagarden.net/wiki/Blue_(game)/FireRed_and_LeafGreen';
-const silphGuide='https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_FireRed_and_LeafGreen/Part_11#Silph_Co.';
+const walkthrough='https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_FireRed_and_LeafGreen/';
+const publishedStages={
+ 'ss-anne':{
+  publishedSource:guide+'#Fourth_battle',
+  sources:[walkthrough+'Part_6#S.S._Anne','https://www.pokepedia.fr/L%27Oc%C3%A9ane#Troisième_génération_2','https://bulbapedia.bulbagarden.net/wiki/S.S._Anne#In_the_core_series_games'],
+  abilities:{1:'Guts'},
+ },
+ 'silph-co':{publishedSource:guide+'#Sixth_battle',sources:[walkthrough+'Part_11#Silph_Co.']},
+};
 const pokearth='https://www.serebii.net/pokearth/kanto/3rd/';
 const stages=[
  [326,'PalletTown_ProfessorOaksLab','pallet-town','Professor Oak’s Laboratory','First Battle','pallettown',5],
@@ -9,7 +17,7 @@ const stages=[
   'West of Viridian City. Available before the Boulder Badge and until you battle Blue in Cerulean City.'],
  [332,'CeruleanCity','cerulean-city','Cerulean City','Nugget Bridge Battle','route24',18],
  [426,'SSAnne_2F_Corridor','ss-anne','S.S. Anne, 2F','Rival Battle','ssanne',20,
-  'This fight becomes unavailable if you reach Lavender Town before battling Blue here.'],
+  'Get the S.S. Ticket from Bill at Sea Cottage on Route 25. Blue waits outside the captain’s quarters on 2F. This fight becomes unavailable if you reach Lavender Town before battling Blue here.'],
  [429,'PokemonTower_2F','pokemon-tower','Pokémon Tower, 2F','Rival Battle','pokemontower',25],
  [432,'SilphCo_7F','silph-co','Silph Co., 7F','Rival Battle','silphco',40,
   'Rescue Mr. Fuji in Pokémon Tower. Use the Card Key to unlock the central room on 3F and take its warp panel to Blue on 7F.'],
@@ -27,8 +35,9 @@ const byReference=new Map();
 for(const [first,map,key,area,kind,page,level,note] of stages){
  const source=pokearth+page+'.shtml';
  const role=kind.startsWith('Champion')?'Champion':'Pokémon Trainer';
- const provenance=key==='silph-co'?
-  {publishedSource:guide+'#Sixth_battle',sources:[silphGuide,source]}:
+ const published=publishedStages[key];
+ const provenance=published?
+  {...published,sources:[...published.sources,source]}:
   {sources:[scripts+map+'/scripts.inc',guide,source]};
  const common={key,area,kind,role,note,...provenance};
  byReference.set(source+'|'+level,common);

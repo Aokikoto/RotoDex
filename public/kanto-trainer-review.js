@@ -278,6 +278,16 @@ const frlgInteriorFloors=[
   ['10F',[['389'],['345','d2b59d3b988401f8']]],
   ['11F',[['390'],['391']]],
  ]],
+ ['ss-anne','S.S. Anne','S.S._Anne#Generation_III',[
+  'https://www.pokepedia.fr/L%27Oc%C3%A9ane#Troisième_génération_2',
+  'https://wiki.52poke.com/wiki/圣特安努号#训练家',frlgPokearth+'ssanne.shtml',
+  'https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_FireRed_and_LeafGreen/Part_6#S.S._Anne',
+ ],[
+  ['Deck',[['135','365db6055848d4bc'],['134','b13b41cabe5f3e3b']]],
+  ['B1F',[['224','df2ae600d571ca57'],['140','de8a22b485fb66f1'],['138','2932fc52c130d178'],['139','8cab7dc7ce0068bd'],['137','b5cc7c64f9ee5130'],['136','b9484429260af569']]],
+  ['1F',[['421','110bfe62808461be'],['422','a04ec8ec461fb062'],['126','6f79c0fe079d36a6'],['96','0d02fac6cb9c282c']]],
+  ['2F',[['223','08fa11eb4bee14ce'],['482','13e89a39827c35e4'],['127','ce573be90937c0b4'],['483','f7b7cd0d3a205b0a']]],
+ ]],
  ['victory-road','Victory Road','Victory_Road_(Kanto)#Generation_III_2',[
   'https://www.pokepedia.fr/Route_Victoire_(Kanto)#Troisième_génération_2',
   'https://wiki.52poke.com/wiki/冠军之路（关都）#训练家',frlgPokearth+'victoryroad.shtml',
@@ -292,12 +302,25 @@ const frlgRocketFloorGate='After using the Silph Scope to identify and defeat th
 const frlgLiftFloorGate='Use the Lift Key to reach B4F, then speak to the guard. Defeat both guards to enter Giovanni’s room.';
 const frlgInteriorAccess={
  'silph-co':'Rescue Mr. Fuji in Pokémon Tower to enter Silph Co. This battle is available until you defeat Giovanni on 11F.',
+ 'ss-anne':'Get the S.S. Ticket from Bill at Sea Cottage on Route 25. Battle while the ship is docked. It departs when you leave normally after receiving HM01 Cut.',
  'victory-road':'Show all eight Kanto Badges on Route 23 to enter Victory Road. Use Strength to move boulders onto switches as you explore.',
 };
 const silphCardOrWarp='Use the Card Key or a warp panel to reach this trainer.';
 const raticateMoves=['Tail Whip','Quick Attack','Hyper Fang','Scary Face'];
 const frlgIndoorDetails={
+ 96:{abilities:['Poison Point']},
+ 126:{abilities:['Keen Eye','Poison Point']},
+ 127:{abilities:['Run Away','Static']},
+ 134:{abilities:['Guts','Shell Armor']},
+ 135:{abilities:['Guts','Clear Body']},
+ 136:{abilities:['Shell Armor']},
+ 137:{abilities:['Swift Swim','Shell Armor','Clear Body']},
+ 138:{abilities:['Clear Body','Illuminate']},
+ 139:{abilities:['Swift Swim','Swift Swim','Swift Swim']},
+ 140:{abilities:['Guts']},
  167:{alias:'PokéManiac Dawson',condition:'Take the ladder in the northwest corner of 3F to reach Dawson in a separate part of 2F.',abilities:['Blaze','Water Absorb','Own Tempo']},
+ 223:{abilities:['Swift Swim','Clear Body','Swift Swim']},
+ 224:{abilities:['Clear Body','Illuminate','Shell Armor']},
  286:{abilities:{1:'Soundproof'}},
  287:{abilities:['Insomnia','Insomnia','Synchronize','Synchronize']},
  290:{abilities:['Soundproof']},
@@ -349,6 +372,10 @@ const frlgIndoorDetails={
  403:{abilities:['Chlorophyll','Chlorophyll','Chlorophyll','Effect Spore','Effect Spore']},
  404:{abilities:['Cute Charm','Cute Charm','Limber','Thick Fat','Natural Cure']},
  406:{abilities:['Limber','Run Away','Run Away','Flash Fire','Flash Fire']},
+ 421:{abilities:['Intimidate','Intimidate']},
+ 422:{abilities:['Poison Point','Poison Point']},
+ 482:{abilities:['Static']},
+ 483:{abilities:['Intimidate','Run Away']},
  485:{kind:'Double Battle',condition:'Bring at least two Pokémon able to battle.',abilities:['Poison Point','Poison Point']},
 };
 for(const [key,building,article,sources,floors] of frlgInteriorFloors){
