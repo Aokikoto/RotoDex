@@ -216,4 +216,29 @@ for(const [editions,route,lookup,reward,condition,battles] of routeTrainerIdenti
  for(const game of editions.split(' '))for(const battle of battles)venuesByBattle.set(game+'|'+battle,encounter);
 }
 
+const janineGym={key:'fuchsia-city',area:'Fuchsia Gym',encounterLocation:'Fuchsia Gym',referenceArea:'fuchsia-city',verified:true,
+ sources:['https://bulbapedia.bulbagarden.net/wiki/Fuchsia_Gym#Trainers','https://wiki.pokemonwiki.com/wiki/アンズ']};
+for(const [game,file] of [['gold','gold_silver'],['silver','gold_silver'],['crystal','crystal']]){
+ // The Japanese character table corroborates Toxic, Psychic, Double Team and Foresight.
+ venuesByBattle.set(game+'|archive:'+file+':Janine 1',{
+  ...janineGym,kind:'Gym Battle',sharedBattle:'fuchsia-gym:janine',moves:{4:['Foresight','Psychic','Double Team','Toxic']},
+ });
+}
+for(const game of ['heartgold','soulsilver']){
+ // The Ariados with Swagger precedes the one with Scary Face in the character tables.
+ venuesByBattle.set(game+'|archive:heartgold_soulsilver:257',{
+  ...janineGym,kind:'First Battle',partyOrder:[0,1,3,2,4],
+  sources:[...janineGym.sources,'https://bulbapedia.bulbagarden.net/wiki/Janine'],
+ });
+}
+
+for(const game of ['lets-go-pikachu','lets-go-eevee']){
+ // Tatsuo's Gyarados appears east of the Seafoam Islands on Route 20.
+ venuesByBattle.set(game+'|reference:1e23fafd9cfa92e7',{
+  key:'kanto-sea-route-20',area:'Kanto Route 20',lookup:'swimmer-douglas',reward:820,
+  condition:'East of the Seafoam Islands. Also awards three Poké Balls.',verified:true,
+  sources:['https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20#Trainers','https://wiki.pokemonwiki.com/wiki/20ばんどうろ_(カントー地方)'],
+ });
+}
+
 export const kantoTrainerVenue=(game,battle)=>kantoCoastalTrainerReview(game,battle)??venuesByBattle.get(game+'|'+battle);

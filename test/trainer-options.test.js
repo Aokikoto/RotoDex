@@ -187,6 +187,47 @@ test('Kanto Pokégear opponents have three ordered rematches with the published 
  assert.deepEqual(lastBilly.at(-1).moves,[{name:'Transform'}]);
 });
 
+test('Kanto preserves the edition and starter differences in reviewed battle tables',()=>{
+ for(const game of ['gold','silver','crystal']){
+  const silver=trainerRecords('silver',game);
+  const victoryRoad=silver.filter(row=>row.key==='kanto-victory-road-2');
+  assert.deepEqual(Object.fromEntries(victoryRoad.map(row=>[row.t.starter,row.t.team.find(mon=>mon.name==='Magneton').level])),
+   {Chikorita:35,Cyndaquil:34,Totodile:35});
+  for(const key of ['kanto-victory-road-2','mt-moon']){
+   const row=silver.find(row=>row.key===key&&row.t.starter==='Cyndaquil');
+   assert.deepEqual(row.t.team.at(-1).moves.map(move=>move.name),['Rage','Water Gun','Scary Face','Slash']);
+  }
+  const [janine]=trainerRecords('janine',game);
+  assert.equal(janine.t.encounterLocation,'Fuchsia Gym');
+  assert.deepEqual(janine.t.team.at(-1).moves.map(move=>move.name),['Foresight','Psychic','Double Team','Toxic']);
+ }
+ const yellowBlue=trainerRecords('blue','yellow').find(row=>row.key==='cerulean-city');
+ assert.deepEqual(yellowBlue.t.team.at(-1).moves.map(move=>move.name),['Tackle','Tail Whip','Sand-Attack','Growl']);
+ for(const game of ['heartgold','soulsilver']){
+  const battles=trainerRecords('janine',game);
+  assert.deepEqual(battles.map(row=>row.key),['fuchsia-city','saffron-city']);
+  const [battle]=battles;
+  const [first,second]=battle.t.team.filter(mon=>mon.name==='Ariados');
+  assert.ok(first.moves.some(move=>move.name==='Swagger'));
+  assert.ok(second.moves.some(move=>move.name==='Scary Face'));
+ }
+});
+
+test('Let’s Go Douglas has one lookup for the Route 20 battle and its rewards',()=>{
+ assert.equal(choices([],'name','douglas').filter(choice=>choice.value==='swimmer-douglas').length,1);
+ for(const game of ['lets-go-pikachu','lets-go-eevee']){
+  const records=trainerRecords('swimmer-douglas',game);
+  assert.equal(records.length,1);
+  const [row]=records;
+  assert.equal(row.key,'kanto-sea-route-20');
+  assert.equal(row.t.encounterLocation,'Kanto Route 20');
+  assert.deepEqual(row.t.team.map(mon=>[mon.name,mon.level]),[['Gyarados',42]]);
+  assert.equal(row.t.reward,820);
+  assert.match(row.t.condition,/East of the Seafoam Islands.*three Poké Balls/);
+ }
+ assert.equal(trainerRecords('swimmer-m-douglas','firered')[0].t.encounterLocation,'Kanto Route 19');
+});
+
 test('Hoenn keeps Trainer identities, Gym venues and published rematch stages by game',async()=>{
  const lookups=name=>choices([],'name',name).map(choice=>choice.value);
  assert.ok(lookups('flint').includes('camper-terrell'));
