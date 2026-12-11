@@ -66,6 +66,7 @@ const superseded=[
  ["yellow","f593c01eab228561","f436e1cccaac981c","d03b3c13f92b4125"],
  ["heartgold soulsilver","947c5874fe40c141"], // Cerulean Gym identifies Parker as a Sailor in the remakes.
  ["heartgold soulsilver","ede1e32fb2f2a859","51244f8be4e9bd46"], // Heidi's single Route 9 battle.
+ ["firered leafgreen","1e32b7f9650d210c","6b106c6bdf7cdc50","b9fccb5853e19e20","cc9f591a142bd97b","dba80006c88309d8","4c1080e011716c61","f581604634858cc8"],
  ["gold silver crystal","44aa611b27c75cb5","5415489cfc018082","6590a8711e472999","ad7188ec4917f3aa","66474352ef8b90c4","3e2a05b05a7c28f1",
   "6a9f3ee85e476775","474241c672bc0bc2","f33ee603a0e883d0","72efffe3873d7190","f4a77e97de1d1132","631d571c460593f5",
   "bf2e50655a8ef653","fef80b4e8319d7a5","f9e3f26be79f0a35","e1967cf361005739","0ac5a9ff1923cb86","e29d75c36b442d3f",
@@ -272,6 +273,78 @@ for(const [area,key,catalog] of publishedVenues){
    venuesByBattle.set(game+'|'+battle,label?{...venue,alias:label}:venue);
   }
  }
+}
+const cityWiki='https://bulbapedia.bulbagarden.net/wiki/';
+const dojoSource=cityWiki+'Fighting_Dojo#Generation_III_3';
+const koichiSource=cityWiki+'Koichi';
+const dojoSources=[
+ 'https://wiki.52poke.com/wiki/格斗道场',
+ 'https://www.pokepedia.fr/Dojo_de_Safrania#Troisième_génération',
+ 'https://www.serebii.net/pokearth/kanto/3rd/saffroncity.shtml',
+];
+const dojoVenue={key:'saffron-city',area:'Fighting Dojo',encounterLocation:'Fighting Dojo',verified:true};
+for(const game of ['firered','leafgreen']){
+ for(const [id,abilities] of [
+  [317,['Limber','Keen Eye']],
+  [318,['Vital Spirit','Vital Spirit','Vital Spirit']],
+  [319,['Guts','Guts']],
+  [320,['Vital Spirit']],
+  [321,['Guts','Vital Spirit','Vital Spirit']],
+ ]){
+  const master=id===317;
+  const details=master?{
+   lookup:'karate-master-koichi',kind:'Dojo Master Battle',
+   condition:'Defeat the four Black Belts in the Fighting Dojo. Winning lets you choose a level 25 Hitmonlee or Hitmonchan.',
+   sources:[...dojoSources,koichiSource,cityWiki+'Kiyo',cityWiki+'Hoenn_Route_115#Trainers'],
+  }:{
+   kind:'Dojo Trainer Battle',
+   sources:id===321?[...dojoSources,cityWiki+'Mankey_(Pokémon)/Generation_III_learnset']:
+    id===320?[...dojoSources,cityWiki+'Prize_money']:dojoSources,
+  };
+  venuesByBattle.set(game+'|archive:firered_leafgreen:'+id,{...dojoVenue,publishedSource:dojoSource,abilities,...details});
+ }
+ venuesByBattle.set(game+'|archive:firered_leafgreen:355',{
+  key:'cerulean-city',area:'Cerulean City',encounterLocation:'Cerulean City',verified:true,
+  kind:'Burglarized House Battle',reward:544,abilities:['Guts','Insomnia'],
+  condition:'After helping Bill and receiving the S.S. Ticket, go through the hole in the back wall of the burglarized house. Winning recovers TM28 Dig.',
+  publishedSource:cityWiki+'Cerulean_City#Generation_III_2',
+  sources:[
+   cityWiki+'Cerulean_City#Burglarized_house',cityWiki+'Prize_money',
+   cityWiki+'Walkthrough:Pok%C3%A9mon_FireRed_and_LeafGreen/Part_5',
+   'https://wiki.52poke.com/wiki/华蓝市','https://www.pokepedia.fr/Azuria#Troisième_génération_3',
+   'https://www.serebii.net/pokearth/kanto/3rd/ceruleancity.shtml',
+  ],
+ });
+ venuesByBattle.set(game+'|archive:firered_leafgreen:357',{
+  key:'celadon-city',area:'Celadon Game Corner',encounterLocation:'Celadon Game Corner',verified:true,
+  kind:'Poster Guard Battle',reward:640,abilities:['Run Away','Inner Focus'],
+  condition:'Defeat the guard in the Game Corner and press the switch behind the poster to open the Rocket Hideout.',
+  publishedSource:cityWiki+'Celadon_Game_Corner#Generation_III_2',
+  sources:['https://wiki.52poke.com/wiki/玉虹游戏城','https://www.pokepedia.fr/Casino_de_C%C3%A9ladopole#Troisième_génération_3',
+   'https://www.serebii.net/pokearth/kanto/3rd/rockethideout.shtml',
+   cityWiki+'Raticate_(Pokémon)/Generation_III_learnset'],
+ });
+ const viridianKiyo=game+'|archive:firered_leafgreen:323';
+ const viridianVenue=venuesByBattle.get(viridianKiyo);
+ venuesByBattle.set(viridianKiyo,{
+  ...viridianVenue,lookup:'black-belt-kiyo-viridian',sources:[...viridianVenue.sources,cityWiki+'Kiyo'],
+ });
+}
+const letsGoDojoSources=[
+ cityWiki+'Fighting_Dojo#Generation_VII_3','https://www.pokepedia.fr/Dojo_de_Safrania#Septième_génération_2',
+];
+for(const game of ['lets-go-pikachu','lets-go-eevee']){
+ for(const id of ['aa33936b8c1c23dc','b8fa1246cf1ad9ec','d709641ece161caa','f9f0737758b27834']){
+  venuesByBattle.set(game+'|reference:'+id,{
+   ...dojoVenue,kind:'Dojo Trainer Battle',reward:868,
+   condition:'The battle also awards three Poké Balls.',sources:letsGoDojoSources,
+  });
+ }
+ venuesByBattle.set(game+'|reference:3d7ffb447a454f3a',{
+  ...dojoVenue,lookup:'karate-master-koichi',kind:'Dojo Master Battle',reward:952,
+  condition:'Defeat the four Black Belts in the Fighting Dojo. Winning lets you choose a level 30 Hitmonlee or Hitmonchan.',
+  sources:[koichiSource,...letsGoDojoSources],
+ });
 }
 // Cerulean and Hoenn share Yōhei. Route 20's Toshimitsu is a different trainer named Luis in English.
 const route20Luis={lookup:'swimmer-luis-route-20',key:'kanto-route-20',area:'Kanto Route 20',encounterLocation:'Kanto Route 20',verified:true,

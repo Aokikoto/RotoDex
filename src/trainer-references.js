@@ -240,17 +240,17 @@ function trainerRecord(row,game){
  const ingo=hisuiIngoStages[id];
  const solitude=game==='legends-arceus'&&rawKind==='Path of Solitude';
  const mission=lumioseMissionBattles[id];
- const kantoLeagueKind=kanto?.key==='indigo-plateau'?kanto.kind:null;
+ const kantoKind=kanto?.kind;
  const area=battleMaster?'Indigo Plateau, outside the Pokémon League':mission?.[0]??stage?.area??kanto?.area??sinnoh?.area??hoenn?.area??paldea?.area??rawArea;
  const banditKind=bandit&&(banditStage?.[0]??`Wandering Rematch (Lv. ${team.map(mon=>mon.level).join('–')})`);
- const kind=battleMaster?'Battle Master Battle':league?.[0]??ingo?.[1]??stage?.kind??kantoLeagueKind??sinnoh?.kind??hoenn?.kind??(banditKind||rawKind);
+ const kind=battleMaster?'Battle Master Battle':league?.[0]??ingo?.[1]??stage?.kind??kantoKind??sinnoh?.kind??hoenn?.kind??(banditKind||rawKind);
  const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion and bring six Pokémon. Bag items are disabled. Red Mega Evolves Venusaur. Winning earns the Battle Master title. Red returns after you defeat the Elite Four again.':
   league?.[1]??ingo?.[2]??stage?.note??[...new Set([condition,kanto?.condition,sinnoh?.condition,hoenn?.condition].filter(Boolean))].join(' • ');
  const nighttime=game==='legends-za'&&/^(?:(?:Infinite )?Z-A Royale|Rank [A-Z]) Battle$/.test(rawKind);
  const availability=nighttime?'Available in the nighttime battle zones.':'';
  const battleLabel=(towerTeam?'Rank 9 Singles':league||bandit?kind:trainerBattleKind(kind,note))+' — '+area;
  const gruntRoster=nighttime&&name==='Rust Syndicate Grunt'&&note.startsWith('Streak ');
- const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league||ingo||bandit||kantoLeagueKind||battleMaster?battleLabel:
+ const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league||ingo||bandit||kantoKind||battleMaster?battleLabel:
   gruntRoster?note+' — '+team.map(mon=>mon.name).join(' / '):
   mission?.[2]?battleLabel+' · '+mission[2]:note?battleLabel+' · '+note:battleLabel;
  const hoennName=hoenn?.alias&&name.replace(/s$/,'')!==hoenn.alias?hoenn.alias:null;

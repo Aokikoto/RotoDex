@@ -90,6 +90,8 @@ const primaryTitles={
  'swimmer-m-richard':'Swimmer Richard (Kanto Route 19)','swimmer-m-matthew':'Swimmer Matthew (Kanto Route 19)',
  'swimmer-m-dean':'Swimmer Dean (Kanto Route 20)','swimmer-m-roland':'Swimmer Roland (Kanto Route 21)',
  'swimmer-m-jerome':'Swimmer Jerome (Kanto Route 21)',
+ 'karate-master-koichi':'Karate Master Koichi',
+ 'black-belt-kiyo-viridian':'Black Belt Kiyo (Viridian Gym)',
  archie:'Team Aqua Boss Archie',maxie:'Team Magma Boss Maxie',
  aarune:'Secret Base Expert Aarune',wallace:'Gym Leader Wallace',zinnia:'Lorekeeper Zinnia',
  tabitha:'Team Magma Admin Tabitha',courtney:'Team Magma Admin Courtney',

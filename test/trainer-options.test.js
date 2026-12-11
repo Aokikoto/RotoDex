@@ -1597,6 +1597,57 @@ test('Kanto water-route autocomplete preserves the correct remake trainer identi
  assert.equal(trainerRecords('swimmer-m-spencer','firered').length,0);
 });
 
+test('Kanto Fighting Dojo keeps one Koichi lookup with each remake’s team, title and prize',()=>{
+ const suggestions=choices([],'name','koichi');
+ assert.equal(suggestions.filter(row=>row.value==='karate-master-koichi').length,1);
+ for(const game of ['firered','leafgreen','lets-go-pikachu','lets-go-eevee']){
+  const [master,...copies]=trainerRecords('karate-master-koichi',game);
+  const original=game==='firered'||game==='leafgreen';
+  assert.equal(copies.length,0);
+  assert.equal(master.t.name,original?'Black Belt Koichi':'Karate Master Koichi');
+  assert.equal(master.battleLabel,'Dojo Master Battle — Fighting Dojo');
+  assert.equal(master.t.reward,original?888:952);
+  assert.match(master.t.condition,/Defeat the four Black Belts/);
+  assert.ok(master.t.condition.includes(original?'level 25':'level 30'));
+  assert.deepEqual(master.t.team.map(mon=>[mon.name,mon.heldItem??null]),original?
+   [['Hitmonlee','Black Belt'],['Hitmonchan','Black Belt']]:[['Poliwrath',null]]);
+  for(const [key,prize] of [['hideki',768],['hitoshi',744],['aaron',864],['mike',744]]){
+   const [pupil,...duplicates]=trainerRecords('black-belt-'+key,game).filter(row=>row.t.encounterLocation==='Fighting Dojo');
+   assert.equal(duplicates.length,0);
+   assert.equal(pupil.battleLabel,'Dojo Trainer Battle — Fighting Dojo');
+   assert.equal(pupil.t.reward,original?prize:868);
+   if(original)assert.ok(pupil.t.team.every(mon=>mon.heldItem==='Black Belt'));
+   else assert.match(pupil.t.condition,/three Poké Balls/);
+  }
+ }
+ assert.equal(trainerRecords('black-belt-koichi','firered').length,0);
+ assert.equal(trainerRecords('black-belt-koichi','bundle-rs')[0].key,'hoenn-route-115');
+ assert.equal(trainerRecords('karate-master-koichi','bundle-rs').length,0);
+ assert.equal(trainerRecords('karate-master-koichi','heartgold').length,0);
+ assert.equal(trainerRecords('black-belt-kiyo','firered').length,0);
+ assert.match(trainerRecords('black-belt-kiyo','heartgold')[0].t.encounterLocation,/Mt\. Mortar, B1F/);
+ assert.equal(trainerRecords('black-belt-kiyo-viridian','firered')[0].t.team[0].name,'Machoke');
+ assert.equal(trainerRecords('black-belt-kiyo-viridian','heartgold').length,0);
+});
+
+test('FireRed and LeafGreen city grunts keep the Dig and Game Corner fights distinct',()=>{
+ for(const game of ['firered','leafgreen']){
+  const grunts=trainerRecords('team-rocket-grunt',game);
+  const [cerulean,...ceruleanCopies]=grunts.filter(row=>row.key==='cerulean-city');
+  const [celadon,...celadonCopies]=grunts.filter(row=>row.key==='celadon-city');
+  assert.equal(ceruleanCopies.length,0);
+  assert.equal(celadonCopies.length,0);
+  assert.equal(cerulean.battleLabel,'Burglarized House Battle — Cerulean City');
+  assert.match(cerulean.t.condition,/S\.S\. Ticket.*TM28 Dig/);
+  assert.equal(cerulean.t.reward,544);
+  assert.deepEqual(cerulean.t.team.map(mon=>mon.ability),['Guts','Insomnia']);
+  assert.equal(celadon.battleLabel,'Poster Guard Battle — Celadon Game Corner');
+  assert.equal(celadon.t.reward,640);
+  assert.match(celadon.t.condition,/switch behind the poster/);
+  assert.deepEqual(celadon.t.team[0].moves.map(move=>move.name),['Tail Whip','Quick Attack','Hyper Fang','Scary Face']);
+ }
+});
+
 test('Kanto League cards distinguish the initial teams, postgame unlocks, and regional forms',()=>{
  const elite=['lorelei','bruno','agatha','lance'];
  for(const game of ['firered','leafgreen']){
