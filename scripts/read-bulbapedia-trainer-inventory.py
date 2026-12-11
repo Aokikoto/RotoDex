@@ -283,9 +283,11 @@ def encounter_rows(table, issues, region):
             party.append([name_with_form, [int(value) for value in level[1].split('/')]])
             if region == 'unova':
                 levels_by_mode.append(mode_numbers(mon))
-            if region == 'hoenn':
+            if region in ('hoenn', 'sinnoh'):
                 stages_by_slot.append(tuple(node.get('title') for node in mon.xpath('.//span[contains(@class,"explain")][@title]')
-                                            if text(node).isdecimal() and re.search(r'\brematch(?: onwards?)?$', node.get('title'), re.I)))
+                                            if text(node).isdecimal() and (
+                                                re.search(r'\brematch(?: onwards?)?$', node.get('title'), re.I)
+                                                or region == 'sinnoh' and node.get('title') == 'Initial battle')))
         else:
             issues['unsupported Pokémon slot'] += 1
             name = ''
@@ -296,7 +298,7 @@ def encounter_rows(table, issues, region):
             explicit_stages = {labels for labels in stages_by_slot if len(labels) == variants}
             if variants > 1 and len(explicit_stages) == 1:
                 stages = list(explicit_stages.pop())
-            if region in ('hoenn', 'sinnoh') and variants > 1 and stages:
+            if region in ('hoenn', 'sinnoh') and variants > 1 and len(stages) != variants and stages:
                 shared_stage = stages[0].lower()
                 ordinals = re.findall(r'\b(?:first|second|third|fourth)\b', shared_stage)
                 if len(ordinals) == variants:

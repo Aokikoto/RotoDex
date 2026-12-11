@@ -48,8 +48,9 @@ test('Sinnoh trainer cards show daily venues and both restaurant opponents',()=>
   assert.deepEqual(pair[0].t.team.map(mon=>[mon.name,mon.level]),[['Wooper',17],['Marill',17]]);
  }
  const platinum=trainerRecords('reporter-kinsey','platinum');
- assert.deepEqual(platinum.map(row=>row.t.team[0].level),[6,22,33,45,51,57]);
- assert.ok(platinum.every(row=>row.t.condition.includes('Fight Area (Sat, Sun)')&&row.t.extraSources.length===2));
+ assert.deepEqual(platinum.map(row=>row.t.team[0].level),[22,33,45,51,57]);
+ assert.ok(platinum.every(row=>row.t.condition.includes('Fight Area (Sat, Sun)')&&
+  row.t.extraSources.some(url=>url.startsWith('https://wiki.pokemonwiki.com/'))));
  for(const game of ['diamond','pearl','platinum','brilliant-diamond','shining-pearl']){
   const ismael=trainerRecords('artist-ismael',game);
   assert.equal(ismael.length,1);

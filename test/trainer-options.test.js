@@ -487,12 +487,52 @@ test('weekday selection updates the documented Pokémon Center location',async()
  let card=await chooseTrainerOption(await browseTrainer('reporter-kinsey'),'Choose a game','bundle-platinum');
  assert.match(headline(card),/Jubilife City Pokémon Center/);
  card=await chooseTrainerOption(card,'Choose a day','saturday');
- assert.match(headline(card),/Fight Area Pokémon Center.*\*\*Battle\*\*/s);
+ assert.match(headline(card),/Fight Area Pokémon Center.*\*\*First Battle\*\*/s);
  assert.match(headline(card),/key=fight-area/);
+ assert.match(JSON.stringify(card.components),/Drifloon • Lv\. 22/);
  const raised=await chooseTrainerOption(card,'Choose a battle','2');
  assert.match(headline(raised),/Fight Area Pokémon Center/);
- assert.match(JSON.stringify(raised.components),/Drifloon • Lv\. 22/);
+ assert.match(JSON.stringify(raised.components),/Drifloon • Lv\. 33/);
  assert.equal(trainerMenu(raised,'Choose a mode'),undefined);
+});
+
+test('Platinum Pokémon Center cards start at the first playable party and show each story milestone',()=>{
+ for(const [key,levels] of [
+  ['guitarist-arturo',[23,35,47,53,59]],
+  ['poke-kid-ariel',[19,31,43,49,55]],
+  ['reporter-kinsey',[22,33,45,51,57]],
+  ['cameraman-tevin',[22,34,45,51,57]],
+  ['idol-grace',[21,32,43,48,53]],
+  ['clown-lee',[23,33,44,50,56]],
+  ['interviewers-roxy-oli',[23,35,47,53,59]],
+ ]){
+  const rows=trainerRecords(key,'platinum');
+  assert.deepEqual(rows.map(row=>Math.max(...row.t.team.map(mon=>mon.level))),levels,key);
+  assert.match(rows[0].t.condition,/After receiving the Vs\. Seeker and Dowsing Machine on Route 207/);
+  assert.match(rows[1].battleLabel,/after Celestic Town/);
+  assert.match(rows[2].battleLabel,/after Spear Pillar/);
+  assert.match(rows[3].battleLabel,/after the Hall of Fame/);
+  assert.match(rows[4].battleLabel,/after catching Heatran/);
+  assert.ok(rows.every(row=>row.t.team.every(mon=>mon.moves.length)));
+ }
+ assert.equal(trainerRecords('interviewers-roxy-oli','platinum')[0].t.dayLocations.Thursday,'Veilstone City');
+ assert.equal(trainerRecords('idol-grace','platinum')[0].t.dayLocations.Wednesday,undefined);
+ assert.equal(trainerRecords('guitarist-arturo','diamond')[0].t.team[0].level,16);
+});
+
+test('Sinnoh route lookups keep same-name facility and Iron Island trainers separate',()=>{
+ for(const game of ['diamond','pearl','platinum']){
+  assert.deepEqual(trainerRecords('youngster-tyler',game).map(row=>row.key),['sinnoh-route-204']);
+  assert.deepEqual(trainerRecords('battle-girl-tyler',game).map(row=>row.key),['iron-island']);
+  assert.equal(trainerRecords('poke-kid-meghan',game).length,1);
+  assert.ok(trainerRecords('poke-kid-meghan',game)[0].t.reward>0);
+ }
+ assert.equal(trainerRecords('skier-madison','diamond').length,3);
+ assert.ok(trainerRecords('madison','diamond').every(row=>row.t.role==='Hiker'));
+ assert.equal(trainerRecords('swimmer-vincent','platinum').length,1);
+ assert.ok(trainerRecords('vincent','platinum').every(row=>row.t.role==='Ninja Boy'));
+ assert.equal(trainerRecords('worker-mason','platinum').length,1);
+ assert.ok(trainerRecords('mason','platinum').every(row=>row.t.role==='Black Belt'));
 });
 
 test('published profiles replace duplicate aliases and exclude opposing-version boss fights',async()=>{

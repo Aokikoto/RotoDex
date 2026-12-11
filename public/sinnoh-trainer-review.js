@@ -222,15 +222,11 @@ const battles=[
  ["diamond pearl platinum","archive:360",40,"Battle","Potential Double Battle with Trenton",0],
  ["diamond pearl platinum","archive:361",43,"First Battle",null,0],
  ["diamond pearl platinum","archive:362",45,"Battle",null,0],
- ["platinum","archive:368",3,"Double Battle","Requires the Vs. Seeker. Eterna City (Mon, Tue, Sat, Sun) • Veilstone City (Wed, Fri).",1],
  ["diamond pearl","archive:368",15,"Daily Double Battle (Thursday)","Available Thursday",0],
- ["platinum","archive:369",13,"Battle","Requires the Vs. Seeker. Jubilife City (Mon, Wed, Thu) • Hearthome City (Tue, Fri) • Fight Area (Sat, Sun).",1],
  ["diamond pearl","archive:369",15,"Daily Battle (Tuesday)","Available Tuesday",0],
  ["diamond pearl platinum","archive:37",28,"First Battle",null,0],
- ["platinum","archive:370",13,"Battle","Requires the Vs. Seeker. Jubilife City (Mon, Wed, Thu) • Hearthome City (Tue, Fri) • Fight Area (Sat, Sun).",1],
  ["diamond pearl","archive:370",15,"Daily Battle (Monday)","Available Monday",0],
  ["diamond pearl","archive:371",15,"Daily Battle (Sunday)","Available Sunday",0],
- ["platinum","archive:371",22,"Battle","Requires the Vs. Seeker. Pastoria City (Mon, Fri) • Oreburgh City (Tue, Thu) • Snowpoint City (Sat, Sun).",1],
  ["diamond pearl platinum","archive:372",12,"Battle","Potential Multi or Double Battle with Kendal",0],
  ["diamond pearl platinum","archive:377",26,"First Battle",null,1],
  ["diamond pearl platinum","archive:378",9,"Battle",null,0],
@@ -252,7 +248,6 @@ const battles=[
  ["diamond pearl platinum","archive:41",29,"First Battle",null,0],
  ["diamond pearl platinum","archive:42",29,"First Battle",null,0],
  ["diamond pearl platinum","archive:43",29,"First Battle",null,0],
- ["platinum","archive:431",0,"Battle","Requires the Vs. Seeker. Canalave City (Mon, Tue) • Pastoria City (Wed, Sat, Sun) • Sunyshore City (Thu, Fri).",1],
  ["diamond pearl","archive:431",15,"Daily Battle (Saturday)","Available Saturday",0],
  ["diamond pearl platinum","archive:44",29,"First Battle",null,0],
  ["diamond pearl platinum","archive:442",32,"First Battle",null,1],
@@ -272,9 +267,7 @@ const battles=[
  ["diamond pearl platinum","archive:459",58,"Battle",null,0],
  ["platinum","archive:46",30,"First Battle",null,1],
  ["diamond pearl","archive:46",30,"First Battle",null,1,[0,2,1]],
- ["platinum","archive:460",1,"Battle","Requires the Vs. Seeker. Celestic Town (Mon, Wed, Fri) • Pastoria City (Tue, Thu) • Hearthome City (Sat, Sun).",1],
  ["diamond pearl","archive:460",15,"Daily Battle (Wednesday)","Available Wednesday",0],
- ["platinum","archive:465",6,"Battle","Requires the Vs. Seeker. Floaroma Town (Mon, Thu) • Solaceon Town (Tue, Fri) • Resort Area (Wed, Sat, Sun).",1],
  ["diamond pearl","archive:465",15,"Daily Battle (Friday)","Available Friday",0],
  ["platinum","archive:47",30,"First Battle",null,1],
  ["diamond pearl","archive:47",30,"First Battle",null,1,[0,2,1]],
@@ -574,46 +567,11 @@ const battles=[
  ["diamond pearl platinum","archive:845",7,"Battle",null,0],
  ["diamond pearl platinum","archive:846",7,"Battle",null,0],
  ["diamond pearl platinum","archive:85",33,"First Battle","Potential Double Battle with Jeremy",1],
- ["platinum","archive:874",13,"Rematch (Lv. 20–22)","Requires the Vs. Seeker. Jubilife City (Mon, Wed, Thu) • Hearthome City (Tue, Fri) • Fight Area (Sat, Sun).",2],
- ["platinum","archive:875",13,"Rematch (Lv. 30–34)","Requires the Vs. Seeker. Jubilife City (Mon, Wed, Thu) • Hearthome City (Tue, Fri) • Fight Area (Sat, Sun).",3],
- ["platinum","archive:876",13,"Rematch (Lv. 42–45)","Requires the Vs. Seeker. Jubilife City (Mon, Wed, Thu) • Hearthome City (Tue, Fri) • Fight Area (Sat, Sun).",4],
- ["platinum","archive:877",0,"Rematch (Lv. 23)","Requires the Vs. Seeker. Canalave City (Mon, Tue) • Pastoria City (Wed, Sat, Sun) • Sunyshore City (Thu, Fri).",2],
- ["platinum","archive:878",0,"Rematch (Lv. 35)","Requires the Vs. Seeker. Canalave City (Mon, Tue) • Pastoria City (Wed, Sat, Sun) • Sunyshore City (Thu, Fri).",3],
- ["platinum","archive:879",0,"Rematch (Lv. 47)","Requires the Vs. Seeker. Canalave City (Mon, Tue) • Pastoria City (Wed, Sat, Sun) • Sunyshore City (Thu, Fri).",4],
  ["diamond pearl platinum","archive:88",33,"First Battle",null,0],
- ["platinum","archive:880",22,"Rematch (Lv. 21)","Requires the Vs. Seeker. Pastoria City (Mon, Fri) • Oreburgh City (Tue, Thu) • Snowpoint City (Sat, Sun).",2],
- ["platinum","archive:881",22,"Rematch (Lv. 32)","Requires the Vs. Seeker. Pastoria City (Mon, Fri) • Oreburgh City (Tue, Thu) • Snowpoint City (Sat, Sun).",3],
- ["platinum","archive:882",22,"Rematch (Lv. 43)","Requires the Vs. Seeker. Pastoria City (Mon, Fri) • Oreburgh City (Tue, Thu) • Snowpoint City (Sat, Sun).",4],
- ["platinum","archive:883",3,"Double Battle Rematch (Lv. 23)","Requires the Vs. Seeker. Eterna City (Mon, Tue, Sat, Sun) • Veilstone City (Wed, Fri).",2],
- ["platinum","archive:884",3,"Double Battle Rematch (Lv. 35)","Requires the Vs. Seeker. Eterna City (Mon, Tue, Sat, Sun) • Veilstone City (Wed, Fri).",3],
- ["platinum","archive:885",3,"Double Battle Rematch (Lv. 47)","Requires the Vs. Seeker. Eterna City (Mon, Tue, Sat, Sun) • Veilstone City (Wed, Fri).",4],
- ["platinum","archive:886",1,"Rematch (Lv. 23)","Requires the Vs. Seeker. Celestic Town (Mon, Wed, Fri) • Pastoria City (Tue, Thu) • Hearthome City (Sat, Sun).",2],
- ["platinum","archive:887",1,"Rematch (Lv. 33)","Requires the Vs. Seeker. Celestic Town (Mon, Wed, Fri) • Pastoria City (Tue, Thu) • Hearthome City (Sat, Sun).",3],
- ["platinum","archive:888",1,"Rematch (Lv. 44)","Requires the Vs. Seeker. Celestic Town (Mon, Wed, Fri) • Pastoria City (Tue, Thu) • Hearthome City (Sat, Sun).",4],
- ["platinum","archive:889",6,"Rematch (Lv. 19)","Requires the Vs. Seeker. Floaroma Town (Mon, Thu) • Solaceon Town (Tue, Fri) • Resort Area (Wed, Sat, Sun).",2],
  ["diamond pearl platinum","archive:89",33,"First Battle",null,0],
- ["platinum","archive:890",6,"Rematch (Lv. 31)","Requires the Vs. Seeker. Floaroma Town (Mon, Thu) • Solaceon Town (Tue, Fri) • Resort Area (Wed, Sat, Sun).",3],
- ["platinum","archive:891",6,"Rematch (Lv. 43)","Requires the Vs. Seeker. Floaroma Town (Mon, Thu) • Solaceon Town (Tue, Fri) • Resort Area (Wed, Sat, Sun).",4],
- ["platinum","archive:894",13,"Rematch (Lv. 22)","Requires the Vs. Seeker. Jubilife City (Mon, Wed, Thu) • Hearthome City (Tue, Fri) • Fight Area (Sat, Sun).",2],
- ["platinum","archive:895",13,"Rematch (Lv. 33)","Requires the Vs. Seeker. Jubilife City (Mon, Wed, Thu) • Hearthome City (Tue, Fri) • Fight Area (Sat, Sun).",3],
- ["platinum","archive:896",13,"Rematch (Lv. 45)","Requires the Vs. Seeker. Jubilife City (Mon, Wed, Thu) • Hearthome City (Tue, Fri) • Fight Area (Sat, Sun).",4],
  ["diamond pearl platinum","archive:90",33,"First Battle",null,0],
- ["platinum","archive:906",13,"Rematch (Lv. 48–51)","Requires the Vs. Seeker. Jubilife City (Mon, Wed, Thu) • Hearthome City (Tue, Fri) • Fight Area (Sat, Sun).",5],
- ["platinum","archive:907",0,"Rematch (Lv. 53)","Requires the Vs. Seeker. Canalave City (Mon, Tue) • Pastoria City (Wed, Sat, Sun) • Sunyshore City (Thu, Fri).",5],
- ["platinum","archive:908",22,"Rematch (Lv. 48)","Requires the Vs. Seeker. Pastoria City (Mon, Fri) • Oreburgh City (Tue, Thu) • Snowpoint City (Sat, Sun).",5],
- ["platinum","archive:909",3,"Double Battle Rematch (Lv. 53)","Requires the Vs. Seeker. Eterna City (Mon, Tue, Sat, Sun) • Veilstone City (Wed, Fri).",5],
  ["diamond pearl platinum","archive:91",33,"First Battle",null,0],
- ["platinum","archive:910",1,"Rematch (Lv. 50)","Requires the Vs. Seeker. Celestic Town (Mon, Wed, Fri) • Pastoria City (Tue, Thu) • Hearthome City (Sat, Sun).",5],
- ["platinum","archive:911",6,"Rematch (Lv. 49)","Requires the Vs. Seeker. Floaroma Town (Mon, Thu) • Solaceon Town (Tue, Fri) • Resort Area (Wed, Sat, Sun).",5],
- ["platinum","archive:912",13,"Rematch (Lv. 51)","Requires the Vs. Seeker. Jubilife City (Mon, Wed, Thu) • Hearthome City (Tue, Fri) • Fight Area (Sat, Sun).",5],
- ["platinum","archive:914",13,"Rematch (Lv. 54–57)","Requires the Vs. Seeker. Jubilife City (Mon, Wed, Thu) • Hearthome City (Tue, Fri) • Fight Area (Sat, Sun).",6],
- ["platinum","archive:915",0,"Rematch (Lv. 59)","Requires the Vs. Seeker. Canalave City (Mon, Tue) • Pastoria City (Wed, Sat, Sun) • Sunyshore City (Thu, Fri).",6],
- ["platinum","archive:916",22,"Rematch (Lv. 53)","Requires the Vs. Seeker. Pastoria City (Mon, Fri) • Oreburgh City (Tue, Thu) • Snowpoint City (Sat, Sun).",6],
- ["platinum","archive:917",3,"Double Battle Rematch (Lv. 59)","Requires the Vs. Seeker. Eterna City (Mon, Tue, Sat, Sun) • Veilstone City (Wed, Fri).",6],
- ["platinum","archive:918",1,"Rematch (Lv. 56)","Requires the Vs. Seeker. Celestic Town (Mon, Wed, Fri) • Pastoria City (Tue, Thu) • Hearthome City (Sat, Sun).",6],
- ["platinum","archive:919",6,"Rematch (Lv. 55)","Requires the Vs. Seeker. Floaroma Town (Mon, Thu) • Solaceon Town (Tue, Fri) • Resort Area (Wed, Sat, Sun).",6],
  ["diamond pearl platinum","archive:92",33,"First Battle",null,0],
- ["platinum","archive:920",13,"Rematch (Lv. 57)","Requires the Vs. Seeker. Jubilife City (Mon, Wed, Thu) • Hearthome City (Tue, Fri) • Fight Area (Sat, Sun).",6],
  ["diamond pearl","archive:93",33,"First Battle",null,0],
  ["platinum","archive:93",33,"First Battle",null,0,[0,1,3,2]],
  ["diamond pearl platinum","archive:94",33,"First Battle",null,1],
@@ -1128,6 +1086,43 @@ for(const [editions,id,venue,kind,condition,order,partyOrder,partner] of battles
 const keyed=groups=>new Set(groups.flatMap(([editions,...ids])=>editions.split(' ').flatMap(game=>ids.map(id=>game+'|'+id))));
 const placeholders=keyed(excludedArchive),redundant=keyed(redundantReferences);
 
+const centerTrainerGuide='https://wiki.pokemonwiki.com/wiki/ポケモンセンターで戦えるトレーナー';
+const centerProgression=[
+ ['First Battle','After receiving the Vs. Seeker and Dowsing Machine on Route 207.'],
+ ['Rematch (after Celestic Town)','After clearing the Celestic Town story.'],
+ ['Rematch (after Spear Pillar)','After the Distortion World opens at Spear Pillar.'],
+ ['Rematch (after the Hall of Fame)','After entering the Hall of Fame.'],
+ ['Rematch (after catching Heatran)','After clearing the Stark Mountain story and catching Heatran.'],
+];
+const centerTrainers=[
+ [3,'Eterna City (Mon, Tue, Sat, Sun) • Veilstone City (Wed, Thu, Fri)',368,883,884,885,909,917],
+ [13,'Jubilife City (Mon, Wed, Thu) • Hearthome City (Tue, Fri) • Fight Area (Sat, Sun)',369,874,875,876,906,914],
+ [13,'Jubilife City (Mon, Wed, Thu) • Hearthome City (Tue, Fri) • Fight Area (Sat, Sun)',370,894,895,896,912,920],
+ [22,'Pastoria City (Mon, Fri) • Oreburgh City (Tue, Thu) • Snowpoint City (Sat, Sun)',371,880,881,882,908,916],
+ [0,'Canalave City (Mon, Tue) • Pastoria City (Wed, Sat, Sun) • Sunyshore City (Thu, Fri)',431,877,878,879,907,915],
+ [1,'Celestic Town (Mon, Wed, Fri) • Pastoria City (Tue, Thu) • Hearthome City (Sat, Sun)',460,886,887,888,910,918],
+ [6,'Floaroma Town (Mon, Thu) • Solaceon Town (Tue, Fri) • Resort Area (Wed, Sat, Sun)',465,889,890,891,911,919],
+];
+const tevinMagnetonMoves=['Screech','Discharge','Mirror Shot','Magnet Rise'];
+const centerCorrections={
+ 874:{reward:640},
+ 896:{moves:[['Swallow','Ominous Wind','Baton Pass','Shadow Ball']]},
+ 914:{moves:[tevinMagnetonMoves,tevinMagnetonMoves]},
+};
+for(const [venue,schedule,unused,...stages] of centerTrainers){
+ placeholders.add('platinum|'+unused);
+ const [key,area,path]=venues[venue];
+ const sources=['https://bulbapedia.bulbagarden.net/wiki/'+path,'https://www.serebii.net/platinum/centrebattles.shtml',centerTrainerGuide];
+ if(unused===368)sources.push('https://wiki.pokemonwiki.com/wiki/トバリシティ');
+ for(const [index,id] of stages.entries()){
+  const [label,condition]=centerProgression[index];
+  const kind=unused===368?(index===0?'First Double Battle':'Double Battle '+label):label;
+  encounters.set('platinum|archive:'+id,{key,area,kind,order:index+1,encounterLocation:area,referenceArea:key,
+   condition:'Requires the Vs. Seeker. '+schedule+'. One battle per trainer per day. '+condition,verified:true,sources,
+   ...centerCorrections[id]});
+ }
+}
+
 function reviewedPlatinumBattle(id,key,area,kind,order,article,condition=null,partner=null){
  encounters.set('platinum|archive:'+id,{
   key,area,kind,order,condition,partner,encounterLocation:area,referenceArea:key,verified:true,
@@ -1294,6 +1289,37 @@ for(const [game,...ids] of [
  ["platinum","74f06fbb39825959","90794686d42080fb","eae625ccc22f19da"],
 ])for(const id of ids)redundant.add(game+'|'+id);
 
+// The title and venue in each published table identify the same opponent across these records.
+// Full titles keep same-name route and facility opponents separate.
+const trainerIdentities=new Map();
+for(const [games,lookup,archiveIds,referenceIds] of [
+ ['diamond pearl platinum','camper-jacob',[16],['f8bc5d49d5b5debe','358515ff35cb55cf']],
+ ['diamond pearl','camper-anthony',[34],['00c5ec88b3a27a69']],
+ ['diamond pearl','ace-trainer-ernest',[66],['86ee5d766abb9ee7']],
+ ['diamond pearl','skier-madison',[145,757,758],[]],
+ ['diamond pearl platinum','ace-trainer-shannon',[171,668],['12c97f77bc6afdde','bfae6e461fcafee3']],
+ ['diamond pearl platinum','aroma-lady-jenna',[259],['6fc65c89f25ab93b','4ed8bd8432f6dd58']],
+ ['diamond pearl platinum','poke-kid-meghan',[331],['ef522855df2a03a2','8767c17ff098b07c']],
+ ['diamond pearl platinum','youngster-tyler',[10],['3c0f402c1b5f350a','a5ca9c1d098423bc']],
+ ['diamond pearl platinum','battle-girl-tyler',[372],['7c1bb3d46155c64e','ed752e24116ff6e2']],
+ ['diamond pearl platinum','ace-trainer-arthur',[390],['b4b3bb959db5c68b','c6ef6fdbfb27a961']],
+ ['diamond pearl platinum','fisherman-walter',[401],['d01d7790bde2e2ab','9dbff10363f47d59']],
+ ['platinum','aroma-lady-elizabeth',[21,627,628,629],['c10a964526c56da1']],
+ ['platinum','artist-william',[45,630,631,632],['6c6f572bafff06dc']],
+ ['platinum','ace-trainer-dalton',[140,648],['c8c32a989c3bcc91','92cd4f7b43d14ebd']],
+ ['platinum','swimmer-vincent',[161],['b0c9b0790c8d2d09']],
+ ['platinum','worker-mason',[196],[]],
+ ['platinum','ace-trainer-henry',[225],['6bddc3fb054c7995']],
+ ['platinum','veteran-edgar',[228],['4d3325cd7d70b705']],
+ ['platinum','collector-brady',[273],['0ff614160d66c4e2']],
+]){
+ for(const game of games.split(' ')){
+  for(const id of archiveIds)trainerIdentities.set(game+'|archive:'+id,lookup);
+  for(const id of referenceIds)trainerIdentities.set(game+'|reference:'+id,lookup);
+ }
+}
+
+export const sinnohTrainerIdentity=(game,id)=>trainerIdentities.get(game+'|'+id);
 export const sinnohTrainerReview=(game,id)=>encounters.get(game+'|'+id);
 export const excludedSinnohArchive=(game,id)=>placeholders.has(game+'|'+id);
 export const retiredSinnohReference=(game,id)=>redundant.has(game+'|'+id);

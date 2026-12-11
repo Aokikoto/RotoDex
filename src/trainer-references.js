@@ -13,7 +13,7 @@ import {hoennReferenceEdition,hoennTrainerReview,retiredHoennReference,supersede
 import {isHoennGruntAlias} from '../public/sourced-hoenn-grunts.js';
 import {retiredHoennFrontierReference} from '../public/hoenn-frontier-brains.js';
 import {hoennNamedTrainerKey} from './hoenn-trainer-identities.js';
-import {retiredSinnohReference,sinnohTrainerReview} from '../public/sinnoh-trainer-review.js';
+import {retiredSinnohReference,sinnohTrainerIdentity,sinnohTrainerReview} from '../public/sinnoh-trainer-review.js';
 import {retiredUnovaReference} from '../public/unova-trainer-review.js';
 import {retiredKalosReference} from '../public/kalos-trainer-review.js';
 import {retiredAlolaReference} from '../public/alola-trainer-review.js';
@@ -144,7 +144,7 @@ function trainerReferenceIndex(){
    rowsByEdition.get(edition).push(row);
    if(!choicesByEdition.has(edition))choicesByEdition.set(edition,new Map());
    const names=choicesByEdition.get(edition);
-   const publishedIdentity=kantoTrainerVenue(edition,'reference:'+entry[0])?.lookup??hoennPlace?.lookup??
+   const publishedIdentity=kantoTrainerVenue(edition,'reference:'+entry[0])?.lookup??sinnohTrainerIdentity(edition,'reference:'+entry[0])??hoennPlace?.lookup??
     hoennNamedTrainerKey(edition,hoennPlace?.area??area,hoennPlace?.alias??titledTrainer(name,role));
    const aliases=new Set(publishedIdentity?[publishedIdentity]:[referenceLookupKey(name,role),lookupKey(titledTrainer(name,role))]);
    if(name==='GAME FREAK Morimoto')aliases.add('morimoto');
@@ -181,7 +181,7 @@ function trainerReferenceIndex(){
 export function referenceTrainerNames(game){
  return [...new Set((trainerReferenceIndex().rowsByEdition.get(game)??[]).map(([id,,name,role,area])=>{
   const hoenn=hoennTrainerReview(game,'reference:'+id);
-  return kantoTrainerVenue(game,'reference:'+id)?.lookup??hoenn?.lookup??
+  return kantoTrainerVenue(game,'reference:'+id)?.lookup??sinnohTrainerIdentity(game,'reference:'+id)??hoenn?.lookup??
    hoennNamedTrainerKey(game,hoenn?.area??area,hoenn?.alias??titledTrainer(name,role))??referenceLookupKey(hoenn?.alias??name,role);
  }))];
 }

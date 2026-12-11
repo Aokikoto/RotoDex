@@ -33,7 +33,7 @@ import {johtoTrainerReview,retiredJohtoArchive} from '../public/johto-trainer-re
 import {hoennTrainerReview} from '../public/hoenn-trainer-review.js';
 import {isHoennGruntAlias} from '../public/sourced-hoenn-grunts.js';
 import {hoennNamedTrainerKey} from './hoenn-trainer-identities.js';
-import {excludedSinnohArchive,sinnohTrainerReview} from '../public/sinnoh-trainer-review.js';
+import {excludedSinnohArchive,sinnohTrainerIdentity,sinnohTrainerReview} from '../public/sinnoh-trainer-review.js';
 import {excludedUnovaArchive,unovaTrainerReview} from '../public/unova-trainer-review.js';
 import {trainerWeekdayLocations} from './discord-trainer-conditions.js';
 const sinnohParties=new Map([['diamond_pearl',new Map(diamond_pearl.map(row=>[row[7],row[6]]))],
@@ -74,9 +74,10 @@ function legacyTrainerIndex(){
    if((hoenn||sinnoh)&&row[3]&&row[1].startsWith(row[3]+' '))keys.push(slug(row[1].slice(row[3].length+1)));
    if(unova?.alias)keys.push(slug(unova.alias.normalize('NFKD').replace(/\p{M}/gu,'')));
    const hoennLookup=hoenn?.lookup??hoennNamedTrainerKey(game,hoenn?.area,hoenn?.alias??row[1]);
-   const publishedIdentity=kantoTrainerVenue(game,'archive:'+file+':'+row[7])?.lookup??hoennLookup;
+   const sinnohLookup=sinnohTrainerIdentity(game,'archive:'+row[7]);
+   const publishedIdentity=kantoTrainerVenue(game,'archive:'+file+':'+row[7])?.lookup??sinnohLookup??hoennLookup;
    for(const key of publishedIdentity?[publishedIdentity]:new Set(keys.map(trainerClassKey))){
-    const list=names.get(key)||[];list.push({file,row,kanto,frlgBlue,hoennLookup});names.set(key,list);
+    const list=names.get(key)||[];list.push({file,row,kanto,frlgBlue,hoennLookup,sinnohLookup});names.set(key,list);
    }
   }
  }
@@ -129,7 +130,7 @@ export function archiveNames(game){
   return supportsVersion(record,game)&&(!record.frlgBlue||name==='blue')&&
    (!record.kanto?.[3]||name===record.row[0]||name===slug(record.kanto[3]))&&
    (!unovaTrainerReview(game,record.file+':'+record.row[7])?.alias||name===rawKey)&&
-   (!(hoenn||sinnohTrainerReview(game,battle))||name===(record.hoennLookup??rawKey));
+   (!(hoenn||sinnohTrainerReview(game,battle))||name===(record.sinnohLookup??record.hoennLookup??rawKey));
  }));
 }
 export function archiveTrainerTitle(name,game){
