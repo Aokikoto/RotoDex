@@ -70,7 +70,7 @@ function legacyTrainerIndex(){
    if((file==='diamond_pearl'||file==='platinum')&&row[0]==='galactic-grunt')keys.push('team-galactic-grunt');
    if((hoenn||sinnoh)&&row[3]&&row[1].startsWith(row[3]+' '))keys.push(slug(row[1].slice(row[3].length+1)));
    if(unova?.alias)keys.push(slug(unova.alias.normalize('NFKD').replace(/\p{M}/gu,'')));
-   const publishedIdentity=kantoTrainerVenue(game,'archive:'+file+':'+row[7])?.lookup;
+   const publishedIdentity=kantoTrainerVenue(game,'archive:'+file+':'+row[7])?.lookup??hoenn?.lookup;
    for(const key of publishedIdentity?[publishedIdentity]:new Set(keys.map(trainerClassKey))){
     const list=names.get(key)||[];list.push({file,row,kanto,frlgBlue});names.set(key,list);
    }
@@ -118,10 +118,15 @@ function supportsVersion({file,row},game) {
 export function archiveNames(game){
  const records=legacyTrainerIndex().index.get(game);
  if(!records)return [];
- return [...records.keys()].filter(name=>records.get(name).some(record=>supportsVersion(record,game)&&
-  (!record.frlgBlue||name==='blue')&&(!record.kanto?.[3]||name===record.row[0]||name===slug(record.kanto[3]))&&
-  (!unovaTrainerReview(game,record.file+':'+record.row[7])?.alias||name===trainerClassKey(record.row[0]))&&
-  (!(hoennTrainerReview(game,'archive:'+record.row[7])||sinnohTrainerReview(game,'archive:'+record.row[7]))||name===trainerClassKey(record.row[0]))));
+ return [...records.keys()].filter(name=>records.get(name).some(record=>{
+  const rawKey=trainerClassKey(record.row[0]);
+  const battle='archive:'+record.row[7];
+  const hoenn=hoennTrainerReview(game,battle);
+  return supportsVersion(record,game)&&(!record.frlgBlue||name==='blue')&&
+   (!record.kanto?.[3]||name===record.row[0]||name===slug(record.kanto[3]))&&
+   (!unovaTrainerReview(game,record.file+':'+record.row[7])?.alias||name===rawKey)&&
+   (!(hoenn||sinnohTrainerReview(game,battle))||name===(hoenn?.lookup??rawKey));
+ }));
 }
 export function archiveTrainerTitle(name,game){
  const records=archiveLookup(name,game).filter(record=>supportsVersion(record,game));

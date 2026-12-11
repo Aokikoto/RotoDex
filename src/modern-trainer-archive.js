@@ -55,7 +55,8 @@ function indexTrainers(edition){
   if(!index.has(edition))index.set(edition,new Map());
   if(!canonical.has(edition))canonical.set(edition,new Set());
   const map=index.get(edition);
-  const review=hoennTrainerReview(game,'modern:'+row[7])??kalosTrainerReview(game,row[7])??alolaTrainerReview(game,row[7])??galarTrainerReview(game,row[7]);
+  const hoenn=hoennTrainerReview(game,'modern:'+row[7]);
+  const review=hoenn??kalosTrainerReview(game,row[7])??alolaTrainerReview(game,row[7])??galarTrainerReview(game,row[7]);
   const original=row[4]?row[0]:slug(row[2]);
   const key=identity?slug(identity[0]):review?.lookup??original;
   if(!identity&&paldeaTrainerIdentities[game]&&internalPaldea(row)){
@@ -63,9 +64,9 @@ function indexTrainers(edition){
    unlisted.get(edition).add(key);
   }else canonical.get(edition).add(key);
   if(identity)identityCounts.set(edition,(identityCounts.get(edition)??0)+1);
-  const aliases=new Set([key,original,row[0],...(review?.aliases??[])]);
+  const aliases=new Set(hoenn?.lookup?[key]:[key,original,row[0],...(review?.aliases??[])]);
   if(identity)aliases.add(slug(titledTrainer(identity[0],identity[1])));
-  if(review?.alias)aliases.add(slug(review.alias));
+  if(review?.alias&&!hoenn?.lookup)aliases.add(slug(review.alias));
   for(const alias of aliases){if(!alias||alias.length>79)continue;const list=map.get(alias)||[];list.push(row);map.set(alias,list);}
  }
  indexed.add(game);

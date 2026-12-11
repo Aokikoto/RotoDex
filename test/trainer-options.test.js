@@ -126,6 +126,31 @@ test('Kanto route trainers have separate lookups from other characters with the 
  assert.match(milo.t.condition,/three Poké Balls/);
 });
 
+test('Hoenn keeps Trainer identities, Gym venues and published rematch stages by game',async()=>{
+ const lookups=name=>choices([],'name',name).map(choice=>choice.value);
+ assert.ok(lookups('flint').includes('camper-terrell'));
+ assert.deepEqual(lookups('karen').filter(key=>key.includes('school')),['school-kid-karen']);
+ const bundles=['bundle-rs','bundle-emerald','bundle-oras'];
+ for(const [index,bundle] of bundles.entries()){
+  const [camper]=trainerRecords('camper-terrell',bundle);
+  const [olivia]=trainerRecords('beauty-olivia-hoenn',bundle);
+  const karen=trainerRecords('school-kid-karen',bundle);
+  assert.equal(camper.t.name,index===1?'Camper Flint':'Camper Terrell');
+  assert.equal(camper.t.encounterLocation,'Fortree Gym');
+  assert.equal(olivia.t.encounterLocation,'Sootopolis Gym');
+  assert.equal(karen.length,5);
+  assert.ok(karen.every(row=>row.key==='hoenn-route-116'));
+  for(const name of ['flint','olivia','karen'])assert.deepEqual(trainerRecords(name,bundle),[]);
+ }
+ assert.match(trainerRecords('camper-flint','emerald')[0].t.condition,/Double Battle with Edwardo/);
+ assert.equal(trainerRecords('picnicker-ashley','emerald').length,1);
+ const rematches=trainerRecords('juan','emerald');
+ assert.equal(rematches.length,5);
+ assert.ok(rematches.slice(1).every(row=>row.battleLabel.includes('Double Battle Rematch — Sootopolis Gym')));
+ const karen=await browseTrainer('schoolkid-karen');
+ assert.deepEqual(trainerMenu(karen,'Choose a game').options.map(option=>option.value),bundles);
+});
+
 test('Ruby and Sapphire rival lookups combine old aliases and group the playable battles',async()=>{
  const suggest=name=>choices([],'name',name).filter(option=>['brendan','may','wally'].includes(option.value)||/^3 /.test(option.name));
  for(const name of ['brendan','may','wally']){

@@ -1256,6 +1256,72 @@ for(const [editions,id,venue,alias,kind,condition,order,partyOrder,moves] of bat
 const hoennRemakes=['omega-ruby','alpha-sapphire'];
 const wiki='https://bulbapedia.bulbagarden.net/wiki/';
 const pokeEarth='https://www.serebii.net/pokearth/hoenn/';
+
+const gymVenues=[
+ ['fortree-city','Fortree Gym',[
+  ['ruby sapphire','archive',[
+   ['401','a21262434e3aa684'],['655','5a955a2011240c3b'],['654','f5252008b053e060',null,'camper-terrell'],
+   ['404','0eaf78d50a158d0a'],['270','292d6b8b79c6da2c',null,null,1],
+  ]],
+  ['emerald','archive',[
+   ['402','61b9b176c38440af'],['401','86c701fe03b33003','Ashley'],['655','006d63ed7c3b5335','Jared','picnicker-ashley'],
+   ['654','8c370835cf5437ff','Edwardo','camper-terrell'],['404','9fa696d64dfc566c','Flint'],['803','9b03d7786ef7daef'],
+   ['270','ad7fc807486710fc',null,null,1],['790','bd68cce0bb30ea8f',null,null,2],['791','660a12c1abc9af53',null,null,3],
+   ['792','3d765c774a6acd07',null,null,4],['793','1466e9b6c5d9ae29',null,null,5],
+  ]],
+  ['omega-ruby alpha-sapphire','modern',[
+   ['115','de4d8aa27f343819'],['517','2afae25291921e9d'],['516','d640eb0ce9cfc1b6',null,'camper-terrell'],
+   ['118','eab6fc98801b5321'],['730','e6168c3c8ffb77a1'],
+  ]],
+ ]],
+ ['sootopolis-city','Sootopolis Gym',[
+  ['ruby sapphire','archive',[
+   ['128','c7e458009262d97b'],['613','2f99b560fee79630'],['129','4562fca812e07b02'],['118','fb31524278195ebd'],
+   ['130','69b50a545121628c',null,'beauty-olivia-hoenn'],['614','875b151993ba6b7f'],['131','f00d3b69329428b1'],
+   ['301','c3983fcd0b40298a'],['272','c6485e628ca6049e',null,null,1],
+  ]],
+  ['emerald','archive',[
+   ['128','70765283100f1772'],['613','f4b7596770b4005e'],['115','b4d6ad1670c5fc62','Annika'],['502','70fde11e8b7b339e','Daphne'],
+   ['131','f46c01295d849ad3','Crissy'],['614','8cdf8825bb59c923','Tiffany'],['301','86b521e641664094','Olivia'],
+   ['130','79fdfd4c633a59ef','Bethany','beauty-olivia-hoenn'],['118',null,'Bridget'],['129','5e8388dd7f806d3b','Brianna'],
+   ['272','5f9d751b692f8acb',null,null,1],['798','59b031957266e9f5',null,null,2],['799','554745d9d85c3bdf',null,null,3],
+   ['800','91551ada211bff94',null,null,4],['801','0af1c3912c0f6e95',null,null,5],
+  ]],
+  ['omega-ruby alpha-sapphire','modern',[
+   ['647','558f3f49b6dc55d9'],['342','c29d8a50d7d4a190'],['594','d6d3be9ff51bb225',null,'beauty-olivia-hoenn'],
+   ['646','bf7a0791b485e3a8'],['338','c96ad061220ffe0f'],['339','32aa5e8da4ca4bc9'],
+   ['340','c8bb5920d4c02c9f'],['341','40c40a9e551c4f31'],
+  ]],
+ ]],
+];
+const gymBattleKinds=['Gym Trainer Battle','Gym Battle','First Double Battle Rematch','Second Double Battle Rematch',
+ 'Third Double Battle Rematch','Fourth Double Battle Rematch'];
+for(const [key,area,editions] of gymVenues)for(const [games,format,rows] of editions){
+ const sources=[wiki+area.replace(' ','_')+'#Trainers'];
+ for(const game of games.split(' '))for(const [id,reference,partner,lookup,order=0] of rows){
+  const encounter={key,area,encounterLocation:area,referenceArea:key,lookup,order,kind:gymBattleKinds[order],
+   condition:partner?`Potential Double Battle with ${partner}.`:null,sources,verified:true,sharedBattle:`hoenn:${key}:${id}`};
+  reviewed.set(`${game}|${format}:${id}`,encounter);
+  if(reference)reviewed.set(`${game}|reference:${reference}`,encounter);
+ }
+}
+
+const karenKey='school-kid-karen';
+const setKarenLookup=(game,id)=>{
+ const key=game+'|'+id;
+ reviewed.set(key,{...reviewed.get(key),lookup:karenKey});
+};
+for(const game of ['ruby','sapphire','emerald'])for(const id of [280,282,283,284,285])setKarenLookup(game,'archive:'+id);
+for(const game of ['ruby','sapphire'])for(const ref of ['1ede2fa13cf26a04','df0ca25e997a2b49','21fc58a342ff2815','e9e39bf5f7443088']){
+ setKarenLookup(game,'reference:'+ref);
+}
+for(const game of hoennRemakes){
+ for(const id of [19,417,418,419,420])setKarenLookup(game,'modern:'+id);
+ for(const ref of ['e36383b03c35b6c3','800e007a939a29dc','872117db6c1282bc','791305ebf52dd0cf','47def4d432c1f703']){
+  setKarenLookup(game,'reference:'+ref);
+ }
+}
+
 const battleResortTeams=[
  ['Aroma Lady Carnation','lower',[711,924,925,926,927,928,929]],
  ['Rich Boy Antoin','lower',[702,703,704,705,706,707,708]],

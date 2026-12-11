@@ -135,13 +135,13 @@ function trainerReferenceIndex(){
    rowsByEdition.get(edition).push(row);
    if(!choicesByEdition.has(edition))choicesByEdition.set(edition,new Map());
    const names=choicesByEdition.get(edition);
-   const publishedIdentity=kantoTrainerVenue(edition,'reference:'+entry[0])?.lookup;
+   const publishedIdentity=kantoTrainerVenue(edition,'reference:'+entry[0])?.lookup??hoennPlace?.lookup;
    const aliases=new Set(publishedIdentity?[publishedIdentity]:[referenceLookupKey(name,role),lookupKey(titledTrainer(name,role))]);
    if(name==='GAME FREAK Morimoto')aliases.add('morimoto');
    const hoennAlias=hoennPlace?.alias;
    const wrongHoennFaction=hoennAlias&&name.replace(/s$/,'')!==hoennAlias;
-   if(wrongHoennFaction)aliases.clear();
-   if(hoennAlias)aliases.add(lookupKey(hoennAlias));
+   if(wrongHoennFaction&&!publishedIdentity)aliases.clear();
+   if(hoennAlias&&!publishedIdentity)aliases.add(lookupKey(hoennAlias));
    if(['diamond','pearl','platinum'].includes(edition)&&name==='Galactic Grunt')aliases.add('team-galactic-grunt');
    if(/(?:^|-)\b(?:scarlet|violet)$/.test(edition)){
     aliases.add(trainerLookupKey(name));
@@ -169,8 +169,10 @@ function trainerReferenceIndex(){
 }
 
 export function referenceTrainerNames(game){
- return [...new Set((trainerReferenceIndex().rowsByEdition.get(game)??[]).map(([id,,name,role])=>
-  kantoTrainerVenue(game,'reference:'+id)?.lookup??referenceLookupKey(hoennTrainerReview(game,'reference:'+id)?.alias??name,role)))];
+ return [...new Set((trainerReferenceIndex().rowsByEdition.get(game)??[]).map(([id,,name,role])=>{
+  const hoenn=hoennTrainerReview(game,'reference:'+id);
+  return kantoTrainerVenue(game,'reference:'+id)?.lookup??hoenn?.lookup??referenceLookupKey(hoenn?.alias??name,role);
+ }))];
 }
 
 export function referenceTrainerTitle(name,game){
