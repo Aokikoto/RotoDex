@@ -65,6 +65,7 @@ const superseded=[
  // The special Yellow Rocket encounter belongs to Jessie & James on 7F.
  ["yellow","f593c01eab228561","f436e1cccaac981c","d03b3c13f92b4125"],
  ["heartgold soulsilver","947c5874fe40c141"], // Cerulean Gym identifies Parker as a Sailor in the remakes.
+ ["heartgold soulsilver","ede1e32fb2f2a859","51244f8be4e9bd46"], // Heidi's single Route 9 battle.
  ["gold silver crystal","44aa611b27c75cb5","5415489cfc018082","6590a8711e472999","ad7188ec4917f3aa","66474352ef8b90c4","3e2a05b05a7c28f1",
   "6a9f3ee85e476775","474241c672bc0bc2","f33ee603a0e883d0","72efffe3873d7190","f4a77e97de1d1132","631d571c460593f5",
   "bf2e50655a8ef653","fef80b4e8319d7a5","f9e3f26be79f0a35","e1967cf361005739","0ac5a9ff1923cb86","e29d75c36b442d3f",
@@ -347,6 +348,14 @@ for(const [editions,route,lookup,reward,condition,battles] of routeTrainerIdenti
   sources:[`https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_${route}#Trainers`]};
  for(const game of editions.split(' '))for(const battle of battles)venuesByBattle.set(game+'|'+battle,encounter);
 }
+
+for(const game of ['heartgold','soulsilver'])venuesByBattle.set(game+'|archive:heartgold_soulsilver:332',{
+ key:'kanto-route-9',area:'Kanto Route 9',encounterLocation:'Kanto Route 9',verified:true,
+ publishedSource:'https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_9#Generation_IV_2',
+ sources:['https://wiki.52poke.com/wiki/９号道路（关都）#训练家','https://www.pokepedia.fr/Route_9_(Kanto)#Quatrième_génération_2',
+  'https://www.serebii.net/pokearth/kanto/4th/route9.shtml'],
+ reward:688,abilities:['Leaf Guard','Leaf Guard'],
+});
 
 const janineGym={key:'fuchsia-city',area:'Fuchsia Gym',encounterLocation:'Fuchsia Gym',referenceArea:'fuchsia-city',verified:true,
  sources:['https://bulbapedia.bulbagarden.net/wiki/Fuchsia_Gym#Trainers','https://wiki.pokemonwiki.com/wiki/アンズ']};

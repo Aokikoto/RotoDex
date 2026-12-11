@@ -17,6 +17,14 @@ const persianLearnset=wiki+'Persian_(Pokémon)/Generation_III_learnset';
 const unovaJeremy=wiki+'Chargestone_Cave#Trainers';
 const hoennDrew=wiki+'Hoenn_Route_111#Trainers';
 const sinnohDrew=wiki+'Hearthome_Gym#Trainers';
+const gravelerLearnset=wiki+'Graveler_(Pokémon)/Generation_III_learnset';
+const magnetonLearnset=wiki+'Magneton_(Pokémon)/Generation_III_learnset';
+const seakingLearnset=wiki+'Seaking_(Pokémon)/Generation_III_learnset';
+const route9Heidi=wiki+'Kanto_Route_9#Generation_IV_2';
+const hoennHeidi=wiki+'Hoenn_Route_111#Trainers';
+const hoennAndrew=wiki+'Hoenn_Route_103#Trainers';
+const sinnohAndrew=wiki+'Sinnoh_Route_205#Trainers';
+const unovaAndrew=wiki+'Unova_Route_4#Trainers';
 const nuggetGuide=wiki+'Walkthrough:Pok%C3%A9mon_FireRed_and_LeafGreen/Part_5#Nugget_Bridge';
 const harden=['Harden'];
 const beedrillMoves=['Fury Attack','Focus Energy'];
@@ -34,6 +42,15 @@ const secondChampion={...thirdChampion,kind:'Second Rematch',order:3};
 const fuchsiaRematch={...secondFuchsia,kind:'Vs. Seeker Rematch',order:2};
 const firstDouble={...initial,kind:'First Double Battle'};
 const doubleFuchsia={...fuchsiaRematch,kind:'Double Battle Rematch'};
+const firstFuchsia={...fuchsiaRematch,kind:'First Rematch'};
+const secondSapphire={...thirdSapphire,kind:'Second Rematch',order:3};
+const firstDoubleFuchsia={...doubleFuchsia,kind:'First Double Battle Rematch'};
+const doubleSapphire={...secondSapphire,kind:'Second Double Battle Rematch'};
+const northTunnel='Northern segment, on the Route 9 side of Rock Tunnel.';
+const southTunnel='Southern segment, on the Lavender Town side of Rock Tunnel.';
+const powerPlantShore='Use Surf to reach the shore southwest of the Power Plant.';
+const northSnorlax='North of the sleeping Snorlax, on the Lavender Town side.';
+const southSnorlax='South of the sleeping Snorlax, on the Route 13 side.';
 const nuggetBridge={kind:'Nugget Bridge Battle',condition:'Defeat the five Trainers on the bridge, then speak to the man at the north end. He gives you a Nugget and battles when you decline to join Team Rocket.'};
 
 // English area order, with abilities and moves from the corresponding Chinese party tables.
@@ -128,6 +145,52 @@ const routes=[
    [638,'5963954d9007f32d',['Intimidate','Blaze'],secondFuchsia],
    [639,'a5b0229221d82686',['Intimidate','Blaze'],thirdSapphire],
  ]],
+ ['kanto-route-10','Kanto Route 10','Kanto_Route_10#Generation_III_2',
+  'Route_10_(Kanto)#Troisième_génération_2','１０号道路（关都）#训练家','route10.shtml',[
+   [156,'433a728598d3aceb',['Static','Cute Charm'],null,{lookup:'picnicker-heidi-route-10',sources:[route9Heidi,hoennHeidi],condition:northTunnel}],
+   [162,null,['Lightning Rod','Own Tempo'],initial,{alias:'PokéManiac Mark',condition:powerPlantShore}],
+   [157,'2e6e45c1697a7af9',['Keen Eye','Keen Eye'],null,{condition:southTunnel}],
+   [187,'799eb0df4421b1dc',['Rock Head','Rock Head'],null,{condition:southTunnel}],
+   [188,'57f6ae36731631ea',['Rock Head','Rock Head'],initial,{moves:{1:['Defense Curl','Mud Sport','Rock Throw','Magnitude']},sources:[gravelerLearnset],condition:southTunnel}],
+   [163,null,['Rock Head','Oblivious'],initial,{alias:'PokéManiac Herman',condition:southTunnel}],
+   [594,null,['Lightning Rod','Own Tempo'],firstFuchsia,{alias:'PokéManiac Mark',condition:powerPlantShore}],
+   [644,null,['Lightning Rod','Own Tempo'],secondSapphire,{alias:'PokéManiac Mark',condition:powerPlantShore}],
+   [647,'5a0645475ada3779',['Rock Head','Rock Head'],fuchsiaRematch,{condition:southTunnel}],
+   [645,null,['Rock Head','Oblivious'],firstFuchsia,{alias:'PokéManiac Herman',condition:southTunnel}],
+   [646,null,['Rock Head','Oblivious'],secondSapphire,{alias:'PokéManiac Herman',reward:2592,sources:[prizeMoney],condition:southTunnel}],
+ ]],
+ ['kanto-route-11','Kanto Route 11','Kanto_Route_11#Generation_III_2',
+  'Route_11_(Kanto)#Troisième_génération_2','１１号道路（关都）#训练家','route11.shtml',[
+   [97,'c886746060e5ab6f',['Intimidate']],
+   [258,null,['Water Absorb','Swift Swim']],
+   [222,'0098cc2436c43702',['Magnet Pull','Magnet Pull','Magnet Pull'],initial,{moves:{2:['Tackle','Thunder Shock','Supersonic','Sonic Boom']},sources:[magnetonLearnset]}],
+   [100,'e25ab4b0c74d5da0',['Poison Point','Poison Point']],
+   [98,'788b211761032737',['Sand Veil','Inner Focus']],
+   [259,null,['Chlorophyll','Chlorophyll']],
+   [221,'cc98cbcbb3516d8e',['Magnet Pull']],
+   [261,null,['Intimidate','Flash Fire'],initial],
+   [99,'20356f8e45136c95',['Run Away','Run Away','Run Away'],initial,{moves:{2:raticateBefore20},sources:[raticateLearnset]}],
+   [260,null,['Soundproof','Magnet Pull']],
+   [635,'f06c06849b5e9b87',['Magnet Pull','Magnet Pull','Magnet Pull'],fuchsiaRematch],
+   [636,null,['Intimidate','Flash Fire'],fuchsiaRematch],
+   [633,'bf8f0d8b7582639f',['Run Away','Run Away','Run Away'],firstCeladon,{moves:{1:raticateAfter20,2:raticateAfter20},sources:[raticateLearnset]}],
+   [634,'b66300d645f4684e',['Run Away','Run Away','Run Away'],secondChampion],
+ ]],
+ ['kanto-route-12','Kanto Route 12','Kanto_Route_12#Generation_III_2',
+  'Route_12_(Kanto)#Troisième_génération_2','１２号道路（关都）#训练家','route12.shtml',[
+   [225,'375c9fbdb6cf6e49',['Swift Swim','Water Absorb','Swift Swim'],null,{condition:northSnorlax}],
+   [226,'3f6cc6409634d67d',['Clear Body','Swift Swim'],null,{condition:northSnorlax}],
+   [227,'3f3568bacaff2da0',['Swift Swim'],null,{condition:northSnorlax}],
+   [228,'2a036f2725f2de6d',['Water Absorb','Shell Armor','Swift Swim','Swift Swim'],initial,{condition:northSnorlax}],
+   [486,'51202aa202b2953f',['Poison Point','Poison Point'],firstDouble,{lookup:'gia-jes',condition:northSnorlax}],
+   [285,null,['Soundproof','Soundproof'],initial,{condition:southSnorlax}],
+   [477,'736286144e291093',['Poison Point','Poison Point'],null,{condition:southSnorlax+' Use Cut to reach Justin.'}],
+   [233,'9e632d0d0d4454a8',['Swift Swim','Swift Swim'],null,{lookup:'fisherman-andrew-kanto',sources:[hoennAndrew,sinnohAndrew,unovaAndrew],condition:southSnorlax}],
+   [653,'ca0e3aa3fbc01328',['Water Absorb','Shell Armor','Swift Swim','Poison Point'],fuchsiaRematch,{moves:{2:['Water Sport','Supersonic','Horn Attack','Flail']},sources:[seakingLearnset],condition:northSnorlax}],
+   [706,'ee093115fdd44239',['Poison Point','Poison Point'],firstDoubleFuchsia,{lookup:'gia-jes',partyOrder:[1,0],condition:northSnorlax}],
+   [707,'8ab0191431f62cd7',['Poison Point','Poison Point'],doubleSapphire,{lookup:'gia-jes',condition:northSnorlax}],
+   [654,null,['Soundproof','Soundproof'],fuchsiaRematch,{condition:southSnorlax}],
+ ]],
  ['kanto-route-24','Kanto Route 24','Kanto_Route_24#Generation_III_2',
   'Route_24_(Kanto)#Troisième_génération_2','２４号道路（关都）#訓練家','route24.shtml',[
    [110,'df5266acf9373150',['Shield Dust','Shield Dust','Shed Skin','Shed Skin'],null,{moves:{2:harden,3:harden},sources:[metapodLearnset,kakunaLearnset]}],
@@ -172,6 +235,7 @@ for(const [key,area,article,french,chinese,serebii,lineups] of routes){
    ...(stage?.order>1?[vsSeeker,rematchGuide]:[]),...(stage===nuggetBridge?[nuggetGuide]:[]),...(details?.sources??[])];
   venues.set('archive:firered_leafgreen:'+id,{
    key,area,encounterLocation:area,publishedSource,verified:true,abilities,...stage,...details,sources,
+   condition:[stage?.condition,details?.condition].filter(Boolean).join(' • '),
   });
   for(const duplicate of [reference].flat())if(duplicate)retiredReferences.add(duplicate);
  }
@@ -184,6 +248,8 @@ const letsGoRouteIdentities=new Map([
  ['reference:059b886e6cd91711',{lookup:'camper-chris',sources:[wiki+'Kanto_Route_9#Generation_VII_2']}],
  ['reference:5e1d2b709cfc9033',{lookup:'hiker-jeremy-kanto',sources:[wiki+'Kanto_Route_9#Generation_VII_2',unovaJeremy]}],
  ['reference:dacf9cc1e7d906bc',{lookup:'camper-drew-route-9',sources:[wiki+'Kanto_Route_9#Generation_VII_2',hoennDrew,sinnohDrew]}],
+ ['reference:c5d9fdbc205e54ec',{lookup:'hiker-trent',sources:[wiki+'Kanto_Route_10#Generation_VII_2']}],
+ ['reference:955e9404dfa3e5c7',{lookup:'fisherman-andrew-kanto',sources:[wiki+'Kanto_Route_12#Generation_VII_2',hoennAndrew,sinnohAndrew,unovaAndrew]}],
  ['reference:81eb214f7958aff6',{lookup:'picnicker-alicia-lgpe',sources:[wiki+'Kanto_Route_9#Generation_VII_2']}],
  ['reference:48e8aade12b5e292',{lookup:'picnicker-caitlin-lgpe',sources:[wiki+'Kanto_Route_9#Generation_VII_2']}],
 ]);

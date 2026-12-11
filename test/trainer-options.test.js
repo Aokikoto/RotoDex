@@ -1445,6 +1445,42 @@ test('Kanto trainer lookups retain remake class changes and separate unrelated n
  }
 });
 
+test('FireRed and LeafGreen Routes 10–12 identify access and ordered rematches',()=>{
+ for(const game of ['firered','leafgreen']){
+  const mark=trainerBattles(trainerRecords('pokemaniac-mark',game));
+  assert.deepEqual(mark.map(({label})=>label),[
+   'First Battle — Kanto Route 10','First Rematch (after reaching Fuchsia City) — Kanto Route 10',
+   'Second Rematch (after delivering the Sapphire to Celio) — Kanto Route 10',
+  ]);
+  assert.ok(mark.every(({records:[row]})=>row.t.condition.includes('Use Surf to reach the shore southwest of the Power Plant.')));
+  const [herman]=trainerRecords('pokemaniac-herman',game).filter(row=>row.t.reward===2592);
+  assert.match(herman.t.condition,/Sapphire to Celio.*Lavender Town side/);
+  const bernie=trainerRecords('engineer-bernie',game);
+  assert.deepEqual(bernie[0].t.team[2].moves.map(move=>move.name),['Tackle','Thunder Shock','Supersonic','Sonic Boom']);
+  const couple=trainerBattles(trainerRecords('gia-jes',game));
+  assert.equal(couple.length,3);
+  assert.deepEqual(couple[1].records[0].t.team.map(mon=>mon.name),['Nidorino','Nidorina']);
+  assert.match(couple[2].label,/^Second Double Battle Rematch.*Sapphire to Celio/);
+  assert.ok(couple.every(({records:[row]})=>row.t.condition.includes('North of the sleeping Snorlax')));
+  assert.match(trainerRecords('camper-justin',game)[0].t.condition,/South of the sleeping Snorlax.*Use Cut/);
+ }
+ assert.ok(choices([],'name','gia jes').some(choice=>choice.value==='gia-jes'));
+});
+
+test('Kanto route identities keep Heidi’s HGSS fight on Route 9 and retain Trent’s remake class',()=>{
+ const heidi=trainerRecords('picnicker-heidi','bundle-hgss');
+ assert.equal(heidi.length,1);
+ assert.equal(heidi[0].t.encounterLocation,'Kanto Route 9');
+ assert.equal(heidi[0].t.reward,688);
+ assert.deepEqual(heidi[0].t.team.map(mon=>[mon.name,mon.level,mon.ability]),[['Skiploom',43,'Leaf Guard'],['Skiploom',43,'Leaf Guard']]);
+ assert.equal(trainerRecords('picnicker-heidi-route-10','bundle-frlg').length,1);
+ assert.equal(trainerRecords('picnicker-heidi-route-10','bundle-hgss').length,0);
+ assert.equal(trainerRecords('hiker-trent','bundle-lgpe')[0].t.role,'Camper');
+ assert.equal(trainerRecords('fisherman-andrew-kanto','bundle-lgpe').length,1);
+ assert.equal(trainerRecords('fisherman-andrew-kanto','bundle-dp').length,0);
+ assert.equal(trainerRecords('fisherman-andrew-kanto','bundle-bw').length,0);
+});
+
 test('Kanto League cards distinguish the initial teams, postgame unlocks, and regional forms',()=>{
  const elite=['lorelei','bruno','agatha','lance'];
  for(const game of ['firered','leafgreen']){

@@ -78,6 +78,8 @@ const primaryTitles={
  'hiker-jeremy-kanto':'Hiker Jeremy (Kanto Route 9)','camper-drew-route-9':'Camper Drew (Kanto Route 9)',
  'camper-chris':'Camper Chris','super-nerd-glenn':'Super Nerd Glenn','hiker-brice':'Hiker Brice',
  'picnicker-alicia-lgpe':'Picnicker Alicia (Let’s Go)','picnicker-caitlin-lgpe':'Picnicker Caitlin (Let’s Go)',
+ 'picnicker-heidi-route-10':'Picnicker Heidi (Kanto Route 10)','fisherman-andrew-kanto':'Fisherman Andrew (Kanto Route 12)',
+ 'hiker-trent':'Hiker Trent',
  archie:'Team Aqua Boss Archie',maxie:'Team Magma Boss Maxie',
  aarune:'Secret Base Expert Aarune',wallace:'Gym Leader Wallace',zinnia:'Lorekeeper Zinnia',
  tabitha:'Team Magma Admin Tabitha',courtney:'Team Magma Admin Courtney',
@@ -103,6 +105,7 @@ const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],lar
 const sharedNameSuffix='-other-trainers';
 const primaryAliases={
  'twins-eli-anne':'eli-anne',
+ 'young-couple-gia-jes':'gia-jes',
  'dragon-tamer-andre':'dragon-tamer-ondrej',
  'double-team-pat-jo':'double-team-jo-pat','double-team-pat-and-jo':'double-team-jo-pat',
  'double-team-jo-and-pat':'double-team-jo-pat','double-team-al-and-kay':'double-team-al-kay',
