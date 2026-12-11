@@ -1,4 +1,5 @@
 import {normalize} from './pokeapi.js';
+import {isHoennSharedTrainerKey} from './hoenn-trainer-identities.js';
 import {paldeaRaidPartnerKeys} from '../public/paldea-trainer-profiles.js';
 
 // Roles describe the encounter, not a character's permanent occupation.
@@ -108,6 +109,9 @@ const primaryAliases={
  'elite-four-flint':'flint','elite-four-olivia':'olivia','island-kahuna-olivia':'olivia',
  'gym-leader-milo':'milo','elite-four-sidney':'sidney',
  'camper-flint':'camper-terrell','picknicker-ashley':'picnicker-ashley','schoolkid-karen':'school-kid-karen',
+ 'schoolkid-jerry':'school-kid-jerry',
+ 'poke-fan-colton':'pokefan-colton','poke-fan-isabel':'pokefan-isabel','poke-fan-marissa':'pokefan-marissa',
+ 'poke-fan-miguel':'pokefan-miguel','poke-fan-vanessa':'pokefan-vanessa',
  'champion-steven':'steven','pokemon-trainer-steven':'steven','pokémon-trainer-steven':'steven','steven-stone':'steven',
  'boss-giovanni':'giovanni','rocket-boss-giovanni':'giovanni','team-rocket-boss-giovanni':'giovanni',
  jessie:'jessie-james','jessie-and-james':'jessie-james','team-rocket-jessie':'jessie-james','team-rocket-james':'jessie-james',
@@ -230,5 +234,6 @@ export function preferredTrainerTitle(key,byGame){
  if(Object.hasOwn(primaryTitles,key))return primaryTitles[key];
  const counts=new Map();
  for(const titles of byGame)for(const title of new Set(titles))counts.set(title,(counts.get(title)??0)+1);
- return [...counts].reduce((best,entry)=>best&&best[1]>=entry[1]?best:entry,null)?.[0];
+ const title=[...counts].reduce((best,entry)=>best&&best[1]>=entry[1]?best:entry,null)?.[0];
+ return title&&isHoennSharedTrainerKey(key)?title+' (Hoenn)':title;
 }

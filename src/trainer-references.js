@@ -10,6 +10,7 @@ import {kantoTrainerVenue,retiredKantoReference} from '../public/kanto-trainer-r
 import {retiredSeviiReference} from '../public/sevii-trainer-review.js';
 import {retiredJohtoReference} from '../public/johto-trainer-review.js';
 import {hoennReferenceEdition,hoennTrainerReview,retiredHoennReference} from '../public/hoenn-trainer-review.js';
+import {hoennNamedTrainerKey} from './hoenn-trainer-identities.js';
 import {retiredSinnohReference,sinnohTrainerReview} from '../public/sinnoh-trainer-review.js';
 import {retiredUnovaReference} from '../public/unova-trainer-review.js';
 import {retiredKalosReference} from '../public/kalos-trainer-review.js';
@@ -135,7 +136,8 @@ function trainerReferenceIndex(){
    rowsByEdition.get(edition).push(row);
    if(!choicesByEdition.has(edition))choicesByEdition.set(edition,new Map());
    const names=choicesByEdition.get(edition);
-   const publishedIdentity=kantoTrainerVenue(edition,'reference:'+entry[0])?.lookup??hoennPlace?.lookup;
+   const publishedIdentity=kantoTrainerVenue(edition,'reference:'+entry[0])?.lookup??hoennPlace?.lookup??
+    hoennNamedTrainerKey(edition,hoennPlace?.area??area,hoennPlace?.alias??titledTrainer(name,role));
    const aliases=new Set(publishedIdentity?[publishedIdentity]:[referenceLookupKey(name,role),lookupKey(titledTrainer(name,role))]);
    if(name==='GAME FREAK Morimoto')aliases.add('morimoto');
    const hoennAlias=hoennPlace?.alias;
@@ -169,9 +171,10 @@ function trainerReferenceIndex(){
 }
 
 export function referenceTrainerNames(game){
- return [...new Set((trainerReferenceIndex().rowsByEdition.get(game)??[]).map(([id,,name,role])=>{
+ return [...new Set((trainerReferenceIndex().rowsByEdition.get(game)??[]).map(([id,,name,role,area])=>{
   const hoenn=hoennTrainerReview(game,'reference:'+id);
-  return kantoTrainerVenue(game,'reference:'+id)?.lookup??hoenn?.lookup??referenceLookupKey(hoenn?.alias??name,role);
+  return kantoTrainerVenue(game,'reference:'+id)?.lookup??hoenn?.lookup??
+   hoennNamedTrainerKey(game,hoenn?.area??area,hoenn?.alias??titledTrainer(name,role))??referenceLookupKey(hoenn?.alias??name,role);
  }))];
 }
 
@@ -231,8 +234,9 @@ function trainerRecord(row,game){
  const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league||ingo||bandit?battleLabel:
   gruntRoster?note+' — '+team.map(mon=>mon.name).join(' / '):
   mission?.[2]?battleLabel+' · '+mission[2]:note?battleLabel+' · '+note:battleLabel;
+ const hoennName=hoenn?.alias&&name.replace(/s$/,'')!==hoenn.alias?hoenn.alias:null;
  return {key:battleMaster?'indigo-plateau':stage?.key??kanto?.key??sinnoh?.key??hoenn?.key??paldea?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
-  t:{name:hoenn?.alias&&name.replace(/s$/,'')!==hoenn.alias?hoenn.alias:name,role:stage?.role??role,team,condition:[note,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward:kanto?.reward??reward,source:sourceUrl,encounterLocation:area,
+  t:{name:hoennName??name,role:stage?.role??(hoennName?null:role),team,condition:[note,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward:kanto?.reward??reward,source:sourceUrl,encounterLocation:area,
    ...(bandit?{storyOrder:banditStage?.[1]??4,portrait:'https://archives.bulbagarden.net/media/upload/thumb/'+bandit[1]+'/150px-'+bandit[1].split('/').at(-1),extraSources:[banditPage]}:
     battleMaster?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:
     ingo?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Ingo#Pokémon_Legends:_Arceus_2']}:

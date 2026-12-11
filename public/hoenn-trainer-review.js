@@ -1257,6 +1257,25 @@ const hoennRemakes=['omega-ruby','alpha-sapphire'];
 const wiki='https://bulbapedia.bulbagarden.net/wiki/';
 const pokeEarth='https://www.serebii.net/pokearth/hoenn/';
 
+// Pokéarth files the same Ruby/Sapphire Tentacool battle under Route 108.
+for(const game of ['ruby','sapphire']){
+ reviewed.set(game+'|reference:8ff20c86935f5516',reviewed.get(game+'|archive:154'));
+}
+
+const trickHouseTrainers=[
+ [215,'59432b02ee791118','Schoolkid Ted','school-kid-ted',3,'Clear Puzzle 2. Flash can light the room.'],
+ [222,'8df6f92316403401','Pokémon Ranger Sebastian','pokemon-ranger-sebastian',2,'Clear Puzzle 1 and use Rock Smash.'],
+ [223,'eca468d20a236c6d','Pokémon Ranger Sophia','pokemon-ranger-sophia',2,'Clear Puzzle 1 and use Rock Smash.'],
+];
+for(const game of hoennRemakes)for(const [id,reference,alias,lookup,puzzle,condition] of trickHouseTrainers){
+ const key='hoenn-route-110',area=`Trick House, Puzzle ${puzzle}`;
+ const encounter={key,area,encounterLocation:area,referenceArea:key,alias,lookup,kind:'Puzzle Battle',condition,
+  alternateLocations:['Hoenn Route 110'],sharedBattle:`hoenn:trick-house:${id}`,verified:true,
+  sources:[wiki+'Trick_House#Puzzle_'+puzzle,pokeEarth+'route110.shtml#xy-trickhouse']};
+ reviewed.set(game+'|modern:'+id,encounter);
+ reviewed.set(game+'|reference:'+reference,encounter);
+}
+
 const gymVenues=[
  ['fortree-city','Fortree Gym',[
   ['ruby sapphire','archive',[

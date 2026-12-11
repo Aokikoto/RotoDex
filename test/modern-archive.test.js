@@ -55,7 +55,7 @@ test('verified encounter types and locations survive version-specific archive lo
 
 test('ORAS named route trainers expose source-linked first battles and rematches',()=>{
  for(const game of ['omega-ruby','alpha-sapphire']){
-  for(const [name,area,count] of [['calvin','Hoenn Route 102',5],['haley','Hoenn Route 104',5],['brooke','Hoenn Route 111',5],['winston','Hoenn Route 104',5],['valerie','Mt. Pyre',4]]){
+  for(const [name,area,count] of [['calvin','Hoenn Route 102',5],['haley','Hoenn Route 104',5],['ace-trainer-brooke','Hoenn Route 111',5],['winston','Hoenn Route 104',5],['valerie','Mt. Pyre',4]]){
    const rows=modernArchivedBattles(name,game).filter(r=>r.verified&&r.battleLabel.endsWith(area));
    assert.equal(rows.length,count,game+' '+name);
    assert.equal(rows[0].battleLabel,'First Battle — '+area);

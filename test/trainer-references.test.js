@@ -208,7 +208,8 @@ test('reviewed Pokéarth discrepancies resolve to one party with the published s
   const trainer=titledTrainer(name,role);
   for(const game of games){
    assert.ok(editions.includes(game));
-   const rows=trainerRecords(trainer,game);
+   const lookup=trainer==='Fisherman Henry'&&game==='emerald'?'fisherman-henry-hoenn':trainer;
+   const rows=trainerRecords(lookup,game);
    assert.equal(rows.length,1,trainer+' in '+game);
    const [row]=rows;
    assert.equal(row.reference,'reference:'+id);

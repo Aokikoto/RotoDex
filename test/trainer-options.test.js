@@ -151,6 +151,39 @@ test('Hoenn keeps Trainer identities, Gym venues and published rematch stages by
  assert.deepEqual(trainerMenu(karen,'Choose a game').options.map(option=>option.value),bundles);
 });
 
+test('Hoenn route trainers have one lookup with their full set of battles',()=>{
+ const lookups=name=>choices([],'name',name).map(choice=>choice.value);
+ assert.deepEqual(lookups('jerry').filter(key=>key.includes('school')),['school-kid-jerry']);
+ assert.ok(lookups('darrin').includes('swimmer-darrin-hoenn'));
+ assert.ok(lookups('barry').includes('swimmer-barry-hoenn'));
+ for(const game of ['ruby','sapphire','emerald','omega-ruby','alpha-sapphire']){
+  for(const [name,route] of [['schoolkid-jerry',116],['ninja-boy-lao',113]]){
+   const battles=trainerRecords(name,game);
+   assert.equal(battles.length,5);
+   assert.ok(battles.every(row=>row.key===`hoenn-route-${route}`));
+  }
+  assert.deepEqual(trainerRecords('swimmer-barry-hoenn',game).map(row=>row.key),['hoenn-route-126']);
+  for(const name of ['barry','jerry','lao'])assert.deepEqual(trainerRecords(name,game),[]);
+ }
+ const darrin=trainerRecords('swimmer-darrin-hoenn','ruby');
+ assert.deepEqual(darrin.map(row=>[row.t.encounterLocation,row.t.team[0].name]),[['Hoenn Route 107','Tentacool']]);
+ assert.deepEqual(trainerRecords('swimmer-m-darrin','firered').map(row=>row.key),['kanto-route-20','kanto-route-20']);
+ for(const game of ['omega-ruby','alpha-sapphire']){
+  for(const [name,puzzle] of [['school-kid-ted',3],['pokemon-ranger-sebastian',2],['pokemon-ranger-sophia',2]]){
+   const battles=trainerRecords(name,game);
+   assert.equal(battles.length,1);
+   assert.equal(battles[0].t.encounterLocation,`Trick House, Puzzle ${puzzle}`);
+   assert.ok(battles[0].t.team.every(mon=>mon.moves.length));
+  }
+  for(const [name,size] of [['Poké Fan Marissa',1],['Poké Fan Colton',3]]){
+   const [battle,...duplicates]=trainerRecords(name,game);
+   assert.equal(duplicates.length,0);
+   assert.equal(battle.t.team.length,size);
+   assert.ok(battle.t.team.every(mon=>mon.moves.length));
+  }
+ }
+});
+
 test('Ruby and Sapphire rival lookups combine old aliases and group the playable battles',async()=>{
  const suggest=name=>choices([],'name',name).filter(option=>['brendan','may','wally'].includes(option.value)||/^3 /.test(option.name));
  for(const name of ['brendan','may','wally']){

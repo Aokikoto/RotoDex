@@ -8,6 +8,7 @@ import {mapExpansions} from './map-game-bundles.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
 import {paldeaTrainerIdentities} from './paldea-trainer-identities.js';
 import {hoennTrainerReview} from '../public/hoenn-trainer-review.js';
+import {hoennNamedTrainerKey} from './hoenn-trainer-identities.js';
 import {excludedKalosArchive,kalosTrainerReview} from '../public/kalos-trainer-review.js';
 import {alolaTrainerReview,excludedAlolaArchive} from '../public/alola-trainer-review.js';
 import {excludedGalarArchive,galarTrainerReview} from '../public/galar-trainer-review.js';
@@ -57,16 +58,17 @@ function indexTrainers(edition){
   const map=index.get(edition);
   const hoenn=hoennTrainerReview(game,'modern:'+row[7]);
   const review=hoenn??kalosTrainerReview(game,row[7])??alolaTrainerReview(game,row[7])??galarTrainerReview(game,row[7]);
+  const hoennLookup=hoenn?.lookup??hoennNamedTrainerKey(game,hoenn?.area,hoenn?.alias??titledTrainer(row[1],row[3]));
   const original=row[4]?row[0]:slug(row[2]);
-  const key=identity?slug(identity[0]):review?.lookup??original;
+  const key=identity?slug(identity[0]):hoennLookup??review?.lookup??original;
   if(!identity&&paldeaTrainerIdentities[game]&&internalPaldea(row)){
    if(!unlisted.has(edition))unlisted.set(edition,new Set());
    unlisted.get(edition).add(key);
   }else canonical.get(edition).add(key);
   if(identity)identityCounts.set(edition,(identityCounts.get(edition)??0)+1);
-  const aliases=new Set(hoenn?.lookup?[key]:[key,original,row[0],...(review?.aliases??[])]);
+  const aliases=new Set(hoennLookup?[key]:[key,original,row[0],...(review?.aliases??[])]);
   if(identity)aliases.add(slug(titledTrainer(identity[0],identity[1])));
-  if(review?.alias&&!hoenn?.lookup)aliases.add(slug(review.alias));
+  if(review?.alias&&!hoennLookup)aliases.add(slug(review.alias));
   for(const alias of aliases){if(!alias||alias.length>79)continue;const list=map.get(alias)||[];list.push(row);map.set(alias,list);}
  }
  indexed.add(game);
