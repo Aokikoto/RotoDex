@@ -126,6 +126,67 @@ test('Kanto route trainers have separate lookups from other characters with the 
  assert.match(milo.t.condition,/three Poké Balls/);
 });
 
+test('Kanto coastal lookups retain distinct characters, rematches and language variants',async()=>{
+ for(const [query,value,title] of [
+  ['cameron','swimmer-cameron','Swimmer Cameron'],['harold','swimmer-harold','Swimmer Harold'],
+  ['ruben','biker-ruben','Biker Ruben'],['kyle','fisherman-kyle','Fisherman Kyle'],
+ ]){
+  assert.deepEqual(choices([],'name',query).filter(choice=>choice.name===title),[{name:title,value}]);
+ }
+ assert.ok(choices([],'name','cameron').some(choice=>choice.name==='Psychic Cameron'));
+ assert.ok(!choices([],'name','ruben').some(choice=>choice.value==='camper-ruben'));
+ const [harold]=trainerRecords('swimmer-harold','bundle-gsc');
+ assert.equal(trainerRecords('swimmer-harold','bundle-gsc').length,1);
+ assert.deepEqual(harold.editions,['gold','silver','crystal']);
+ assert.deepEqual(harold.t.team.map(mon=>mon.moves.length),[4,4]);
+ const [cameron]=trainerRecords('swimmer-cameron','bundle-gsc');
+ assert.deepEqual(cameron.t.team.map(mon=>[mon.name,mon.level,mon.moves.length]),[['Marill',34,4]]);
+ const [western,localized]=trainerRecords('pokefan-alex','bundle-gsc');
+ assert.equal(trainerRecords('pokefan-alex','bundle-gsc').length,2);
+ assert.match(western.battleLabel,/Western Versions/);
+ assert.equal(western.t.team.at(-1).name,'Seaking');
+ assert.match(localized.choiceLabel,/Japanese and Korean Versions/);
+ assert.equal(localized.t.reward,4640);
+ assert.deepEqual(localized.t.team.at(-1),{name:'Magikarp',level:58,ability:null,heldItem:null,
+  moves:['Splash','Tackle','Flail'].map(name=>({name}))});
+ const ruben=await browseTrainer('biker-ruben');
+ assert.deepEqual(trainerMenu(ruben,'Choose a game').options.map(option=>option.value),['bundle-frlg','bundle-lgpe']);
+ assert.deepEqual(trainerMenu(ruben,'Choose a battle').options.map(option=>option.label),[
+  'First Battle — Kanto Route 16','Vs. Seeker Rematch (after becoming Champion) — Kanto Route 16',
+ ]);
+ assert.match(headline(await chooseTrainerOption(ruben,'Choose a game','bundle-lgpe')),/Camper Ruben/);
+ for(const [key,title] of [['fisherman-kyle','Fisher Kyle'],['school-kid-billy','Schoolboy Billy']]){
+  const card=await browseTrainer(key);
+  assert.deepEqual(trainerMenu(card,'Choose a game').options.map(option=>option.value),['bundle-gsc','bundle-hgss']);
+  assert.match(headline(card),new RegExp(title));
+ }
+});
+
+test('Kanto Pokégear opponents have three ordered rematches with the published call windows',async()=>{
+ for(const [name,route,day,period] of [
+  ['fisherman-kyle',12,'Wednesday','daytime'],['fisherman-kyler',12,'Thursday','daytime'],
+  ['camper-tanner',13,'Monday','night'],['school-kid-billy',15,'Friday','night'],['biker-reese',17,'Sunday','night'],
+  ['biker-aiden',17,'Monday','morning'],['biker-ernest',17,'Sunday','daytime'],
+ ]){
+  const card=await browseTrainer(name);
+  const result=await chooseTrainerOption(card,'Choose a game','bundle-hgss');
+  assert.deepEqual(trainerMenus(result).map(menu=>menu.placeholder),['Choose a game','Choose a battle']);
+  const battles=trainerMenu(result,'Choose a battle').options;
+  assert.deepEqual(battles.map(option=>option.label),[
+   'First Battle — Kanto Route '+route,
+   ...['First','Second','Third'].map((order,i)=>order+' Pokégear Rematch'+(i===2?' Onward':'')+
+    ' — Kanto Route '+route+' · '+day+' '+period),
+  ]);
+  const selected=await chooseTrainerOption(result,'Choose a battle',battles[2].value);
+  assert.match(headline(selected),new RegExp('Pokégear call window.*'+day+' '+period));
+  const records=trainerRecords(name,'bundle-hgss');
+  assert.ok(records.every(row=>row.editions.length===2&&row.t.team.every(mon=>mon.moves.length>0)));
+ }
+ const lastBilly=trainerRecords('school-kid-billy','bundle-hgss').at(-1).t.team;
+ assert.deepEqual(lastBilly[0].moves.map(move=>move.name),['Trick Room','Psychic','Substitute','Safeguard']);
+ assert.deepEqual(lastBilly.at(-1).moves,[{name:'Transform'}]);
+});
+
 test('Hoenn keeps Trainer identities, Gym venues and published rematch stages by game',async()=>{
  const lookups=name=>choices([],'name',name).map(choice=>choice.value);
  assert.ok(lookups('flint').includes('camper-terrell'));

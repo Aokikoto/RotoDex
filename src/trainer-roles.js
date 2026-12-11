@@ -57,6 +57,7 @@ export function titledTrainer(name,role){
 }
 
 const primaryTitles={
+ 'biker-ruben':'Biker Ruben','fisherman-kyle':'Fisherman Kyle','school-kid-billy':'School Kid Billy',
  'battle-girl-sadie':'Battle Girl Sadie (Ruby/Sapphire/Emerald)',
  'battle-girl-sadie-oras':'Battle Girl Sadie (Omega Ruby/Alpha Sapphire)',
  barry:'Rival Barry',blue:'Pokémon Trainer Blue',koga:'Gym Leader Koga',larry:'Gym Leader Larry',
@@ -92,6 +93,7 @@ const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],lar
  ariana:['bundle-gsc','bundle-hgss'],shelly:hoennAdminGames,matt:hoennAdminGames};
 const sharedNameSuffix='-other-trainers';
 const primaryAliases={
+ 'camper-ruben':'biker-ruben','fisher-kyle':'fisherman-kyle','schoolboy-billy':'school-kid-billy',
  'rival-barry':'barry','gym-leader-larry':'larry','elite-four-larry':'larry','rival-trace':'trace','rival-silver':'silver',
  'pokemon-trainer-lucas':'lucas','pokemon-trainer-dawn':'dawn','pokémon-trainer-lucas':'lucas','pokémon-trainer-dawn':'dawn',
  'mysticalman-eusine':'eusine','mystical-man-eusine':'eusine','mystery-man-eusine':'eusine',

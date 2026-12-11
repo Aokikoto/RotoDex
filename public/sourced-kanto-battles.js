@@ -9,8 +9,17 @@ const vermilion=wiki+'Vermilion_City#Trainers';
 const mina=wiki+'Mina';
 const blue=wiki+'Blue_(game)';
 const bluePortrait='https://archives.bulbagarden.net/media/upload/thumb/5/5f/VSBlue_PE.png/90px-VSBlue_PE.png';
+const localizedAlex=publishedTrainerBattles([
+ ['pokefan-alex','gold silver crystal',2,'kanto-route-13','Kanto Route 13','Alex','Pokéfan','Japanese and Korean Versions Battle',
+  'Japanese and Korean versions.',4640,[
+   ['Nidoking',29,null,'Berry','Horn Attack|Double Kick|Poison Sting|Thrash'],
+   ['Slowking',29,null,'Berry','Growl|Water Gun|Confusion|Disable'],
+   ['Magikarp',58,null,null,'Splash|Tackle|Flail'],
+  ],wiki+'Kanto_Route_13#Trainers','https://wiki.pokemonwiki.com/wiki/13ばんどうろ_(カントー地方)',null],
+])[0];
 
 export const sourcedKantoBattles=[
+ {...localizedAlex,supplementsArchive:true,storyOrder:2},
  ...publishedTrainerBattles([
  ['jessie-james',letsGo,1,'mt-moon','Mt. Moon, B2F','Jessie & James',null,'First Double Battle',null,1152,[
   ['Ekans',12,null,null,'Wrap|Acid','Jessie'],['Koffing',12,null,null,'Poison Gas|Tackle','James'],
@@ -62,7 +71,7 @@ export const sourcedKantoBattles=[
   'The battle also awards three Poké Balls.',840,[
    ['Tentacool',42,null,null,null],['Golduck',42,null,null,null],['Tentacruel',42,null,null,null],
   ],wiki+'Kanto_Route_21#Trainers',null,null],
- ['camper-ruben',letsGo,1,'kanto-route-16','Kanto Route 16, Pokémon Road','Ruben','Camper','Battle',
+ ['biker-ruben',letsGo,1,'kanto-route-16','Kanto Route 16, Pokémon Road','Ruben','Camper','Battle',
   'The battle also awards two Great Balls.',700,[
    ['Psyduck',35,null,null,'Fury Swipes|Disable|Psybeam|Screech'],
    ['Psyduck',35,null,null,'Fury Swipes|Disable|Psybeam|Screech'],

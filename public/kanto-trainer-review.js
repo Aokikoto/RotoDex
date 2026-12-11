@@ -1,3 +1,5 @@
+import {kantoCoastalTrainerReview} from './kanto-coastal-trainer-review.js';
+
 // Published Kanto audit evidence grouped by the Bulbapedia article that corroborates each party.
 // Each match uses the edition, trainer class, venue or floor and exact published party.
 const citations=[
@@ -51,6 +53,7 @@ const citations=[
 
 // Pokéarth variants replaced in scopes with an independently reconciled party inventory.
 const superseded=[
+ ["gold silver","a00c55872e2582a1"],["crystal","45d40c82be2094a4"], // Swimmer Cameron uses Marill in Generation II.
  // Japanese area tables confirm these teams under their specific trainer class and venue.
  ["blue-japan green-japan red-japan","07bea4432bb1a70a","0d30c0dbac18a6ce","1ec62d7a10ac0f71","20698b06d281f1cf","362f6f8f0c280818","37af271deca5ab66","3ced03ad06759291","4100f95d23929a47","4a8f6760abd45a78","4c4566a0b6e7b65d","669997a829a9d9c6","67fd9c84f9a3dd09","6f4c61e3413ac829","7201c555eb7c647a","7885457ac4490a3b","7ada7f2131defe62","7cbe0d7346e45fa6","832515300ee3f905","858769ecb3a85efe","9055adfa78424bbb","914e1c5b3675c22b","9db61b1cf80d9ae3","9f74c644ce96015c","a44ef5312e2a2537","b649592581193cd6","bdec8b560a61e20f","be8e17f876b88579","c0570d3916d92da7","cd8d3306e1bb9a62","cf95d14f46661d4d","d08b2f11466981b2","d59a756b7ed6ead2","defa586afdc2bfb5","e8d80266d504ba31","f139de0af40b94c5","f48a062afda33692","f63e1a9b44771556","fb062e3876ff8804"],
  // The two individual Pokéarth rows at each venue belong to one Double Battle.
@@ -213,4 +216,4 @@ for(const [editions,route,lookup,reward,condition,battles] of routeTrainerIdenti
  for(const game of editions.split(' '))for(const battle of battles)venuesByBattle.set(game+'|'+battle,encounter);
 }
 
-export const kantoTrainerVenue=(game,battle)=>venuesByBattle.get(game+'|'+battle);
+export const kantoTrainerVenue=(game,battle)=>kantoCoastalTrainerReview(game,battle)??venuesByBattle.get(game+'|'+battle);
