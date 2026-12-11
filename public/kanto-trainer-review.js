@@ -199,6 +199,7 @@ for(const [editions,file,stages] of [
 
 // These route Trainers have the same English names as unrelated Trainers elsewhere.
 const routeTrainerIdentities=[
+ ['firered leafgreen',15,'biker-ernest',500,undefined,['archive:firered_leafgreen:197','reference:1245487ca1d06580']],
  ['firered leafgreen',25,'camper-flint-kanto',280,undefined,['archive:firered_leafgreen:471','reference:9acbc407f4c4fb27']],
  ['firered leafgreen',15,'beauty-olivia-kanto',2088,undefined,['archive:firered_leafgreen:274','reference:076797ae2a3d25fe']],
  ['lets-go-pikachu lets-go-eevee',13,'bug-catcher-milo',432,'Also awards three Poké Balls.',['reference:73e7ce240570e0d8']],

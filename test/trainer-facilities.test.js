@@ -4,6 +4,8 @@ import {trainerMessage,trainerRecords} from '../src/discord-guides.js';
 import {namesFor,nativeChoices} from '../src/discord-autocomplete.js';
 import {readGuideControl,withGuideControls} from '../src/discord-game-picker.js';
 import {facilityOpponents,facilityRosters,facilitySetData} from '../src/trainer-facility-data.js';
+import {facilityTrainerBattles,facilityTrainerNames} from '../src/trainer-facilities.js';
+import {battlePokemonId,battlePokemonTypes} from '../src/pokemon-battle-typing.js';
 import {gameVersions} from '../src/game-versions.js';
 
 const origin='https://example.com';
@@ -122,9 +124,40 @@ test('facility boss teams and FRLG Trainer Tower remain selectable as actual bat
  const nita=trainerRecords('nita','alpha-sapphire').find(row=>row.battleLabel.startsWith('Single Battle'));
  assert.equal(nita.t.team.length,3);
  assert.match(nita.t.condition,/20 BP/);
- const alberto=trainerRecords('alberto','leafgreen').find(row=>row.key==='trainer-tower');
+ const alberto=trainerRecords('sailor-alberto','leafgreen').find(row=>row.key==='trainer-tower');
  assert.equal(alberto.battleLabel,'Single Mode · 1F — Trainer Tower');
  assert.deepEqual(alberto.t.team.map(mon=>[mon.name,mon.level,mon.heldItem]),[
   ['Feraligatr',null,'focus-band'],['Kangaskhan',null,'quick-claw'],
  ]);
+});
+
+test('Trainer Tower preserves international teams and includes the published Japanese card battles',()=>{
+ for(const game of ['firered','leafgreen']){
+  const tower=[...new Map(facilityTrainerNames(game).flatMap(name=>facilityTrainerBattles(name,game))
+   .filter(row=>row.key==='trainer-tower').map(row=>[row.battle,row])).values()];
+  assert.equal(tower.length,312);
+  const international=tower.filter(row=>row.t.condition.startsWith('International course'));
+  const japanese=tower.filter(row=>row.battle.startsWith('facility:15-A'));
+  assert.equal(international.length,52);
+  assert.equal(japanese.length,254);
+  assert.equal(new Set(japanese.map(row=>row.battle.split(':')[1])).size,32);
+  assert.ok(tower.every(row=>row.t.team.every(mon=>mon.level===null&&battlePokemonId(mon.name,mon.id)&&battlePokemonTypes(mon,game).length)));
+  assert.deepEqual(international.filter(row=>row.t.team.some(mon=>!mon.moves.length)).map(row=>row.t.name),['Maura']);
+  assert.deepEqual(japanese.filter(row=>row.t.team.some(mon=>!mon.moves.length)).map(row=>row.battle),[
+   'facility:15-A003:2F:Mily','facility:15-A003:8F:Mily',
+  ]);
+  const [partial]=japanese.filter(row=>row.t.condition.includes('One of two Pokémon documented.'));
+  assert.equal(partial.battle,'facility:15-A017:2F:Braden');
+  assert.equal(partial.t.team.length,1);
+ }
+ const axe=trainerRecords('sis-and-bro-axe-ren','bundle-frlg').find(row=>row.battleLabel.startsWith('Double Mode'));
+ assert.deepEqual(axe.t.team.map(mon=>[mon.name,mon.moves[0].name]),[['Lanturn','Rain Dance'],['Dragonair','Thunder']]);
+ assert.ok(axe.t.extraSources.some(source=>source.endsWith('#7F')));
+ const ernest=trainerRecords('biker-ernest','bundle-frlg');
+ assert.ok(ernest.some(row=>row.key==='kanto-route-15'));
+ assert.ok(ernest.some(row=>row.battleLabel.startsWith('Knockout Mode · 1F')));
+ assert.ok(ernest.some(row=>row.battle==='facility:15-A007:1F:Ernest'));
+ assert.ok(trainerRecords('ernest','firered').every(row=>row.key!=='trainer-tower'&&row.key!=='kanto-route-15'));
+ assert.ok(trainerRecords('flint','firered').every(row=>row.key!=='trainer-tower'));
+ assert.ok(trainerRecords('engineer-flint','firered').every(row=>row.key==='trainer-tower'));
 });

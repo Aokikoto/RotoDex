@@ -1,23 +1,27 @@
 import {facilityOpponents,facilityRosters,facilitySetData} from './trainer-facility-data.js';
 import {titledTrainer} from './trainer-roles.js';
+import {internationalTowerDetails,trainerTowerCardOpponents} from './sevii-trainer-tower.js';
 
 const slug=value=>String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[’'.]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const evLabels=['HP','Atk','Def','Sp. Atk','Sp. Def','Spe'];
 const facilityIndex=new Map();
+const opponents=[...facilityOpponents,...trainerTowerCardOpponents];
 function entryFor(game){
  if(facilityIndex.has(game))return facilityIndex.get(game);
  const entry={names:new Set(),aliases:new Map(),rosters:0,battles:0};
- for(const opponent of facilityOpponents){
-  const [,games,name,role,,,,,,,fixed]=opponent;
+ for(const opponent of opponents){
+  const [,games,name,role,venue,course,,,,,fixed]=opponent;
   if(!games.includes(game))continue;
+  const tower=venue==='Trainer Tower'&&!course.startsWith('Japanese default');
+  const titleKey=slug(titledTrainer(name,role));
   // Diamond and Pearl have a Pokémon Ranger called Cyrus in the Tower roster.
-  const key=name==='Cyrus'&&role==='Pokémon Ranger♂'?'pokemon-ranger-cyrus':slug(name);
+  const key=tower||name==='Cyrus'&&role==='Pokémon Ranger♂'?titleKey:slug(name);
   entry.names.add(key);
   if(fixed)entry.battles++;
   else entry.rosters++;
-  const aliases=new Set([key,slug(titledTrainer(name,role))]);
-  if(fixed)for(const member of name.split(' & '))aliases.add(slug(member));
+  const aliases=new Set([key,titleKey]);
+  if(fixed&&(!tower||name.includes(' & ')))for(const member of name.split(' & '))aliases.add(slug(member));
   for(const alias of aliases){
    if(!entry.aliases.has(alias))entry.aliases.set(alias,[]);
    entry.aliases.get(alias).push(opponent);
@@ -38,9 +42,13 @@ export function facilityTrainerTitle(name,game){
 }
 
 export function facilityTrainerBattles(name,game){
- return opponentsFor(name,game).flatMap(([id,,display,role,venue,course,level,roster,source,extra,fixed])=>{
-  const sets=facilityRosters[roster];
+ return opponentsFor(name,game).flatMap(([id,,display,role,venue,course,level,roster,source,extra,fixed,cardTeam])=>{
   const battleLabel=fixed?course+' — '+venue:venue+' roster'+(course?' · '+course:'');
+  const battle='facility:'+id;
+  const base={key:slug(venue),v:{key:game,name:game},battleLabel,choiceLabel:battleLabel,verified:true};
+  const opponent={name:display,role,source,encounterLocation:venue,roster:!fixed};
+  if(cardTeam)return [{...base,battle,t:{...opponent,team:cardTeam,condition:extra}}];
+  const sets=facilityRosters[roster];
   const condition=fixed?extra:[sets.length+' possible Pokémon sets',extra].filter(Boolean).join(' · ');
   const size=6;
   return Array.from({length:Math.ceil(sets.length/size)},(_,page)=>{
@@ -49,8 +57,10 @@ export function facilityTrainerBattles(name,game){
     return {name,id,level,ability,heldItem,types,moves:moves.map(name=>({name})),nature,
      effortValues:evs?.flatMap((points,index)=>points?[evLabels[index]+' '+points]:[]),dvs,statExp};
    });
-   return {key:slug(venue),v:{key:game,name:game},battle:(fixed?'facility:':'pool:')+id,battleLabel,choiceLabel:battleLabel,verified:true,
-    t:{name:display,role,team,condition,source,encounterLocation:venue,roster:!fixed}};
+   const detailed=venue==='Trainer Tower'?internationalTowerDetails(display,role,course,team):null;
+   const lineup=detailed?team.map((member,index)=>({...member,ability:detailed.team[index].ability,moves:detailed.team[index].moves})):team;
+   return {...base,battle:fixed?battle:'pool:'+id,t:{...opponent,team:lineup,condition,
+    ...(detailed?{extraSources:[detailed.source]}:{})}};
   });
  });
 }
