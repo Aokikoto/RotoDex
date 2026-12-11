@@ -52,8 +52,9 @@ function legacyTrainerIndex(){
     excludedSinnohArchive(game,row[7])||excludedUnovaArchive(game,file+':'+row[7]))continue;
    const kanto=locations?.get(row[7]);
    const frlgBlue=file==='firered_leafgreen'?frlgBlueArchiveBattle(row[7]):null;
-   // Emerald's protagonist placeholders and Barry's Lv. 75 party are unused.
-   if(file==='emerald'&&['853','854'].includes(row[7]))continue;
+   // Emerald's protagonist and Frontier Brain placeholders are unused.
+   if(file==='emerald'&&(['853','854'].includes(row[7])||Number(row[7])>=805&&Number(row[7])<=811))continue;
+   // Barry's Lv. 75 party is unused.
    if(file==='platinum'&&row[0]==='barry'&&['840','841','842'].includes(row[7]))continue;
    if(locations&&!kanto&&row[4]==='Unused')continue;
    const hoenn=hoennTrainerReview(game,'archive:'+row[7]);

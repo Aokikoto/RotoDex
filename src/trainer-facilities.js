@@ -1,27 +1,28 @@
 import {facilityOpponents,facilityRosters,facilitySetData} from './trainer-facility-data.js';
 import {titledTrainer} from './trainer-roles.js';
 import {internationalTowerDetails,trainerTowerCardOpponents} from './sevii-trainer-tower.js';
+import {hoennFrontierOpponents} from '../public/hoenn-frontier-brains.js';
 
 const slug=value=>String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[’'.]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const evLabels=['HP','Atk','Def','Sp. Atk','Sp. Def','Spe'];
 const facilityIndex=new Map();
-const opponents=[...facilityOpponents,...trainerTowerCardOpponents];
+const opponents=[...facilityOpponents,...trainerTowerCardOpponents,...hoennFrontierOpponents];
 function entryFor(game){
  if(facilityIndex.has(game))return facilityIndex.get(game);
  const entry={names:new Set(),aliases:new Map(),rosters:0,battles:0};
  for(const opponent of opponents){
-  const [,games,name,role,venue,course,,,,,fixed]=opponent;
+  const [,games,name,role,venue,course,,,,,fixed,,options]=opponent;
   if(!games.includes(game))continue;
   const tower=venue==='Trainer Tower'&&!course.startsWith('Japanese default');
   const titleKey=slug(titledTrainer(name,role));
   // Diamond and Pearl have a Pokémon Ranger called Cyrus in the Tower roster.
-  const key=tower||name==='Cyrus'&&role==='Pokémon Ranger♂'?titleKey:slug(name);
+  const key=options?.lookup??(tower||name==='Cyrus'&&role==='Pokémon Ranger♂'?titleKey:slug(name));
   entry.names.add(key);
   if(fixed)entry.battles++;
   else entry.rosters++;
   const aliases=new Set([key,titleKey]);
-  if(fixed&&(!tower||name.includes(' & ')))for(const member of name.split(' & '))aliases.add(slug(member));
+  if(fixed&&!options?.lookup&&(!tower||name.includes(' & ')))for(const member of name.split(' & '))aliases.add(slug(member));
   for(const alias of aliases){
    if(!entry.aliases.has(alias))entry.aliases.set(alias,[]);
    entry.aliases.get(alias).push(opponent);
@@ -42,12 +43,16 @@ export function facilityTrainerTitle(name,game){
 }
 
 export function facilityTrainerBattles(name,game){
- return opponentsFor(name,game).flatMap(([id,,display,role,venue,course,level,roster,source,extra,fixed,cardTeam])=>{
+ return opponentsFor(name,game).flatMap(([id,,display,role,venue,course,level,roster,source,extra,fixed,cardTeam,options])=>{
   const battleLabel=fixed?course+' — '+venue:venue+' roster'+(course?' · '+course:'');
   const battle='facility:'+id;
-  const base={key:slug(venue),v:{key:game,name:game},battleLabel,choiceLabel:battleLabel,verified:true};
+  const base={key:options?.locationKey??slug(venue),v:{key:game,name:game},battleLabel,choiceLabel:battleLabel,verified:true};
   const opponent={name:display,role,source,encounterLocation:venue,roster:!fixed};
-  if(cardTeam)return [{...base,battle,t:{...opponent,team:cardTeam,condition:extra}}];
+  if(cardTeam){
+   const {portrait,extraSources,battleAliases,variableLevels,rentalParty}=options??{};
+   return [{...base,battle,...(battleAliases?{battleAliases}:{}),t:{...opponent,team:cardTeam,condition:extra,
+    ...(portrait?{portrait}:{}),...(extraSources?{extraSources}:{}),...(variableLevels?{variableLevels}:{}),...(rentalParty?{rentalParty}:{})}}];
+  }
   const sets=facilityRosters[roster];
   const condition=fixed?extra:[sets.length+' possible Pokémon sets',extra].filter(Boolean).join(' · ');
   const size=6;

@@ -80,9 +80,9 @@ function inspectBattle(row,game){
  if(!location||/location unverified|archive record|version dependent/i.test(location))flags.push('missing battle location');
  if(t.roster!==true&&/^Battle \d+(?: —|$)/.test(row.choiceLabel??battleLabel))flags.push('unnamed battle stage');
  if(t.team.some(mon=>!trainerMoves(mon).length))flags.push('missing moves');
- if(t.team.some(mon=>mon.level==null))flags.push('level absent or variable');
+ if(!t.variableLevels&&t.team.some(mon=>mon.level==null))flags.push('level absent or variable');
  if(t.team.some(mon=>!battlePokemonTypes(mon,game).length))flags.push('missing typing');
- if(!t.team.length||t.team.length>6)flags.push('unsupported party size');
+ if((!t.rentalParty&&!t.team.length)||t.team.length>6)flags.push('unsupported party size');
  const rendered=renderTrainerRecords([row],game,origin,1).embeds;
  if(rendered.length!==Math.min(t.team.length,6)+1)flags.push('party size differs in embed');
  for(const [i,mon] of t.team.slice(0,6).entries()){

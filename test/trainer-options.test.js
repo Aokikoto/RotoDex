@@ -212,6 +212,39 @@ test('Trick House lookups preserve edition names and exact puzzle requirements',
  assert.equal(trainerRecords('tate-and-liza','omega-ruby')[0].t.name,'Liza & Tate');
 });
 
+test('Emerald Frontier Brains expose both Symbol challenges and their published teams',async()=>{
+ const challenges=[
+  ['factory-head-noland','Knowledge','Battle Factory'],['arena-tycoon-greta','Guts','Battle Arena'],
+  ['dome-ace-tucker','Tactics','Battle Dome'],['palace-maven-spenser','Spirits','Battle Palace'],
+  ['pike-queen-lucy','Luck','Battle Pike'],['pyramid-king-brandon','Brave','Battle Pyramid'],
+  ['salon-maiden-anabel','Ability','Battle Tower'],
+ ];
+ for(const [name,symbol,facility] of challenges){
+  const records=trainerRecords(name,'bundle-emerald');
+  assert.deepEqual(records.map(row=>row.battleLabel),['Silver','Gold'].map(rank=>`${rank} ${symbol} Symbol — ${facility}`));
+  for(const row of records){
+   assert.equal(row.key,'hoenn-battle-frontier');
+   assert.equal(row.t.encounterLocation,facility);
+   assert.equal(row.t.team.length,name==='factory-head-noland'?0:3);
+   assert.ok(row.t.team.every(mon=>mon.level==null&&mon.moves.length===4&&mon.heldItem&&mon.nature));
+  }
+ }
+ const noland=await browseTrainer('factory-head-noland');
+ const gold=trainerMenu(noland,'Choose a battle').options[1];
+ const next=await chooseTrainerOption(noland,'Choose a battle',gold.value);
+ assert.match(headline(next),/42nd Single Battle.+random Pokémon.+31 IVs/);
+ assert.doesNotMatch(JSON.stringify(next),/Beldum/);
+ assert.equal(trainerMenu(next,'Choose your starter'),undefined);
+ const [tucker]=trainerRecords('dome-ace-tucker','emerald');
+ assert.match(tucker.t.condition,/fifth consecutive Singles tournament.+chooses two Pokémon/);
+ const [,anabel]=trainerRecords('anabel','emerald');
+ assert.deepEqual(anabel.t.team.find(mon=>mon.name==='Latios').moves.map(move=>move.name),['Psychic','Dragon Claw','Calm Mind','Recover']);
+ assert.ok(trainerRecords('anabel','sun').some(row=>row.t.name==='Anabel'));
+ assert.equal(selectedTrainerRecords('arena-tycoon-greta','emerald','reference:75a87d72422caa04')[0].battleLabel,
+  'Silver Guts Symbol — Battle Arena');
+ assert.deepEqual(trainerRecords('brandon','emerald'),[]);
+});
+
 test('Ruby and Sapphire rival lookups combine old aliases and group the playable battles',async()=>{
  const suggest=name=>choices([],'name',name).filter(option=>['brendan','may','wally'].includes(option.value)||/^3 /.test(option.name));
  for(const name of ['brendan','may','wally']){

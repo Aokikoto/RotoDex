@@ -10,6 +10,7 @@ import {kantoTrainerVenue,retiredKantoReference} from '../public/kanto-trainer-r
 import {retiredSeviiReference} from '../public/sevii-trainer-review.js';
 import {retiredJohtoReference} from '../public/johto-trainer-review.js';
 import {hoennReferenceEdition,hoennTrainerReview,retiredHoennReference} from '../public/hoenn-trainer-review.js';
+import {retiredHoennFrontierReference} from '../public/hoenn-frontier-brains.js';
 import {hoennNamedTrainerKey} from './hoenn-trainer-identities.js';
 import {retiredSinnohReference,sinnohTrainerReview} from '../public/sinnoh-trainer-review.js';
 import {retiredUnovaReference} from '../public/unova-trainer-review.js';
@@ -87,7 +88,7 @@ const lumioseMissionBattles={
  f9232e1a5b5e64e2:['Wild Zone 6','a4bbff84f6c19b38','Hydro Cannon'],
 };
 const duplicateLumioseMissions=new Set(Object.values(lumioseMissionBattles).map(([,id])=>id));
-const redundantRegionalReferences=[retiredJohtoReference,retiredHoennReference,retiredSinnohReference,
+const redundantRegionalReferences=[retiredJohtoReference,retiredHoennReference,retiredHoennFrontierReference,retiredSinnohReference,
  retiredUnovaReference,retiredKalosReference,retiredAlolaReference,retiredGalarReference];
 
 let referenceIndex;

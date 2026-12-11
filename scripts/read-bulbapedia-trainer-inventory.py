@@ -75,6 +75,7 @@ UNOVA_EXCLUSIVE_AREAS = {
     ), 'black-2 white-2'),
 }
 ALOLA_AREA_EDITIONS = {'Big_Wave_Beach':'ultra-sun ultra-moon', 'Ultra_Forest':'ultra-sun'}
+HOENN_FRONTIER_BRAINS = {'Greta', 'Tucker', 'Spenser', 'Lucy', 'Brandon', 'Anabel'}
 
 EDITION_MARKS = {
     'R':'red', 'B':'blue', 'Y':'yellow', 'G':'gold', 'S':'silver', 'C':'crystal',
@@ -310,11 +311,36 @@ def encounter_rows(table, issues, region):
                 yield name, roster, edition_marks, {**details,'stage':stage,'day':day,'room':room,'modeLevels':modes,'modePrizes':prizes if modes else None}
 
 
+def frontier_brain_parties(document, title, issues):
+    for rank in ('Silver', 'Gold'):
+        anchor = rank + '_Symbol_challenge'
+        boxes = document.xpath('//*[@id=$anchor]/parent::*/following-sibling::div[contains(@class,"partycontainer")][1]', anchor=anchor)
+        if len(boxes) != 1:
+            issues['missing Frontier Brain Symbol table'] += 1
+            continue
+        box = boxes[0]
+        titles = box.xpath('.//div[@class="partyclass"][1]/b')
+        names = box.xpath('.//div[@class="partyname"]/b')
+        venues = box.xpath('.//div[@class="partylocation"]/b')
+        rows = [cells for row in box.xpath('.//table//tr') if len(cells := row.xpath('./td')) == 15]
+        if len(titles) != 1 or len(names) != 1 or text(names[0]) != title or len(venues) != 1 or len(rows) != 3:
+            issues['unsupported Frontier Brain Symbol table'] += 1
+            continue
+        trainer = f'{text(titles[0])} {title}'
+        moves = [[text(cell) for cell in row[4:8]] for row in rows]
+        roster = [[text(row[2]), None] for row in rows]
+        source = 'https://bulbapedia.bulbagarden.net/wiki/' + title + '#' + anchor
+        yield ['emerald', text(venues[0]), trainer, roster, source, {'moves':moves}]
+
+
 def read_location(file, title, paths, issues):
     region = paths[0].split('/')[2]
     anchor = 'Trainers_2' if title == 'Spikemuth_Gym' else 'Trainers'
     source = 'https://bulbapedia.bulbagarden.net/wiki/' + quote(title, safe='()_,!:-') + '#' + anchor
     document = parse(str(file))
+    if region == 'hoenn' and title in HOENN_FRONTIER_BRAINS:
+        yield from frontier_brain_parties(document, title, issues)
+        return
     trick_house = title == 'Trick_House'
     encounter_headings = (document.xpath('//h5[span[starts-with(@id,"Trainers")]]') if trick_house else
                           document.xpath('//*[@id=$anchor]/parent::*', anchor=anchor))

@@ -73,7 +73,7 @@ test('encounter-specific trainer titles preserve legacy lookups and offer canoni
  for(const [game,name,title] of cases){
   assert.equal(trainerMessage(name,game,origin).embeds[0].title,title,game+' '+name);
   const suggestions=nativeChoices('trainer',[{name:'game',value:game},{name:'name',value:title,focused:true}]);
-  const canonical=name==='executive-ariana'?'ariana':name;
+  const canonical={'executive-ariana':'ariana','salon-maiden-anabel':'anabel'}[name]??name;
   assert.ok(suggestions.some(c=>c.value===canonical&&c.name===title),title);
  }
  const larry=trainerRecords('larry','scarlet');
