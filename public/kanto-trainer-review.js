@@ -1,4 +1,5 @@
 import {kantoCoastalTrainerReview} from './kanto-coastal-trainer-review.js';
+import {frlgRouteTrainerReview,retiredFrlgRouteReference} from './kanto-frlg-route-review.js';
 import {frlgLeagueInitial,frlgLeagueUpgrade,frlgLeagueGuide,letsGoLeagueRematch,letsGoLeagueGuide} from './kanto-league-access.js';
 
 // Published Kanto audit evidence grouped by the Bulbapedia article that corroborates each party.
@@ -93,7 +94,7 @@ export function kantoTrainerCitation(game,battle){
  return citation?.games.has(game)?citation.url:undefined;
 }
 
-export const retiredKantoReference=(game,id)=>retiredByReference.get(id)?.has(game)??false;
+export const retiredKantoReference=(game,id)=>retiredByReference.get(id)?.has(game)||retiredFrlgRouteReference(game,id);
 const retiredArchiveBattles=new Set(['heartgold_soulsilver:377','heartgold_soulsilver:416','gold_silver:Twins 6','crystal:Twins 6',
  // Published opponents Arnie, Rocket Grunt 370, Tammy and Angelica already cover these parties.
  'firered_leafgreen:217','firered_leafgreen:372','firered_leafgreen:454','firered_leafgreen:459',
@@ -571,4 +572,4 @@ for(const [key,building,article,sources,floors] of frlgInteriorFloors){
  }
 }
 
-export const kantoTrainerVenue=(game,battle)=>kantoCoastalTrainerReview(game,battle)??venuesByBattle.get(game+'|'+battle);
+export const kantoTrainerVenue=(game,battle)=>frlgRouteTrainerReview(game,battle)??kantoCoastalTrainerReview(game,battle)??venuesByBattle.get(game+'|'+battle);

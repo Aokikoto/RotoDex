@@ -73,6 +73,8 @@ const primaryTitles={
  eusine:'Mystery Man Eusine',li:'Elder Li','fisher-tully':'Fisherman Tully',
  'gentleman-tucker':'Gentleman Tucker','lady-anette':'Lady Anette',
  'swimmer-luis':'Swimmer Luis','swimmer-luis-route-20':'Swimmer Luis (Kanto Route 20)',
+ 'youngster-joey-route-25':'Youngster Joey (Kanto Route 25)',
+ 'bug-catcher-doug-viridian-forest':'Bug Catcher Doug (Viridian Forest)',
  archie:'Team Aqua Boss Archie',maxie:'Team Magma Boss Maxie',
  aarune:'Secret Base Expert Aarune',wallace:'Gym Leader Wallace',zinnia:'Lorekeeper Zinnia',
  tabitha:'Team Magma Admin Tabitha',courtney:'Team Magma Admin Courtney',

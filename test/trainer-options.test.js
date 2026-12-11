@@ -1341,6 +1341,57 @@ test('Swimmer Luis keeps the Cerulean and Hoenn battles distinct from the Route 
  }
 });
 
+test('FireRed and LeafGreen early routes keep distinct Vs. Seeker stages and verified moves',()=>{
+ for(const [name,route,stages] of [
+  ['lass-janice',3,['getting the Vs. Seeker','reaching Fuchsia City']],
+  ['bug-catcher-colton',3,['getting the Vs. Seeker','reaching Fuchsia City','delivering the Sapphire to Celio']],
+  ['youngster-ben',3,['getting the Vs. Seeker','reaching Fuchsia City','becoming Champion']],
+  ['youngster-timmy',24,['getting the Vs. Seeker','reaching Fuchsia City','delivering the Sapphire to Celio']],
+  ['lass-reli',24,['getting the Vs. Seeker','reaching Fuchsia City']],
+  ['hiker-franklin',25,['reaching Celadon City']],
+  ['picnicker-kelsey',25,['getting the Vs. Seeker','reaching Fuchsia City','becoming Champion']],
+  ['youngster-chad',25,['getting the Vs. Seeker','reaching Fuchsia City','becoming Champion']],
+ ]){
+  const battles=trainerBattles(trainerRecords(name,'bundle-frlg'));
+  assert.equal(battles.length,stages.length+1,name);
+  assert.equal(battles[0].label,'First Battle — Kanto Route '+route);
+  for(const [i,gate] of stages.entries())assert.ok(battles[i+1].label.includes('(after '+gate+')'),name);
+  for(const {records:[row]} of battles){
+   assert.deepEqual(row.editions,['firered','leafgreen']);
+   assert.ok(row.t.team.every(mon=>mon.ability&&mon.moves.length));
+  }
+ }
+ for(const game of ['firered','leafgreen']){
+  const [,first,second]=trainerRecords('youngster-timmy',game);
+  assert.deepEqual(first.t.team[0].moves.map(move=>move.name),['Tackle','Tail Whip','Quick Attack','Hyper Fang']);
+  assert.deepEqual(second.t.team[0].moves.map(move=>move.name),['Tail Whip','Quick Attack','Hyper Fang','Scary Face']);
+  assert.deepEqual(trainerRecords('picnicker-kelsey',game).map(row=>row.t.reward),[300,420,580,980]);
+  const [grunt,...copies]=trainerRecords('team-rocket-grunt',game).filter(row=>row.key==='kanto-route-24');
+  assert.equal(copies.length,0);
+  assert.equal(grunt.battleLabel,'Nugget Bridge Battle — Kanto Route 24');
+  assert.match(grunt.t.condition,/five Trainers.*Nugget/);
+ }
+});
+
+test('trainer search separates the same English names on Route 25, Route 30 and Viridian Forest',()=>{
+ const sameNames=[
+  ['joey','youngster-joey','youngster-joey-route-25','Youngster Joey (Kanto Route 25)','johto-route-30','kanto-route-25'],
+  ['bug catcher doug','bug-catcher-doug','bug-catcher-doug-viridian-forest','Bug Catcher Doug (Viridian Forest)','kanto-route-2','viridian-forest'],
+ ];
+ for(const [query,other,frlg,title,otherArea,frlgArea] of sameNames){
+  assert.ok(choices([],'name',query).some(choice=>choice.value===frlg&&choice.name===title));
+  assert.deepEqual(trainerRecords(other,'bundle-frlg'),[]);
+  assert.deepEqual(trainerRecords(frlg,'heartgold'),[]);
+  const old=trainerRecords(other,'heartgold');
+  assert.ok(old.length&&old.every(row=>row.key===otherArea));
+  const [row,...copies]=trainerRecords(frlg,'bundle-frlg');
+  assert.equal(copies.length,0);
+  assert.equal(row.key,frlgArea);
+ }
+ assert.equal(trainerRecords('bug-catcher-doug-viridian-forest','bundle-lgpe').length,1);
+ assert.deepEqual(trainerRecords('bug-catcher-doug-viridian-forest','firered')[0].t.team[1].moves.map(move=>move.name),['Harden']);
+});
+
 test('Kanto League cards distinguish the initial teams, postgame unlocks, and regional forms',()=>{
  const elite=['lorelei','bruno','agatha','lance'];
  for(const game of ['firered','leafgreen']){
