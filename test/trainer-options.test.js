@@ -861,6 +861,7 @@ test('Hoenn admin records follow the opposing edition and include the complete e
 
 test('Hoenn Grunt lookups retain distinct battles and only the opposing factions',()=>{
  const editions=[['ruby',21,0],['sapphire',0,21],['emerald',26,26],['omega-ruby',39,0],['alpha-sapphire',0,39]];
+ const estimated=[];
  for(const [game,magma,aqua] of editions){
   assert.deepEqual(trainerRecords('grunt',game),[]);
   for(const [name,count] of [['team-magma-grunt',magma],['team-aqua-grunt',aqua]]){
@@ -868,8 +869,11 @@ test('Hoenn Grunt lookups retain distinct battles and only the opposing factions
    assert.equal(records.length,count);
    assert.equal(new Set(records.map(row=>row.choiceLabel)).size,count);
    assert.ok(records.every(row=>row.verified&&row.t.team.every(mon=>mon.moves.length)));
+   estimated.push(...records.filter(row=>row.t.condition?.includes('derived from level-up'))
+    .map(row=>[game,row.t.encounterLocation,row.t.team.at(-1).name]));
   }
  }
+ assert.deepEqual(estimated,[['omega-ruby','Mt. Pyre','Koffing'],['alpha-sapphire','Mt. Pyre','Golbat']]);
  const ruby=trainerRecords('team-magma-grunt','ruby');
  assert.equal(ruby.filter(row=>row.t.encounterLocation==='Oceanic Museum').length,2);
  const emerald=trainerRecords('team-aqua-grunt','emerald');
@@ -878,6 +882,10 @@ test('Hoenn Grunt lookups retain distinct battles and only the opposing factions
  assert.ok(oras.every(row=>row.editions.join()==='omega-ruby'));
  const weather=oras.find(row=>row.t.encounterLocation==='Weather Institute'&&row.t.team[0].name==='Mightyena');
  assert.deepEqual(weather.t.team.map(mon=>mon.level),[29,29]);
+ assert.equal(weather.t.reward,1160);
+ assert.deepEqual(weather.t.team.map(mon=>mon.ability),['Quick Feet','Inner Focus']);
+ assert.deepEqual(weather.t.team[1].moves.map(move=>move.name),['Confuse Ray','Air Cutter','Swift','Poison Fang']);
+ assert.ok(weather.t.extraSources.includes('https://www.pokewiki.de/Klima-Institut#Trainer_2'));
  assert.ok(oras.some(row=>row.t.encounterLocation==='Mt. Chimney'&&row.t.team[0].level===22));
  const horde=oras.find(row=>row.t.encounterLocation==='Team Magma Hideout'&&row.t.team.length===5);
  assert.equal(horde.t.name,'Team Magma Grunts');
