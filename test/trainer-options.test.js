@@ -2706,6 +2706,51 @@ test('The Looker Bureau records Chalmers and Emma’s postgame weekly rematch',(
  assert.deepEqual(weekly.t.team[1].moves.map(move=>move.name),['Psycho Cut','Slash','Night Slash','Superpower']);
 });
 
+test('Kalos Battle Maison keeps fixed courses and both rosters for each Multi Battle matchup',()=>{
+ const fixedTeams={nita:[3,3],evelyn:[4,4],dana:[6,6],morgan:[4,4]};
+ for(const [name,sizes] of Object.entries(fixedTeams)){
+  const key='battle-chatelaine-'+name;
+  for(const game of ['x','y']){
+   assert.ok(namesFor('trainer',game).includes(key));
+   assert.ok(!namesFor('trainer',game).includes(name));
+   assert.deepEqual(trainerRecords(name,game),trainerRecords(key,game));
+  }
+  const records=trainerRecords(key,'bundle-xy');
+  const battles=trainerBattles(records);
+  assert.equal(battles.length,6);
+  assert.equal(new Set(battles.map(row=>row.label)).size,6);
+  assert.ok(battles.every(row=>row.label.length<=100));
+  assert.ok(records.every(row=>row.editions.join('/')==='x/y'&&row.verified));
+  assert.deepEqual(records.slice(0,2).map(row=>row.t.team.length),sizes);
+  assert.ok(records.every(row=>row.t.team.every(mon=>mon.level===50&&mon.moves.length===4)));
+ }
+ const records=name=>trainerRecords('battle-chatelaine-'+name,'bundle-xy');
+ const matchups=[
+  ['evelyn','dana','Evelyn & Dana','an AI partner'],
+  ['evelyn','morgan','Evelyn & Morgan','a friend'],
+  ['nita','morgan','Nita & Morgan','an AI partner'],
+  ['nita','dana','Nita & Dana','a friend'],
+ ];
+ for(const [first,second,pair,partner] of matchups){
+  const pools=name=>records(name).filter(row=>row.t.variableParty&&row.t.name.endsWith(pair));
+  assert.equal(pools(first).length,2);
+  assert.deepEqual(pools(first),pools(second));
+  for(const row of pools(first)){
+   assert.ok(row.t.condition.includes(partner));
+   assert.match(row.t.condition,/Each Chatelaine uses two Pokémon randomly selected/);
+   assert.equal(new Set(row.t.team.map(mon=>mon.trainer)).size,1);
+  }
+ }
+ const [evelyn]=records('evelyn');
+ assert.deepEqual(evelyn.t.team[0].possibleAbilities,['Vital Spirit','Anger Point']);
+ assert.ok(evelyn.t.team[0].moves.some(move=>move.name==='Retaliate'));
+ const [,dana]=records('dana');
+ assert.equal(dana.t.team.find(mon=>mon.name==='Regice').heldItem,'Zoom Lens');
+ assert.equal(dana.t.team.find(mon=>mon.name==='Registeel').moves[0].name,'Rock Polish');
+ assert.ok(trainerRecords('morgan','black').every(row=>row.t.role==='Fisherman'));
+ assert.equal(trainerRecords('battle-chatelaine-nita','omega-ruby').length,2);
+});
+
 test('Alola uses the published edition, progression, titles and teams for story opponents',()=>{
  for(const game of ['sun','moon','ultra-sun','ultra-moon']){
   const story=name=>trainerRecords(name,game).filter(row=>!row.t.roster);

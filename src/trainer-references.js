@@ -19,6 +19,7 @@ import {sinnohVictoryRoadTrainerKey} from '../public/sourced-sinnoh-victory-road
 import {sinnohGymTrainerKey} from '../public/sourced-sinnoh-gyms.js';
 import {retiredUnovaReference} from '../public/unova-trainer-review.js';
 import {kalosReferenceLookup,retiredKalosReference} from '../public/kalos-trainer-review.js';
+import {retiredKalosMaisonReference} from '../public/kalos-battle-maison.js';
 import {retiredAlolaReference} from '../public/alola-trainer-review.js';
 import {retiredGalarReference} from '../public/galar-trainer-review.js';
 import {paldeaTrainerReview,paldeanTaurosBreed} from '../public/paldea-trainer-review.js';
@@ -93,7 +94,7 @@ const lumioseMissionBattles={
 };
 const duplicateLumioseMissions=new Set(Object.values(lumioseMissionBattles).map(([,id])=>id));
 const redundantRegionalReferences=[retiredJohtoReference,retiredHoennReference,retiredHoennFrontierReference,retiredSinnohReference,
- retiredUnovaReference,retiredKalosReference,retiredAlolaReference,retiredGalarReference];
+ retiredUnovaReference,retiredKalosReference,retiredKalosMaisonReference,retiredAlolaReference,retiredGalarReference];
 
 let referenceIndex;
 function trainerReferenceIndex(){

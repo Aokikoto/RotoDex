@@ -599,7 +599,8 @@ for(const game of ['x','y'])for(const id of ['c814da7da7a0f1ad','78c04de3a10f345
 }
 // Three extra Admin slots and a second Scrafty slot have no independent encounter.
 // The second identical Golbat slot has only one published B1 encounter.
-const unsupported=new Set(['471','474','475','552','553']);
+// The four alternate Chatelaine parties are absent from the published Maison courses.
+const unsupported=new Set(['471','474','475','552','553','559','560','561','562']);
 const isKalos=game=>game==='x'||game==='y';
 export const excludedKalosArchive=(game,id)=>isKalos(game)&&unsupported.has(id);
 export const kalosArchiveLookup=(game,id,role)=>isKalos(game)?
