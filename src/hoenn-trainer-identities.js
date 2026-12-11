@@ -37,6 +37,7 @@ const trainersByArea={
  'jagged-pass':'hiker-eric',
  'lavaridge-town':'kindler-andy kindler-jeff',
  'mossdeep-city':'gentleman-nate hex-maniac-kathleen hex-maniac-kindra hex-maniac-sylvia psychic-blake psychic-nicholas psychic-samantha',
+ 'mossdeep-gym':'gentleman-clifford gentleman-nate hex-maniac-kathleen hex-maniac-sylvia psychic-blake psychic-fritz psychic-hannah psychic-macey psychic-maura psychic-nicholas psychic-preston psychic-samantha psychic-virgil',
  'mt-pyre':'hex-maniac-tasha',
  'petalburg-city':'ace-trainer-berke ace-trainer-george ace-trainer-jody ace-trainer-lori ace-trainer-parker ace-trainer-randall',
  'petalburg-woods':'bug-catcher-lyle',
@@ -49,7 +50,8 @@ const trainersByArea={
 // The same class and name also occur in other regions.
 const sharedTitles=new Set((
  'ruin-maniac-foster swimmer-dawn swimmer-nicole swimmer-denise swimmer-tony swimmer-darrin swimmer-jerome swimmer-matthew swimmer-tara '+
- 'swimmer-barry swimmer-nikki fisherman-henry fisherman-jonah swimmer-katie swimmer-kara swimmer-susie swimmer-jack hiker-eric').split(' '));
+ 'swimmer-barry swimmer-nikki fisherman-henry fisherman-jonah swimmer-katie swimmer-kara swimmer-susie swimmer-jack hiker-eric '+
+ 'psychic-preston gentleman-clifford').split(' '));
 
 const identities=new Map(Object.entries(trainersByArea).map(([area,names])=>[area,new Set(names.split(' '))]));
 const key=value=>value.normalize('NFKD').replace(/[.\p{M}]/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');

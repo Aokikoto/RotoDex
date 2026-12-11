@@ -18,7 +18,7 @@ if(!games?.length||games.some(game=>!gameVersions.includes(game)))throw new Erro
 const origin='https://example.com';
 const nameKey=value=>String(value??'').normalize('NFKD').toLowerCase().replace(/[^a-z0-9♀♂]/g,'');
 const trainerKey=value=>nameKey(String(value??'').replace(/^(.+) the (.+)$/i,'$2 $1')
- .replace(/^(?:gym leader|leader|elite four|champion|rival|pok[eé]mon trainer|pkmn trainer)\s+/i,'')
+ .replace(/^(?:gym leaders?|leaders?|elite four|champion|rival|pok[eé]mon trainer|pkmn trainer)\s+/i,'')
  .replace(/^(?:pkmn|pokemon) ranger\b/i,'Pokémon Ranger')
  .replace(/^pkmn breeder\b/i,'Pokémon Breeder')
  .replace(/^(?:team )?rocket(?: grunt)?$/i,'Team Rocket Grunt')

@@ -1262,19 +1262,69 @@ for(const game of ['ruby','sapphire']){
  reviewed.set(game+'|reference:8ff20c86935f5516',reviewed.get(game+'|archive:154'));
 }
 
-const trickHouseTrainers=[
- [215,'59432b02ee791118','Schoolkid Ted','school-kid-ted',3,'Clear Puzzle 2. Flash can light the room.'],
- [222,'8df6f92316403401','Pokémon Ranger Sebastian','pokemon-ranger-sebastian',2,'Clear Puzzle 1 and use Rock Smash.'],
- [223,'eca468d20a236c6d','Pokémon Ranger Sophia','pokemon-ranger-sophia',2,'Clear Puzzle 1 and use Rock Smash.'],
+// Each original trainer row carries the Ruby/Sapphire and Emerald Pokéarth record IDs.
+const originalTrickHouseTrainers=[
+ [1,611,'Lass Sally','lass-sally-trick-house','014cb64550caf6ea','f3821584062499a0'],
+ [1,612,'Lass Robin','lass-robin-trick-house','45aa4bef95493a39','28cd9cefae7a8519'],
+ [1,332,'Youngster Eddie','youngster-eddie-trick-house','ba6e56aaa4ff0af3','ed323844769ed59e'],
+ [2,274,'School Kid Ted','school-kid-ted','0b65fdffb1f1807d','15bfef70adb5a901'],
+ [2,275,'School Kid Paul','school-kid-paul','876286b81f865e4f','4611f1c90dbbbf9e'],
+ [2,281,'School Kid Georgia','school-kid-georgia-trick-house','f285d8cb7035b3cc','01b035f29aafefd0'],
+ [3,215,'Camper Justin','camper-justin-trick-house','e1cda40bdd5739a7','8b1a5020d472153b'],
+ [3,473,'Picnicker Martha','picnicker-martha-trick-house','5c9b0d335f1d62c3','dfdf7e30a60e6ae6'],
+ [3,630,'Hiker Alan','hiker-alan-trick-house','e366f68155d43f2d','45f4888dab0b81d1'],
+ [4,188,'Black Belt Yuji','black-belt-yuji','0d43c3205a130d1a','b0d69eab1595bae7'],
+ [4,428,'Battle Girl Cora','battle-girl-cora','36b7529a182a8dc2','b3bc6249e432e8d1'],
+ [4,429,'Battle Girl Jill','battle-girl-jill','1689ddbd6b650cbc','433bab5b2c0dd348','Battle Girl Paula'],
+ [6,561,'Pokémon Ranger Sophia','pokemon-ranger-sophia','4feaba852920d00c','1bd82a805f56c99d'],
+ [6,554,'Pokémon Ranger Sebastian','pokemon-ranger-sebastian','ad2cd4575188cffb','41240aa0fc4f54d8'],
+ [6,407,'Bird Keeper Benny','bird-keeper-benny-trick-house','4a9fdd91180d6653','b9918e97195c83c9'],
+ [7,237,'Psychic Joshua','psychic-joshua','e7c8b91d20021872','77796d428b87023b'],
+ [7,105,'Hex Maniac Patricia','hex-maniac-patricia','f041f22bfaa178ad','64e3387e4c85b704'],
+ [7,248,'Psychic Alexis','psychic-alexis-trick-house','0b98c028ecf9d813','a0290ccdfbd0da96'],
+ [7,848,'Psychic Mariela','psychic-mariela',null,'5201e57d8344aba6'],
+ [7,850,'Gentleman Everett','gentleman-everett',null,'59c54f8fae25783c'],
+ [7,849,'Psychic Alvaro','psychic-alvaro',null,'443867b76b5eea6e'],
+ [8,93,'Cooltrainer Elaine','cooltrainer-elaine','439b15f06e87e62a','0947d7d0e8384af7','Cooltrainer Keira'],
+ [8,76,'Cooltrainer Vincent','cooltrainer-vincent','9fc64cdd33971622','99491bd2ad0a87ad'],
+ [8,77,'Cooltrainer Leroy','cooltrainer-leroy-trick-house','4e644ff198068e09','793072f82b8ae9b6'],
 ];
-for(const game of hoennRemakes)for(const [id,reference,alias,lookup,puzzle,condition] of trickHouseTrainers){
+const remakeTrickHouseTrainers=[
+ [1,211,'Lass Sally','lass-sally-trick-house','cd985ad36e70184a'],
+ [1,213,'Battle Girl Cora','battle-girl-cora','0e4a7b39b6ecf1b1'],
+ [1,210,'Youngster Eddie','youngster-eddie-trick-house','1fc3e1732974bbf0'],
+ [2,221,'Black Belt Yuji','black-belt-yuji','47cbed9afccbe864'],
+ [2,217,'Schoolkid Georgie','schoolkid-georgie','b237229629b3dded'],
+ [2,222,'Pokémon Ranger Sebastian','pokemon-ranger-sebastian','8df6f92316403401'],
+ [2,223,'Pokémon Ranger Sophia','pokemon-ranger-sophia','eca468d20a236c6d'],
+ [3,212,'Lass Robin','lass-robin-trick-house','78932650ee265420'],
+ [3,829,'Ace Duo Pike & Shiel','ace-duo-pike-shiel','60479fb53a34a06f'],
+ [3,215,'Schoolkid Ted','school-kid-ted','59432b02ee791118'],
+];
+const originalPuzzleConditions={
+ 1:'Use Cut.',2:'Clear Puzzle 1 and earn the Dynamo Badge.',3:'Clear Puzzle 2, earn the Heat Badge, and use Rock Smash.',
+ 4:'Clear Puzzle 3, earn the Balance Badge, and use Strength.',6:'Clear Puzzle 5 and earn the Mind Badge.',
+ 7:'Clear Puzzle 6 and earn the Rain Badge.',8:'Clear Puzzle 7 and defeat the Champion.',
+};
+const remakePuzzleConditions={
+ 1:'Use Cut.',2:'Clear Puzzle 1 and use Rock Smash.',3:'Clear Puzzle 2. Flash can light the room.',
+};
+function addTrickHouseBattle(game,format,puzzle,id,alias,lookup,reference){
  const key='hoenn-route-110',area=`Trick House, Puzzle ${puzzle}`;
- const encounter={key,area,encounterLocation:area,referenceArea:key,alias,lookup,kind:'Puzzle Battle',condition,
-  alternateLocations:['Hoenn Route 110'],sharedBattle:`hoenn:trick-house:${id}`,verified:true,
-  sources:[wiki+'Trick_House#Puzzle_'+puzzle,pokeEarth+'route110.shtml#xy-trickhouse']};
- reviewed.set(game+'|modern:'+id,encounter);
+ const modern=format==='modern';
+ const kind=lookup==='ace-duo-pike-shiel'?'Double Battle':'Puzzle Battle';
+ const referencePath=modern?'route110.shtml#xy-trickhouse':`3rd/route110.shtml#trickhouse${puzzle}`;
+ const condition=(modern?remakePuzzleConditions:originalPuzzleConditions)[puzzle];
+ const encounter={key,area,encounterLocation:area,referenceArea:key,alias,lookup,kind,condition,verified:true,
+  sharedBattle:`hoenn:trick-house:${format}:${id}`,sources:[wiki+'Trick_House#Puzzle_'+puzzle,pokeEarth+referencePath]};
+ reviewed.set(`${game}|${format}:${id}`,encounter);
  reviewed.set(game+'|reference:'+reference,encounter);
 }
+for(const [puzzle,id,name,lookup,original,emerald,emeraldName] of originalTrickHouseTrainers){
+ if(original)for(const game of ['ruby','sapphire'])addTrickHouseBattle(game,'archive',puzzle,id,name,lookup,original);
+ addTrickHouseBattle('emerald','archive',puzzle,id,emeraldName??name,lookup,emerald);
+}
+for(const game of hoennRemakes)for(const row of remakeTrickHouseTrainers)addTrickHouseBattle(game,'modern',...row);
 
 const gymVenues=[
  ['fortree-city','Fortree Gym',[
@@ -1312,13 +1362,34 @@ const gymVenues=[
    ['340','c8bb5920d4c02c9f'],['341','40c40a9e551c4f31'],
   ]],
  ]],
+ ['mossdeep-city','Mossdeep Gym',[
+  ['ruby sapphire','archive',[
+   ['233','f88470029ecbb6bd'],['246','448d12d55f7ea8e1'],['245','2c23f962a1de23e2'],
+   ['235','db594f2f91bc9f72'],['234','ac230fb52593dd8f'],['244','e8d6587e2f62ae87'],
+  ]],
+  ['emerald','archive',[
+   ['233','353cd9b6703369d7','Maura'],['246','2a68a12eecd0901e','Preston'],['245','f1101137cf7fd987','Blake'],
+   ['235','b202d22f857510b7','Samantha'],['591','deee4d104cabc340','Clifford'],['584','640a10feb1c68fe5','Macey or Kathleen'],
+   ['583','d3be337f07cd38f9','Clifford or Nicholas'],['585','98f2e9b26b31a098','Kathleen'],['582','d3fdf9683baba31d','Virgil'],
+   ['234','f7b5df2c022db408','Nate or Sylvia'],['575','bb93b613d7cff186','Hannah or Virgil'],['244','ab16aba58c7bbe6c','Sylvia'],
+  ]],
+  ['omega-ruby alpha-sapphire','modern',[
+   ['157','3f321e5e7c82b465',null,'psychic-preston-hoenn',0,'Psychic Preston'],
+   ['226','c1c1b7aabe671958',null,'psychic-joshua',0,'Psychic Joshua'],
+   ['159','d36d9e2f5dd082c5',null,'psychic-fritz',0,'Psychic Fritz'],
+   ['320','65b9a35bd2672cd4',null,'hex-maniac-kindra',0,'Hex Maniac Kindra'],
+   ['225','e01b9dad944ef969',null,'hex-maniac-patricia',0,'Hex Maniac Patricia'],
+   ['158','9961a3e8e8177d56',null,'psychic-virgil',0,'Psychic Virgil'],
+  ]],
+ ]],
 ];
 const gymBattleKinds=['Gym Trainer Battle','Gym Battle','First Double Battle Rematch','Second Double Battle Rematch',
  'Third Double Battle Rematch','Fourth Double Battle Rematch'];
 for(const [key,area,editions] of gymVenues)for(const [games,format,rows] of editions){
  const sources=[wiki+area.replace(' ','_')+'#Trainers'];
- for(const game of games.split(' '))for(const [id,reference,partner,lookup,order=0] of rows){
-  const encounter={key,area,encounterLocation:area,referenceArea:key,lookup,order,kind:gymBattleKinds[order],
+ if(key==='mossdeep-city')sources.push(pokeEarth+(format==='archive'?'3rd/':'')+'mossdeepcity.shtml');
+ for(const game of games.split(' '))for(const [id,reference,partner,lookup,order=0,alias] of rows){
+  const encounter={key,area,encounterLocation:area,referenceArea:key,lookup,order,alias,kind:gymBattleKinds[order],
    condition:partner?`Potential Double Battle with ${partner}.`:null,sources,verified:true,sharedBattle:`hoenn:${key}:${id}`};
   reviewed.set(`${game}|${format}:${id}`,encounter);
   if(reference)reviewed.set(`${game}|reference:${reference}`,encounter);

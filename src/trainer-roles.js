@@ -63,6 +63,7 @@ const primaryTitles={
  flint:'Elite Four Flint',olivia:'Island Kahuna Olivia',milo:'Gym Leader Milo',sidney:'Elite Four Sidney',
  'camper-flint-kanto':'Camper Flint (Kanto)','beauty-olivia-kanto':'Beauty Olivia (Kanto)',
  'camper-terrell':'Camper Terrell (Flint in Emerald)','beauty-olivia-hoenn':'Beauty Olivia (Hoenn)','school-kid-karen':'School Kid Karen',
+ 'battle-girl-jill':'Battle Girl Jill (Paula in Emerald)','cooltrainer-elaine':'Cooltrainer Elaine (Keira in Emerald)',
  archer:'Team Rocket Executive Archer',ariana:'Team Rocket Executive Ariana',petrel:'Team Rocket Executive Petrel',
  proton:'Team Rocket Executive Proton','team-rocket-admin':'Team Rocket Admin',
  eusine:'Mystery Man Eusine',li:'Elder Li','fisher-tully':'Fisherman Tully',
@@ -110,6 +111,8 @@ const primaryAliases={
  'gym-leader-milo':'milo','elite-four-sidney':'sidney',
  'camper-flint':'camper-terrell','picknicker-ashley':'picnicker-ashley','schoolkid-karen':'school-kid-karen',
  'schoolkid-jerry':'school-kid-jerry',
+ 'schoolkid-ted':'school-kid-ted','battle-girl-paula':'battle-girl-jill','cooltrainer-keira':'cooltrainer-elaine',
+ 'cool-trainer-keira':'cooltrainer-elaine','pike-shiel':'ace-duo-pike-shiel',
  'poke-fan-colton':'pokefan-colton','poke-fan-isabel':'pokefan-isabel','poke-fan-marissa':'pokefan-marissa',
  'poke-fan-miguel':'pokefan-miguel','poke-fan-vanessa':'pokefan-vanessa',
  'champion-steven':'steven','pokemon-trainer-steven':'steven','pokémon-trainer-steven':'steven','steven-stone':'steven',
@@ -235,5 +238,6 @@ export function preferredTrainerTitle(key,byGame){
  const counts=new Map();
  for(const titles of byGame)for(const title of new Set(titles))counts.set(title,(counts.get(title)??0)+1);
  const title=[...counts].reduce((best,entry)=>best&&best[1]>=entry[1]?best:entry,null)?.[0];
+ if(title&&key.endsWith('-trick-house'))return title+' (Trick House)';
  return title&&isHoennSharedTrainerKey(key)?title+' (Hoenn)':title;
 }

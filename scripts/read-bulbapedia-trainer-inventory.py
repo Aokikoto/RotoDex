@@ -315,7 +315,9 @@ def read_location(file, title, paths, issues):
     anchor = 'Trainers_2' if title == 'Spikemuth_Gym' else 'Trainers'
     source = 'https://bulbapedia.bulbagarden.net/wiki/' + quote(title, safe='()_,!:-') + '#' + anchor
     document = parse(str(file))
-    encounter_headings = document.xpath('//*[@id=$anchor]/parent::*', anchor=anchor)
+    trick_house = title == 'Trick_House'
+    encounter_headings = (document.xpath('//h5[span[starts-with(@id,"Trainers")]]') if trick_house else
+                          document.xpath('//*[@id=$anchor]/parent::*', anchor=anchor))
     if not encounter_headings:
         issues['page without a Trainers heading'] += 1
         return
@@ -342,6 +344,10 @@ def read_location(file, title, paths, issues):
         inactive_sections = set()
         rank = int(heading.tag[1:])
         area = title.replace('_', ' ')
+        if trick_house:
+            puzzle = text(heading.xpath('preceding-sibling::h4[1]')[0])
+            area = f'Trick House, {puzzle}'
+            source = 'https://bulbapedia.bulbagarden.net/wiki/Trick_House#' + puzzle.replace(' ', '_')
         gym_tables = 0
         cafe_city = None
         for element in heading.itersiblings():
@@ -448,12 +454,16 @@ def read_location(file, title, paths, issues):
                     games=exact
                 for game in games:
                     voyage = voyages[max(voyages)] if voyages else None
+                    name = trainer
+                    if trick_house and trainer in ('Battle Girl Jill/Paula', 'Cooltrainer Elaine/Keira'):
+                        original, emerald = trainer.split('/')
+                        name = original.rsplit(' ', 1)[0] + ' ' + emerald if game == 'emerald' else original
                     edition_levels = details.get('editionLevels', {})
                     roster = [[species, edition_levels.get(i, {}).get(game, level)] for i, (species, level) in enumerate(party)] if edition_levels else party
                     detail = {k:v for k,v in {'floor':floor,'voyage':voyage,'segment':segment,**details}.items() if v and k not in ('rematches','editionLevels')}
                     if inactive_sections:
                         detail['unused'] = True
-                    yield [game, battle_area, trainer, roster, source, detail] if detail else [game, battle_area, trainer, roster, source]
+                    yield [game, battle_area, name, roster, source, detail] if detail else [game, battle_area, name, roster, source]
             gym_tables += 1
 
 

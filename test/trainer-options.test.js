@@ -184,6 +184,34 @@ test('Hoenn route trainers have one lookup with their full set of battles',()=>{
  }
 });
 
+test('Trick House lookups preserve edition names and exact puzzle requirements',async()=>{
+ const [jill]=trainerRecords('battle-girl-paula','bundle-rs');
+ const [paula]=trainerRecords('battle-girl-paula','emerald');
+ assert.equal(jill.t.name,'Battle Girl Jill');
+ assert.equal(paula.t.name,'Battle Girl Paula');
+ assert.equal(paula.t.encounterLocation,'Trick House, Puzzle 4');
+ assert.match(paula.t.condition,/Balance Badge.*Strength/);
+ assert.equal(trainerRecords('cooltrainer-keira','ruby')[0].t.name,'Cooltrainer Elaine');
+ assert.equal(trainerRecords('cooltrainer-keira','emerald')[0].t.name,'Cooltrainer Keira');
+ assert.match(trainerRecords('cooltrainer-keira','emerald')[0].t.condition,/defeat the Champion/);
+ const [martha]=trainerRecords('picnicker-martha-trick-house','emerald');
+ assert.equal(martha.t.encounterLocation,'Trick House, Puzzle 3');
+ assert.deepEqual(trainerRecords('picnicker-martha','omega-ruby').map(row=>row.key),['hoenn-route-123']);
+ assert.deepEqual(trainerRecords('picnicker-martha-trick-house','omega-ruby'),[]);
+ const [duo]=trainerRecords('ace-duo-pike-shiel','bundle-oras');
+ assert.equal(duo.battleLabel,'Double Battle — Trick House, Puzzle 3');
+ assert.deepEqual(duo.t.team.map(mon=>[mon.name,mon.level]),[['Carvanha',21],['Numel',21]]);
+ const joshua=await browseTrainer('psychic-joshua');
+ assert.deepEqual(trainerMenu(joshua,'Choose a game').options.map(option=>option.value),['bundle-rs','bundle-emerald','bundle-oras']);
+ assert.equal(trainerRecords('psychic-joshua','omega-ruby')[0].t.encounterLocation,'Mossdeep Gym');
+ assert.match(trainerRecords('psychic-virgil','emerald')[0].t.condition,/Double Battle with Nate or Sylvia/);
+ const leaders=trainerRecords('tate-and-liza','emerald');
+ assert.deepEqual(leaders.map(row=>row.t.battleKind),['Double Battle','First Double Battle Rematch','Second Double Battle Rematch',
+  'Third Double Battle Rematch','Fourth Double Battle Rematch']);
+ assert.match(leaders[1].t.condition,/Match Call after entering the Hall of Fame/);
+ assert.equal(trainerRecords('tate-and-liza','omega-ruby')[0].t.name,'Liza & Tate');
+});
+
 test('Ruby and Sapphire rival lookups combine old aliases and group the playable battles',async()=>{
  const suggest=name=>choices([],'name',name).filter(option=>['brendan','may','wally'].includes(option.value)||/^3 /.test(option.name));
  for(const name of ['brendan','may','wally']){
