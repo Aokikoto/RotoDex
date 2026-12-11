@@ -189,7 +189,7 @@ def mode_numbers(node):
     return None
 
 
-def encounter_rows(table, issues, region, shellos_forms=False):
+def encounter_rows(table, issues, region):
     remaining = 0
     name, party = '', []
     edition_marks = []
@@ -275,7 +275,7 @@ def encounter_rows(table, issues, region, shellos_forms=False):
                 name_with_form += ' (Galarian)'
             if region == 'hoenn' and name_with_form == 'Gastrodon' and 'East Sea' in slot_text:
                 name_with_form += ' (East Sea)'
-            if shellos_forms and name_with_form == 'Shellos':
+            if region == 'sinnoh' and name_with_form in ('Shellos','Gastrodon'):
                 sea = re.search(r'\b(West|East) Sea\b', slot_text)
                 if sea:
                     name_with_form += f' ({sea[1]} Sea)'
@@ -508,7 +508,7 @@ def read_location(file, title, paths, issues):
                 issues['allied trainer party shown as context'] += sum(
                     bool(row.xpath('./td[1]//b[starts-with(normalize-space(.), "Gym Trainer ")]')) for row in direct_rows(element))
                 continue
-            for trainer, party, marks, details in encounter_rows(element, issues, 'sevii' if sevii else region, title == 'Pastoria_Gym'):
+            for trainer, party, marks, details in encounter_rows(element, issues, 'sevii' if sevii else region):
                 directory = directories[max(directories)]
                 if title in GALAR_SPLIT_GYMS:
                     # These paired tables are ordered Sword, then Shield, in the game section.

@@ -179,6 +179,12 @@ const editions=games.map(game=>{
  }
  function matchingParties(location,trainer,party,details){
   const locationId=areaKey(location);
+  const unqualifiedSeaSpecies=sinnoh?['Shellos','Gastrodon'].filter(species=>
+   party.some(([name])=>name===species)&&party.every(([name])=>!name.startsWith(species+' ('))):[];
+  const comparisonIdentity=unqualifiedSeaSpecies.length?team=>partyIdentity(team.map(([name,...slot])=>{
+   const species=name.replace(/ \((?:West|East) Sea\)$/,'');
+   return [unqualifiedSeaSpecies.includes(species)?species:name,...slot];
+  })):partyIdentity;
   if(sinnoh){
    if((locationId==='pastoriagym'||locationId==='battleground')&&/^(?:(?:Gym )?Leader )?Wake$/.test(trainer))trainer='Crasher Wake';
    const galactic=trainer.match(/^(?:Commander|(?:Team )?Galactic(?: Commander| Boss)?) (Jupiter|Saturn|Cyrus)$/);
@@ -197,10 +203,9 @@ const editions=games.map(game=>{
     if(/^Double Team (?:Pat (?:&|and) Jo|Jo (?:&|and) Pat)$/.test(trainer)){
      trainer='Double Team '+(game==='platinum'?'Pat & Jo':'Jo & Pat');
     }
-    const withoutSea=team=>team.map(([name,...details])=>[name.replace(/^Gastrodon \(West Sea\)$/,'Gastrodon'),...details]);
     const cards=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>row.locationKey==='victory-road'&&
      (locationId==='victoryroad'||areaKey(row.location)===locationId));
-    const matches=cards.map(row=>withoutSea(row.party)).filter(team=>partyIdentity(team)===partyIdentity(withoutSea(party)));
+    const matches=cards.map(row=>row.party).filter(team=>comparisonIdentity(team)===comparisonIdentity(party));
     return {matches,reason:cards.length?'party differs':'trainer or venue does not match a visible card'};
    }
   }
@@ -340,8 +345,6 @@ const editions=games.map(game=>{
    [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey),...(row.alternateLocations??[]).map(areaKey)].includes(matchingLocation)&&
    (!sinnoh||!details?.room||row.location.endsWith(', '+details.room))&&
    (!details?.solitudeRequirement||row.label.endsWith(' · '+details.solitudeRequirement)));
-  const comparisonIdentity=sinnoh&&trainer==='Sailor Samson'&&party.some(([name])=>name==='Shellos')&&party.every(([name])=>!name.startsWith('Shellos ('))?
-   team=>partyIdentity(team.map(([name,...slot])=>[name.replace(/^Shellos \((?:West|East) Sea\)$/,'Shellos'),...slot])):partyIdentity;
   const signature=comparisonIdentity(party);
   const matches=listed.flatMap(row=>[row.party,row.ownParty,...(row.opponentParties??[])].filter(team=>team&&comparisonIdentity(team)===signature));
   return {matches,reason:listed.length?'party differs':'trainer or venue does not match a visible card'};

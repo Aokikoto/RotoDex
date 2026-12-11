@@ -110,8 +110,7 @@ export const sourcedSinnohVictoryRoadBattles=publishedTrainerBattles(parties.fla
   key,games,1,'victory-road','Victory Road, '+floor,name,role,
   role==='Double Team'?'Double Battle':'Battle',partner?backCondition(name,partner):null,
   reward,party,source,japaneseGuide,null,
- ]))).map(battle=>({...battle,team:battle.team.map(mon=>
- mon.name==='Gastrodon (West Sea)'?{...mon,id:423}:mon)}));
+ ])));
 
 const titleKey=title=>title.toLowerCase().replace(/ (?:&|and) /g,' ');
 const victoryRoadTitles=new Map(sourcedSinnohVictoryRoadBattles

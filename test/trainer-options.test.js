@@ -1484,6 +1484,60 @@ test('Sinnoh route rematches keep the verified team, stage and moves for each ed
  }
 });
 
+test('Tuber Jared keeps all three battles and uses the sea forms from each edition',()=>{
+ for(const game of ['diamond','pearl','platinum','brilliant-diamond','shining-pearl']){
+  const rows=trainerRecords('tuber-jared',game);
+  assert.equal(rows.length,3);
+  const remakes=game==='brilliant-diamond'||game==='shining-pearl';
+  assert.deepEqual(rows.map(row=>row.t.battleKind),['First Battle','First Rematch',remakes?'Second Rematch Onward':'Second Rematch']);
+  assert.ok(rows.slice(1).every(row=>row.t.condition.includes('Vs. Seeker')));
+  for(const [index,{t}] of rows.entries()){
+   const gastrodon=index===2;
+   const species=gastrodon?'Gastrodon':'Shellos';
+   const eastCount=game==='platinum'||remakes?2:0;
+   assert.deepEqual(t.team.map(mon=>mon.name),[0,1,2].map(slot=>species+(slot<eastCount?' (East Sea)':' (West Sea)')));
+   assert.ok(t.team.every(mon=>mon.moves.length===4&&mon.id===(gastrodon?423:422)));
+   for(const mon of t.team.slice(0,eastCount)){
+    assert.match(mon.sprite,gastrodon?/gastrodon-east\.png$/:/shellos-east\.png$/);
+   }
+  }
+ }
+});
+
+test('Sinnoh waterway records preserve the localized trainer title and verified partner conditions',()=>{
+ assert.equal(choices([],'name','travis').filter(choice=>/^Fisher(?:man)? Travis$/.test(choice.name)).length,1);
+ const [travis]=trainerRecords('fisher-travis','shining-pearl');
+ assert.equal(travis.t.role,'Fisher');
+ assert.equal(travis.t.reward,816);
+ assert.equal(travis.t.team[2].name,'Shellos (West Sea)');
+ const [classic]=trainerRecords('fisherman-travis','diamond');
+ assert.equal(classic.t.role,'Fisherman');
+ assert.equal(classic.t.encounterLocation,'Sinnoh Route 212, Southern area');
+ const [trenton]=trainerRecords('tuber-trenton','platinum');
+ assert.match(trenton.t.condition,/Surf.*Tuber Mariel.*Double Battle/);
+ for(const game of ['diamond','pearl','platinum','brilliant-diamond','shining-pearl']){
+  for(const [name,route] of [['vincent',220],['dillon',221],['sam',230]]){
+   const swimmers=trainerRecords('swimmer-'+name,game).filter(row=>row.key==='sinnoh-route-'+route);
+   assert.equal(swimmers.length,1);
+   assert.equal(swimmers[0].t.role,'Swimmer');
+  }
+ }
+ const [sam]=trainerRecords('swimmer-sam','shining-pearl');
+ assert.deepEqual(sam.t.team.map(mon=>mon.moves.map(move=>move.name)),[
+  ['Discharge','Aqua Ring','Hydro Pump','Thunder Wave'],['Discharge','Aqua Ring','Bubble Beam','Stockpile'],
+ ]);
+ assert.match(sam.t.condition,/National Pokédex.*Battle Tower/);
+});
+
+test('Wayward Cave shows the full Platinum Wayne party under one battle',()=>{
+ const records=trainerRecords('youngster-wayne','platinum');
+ assert.equal(records.length,1);
+ assert.equal(records[0].choiceLabel,'First Battle — Wayward Cave, 1F');
+ assert.deepEqual(records[0].t.team.map(mon=>[mon.name,mon.level]),[['Staravia',17],['Ponyta',20],['Shellos (West Sea)',20]]);
+ assert.match(records[0].t.condition,/Lass Cassidy.*Double Battle.*Mira.*Multi Battle/);
+ assert.ok(records[0].t.team.every(mon=>mon.moves.length===4));
+});
+
 test('Unova keeps story rematches in order, combines both opponents and displays trade scaling by mode',()=>{
  const city=' — Driftveil City, west of the market';
  for(const [game,labels] of [

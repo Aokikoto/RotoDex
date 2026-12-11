@@ -225,11 +225,6 @@ export const sourcedSinnohGymBattles=publishedTrainerBattles([...gymTrainers,...
  if(trainerKey==='ace-trainer-savannah'&&games.includes('platinum')){
   return {...battle,extraSources:[...battle.extraSources,germanGymSources.snowpoint]};
  }
- if(trainerKey==='sailor-samson')return {...battle,team:battle.team.map(mon=>{
-  if(mon.name==='Shellos (West Sea)')return {...mon,id:422};
-  if(mon.name==='Shellos (East Sea)')return {...mon,id:422,sprite:'https://play.pokemonshowdown.com/sprites/gen5/shellos-east.png'};
-  return mon;
- })};
  return battle;
 });
 

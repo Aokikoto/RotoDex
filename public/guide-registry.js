@@ -17,6 +17,7 @@ import {sourcedGalacticBattles} from './sourced-galactic-battles.js';
 import {sourcedSinnohBattles} from './sourced-sinnoh-battles.js';
 import {sourcedSinnohVictoryRoadBattles} from './sourced-sinnoh-victory-road.js';
 import {sourcedSinnohGymBattles} from './sourced-sinnoh-gyms.js';
+import {sourcedSinnohWaterwayBattles} from './sourced-sinnoh-waterway-battles.js';
 import {sourcedUnovaBattles} from './sourced-unova-battles.js';
 import {sourcedAlolaBattles} from './sourced-alola-battles.js';
 import {kantoMasterTrainerBattles} from './kanto-master-trainer-battles.js';
@@ -41,7 +42,7 @@ const trainerGuides=[rivalBattles,baseModernBattles,hisuiTrainerProfiles,paldeaT
  paldeaRaidPartnerProfiles,kitakamiTrainerProfiles,terariumTrainerProfiles,lumioseTrainerProfiles,megaDimensionTrainerProfiles,
  additionalModernBattles,
  sourcedRocketBattles,sourcedHoennAdminBattles,sourcedHoennBattles,sourcedHoennGruntBattles,sourcedHoennLeagueBattles,earlyHoennGymLeaders,sourcedKalosBattles,
- sourcedGalacticBattles,sourcedSinnohBattles,sourcedSinnohGymBattles,sourcedSinnohVictoryRoadBattles,
+ sourcedGalacticBattles,sourcedSinnohBattles,sourcedSinnohGymBattles,sourcedSinnohVictoryRoadBattles,sourcedSinnohWaterwayBattles,
  sourcedUnovaBattles,sourcedAlolaBattles,sourcedGalarBattles,
  sourcedStarTournamentBattles,kantoMasterTrainerBattles,sourcedKantoBattles,sourcedJohtoBattles];
 for(const records of trainerGuides)for(const record of records){

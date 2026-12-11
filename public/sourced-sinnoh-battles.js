@@ -74,11 +74,6 @@ const maya=[
 ];
 
 const indoorBattles=[
- ['youngster-oliver',remakes,1,'lost-tower','Lost Tower, 2F','Oliver','Youngster','Battle',null,512,[
-  ['Stunky',16,'Stench',null,'Poison Gas|Acid Spray|Fury Swipes|Focus Energy'],
-  ['Kricketune',16,'Swarm',null,'Fury Cutter|Growl|Pound|Absorb'],
-  ['Shellos',16,'Storm Drain',null,'Mud-Slap|Harden|Recover|Water Pulse'],
- ],pokeEarth+'losttower.shtml',wiki+'Lost_Tower#Trainers',null],
  ['battle-girl-tyler',remakes,1,'iron-island','Iron Island, B2F 2','Tyler','Battle Girl','Battle',
   'Possible Double Battle with Battle Girl Kendal. Riley can partner with the player.',816,[
    ['Medicham',34,'Pure Power',null,'Thunder Punch|Ice Punch|Psybeam|Acupressure'],

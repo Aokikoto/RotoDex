@@ -99,7 +99,7 @@ const primaryAliases={
  'double-team-jo-and-pat':'double-team-jo-pat','double-team-al-and-kay':'double-team-al-kay',
  'swimmer-f-debra':'swimmer-debra','swimmer-m-franklin':'swimmer-franklin',
  'camper-ruben':'biker-ruben','fisher-kyle':'fisherman-kyle','schoolboy-billy':'school-kid-billy',
- 'fisher-walter':'fisherman-walter','fisher-erick':'fisherman-erick',
+ 'fisher-walter':'fisherman-walter','fisher-erick':'fisherman-erick','fisher-travis':'fisherman-travis',
  'wake':'crasher-wake','leader-wake':'crasher-wake','gym-leader-wake':'crasher-wake',
  'rival-barry':'barry','gym-leader-larry':'larry','elite-four-larry':'larry','rival-trace':'trace','rival-silver':'silver',
  'pokemon-trainer-lucas':'lucas','pokemon-trainer-dawn':'dawn','pokémon-trainer-lucas':'lucas','pokémon-trainer-dawn':'dawn',
