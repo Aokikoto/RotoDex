@@ -247,6 +247,22 @@ const frlgPokearth='https://www.serebii.net/pokearth/kanto/3rd/';
 const jaWiki='https://wiki.pokemonwiki.com/wiki/';
 // Match named opponents using their published roster and floor before retiring a Pokéarth copy.
 const frlgInteriorFloors=[
+ ['mt-moon','Mt. Moon','Mt._Moon#Generation_III_3',[
+  'https://www.pokepedia.fr/Mont_S%C3%A9l%C3%A9nite#Troisième_génération_2',
+  'https://wiki.52poke.com/wiki/月见山#训练家',frlgPokearth+'mt.moon.shtml',
+  'https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_FireRed_and_LeafGreen/Part_4#Mt._Moon',
+ ],[
+  ['1F',[['108','ba12523e0f4ac05a'],['121','437ac0aa46d82a03'],['169','18d665b29f8bc8a5'],['109','b74b510c855f2df4'],['120','c480f4be8d216efd'],['91','d2e4932578871717'],['181','e908ed9c4cb4ce9d']]],
+  ['B2F',[['352'],['353'],['354'],['351'],['170','776828a4a38618fb']]],
+ ]],
+ ['rock-tunnel','Rock Tunnel','Rock_Tunnel#Generation_III_2',[
+  'https://www.pokepedia.fr/Grotte_Sombre#Troisième_génération_2',
+  'https://wiki.52poke.com/wiki/岩山隧道#训练家',frlgPokearth+'rocktunnel.shtml',
+  'https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_FireRed_and_LeafGreen/Part_8#Rock_Tunnel',
+ ],[
+  ['1F',[['168'],['192','066f0d3bd8e6b5ce'],['193','c32343800268b68e'],['194','d6c4bf7d74cf7718'],['476','dcbe935098dac8d0'],['475','2f322d811010ccf9'],['474','5d9d9b6449287dc5']]],
+  ['B1F',[['166'],['159','0e93bec98ea10fb3'],['165'],['190','4de88831a0459134'],['191','2a4c4d0170f37694'],['158','2bc501e973e840f9'],['189','5f85f8ce23333823'],['164']]],
+ ]],
  ['pokemon-tower','Pokémon Tower','Pok%C3%A9mon_Tower#Generation_III_3',[jaWiki+'ポケモンタワー#第三世代_3',frlgPokearth+'pokemontower.shtml'],[
   ['3F',[['441','481fe4d25c8e16cb'],['442','b39e358cb1993943'],['443','774798071fe316ea']]],
   ['4F',[['444','a0a9771a54ae3e6a'],['445','2726256cd331392f'],['446','ab7b2b7e70d4ebaf']]],
@@ -300,7 +316,12 @@ const frlgInteriorFloors=[
 ];
 const frlgRocketFloorGate='After using the Silph Scope to identify and defeat the ghost Marowak on 6F.';
 const frlgLiftFloorGate='Use the Lift Key to reach B4F, then speak to the guard. Defeat both guards to enter Giovanni’s room.';
+const rockTunnelSoutheast='In the southeastern section of B1F, reached from the north entrance of Rock Tunnel.';
+const rockTunnelWest='On the west side of 1F, reached by climbing up from the southeastern section of B1F.';
+const rockTunnelNorthwest='In the northwestern section of B1F, reached by descending from the west side of 1F.';
+const rockTunnelSouth='On the south side of 1F, near the exit toward Lavender Town.';
 const frlgInteriorAccess={
+ 'rock-tunnel':'Flash can illuminate the cave.',
  'silph-co':'Rescue Mr. Fuji in Pokémon Tower to enter Silph Co. This battle is available until you defeat Giovanni on 11F.',
  'ss-anne':'Get the S.S. Ticket from Bill at Sea Cottage on Route 25. Battle while the ship is docked. It departs when you leave normally after receiving HM01 Cut.',
  'victory-road':'Show all eight Kanto Badges on Route 23 to enter Victory Road. Use Strength to move boulders onto switches as you explore.',
@@ -308,7 +329,12 @@ const frlgInteriorAccess={
 const silphCardOrWarp='Use the Card Key or a warp panel to reach this trainer.';
 const raticateMoves=['Tail Whip','Quick Attack','Hyper Fang','Scary Face'];
 const frlgIndoorDetails={
+ 91:{abilities:['Run Away','Run Away','Inner Focus']},
  96:{abilities:['Poison Point']},
+ 108:{abilities:['Shield Dust','Shed Skin'],moves:{1:['Harden']}},
+ 109:{abilities:['Shield Dust','Shed Skin','Shield Dust'],moves:{1:['Harden']}},
+ 120:{abilities:['Chlorophyll','Chlorophyll']},
+ 121:{abilities:['Cute Charm']},
  126:{abilities:['Keen Eye','Poison Point']},
  127:{abilities:['Run Away','Static']},
  134:{abilities:['Guts','Shell Armor']},
@@ -318,7 +344,22 @@ const frlgIndoorDetails={
  138:{abilities:['Clear Body','Illuminate']},
  139:{abilities:['Swift Swim','Swift Swim','Swift Swim']},
  140:{abilities:['Guts']},
+ 158:{condition:rockTunnelNorthwest,abilities:['Cute Charm','Keen Eye','Pickup']},
+ 159:{condition:rockTunnelSoutheast,abilities:['Chlorophyll','Overgrow']},
+ 164:{alias:'PokéManiac Cooper',condition:rockTunnelNorthwest,abilities:['Oblivious','Oblivious','Oblivious']},
+ 165:{alias:'PokéManiac Steve',condition:rockTunnelSoutheast,abilities:['Blaze','Rock Head']},
+ 166:{alias:'PokéManiac Winston',condition:rockTunnelSoutheast,abilities:['Oblivious']},
  167:{alias:'PokéManiac Dawson',condition:'Take the ladder in the northwest corner of 3F to reach Dawson in a separate part of 2F.',abilities:['Blaze','Water Absorb','Own Tempo']},
+ 168:{alias:'PokéManiac Ashton',condition:'Near the north entrance on Route 10, before the first ladder down to B1F.',abilities:['Rock Head','Oblivious']},
+ 169:{abilities:['Magnet Pull','Soundproof']},
+ 170:{condition:'Defeat Miguel in the northwest of B2F to choose the Dome Fossil or Helix Fossil.',abilities:['Stench','Soundproof','Levitate']},
+ 181:{abilities:['Rock Head','Rock Head','Rock Head']},
+ 189:{condition:rockTunnelNorthwest,abilities:['Rock Head','Rock Head','Rock Head']},
+ 190:{condition:rockTunnelSoutheast,abilities:['Rock Head']},
+ 191:{condition:rockTunnelSoutheast,abilities:['Guts','Rock Head']},
+ 192:{condition:rockTunnelWest,reward:684,abilities:['Rock Head','Guts','Rock Head','Rock Head']},
+ 193:{condition:rockTunnelWest,abilities:['Rock Head','Rock Head','Rock Head']},
+ 194:{condition:rockTunnelWest,abilities:['Rock Head','Rock Head']},
  223:{abilities:['Swift Swim','Clear Body','Swift Swim']},
  224:{abilities:['Clear Body','Illuminate','Shell Armor']},
  286:{abilities:{1:'Soundproof'}},
@@ -334,6 +375,10 @@ const frlgIndoorDetails={
  341:{abilities:{1:'Levitate',4:'Levitate'}},
  344:{abilities:{1:'Levitate'}},
  345:{abilities:{1:'Levitate'}},
+ 351:{kind:'Grunt with Rattata and Zubat',abilities:['Run Away','Inner Focus']},
+ 352:{kind:'Grunt with Sandshrew, Rattata and Zubat',abilities:['Sand Veil','Run Away','Inner Focus']},
+ 353:{kind:'Grunt with Zubat and Ekans',abilities:['Inner Focus','Intimidate']},
+ 354:{kind:'Grunt with Rattata and Sandshrew',abilities:['Run Away','Sand Veil']},
  358:{kind:'Grunt with Drowzee'},
  359:{kind:'Grunt with two Raticate',moves:{0:raticateMoves,1:raticateMoves}},
  360:{kind:'Grunt with Grimer'},
@@ -374,6 +419,9 @@ const frlgIndoorDetails={
  406:{abilities:['Limber','Run Away','Run Away','Flash Fire','Flash Fire']},
  421:{abilities:['Intimidate','Intimidate']},
  422:{abilities:['Poison Point','Poison Point']},
+ 474:{condition:rockTunnelSouth,abilities:['Pickup','Chlorophyll','Keen Eye']},
+ 475:{condition:rockTunnelSouth,abilities:['Keen Eye','Run Away','Run Away','Chlorophyll']},
+ 476:{condition:rockTunnelSouth,abilities:['Chlorophyll','Cute Charm']},
  482:{abilities:['Static']},
  483:{abilities:['Intimidate','Run Away']},
  485:{kind:'Double Battle',condition:'Bring at least two Pokémon able to battle.',abilities:['Poison Point','Poison Point']},

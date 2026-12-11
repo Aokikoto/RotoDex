@@ -1251,6 +1251,45 @@ test('FireRed and LeafGreen S.S. Anne shows the published floors and departure r
  assert.deepEqual(lamar.editions,['firered','leafgreen']);
 });
 
+test('FireRed and LeafGreen Mt. Moon and Rock Tunnel use published parties and cave floors',()=>{
+ const mtMoon=['bug-catcher-kent','lass-iris','super-nerd-jovan','bug-catcher-robby','lass-miriam','youngster-josh','hiker-marcos'];
+ const rockTunnel={
+  '1F':['pokemaniac-ashton','hiker-lenny','hiker-oliver','hiker-lucas','picnicker-leah','picnicker-ariana','picnicker-dana'],
+  B1F:['pokemaniac-winston','picnicker-martha','pokemaniac-steve','hiker-allen','hiker-eric','picnicker-sofia','hiker-dudley','pokemaniac-cooper'],
+ };
+ for(const game of ['firered','leafgreen']){
+  const battles=(name,key)=>trainerRecords(name,game).filter(row=>row.key===key);
+  for(const trainer of mtMoon){
+   const [row,...copies]=battles(trainer,'mt-moon');
+   assert.equal(copies.length,0,trainer);
+   assert.equal(row.t.encounterLocation,'Mt. Moon, 1F');
+  }
+  for(const trainer of ['bug-catcher-kent','bug-catcher-robby']){
+   const member=battles(trainer,'mt-moon')[0].t.team[1];
+   assert.deepEqual(member.moves.map(move=>move.name),['Harden']);
+   assert.equal(member.ability,'Shed Skin');
+  }
+  const grunts=battles('team-rocket-grunt','mt-moon');
+  assert.equal(grunts.length,4);
+  assert.equal(new Set(grunts.map(row=>row.battleLabel)).size,4);
+  assert.ok(grunts.every(row=>row.t.encounterLocation==='Mt. Moon, B2F'));
+  const [miguel,...copies]=battles('super-nerd-miguel','mt-moon');
+  assert.equal(copies.length,0);
+  assert.equal(miguel.t.encounterLocation,'Mt. Moon, B2F');
+  assert.match(miguel.t.condition,/Dome Fossil or Helix Fossil/);
+  for(const [floor,trainers] of Object.entries(rockTunnel))for(const trainer of trainers){
+   const [row,...duplicates]=battles(trainer,'rock-tunnel');
+   assert.equal(duplicates.length,0,trainer);
+   assert.equal(row.t.encounterLocation,'Rock Tunnel, '+floor);
+   assert.match(row.t.condition,/Flash can illuminate the cave/);
+   assert.ok(row.t.team.every(mon=>mon.ability&&mon.moves.length));
+  }
+  const [lenny]=battles('hiker-lenny','rock-tunnel');
+  assert.equal(lenny.t.reward,684);
+  assert.deepEqual(lenny.t.team.map(mon=>mon.name),['Geodude','Machop','Geodude','Geodude']);
+ }
+});
+
 test('Johto looks up Eusine, Li, and Tully once and keeps their edition-specific names',()=>{
  const trainerCases=[
   ['eusine','Mystery Man Eusine',['crystal','heartgold','soulsilver'],['Mysticalman','Mystery Man','Mystery Man']],
