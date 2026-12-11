@@ -942,7 +942,7 @@ const battles=[
  ["alpha-sapphire omega-ruby","modern:496",21,"Triathlete Dylan","Rematch","After earning the Rain Badge",4],
  ["alpha-sapphire omega-ruby","modern:497",21,"Triathlete Dylan","Rematch","After entering the Hall of Fame",5],
  ["alpha-sapphire omega-ruby","modern:502",37,"Fisherman Ronald","Battle",null,0],
- ["alpha-sapphire omega-ruby","modern:503",38,"Ace Trainer Warren","Battle",null,0,[0,2,1]],
+ ["alpha-sapphire omega-ruby","modern:503",38,"Ace Trainer Warren","Battle",null,0],
  ["alpha-sapphire omega-ruby","modern:504",39,"Bird Keeper Alex","Battle",null,0],
  ["alpha-sapphire omega-ruby","modern:505",39,"Dragon Tamer Aaron","Battle",null,0],
  ["alpha-sapphire omega-ruby","modern:506",38,"Bird Keeper Beck","Battle",null,0],
@@ -1437,39 +1437,80 @@ for(const [alias,section,ids] of battleResortTeams){
    showTeamInChoice:true,verified:true,sources:[wiki+'Battle_Resort#Trainers',pokeEarth+'battleresort.shtml']});
  }
 }
+const seaMauvilleGuide='https://wiki.pokemonwiki.com/wiki/シーキンセツ';
 const seaMauvilleBattles=[
- [362,'Tuber Charlie','outside','Battle','Requires Surf.'],[363,'Sailor Duncan','outside','Battle'],
- [364,'Young Couple Lois & Hal','inside','Double Battle','Requires Surf.',1],
- [465,'Young Couple Lois & Hal','inside','First Double Battle Rematch','After earning the Feather Badge',2],
- [466,'Young Couple Lois & Hal','inside','Second Double Battle Rematch','After earning the Mind Badge',3],
- [467,'Young Couple Lois & Hal','inside','Third Double Battle Rematch','After earning the Rain Badge',4],
- [468,'Young Couple Lois & Hal','inside','Fourth Double Battle Rematch','After entering the Hall of Fame',5],
- [780,'Mysterious Sisters Scall & Ion','Room 1','Double Battle','Use Dive to reach the Trainer who gives the Key to Room 1 after earning the Mind Badge.',1,1232],
- [783,'Mysterious Sisters Scall & Ion','Room 1','First Double Battle Rematch','After earning the Mind Badge',2,1760],
- [784,'Mysterious Sisters Scall & Ion','Room 1','Second Double Battle Rematch','After earning the Rain Badge',3,1936],
- [785,'Mysterious Sisters Scall & Ion','Room 1','Third Double Battle Rematch','After entering the Hall of Fame',4,2200],
+ [362,'Tuber Charlie','outside','Battle','Requires Surf.',1,112,['Knock Off|Double Hit|Night Slash|Protect']],
+ [363,'Sailor Duncan','outside','Battle',null,1,1120,['Brine|Haze|Astonish|Water Pulse','Vital Throw|Wake-Up Slap|Revenge|Knock Off']],
+ [364,'Young Couple Lois & Hal','inside','Double Battle','Requires Surf.',1,1856,
+  ['Wish|Encore|Flatter|Moonlight','Signal Beam|Tail Glow|Protect|Moonlight']],
+ [465,'Young Couple Lois & Hal','inside','First Double Battle Rematch','After earning the Feather Badge',2,2176,
+  ['Wish|Zen Headbutt|Flatter|Encore','Signal Beam|Zen Headbutt|Protect|Tail Glow']],
+ [466,'Young Couple Lois & Hal','inside','Second Double Battle Rematch','After earning the Mind Badge',3,2624,
+  ['Flatter|Zen Headbutt|Helping Hand|Bug Buzz','Protect|Zen Headbutt|Helping Hand|Bug Buzz']],
+ [467,'Young Couple Lois & Hal','inside','Third Double Battle Rematch','After earning the Rain Badge',4,2880,
+  ['Zen Headbutt|Helping Hand|Bug Buzz|Play Rough','Zen Headbutt|Helping Hand|Bug Buzz|Play Rough']],
+ [468,'Young Couple Lois & Hal','inside','Fourth Double Battle Rematch','After entering the Hall of Fame',5,3264,
+  ['Helping Hand|Bug Buzz|Play Rough|Covet','Helping Hand|Bug Buzz|Play Rough|Double-Edge']],
+ [780,'Mysterious Sisters Scall & Ion','Room 1','Double Battle',
+  'Requires Dive and the Mind Badge to reach the Tuber with the Key to Room 1 in the north corridor.',1,1232,
+  ['Entrainment|Last Resort|Yawn|Confusion','Calm Mind|Draining Kiss|Heal Pulse|Magical Leaf']],
+ [783,'Mysterious Sisters Scall & Ion','Room 1','First Double Battle Rematch','After earning the Mind Badge',2,1760,
+  ['Extrasensory|Heal Bell|Uproar|Safeguard','Imprison|Future Sight|Psychic|Calm Mind']],
+ [784,'Mysterious Sisters Scall & Ion','Room 1','Second Double Battle Rematch','After earning the Rain Badge',3,1936,
+  ['Heal Bell|Uproar|Safeguard|Double-Edge','Imprison|Future Sight|Psychic|Captivate']],
+ [785,'Mysterious Sisters Scall & Ion','Room 1','Third Double Battle Rematch','After entering the Hall of Fame',4,2200,
+  ['Uproar|Safeguard|Double-Edge|Heal Pulse','Imprison|Future Sight|Captivate|Hypnosis']],
 ];
-for(const game of hoennRemakes)for(const [id,alias,segment,kind,condition,order,reward] of seaMauvilleBattles){
+for(const game of hoennRemakes)for(const [id,alias,segment,kind,condition,order,reward,partyMoves] of seaMauvilleBattles){
  const key='sea-mauville',area=`Sea Mauville, ${segment}`;
+ const rematchReward=segment==='Room 1'?'5% chance to receive a Dawn Stone.':'10% chance to receive a Destiny Knot.';
  const sources=segment==='Room 1'?[wiki+'Mysterious_Sisters_(Trainer_class)#Pokémon_Omega_Ruby_and_Alpha_Sapphire',
   'https://www.pokepedia.fr/Lavandia_Sea#Dresseurs']: [wiki+'Sea_Mauville#Trainers',pokeEarth+'seamauville.shtml'];
- reviewed.set(game+'|modern:'+id,{key,area,encounterLocation:area,referenceArea:key,alias,kind,condition,order,reward,
-  sharedBattle:'hoenn:sea-mauville:'+id,verified:true,sources});
+ reviewed.set(game+'|modern:'+id,{key,area,encounterLocation:area,referenceArea:key,alias,kind,order,reward,
+  condition:order>1?condition+' • '+rematchReward:condition,moves:partyMoves.map(list=>list.split('|')),
+  sharedBattle:'hoenn:sea-mauville:'+id,verified:true,sources:[...sources,seaMauvilleGuide]});
 }
+const route133Guide='https://wiki.pokemonwiki.com/wiki/133ばんすいどう_(ホウエン地方)';
 // The detailed PokéWiki route tables confirm the moves and the levels shown here.
 const swimmerBattles=[
  [44,'Swimmer David',109,416,[26,26],['Shell Armor','Rough Skin'],
   [['Double Hit','Bubble Beam','Protect','Knock Off'],['Ice Fang','Assurance','Screech','Swagger']]],
- [140,'Swimmer Franklin',133,608,[38,36],['Anticipation','Sniper'],
-  [['Snore','Aqua Tail','Zen Headbutt','Earthquake'],['Bubble Beam','Brine','Focus Energy','Twister']]],
+ [140,'Swimmer Franklin',133,576,[38,36],['Anticipation','Sniper'],
+  [['Snore','Aqua Tail','Zen Headbutt','Earthquake'],['Twister','Bubble Beam','Focus Energy','Brine']]],
  [152,'Swimmer Sheryl',133,608,[36,38],['Swift Swim','Keen Eye'],
   [['Water Pulse','Attract','Flail','Sweet Kiss'],['Brine','Stockpile','Swallow','Spit Up']]],
 ];
 for(const game of hoennRemakes)for(const [id,alias,route,reward,levels,abilities,moves] of swimmerBattles){
  const key=`hoenn-route-${route}`,area=`Hoenn Route ${route}`;
  const areaTable=id===140?pokeEarth+'route133.shtml':wiki+`Hoenn_Route_${route}#Trainers`;
+ const sources=[areaTable,`https://www.pokewiki.de/Route_${route}_(Hoenn)#Trainer_3`];
+ if(route===133)sources.push(route133Guide);
  reviewed.set(game+'|modern:'+id,{key,area,encounterLocation:area,referenceArea:key,alias,kind:'Battle',verified:true,reward,levels,abilities,moves,
-  sharedBattle:'hoenn:swimmer:'+id,sources:[areaTable,`https://www.pokewiki.de/Route_${route}_(Hoenn)#Trainer_3`]});
+  sharedBattle:'hoenn:swimmer:'+id,sources});
+}
+
+for(const [games,ids] of [
+ [['ruby','sapphire'],[88,170,414,460,461]],
+ [['emerald'],[88,137,170,414,460,461,511]],
+])for(const game of games)for(const id of ids){
+ const key=game+'|archive:'+id;
+ const record=reviewed.get(key);
+ reviewed.set(key,{...record,sources:[...record.sources,route133Guide]});
+}
+
+// Pokéarth and the Japanese guide place Warren’s Manectric second.
+const remakeRoute133Battles=[
+ [153,624,['Iron Defense|Rock Blast|Endure|Aqua Ring']],
+ [154,592,['Brine|Stockpile|Swallow|Spit Up','Aqua Ring|Fury Attack|Agility|Waterfall']],
+ [503,2280,['Rock Slide|Take Down|Metal Sound|Iron Tail','Thunder Fang|Bite|Discharge|Roar','Psychic|Telekinesis|Ally Switch|Recover']],
+ [506,1560,['Spikes|Agility|Steel Wing|Slash']],
+ [724,936,['Agility|Double Hit|Zen Headbutt|Crunch']],
+ [779,1248,['Bubble Beam|Focus Energy|Brine|Agility']],
+];
+for(const game of hoennRemakes)for(const [id,reward,partyMoves] of remakeRoute133Battles){
+ const key=game+'|modern:'+id;
+ const record=reviewed.get(key);
+ reviewed.set(key,{...record,reward,moves:partyMoves.map(list=>list.split('|')),sources:[...record.sources,route133Guide]});
 }
 const excludedRemakeBattles=new Set([
  '782', // Dive and the Mind Badge are required to reach the sisters’ room key.
@@ -1477,7 +1518,9 @@ const excludedRemakeBattles=new Set([
 ]);
 export const excludedHoennArchive=(game,id)=>hoennRemakes.includes(game)&&excludedRemakeBattles.has(id);
 const swimmerComparisons=new Set(['e62dc413544a57dc','e23a262499ddb054']);
-export const supersededHoennReference=(game,id)=>hoennRemakes.includes(game)&&swimmerComparisons.has(id);
+export const supersededHoennReference=(game,id)=>
+ (hoennRemakes.includes(game)&&swimmerComparisons.has(id))||
+ (game==='emerald'&&id==='0431498f6253f95b'); // Pokéarth repeats Linda's Route 133 party on Route 132.
 const retired=new Set();
 for(const [editions,...ids] of retiredReferences)for(const game of editions.split(' '))for(const id of ids){
  retired.add(game+'|'+id);

@@ -31,7 +31,7 @@ const trainersByArea={
  '130':'swimmer-katie swimmer-rodney',
  '131':'swimmer-kara swimmer-richard swimmer-susie',
  '132':'swimmer-gilbert',
- '133':'ace-trainer-warren backpacker-grayson fisherman-river swimmer-linda',
+ '133':'ace-trainer-warren backpacker-grayson fisherman-river swimmer-debra swimmer-franklin swimmer-linda',
  '134':'ace-trainer-elaine dragon-tamer-aaron swimmer-jack swimmer-laurel',
  'dewford-town':'sailor-brenden',
  'jagged-pass':'hiker-eric',
@@ -58,7 +58,8 @@ const key=value=>value.normalize('NFKD').replace(/[.\p{M}]/gu,'').toLowerCase().
 export function hoennNamedTrainerKey(game,area,title){
  if(!editions.has(game)||!area||!title)return null;
  const venue=key(area).replace(/^(?:hoenn-)?route-(?=\d)/,'');
- const name=key(title).replace(/^schoolkid-/,'school-kid-').replace(/^poke-fan-/,'pokefan-').replace(/^swimmer-?[mf]-/,'swimmer-');
+ const named=key(title).replace(/^schoolkid-/,'school-kid-').replace(/^poke-fan-/,'pokefan-').replace(/^swimmer-?[mf]-/,'swimmer-');
+ const name=venue==='133'&&/^cool-?trainer-warren$/.test(named)?'ace-trainer-warren':named;
  if(!identities.get(venue)?.has(name))return null;
  return sharedTitles.has(name)?name+'-hoenn':name;
 }

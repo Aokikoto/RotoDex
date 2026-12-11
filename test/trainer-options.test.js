@@ -988,6 +988,12 @@ test('Hoenn Grunt lookups retain distinct battles and only the opposing factions
  assert.deepEqual(weather.t.team.map(mon=>mon.ability),['Quick Feet','Inner Focus']);
  assert.deepEqual(weather.t.team[1].moves.map(move=>move.name),['Confuse Ray','Air Cutter','Swift','Poison Fang']);
  assert.ok(weather.t.extraSources.includes('https://www.pokewiki.de/Klima-Institut#Trainer_2'));
+ for(const [game,faction] of [['ruby','magma'],['sapphire','aqua'],['emerald','aqua'],['omega-ruby','magma'],['alpha-sapphire','aqua']]){
+  const atInstitute=trainerRecords(`team-${faction}-grunt`,game).filter(row=>row.t.encounterLocation==='Weather Institute');
+  assert.equal(atInstitute.filter(row=>row.t.condition.includes('1F')).length,2);
+  assert.equal(atInstitute.filter(row=>row.t.condition.includes('2F')).length,game==='emerald'?3:2);
+  assert.equal(atInstitute.filter(row=>row.t.condition.includes('Can form a Double Battle')).length,game==='emerald'?2:0);
+ }
  assert.ok(oras.some(row=>row.t.encounterLocation==='Mt. Chimney'&&row.t.team[0].level===22));
  const horde=oras.find(row=>row.t.encounterLocation==='Team Magma Hideout'&&row.t.team.length===5);
  assert.equal(horde.t.name,'Team Magma Grunts');
@@ -1401,6 +1407,15 @@ test('Hoenn remake cards retain only the playable Sea Mauville stages and one ba
   ]);
   assert.match(sisters[0].t.condition,/Dive.*Mind Badge/);
   assert.match(sisters[2].choiceLabel,/^Second Double Battle Rematch .*Rain Badge/);
+  assert.deepEqual(sisters.map(row=>row.t.reward),[1232,1760,1936,2200]);
+  assert.ok(sisters.every(row=>row.t.team.every(mon=>!mon.learnset&&mon.moves.length===4)));
+  assert.deepEqual(sisters[2].t.team[1].moves.map(move=>move.name),['Imprison','Future Sight','Psychic','Captivate']);
+  assert.match(sisters[2].t.condition,/5% chance to receive a Dawn Stone/);
+  const [duncan]=trainerRecords('sailor-duncan',game);
+  assert.deepEqual(duncan.t.team[0].moves.map(move=>move.name),['Brine','Haze','Astonish','Water Pulse']);
+  const couple=trainerRecords('lois-hal',game);
+  assert.deepEqual(couple.map(row=>row.t.reward),[1856,2176,2624,2880,3264]);
+  assert.match(couple.at(-1).t.condition,/10% chance to receive a Destiny Knot/);
   for(const [name,route,team] of [
    ['swimmer-david',109,[['Corphish',26],['Carvanha',26]]],
    ['swimmer-franklin',133,[['Whiscash',38],['Seadra',36]]],
@@ -1413,6 +1428,23 @@ test('Hoenn remake cards retain only the playable Sea Mauville stages and one ba
    assert.ok(rows[0].t.team.every(mon=>mon.moves.length===4&&!mon.learnset));
   }
  }
+});
+
+test('Hoenn Route 133 trainer lookups share their original and remake fights',()=>{
+ for(const game of ['ruby','sapphire','emerald','omega-ruby','alpha-sapphire']){
+  for(const name of ['swimmer-franklin','swimmer-debra','swimmer-linda','ace-trainer-warren']){
+   const rows=trainerRecords(name,game);
+   assert.equal(rows.length,1);
+   assert.equal(rows[0].key,'hoenn-route-133');
+   assert.ok(rows[0].t.team.every(mon=>!mon.learnset&&mon.moves.length===4));
+  }
+  assert.deepEqual(trainerRecords('cooltrainer-warren',game),[]);
+ }
+ assert.deepEqual(trainerRecords('linda','emerald'),[]);
+ assert.equal(trainerRecords('swimmer-franklin','bundle-oras')[0].t.reward,576);
+ assert.deepEqual(trainerRecords('ace-trainer-warren','bundle-oras')[0].t.team.map(mon=>mon.name),['Lairon','Manectric','Alakazam']);
+ assert.deepEqual(trainerRecords('cooltrainer-warren','firered').map(row=>row.key),['viridian-city']);
+ assert.ok(choices([],'name','franklin').some(choice=>choice.name==='Swimmer Franklin'&&choice.value==='swimmer-franklin'));
 });
 
 test('Hoenn rival branches and Sapphire Matt display the published move corrections',()=>{

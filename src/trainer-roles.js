@@ -57,6 +57,7 @@ export function titledTrainer(name,role){
 }
 
 const primaryTitles={
+ 'ace-trainer-warren':'Ace Trainer Warren',
  'biker-ruben':'Biker Ruben','fisherman-kyle':'Fisherman Kyle','school-kid-billy':'School Kid Billy',
  'battle-girl-sadie':'Battle Girl Sadie (Ruby/Sapphire/Emerald)',
  'battle-girl-sadie-oras':'Battle Girl Sadie (Omega Ruby/Alpha Sapphire)',
@@ -93,6 +94,7 @@ const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],lar
  ariana:['bundle-gsc','bundle-hgss'],shelly:hoennAdminGames,matt:hoennAdminGames};
 const sharedNameSuffix='-other-trainers';
 const primaryAliases={
+ 'swimmer-f-debra':'swimmer-debra','swimmer-m-franklin':'swimmer-franklin',
  'camper-ruben':'biker-ruben','fisher-kyle':'fisherman-kyle','schoolboy-billy':'school-kid-billy',
  'rival-barry':'barry','gym-leader-larry':'larry','elite-four-larry':'larry','rival-trace':'trace','rival-silver':'silver',
  'pokemon-trainer-lucas':'lucas','pokemon-trainer-dawn':'dawn','pokémon-trainer-lucas':'lucas','pokémon-trainer-dawn':'dawn',
