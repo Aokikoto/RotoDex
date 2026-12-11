@@ -1203,11 +1203,51 @@ test('Hoenn’s Battle Resort offers all seven daily lineups per trainer and Sea
   }
   for(const [name,venue] of [['tuber-charlie','outside'],['sailor-duncan','outside'],['scall-ion','Room 1'],['lois-hal','inside']]){
    const rows=trainerRecords(name,game);
-   assert.equal(rows.length,venue==='outside'?1:5);
+   assert.equal(rows.length,venue==='outside'?1:venue==='Room 1'?4:5);
    assert.ok(rows.every(row=>row.t.encounterLocation===`Sea Mauville, ${venue}`));
   }
-  assert.equal(trainerRecords('swimmer-sheryl',game)[0].t.name,'Swimmer Sheryl');
  }
+});
+
+test('Hoenn remake cards retain only the playable Sea Mauville stages and one battle per swimmer',()=>{
+ const party=row=>row.t.team.map(mon=>[mon.name,mon.level]);
+ for(const game of ['omega-ruby','alpha-sapphire','bundle-oras']){
+  const sisters=trainerRecords('scall-ion',game);
+  assert.deepEqual(sisters.map(party),[
+   [['Chingling',29],['Kirlia',28]],[['Chimecho',41],['Gardevoir',40]],
+   [['Chimecho',45],['Gardevoir',44]],[['Chimecho',51],['Gardevoir',50]],
+  ]);
+  assert.match(sisters[0].t.condition,/Dive.*Mind Badge/);
+  assert.match(sisters[2].choiceLabel,/^Second Double Battle Rematch .*Rain Badge/);
+  for(const [name,route,team] of [
+   ['swimmer-david',109,[['Corphish',26],['Carvanha',26]]],
+   ['swimmer-franklin',133,[['Whiscash',38],['Seadra',36]]],
+   ['swimmer-sheryl',133,[['Luvdisc',36],['Pelipper',38]]],
+  ]){
+   const rows=trainerRecords(name,game);
+   assert.equal(rows.length,1);
+   assert.equal(rows[0].t.encounterLocation,`Hoenn Route ${route}`);
+   assert.deepEqual(party(rows[0]),team);
+   assert.ok(rows[0].t.team.every(mon=>mon.moves.length===4&&!mon.learnset));
+  }
+ }
+});
+
+test('Hoenn rival branches and Sapphire Matt display the published move corrections',()=>{
+ for(const [games,key,starter,moves] of [
+  [['ruby','sapphire'],'lilycove-city','Treecko',['Double Kick','Bulk Up','Sand-Attack','Peck']],
+  [['omega-ruby','alpha-sapphire'],'hoenn-route-110','Torchic',['Mud-Slap','Foresight','Mud Shot','Bide']],
+ ])for(const game of games)for(const rival of ['brendan','may']){
+  const row=trainerRecords(rival,game).find(r=>r.key===key&&r.t.starter===starter);
+  assert.deepEqual(row.t.team.at(-1).moves.map(move=>move.name),moves);
+ }
+ const [first,rematch]=trainerRecords('matt','sapphire');
+ assert.deepEqual(first.t.team[1].moves.map(move=>move.name),['Tackle','Howl','Bite','Odor Sleuth']);
+ assert.equal(rematch.t.encounterLocation,'Team Aqua Hideout');
+ assert.deepEqual(rematch.t.team.map(mon=>mon.moves.map(move=>move.name)),[
+  ['Bite','Focus Energy','Rage','Scary Face'],['Scary Face','Swagger','Bite','Odor Sleuth'],
+  ['Crunch','Focus Energy','Rage','Scary Face'],
+ ]);
 });
 
 test('Sevii battles distinguish the tower exterior, Japanese course and postgame rematches',()=>{

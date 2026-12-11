@@ -6,7 +6,7 @@ import {trainerBattles} from '../src/discord-trainer-picker.js';
 import {gameVersions} from '../src/discord-locations.js';
 import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
 import {normalize} from '../src/pokeapi.js';
-import {hoennGruntComparisonBattles,referenceTrainerBattles,referenceTrainerNames} from '../src/trainer-references.js';
+import {hoennComparisonBattles,referenceTrainerBattles,referenceTrainerNames} from '../src/trainer-references.js';
 import {titledTrainer,trainerLookupKey} from '../src/trainer-roles.js';
 import {trainerMoves} from '../src/trainer-team-moves.js';
 
@@ -173,7 +173,7 @@ const editions=games.map(game=>{
  for(const name of referenceTrainerNames(game))for(const row of referenceTrainerBattles(name,game)){
   if(row.t.source.startsWith('https://www.serebii.net/pokearth/'))pokearthParties.set(JSON.stringify([row.battle,row.t.starter,row.t.team]),row);
  }
- for(const row of hoennGruntComparisonBattles(game)){
+ for(const row of hoennComparisonBattles(game)){
   if(row.t.source.startsWith('https://www.serebii.net/pokearth/'))pokearthParties.set(JSON.stringify([row.battle,row.t.starter,row.t.team]),row);
  }
  function matchingParties(location,trainer,party,details){

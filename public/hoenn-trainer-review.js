@@ -1434,22 +1434,37 @@ const seaMauvilleBattles=[
  [466,'Young Couple Lois & Hal','inside','Second Double Battle Rematch','After earning the Mind Badge',3],
  [467,'Young Couple Lois & Hal','inside','Third Double Battle Rematch','After earning the Rain Badge',4],
  [468,'Young Couple Lois & Hal','inside','Fourth Double Battle Rematch','After entering the Hall of Fame',5],
- [780,'Mysterious Sisters Scall & Ion','Room 1','Double Battle','Requires Surf and the Key to Room 1.',1],
- [782,'Mysterious Sisters Scall & Ion','Room 1','First Double Battle Rematch','Requires the Key to Room 1.',2],
- [783,'Mysterious Sisters Scall & Ion','Room 1','Second Double Battle Rematch','After earning the Mind Badge',3],
- [784,'Mysterious Sisters Scall & Ion','Room 1','Third Double Battle Rematch','After earning the Rain Badge',4],
- [785,'Mysterious Sisters Scall & Ion','Room 1','Fourth Double Battle Rematch','After entering the Hall of Fame',5],
+ [780,'Mysterious Sisters Scall & Ion','Room 1','Double Battle','Use Dive to reach the Trainer who gives the Key to Room 1 after earning the Mind Badge.',1,1232],
+ [783,'Mysterious Sisters Scall & Ion','Room 1','First Double Battle Rematch','After earning the Mind Badge',2,1760],
+ [784,'Mysterious Sisters Scall & Ion','Room 1','Second Double Battle Rematch','After earning the Rain Badge',3,1936],
+ [785,'Mysterious Sisters Scall & Ion','Room 1','Third Double Battle Rematch','After entering the Hall of Fame',4,2200],
 ];
-for(const game of hoennRemakes)for(const [id,alias,segment,kind,condition,order] of seaMauvilleBattles){
+for(const game of hoennRemakes)for(const [id,alias,segment,kind,condition,order,reward] of seaMauvilleBattles){
  const key='sea-mauville',area=`Sea Mauville, ${segment}`;
- reviewed.set(game+'|modern:'+id,{key,area,encounterLocation:area,referenceArea:key,alias,kind,condition,order,
-  sharedBattle:'hoenn:sea-mauville:'+id,verified:true,sources:[wiki+'Sea_Mauville#Trainers',pokeEarth+'seamauville.shtml']});
+ const sources=segment==='Room 1'?[wiki+'Mysterious_Sisters_(Trainer_class)#Pokémon_Omega_Ruby_and_Alpha_Sapphire',
+  'https://www.pokepedia.fr/Lavandia_Sea#Dresseurs']: [wiki+'Sea_Mauville#Trainers',pokeEarth+'seamauville.shtml'];
+ reviewed.set(game+'|modern:'+id,{key,area,encounterLocation:area,referenceArea:key,alias,kind,condition,order,reward,
+  sharedBattle:'hoenn:sea-mauville:'+id,verified:true,sources});
 }
-for(const game of hoennRemakes)for(const [id,alias,route] of [[44,'Swimmer David',109],[140,'Swimmer Franklin',133],[152,'Swimmer Sheryl',132]]){
+// The detailed PokéWiki route tables confirm the moves and the levels shown here.
+const swimmerBattles=[
+ [44,'Swimmer David',109,416,[26,26],['Shell Armor','Rough Skin'],
+  [['Double Hit','Bubble Beam','Protect','Knock Off'],['Ice Fang','Assurance','Screech','Swagger']]],
+ [140,'Swimmer Franklin',133,608,[38,36],['Anticipation','Sniper'],
+  [['Snore','Aqua Tail','Zen Headbutt','Earthquake'],['Bubble Beam','Brine','Focus Energy','Twister']]],
+ [152,'Swimmer Sheryl',133,608,[36,38],['Swift Swim','Keen Eye'],
+  [['Water Pulse','Attract','Flail','Sweet Kiss'],['Brine','Stockpile','Swallow','Spit Up']]],
+];
+for(const game of hoennRemakes)for(const [id,alias,route,reward,levels,abilities,moves] of swimmerBattles){
  const key=`hoenn-route-${route}`,area=`Hoenn Route ${route}`;
- reviewed.set(game+'|modern:'+id,{key,area,encounterLocation:area,referenceArea:key,alias,kind:'Battle',verified:true,
-  sharedBattle:'hoenn:swimmer:'+id,sources:[pokeEarth+`route${route}.shtml`]});
+ const areaTable=id===140?pokeEarth+'route133.shtml':wiki+`Hoenn_Route_${route}#Trainers`;
+ reviewed.set(game+'|modern:'+id,{key,area,encounterLocation:area,referenceArea:key,alias,kind:'Battle',verified:true,reward,levels,abilities,moves,
+  sharedBattle:'hoenn:swimmer:'+id,sources:[areaTable,`https://www.pokewiki.de/Route_${route}_(Hoenn)#Trainer_3`]});
 }
+// Dive and the Mind Badge are required to reach the key. The Feather Badge party cannot be fought.
+export const excludedHoennArchive=(game,id)=>hoennRemakes.includes(game)&&id==='782';
+const swimmerComparisons=new Set(['e62dc413544a57dc','e23a262499ddb054']);
+export const supersededHoennReference=(game,id)=>hoennRemakes.includes(game)&&swimmerComparisons.has(id);
 const retired=new Set();
 for(const [editions,...ids] of retiredReferences)for(const game of editions.split(' '))for(const id of ids){
  retired.add(game+'|'+id);

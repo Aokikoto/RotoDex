@@ -9,7 +9,7 @@ import {reviewedTrainerParties} from './reviewed-trainer-parties.js';
 import {kantoTrainerVenue,retiredKantoReference} from '../public/kanto-trainer-review.js';
 import {retiredSeviiReference} from '../public/sevii-trainer-review.js';
 import {retiredJohtoReference} from '../public/johto-trainer-review.js';
-import {hoennReferenceEdition,hoennTrainerReview,retiredHoennReference} from '../public/hoenn-trainer-review.js';
+import {hoennReferenceEdition,hoennTrainerReview,retiredHoennReference,supersededHoennReference} from '../public/hoenn-trainer-review.js';
 import {isHoennGruntAlias} from '../public/sourced-hoenn-grunts.js';
 import {retiredHoennFrontierReference} from '../public/hoenn-frontier-brains.js';
 import {hoennNamedTrainerKey} from './hoenn-trainer-identities.js';
@@ -97,7 +97,7 @@ function trainerReferenceIndex(){
  if(referenceIndex)return referenceIndex;
  const choicesByEdition=new Map();
  const rowsByEdition=new Map();
- const gruntComparisons=new Map();
+ const hoennComparisons=new Map();
  const editionByTrainer=new Map();
  for(const record of unovaTrainerInventory.filter(record=>record.exclusive)){
   const matching=editionKey(record.trainer,record.locationKey,record.format?record.kind:'Battle',record.party);
@@ -135,9 +135,9 @@ function trainerReferenceIndex(){
    const row=alias?[entry[0],editions,alias,rawRole||'Rival',...entry.slice(4)]:entry;
    const hoennPlace=hoennTrainerReview(edition,'reference:'+entry[0]);
    const [, ,name,role]=row;
-   if(isHoennGruntAlias(edition,key(titledTrainer(name,role)))){
-    if(!gruntComparisons.has(edition))gruntComparisons.set(edition,[]);
-    gruntComparisons.get(edition).push(row);
+   if(isHoennGruntAlias(edition,key(titledTrainer(name,role)))||supersededHoennReference(edition,entry[0])){
+    if(!hoennComparisons.has(edition))hoennComparisons.set(edition,[]);
+    hoennComparisons.get(edition).push(row);
     continue;
    }
    if(!rowsByEdition.has(edition))rowsByEdition.set(edition,[]);
@@ -174,7 +174,7 @@ function trainerReferenceIndex(){
    }
   }
  }
- referenceIndex={choicesByEdition,rowsByEdition,gruntComparisons};
+ referenceIndex={choicesByEdition,rowsByEdition,hoennComparisons};
  return referenceIndex;
 }
 
@@ -262,7 +262,7 @@ export const referenceTrainerBattles=(name,game)=>
  (trainerReferenceIndex().choicesByEdition.get(game)?.get(lookupKey(name))??[]).map(row=>trainerRecord(row,game))
   .sort((a,b)=>(a.battleOrder??0)-(b.battleOrder??0));
 export const referenceTrainerCount=game=>trainerReferenceIndex().rowsByEdition.get(game)?.length??0;
-export const hoennGruntComparisonBattles=game=>(trainerReferenceIndex().gruntComparisons.get(game)??[]).map(row=>trainerRecord(row,game));
+export const hoennComparisonBattles=game=>(trainerReferenceIndex().hoennComparisons.get(game)??[]).map(row=>trainerRecord(row,game));
 
 const teamKey=team=>team.map(mon=>key(mon.name)).sort().join('|');
 function compatibleLevels(existing,reference){

@@ -7,7 +7,7 @@ import {titledTrainer} from './trainer-roles.js';
 import {mapExpansions} from './map-game-bundles.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
 import {paldeaTrainerIdentities} from './paldea-trainer-identities.js';
-import {hoennTrainerReview} from '../public/hoenn-trainer-review.js';
+import {excludedHoennArchive,hoennTrainerReview} from '../public/hoenn-trainer-review.js';
 import {isHoennGruntAlias} from '../public/sourced-hoenn-grunts.js';
 import {hoennNamedTrainerKey} from './hoenn-trainer-identities.js';
 import {excludedKalosArchive,kalosTrainerReview} from '../public/kalos-trainer-review.js';
@@ -43,7 +43,8 @@ function indexTrainers(edition){
  if(indexed.has(game)||!Object.hasOwn(datasets,game))return;
  const rows=datasets[game];
  for(const row of rows){
-  if(isHoennGruntAlias(game,row[0])||excludedKalosArchive(game,row[7])||excludedAlolaArchive(game,row[7])||excludedGalarArchive(game,row[7]))continue;
+  if(isHoennGruntAlias(game,row[0])||excludedHoennArchive(game,row[7])||excludedKalosArchive(game,row[7])||
+   excludedAlolaArchive(game,row[7])||excludedGalarArchive(game,row[7]))continue;
   // Both ROMs retain opponent slots for the opposite version's exclusive gyms.
   if(game==='sword'&&['allister','melony'].includes(row[0]))continue;
   if(game==='shield'&&['bea','gordie'].includes(row[0]))continue;
@@ -216,9 +217,11 @@ export function modernArchivedBattles(name,game){
    .map(([name,level,ability,heldItem,moves,id,types,possibleAbilities,learnset,form],index)=>{
     const breedId=Object.hasOwn(paldeaTrainerIdentities,parent)&&name==='Tauros'&&form>=1&&form<=3?10249+form:null;
     const pokemonId=breedId??id;
+    const publishedMoves=review?.moves?.[index];
     return {
-     name:paldeanTaurosBreed[breedId]??battlePokemonName(name),level,ability,heldItem,moves:(review?.moves?.[index]??moves).map(name=>({name})),
-     types,possibleAbilities,learnset:!review?.moves&&!!learnset,form,...(pokemonId?{id:pokemonId}:{}),...(trainer?{trainer}:{}),
+     name:paldeanTaurosBreed[breedId]??battlePokemonName(name),level:review?.levels?.[index]??level,
+     ability:review?.abilities?.[index]??ability,heldItem,moves:(publishedMoves??moves).map(name=>({name})),
+     types,possibleAbilities,learnset:!publishedMoves&&!!learnset,form,...(pokemonId?{id:pokemonId}:{}),...(trainer?{trainer}:{}),
     };
    });
   const partnership=reviewed?.partner;
