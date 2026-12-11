@@ -423,7 +423,7 @@ kalosFollowup(427,'lost-hotel','Lost Hotel','Triple Battle','Punk Couple Zoya & 
 function kalosPublishedDetails(id,details,source,corroboration){
  for(const game of ['x','y']){
   const key=game+'|'+id;
-  reviewed.set(key,{...reviewed.get(key),...details,publishedSource:wiki+source,sources:corroboration});
+  reviewed.set(key,{...reviewed.get(key),...details,verified:true,publishedSource:wiki+source,sources:corroboration});
  }
 }
 
@@ -449,6 +449,85 @@ for(const [id,ability] of [[326,'Shed Skin'],[352,'Unburden']]){
 }
 kalosPublishedDetails(311,{area:'Lysandre Labs, B1F',encounterLocation:'Lysandre Labs, B1F',reward:1840,abilities:['Inner Focus']},
  'Lysandre_Labs#B1',['https://wiki.52poke.com/wiki/弗拉达利研究所#訓練家','https://www.pokepedia.fr/Labos_Lysandre']);
+
+const gymTrainerGroups=[
+ ["Santalune","白檀道馆","Arène_de_Neuvartault","Follow the web paths inside the Gym.",[
+  [39,"Youngster David","youngster-david",240,null,[["Swarm",["Tackle","Supersonic","Comet Punch"]]]],
+  [40,"Youngster Zachary","youngster-zachary",240,null,[["Shed Skin",["Harden","Tackle"]]]],
+  [48,"Lass Charlotte","lass-charlotte",216,null,[["Shed Skin",["Harden","Poison Sting"]],["Honey Gather",["Gust"]]]],
+ ]],
+ ["Cyllage","遥香道馆","Arène_de_Relifac-le-Haut","Climb the rock walls inside the Gym.",[
+  [64,"Rising Star Didier","rising-star-didier",1380,null,[["Sturdy",["Rock Blast","Feint Attack"]],["Swift Swim",["Yawn","Rock Tomb","Water Gun"]]]],
+  [63,"Rising Star Manon","rising-star-manon",1320,null,[["Levitate",["Psywave","Rock Throw","Fire Spin"]],["Levitate",["Psywave","Rock Throw","Hypnosis"]]]],
+  [106,"Hiker Craig","hiker-craig",1344,null,[["Sturdy",["Smack Down","Mud-Slap","Headbutt"]]]],
+  [105,"Hiker Bernard","hiker-bernard",1176,null,[["Lightning Rod",["Rock Tomb","Stomp"]],["Sturdy",["Thunder Wave","Rock Throw","Tackle"]],["Rock Head",["Rock Throw","Tackle","Bind"]]]],
+ ]],
+ ["Shalour","娑罗道馆","Arène_de_Yantreizh","Defeat the four Roller Skaters to complete the rail leading to Korrina.",[
+  [83,"Roller Skater Shun","roller-skater-shun",864,null,[["Mold Breaker",["Comet Punch","Slash","Circle Throw","Vital Throw"]],["Inner Focus",["Seismic Toss","Vital Throw","Revenge","Storm Throw"]],["Guts",["Low Sweep","Foresight","Seismic Toss","Revenge"]]]],
+  [147,"Roller Skater Dash","roller-skater-dash",960,null,[["Swarm",["Chip Away","Counter","Brick Break","Take Down"]]]],
+  [84,"Roller Skater Rolanda","roller-skater-rolanda",928,null,[["Inner Focus",["Double Kick","Low Sweep","Counter","Karate Chop"]],["Guts",["Whirlwind","Knock Off","Smelling Salts","Belly Drum"]]]],
+  [146,"Roller Skater Kate","roller-skater-kate",896,null,[["Pure Power",["Hidden Power","Mind Reader","Feint","Calm Mind"]],["Regenerator",["Fake Out","Double Slap","Swift","Calm Mind"]]]],
+ ]],
+ ["Coumarine","比翼道馆","Arène_de_Port_Tempères","Climb and swing on the vines inside the Gym.",[
+  [123,"Pokémon Ranger Chaise","pokemon-ranger-chaise",2560,null,[["Gluttony",["Leer","Lick","Fury Swipes","Seed Bomb"]]]],
+  [124,"Pokémon Ranger Maurice","pokemon-ranger-maurice",2320,null,[["Iron Barbs",["Metal Claw","Pin Missile","Gyro Ball","Iron Defense"]],["Swift Swim",["Fake Out","Fury Swipes","Water Sport","Bubble Beam"]],["Levitate",["Vine Whip","Sweet Scent","Ingrain","Feint Attack"]]]],
+  [121,"Pokémon Ranger Brooke","pokemon-ranger-brooke",2400,null,[["Poison Point",["Magical Leaf","Grass Whistle","Giga Drain","Toxic Spikes"]],["Anticipation",["Hidden Power","Confusion","Razor Leaf","Growth"]]]],
+  [122,"Pokémon Ranger Twiggy","pokemon-ranger-twiggy",2480,null,[["Chlorophyll",["Stun Spore","Sleep Powder","Mega Drain","Lucky Chant"]],["Chlorophyll",["Confusion","Stomp","Psyshock","Egg Bomb"]]]],
+ ]],
+ ["Lumiose","密阿雷道馆","Arène_d%27Illumis","Restore power at the Kalos Power Plant. Choose an elevator during Bonnie’s quiz to battle its guard. Guards you skipped become unavailable when you advance.",[
+  [461,"Schoolboy Arno","schoolboy-arno",1088,"2F",[["Run Away",["Swift","Electro Ball","Sweet Kiss","Thunder Wave"]]]],
+  [462,"Schoolboy Sherlock","schoolboy-sherlock",1088,"2F",[["Limber",["Camouflage","Mud Bomb","Discharge","Endure"]]]],
+  [463,"Schoolboy Finnian","schoolboy-finnian",1088,"2F",[["Pickup",["Volt Switch","Rest","Snore","Charge Beam"]]]],
+  [464,"Rising Star Estel","rising-star-estel",2100,"3F",[["Static",["Thunder Shock","Tail Whip","Quick Attack","Thunderbolt"]]]],
+  [465,"Rising Star Nelly","rising-star-nelly",2100,"3F",[["Magnet Pull",["Spark","Mirror Shot","Metal Sound","Electro Ball"]]]],
+  [466,"Rising Star Helene","rising-star-helene",2100,"3F",[["Lightning Rod",["Quick Attack","Spark","Odor Sleuth","Bite"]]]],
+  [28,"Ace Trainer Mathis","ace-trainer-mathis",3600,"4F",[["Illuminate",["Swallow","Spit Up","Electro Ball","Bubble Beam"]]]],
+  [29,"Ace Trainer Maxim","ace-trainer-maxim",3600,"4F",[["Static",["Charge Beam","Light Screen","Electro Ball","Self-Destruct"]]]],
+  [30,"Ace Trainer Rico","ace-trainer-rico",3600,"4F",[["Static",["Electro Ball","Confuse Ray","Thunder Punch","Power Gem"]]]],
+  [467,"Poké Fan Abigail","poke-fan-abigail",2720,"5F",[["Minus",["Charm","Copycat","Electro Ball","Swift"]]]],
+  [468,"Poké Fan Lydie","poke-fan-lydie",2720,"5F",[["Plus",["Play Nice","Copycat","Electro Ball","Swift"]]]],
+  [469,"Poké Fan Tara","poke-fan-tara",2720,"5F",[["Static",["Nuzzle","Slam","Thunderbolt","Feint"]]]],
+ ]],
+ ["Laverre","香薰道馆","Arène_de_Romant-sous-Bois","Use the Gym’s warp panels to reach this room.",[
+  [245,"Furisode Girl Kali","furisode-girl-kali",2736,"Middle room",[["Cheek Pouch",["Volt Switch","Rest","Snore","Charge Beam"]],["Huge Power",["Aqua Tail","Double-Edge","Aqua Ring","Rain Dance"]]]],
+  [250,"Furisode Girl Linnea","furisode-girl-linnea",2880,"Bottom right room",[["Healer",["Attract","Moonblast","Charm","Flail"]]]],
+  [248,"Furisode Girl Blossom","furisode-girl-blossom",2664,"Left room",[["Prankster",["Foul Play","Torment","Mirror Shot","Imprison"]],["Synchronize",["Magical Leaf","Heal Pulse","Calm Mind","Psychic"]],["Quick Feet",["Lick","Headbutt","Roar","Rage"]]]],
+  [243,"Furisode Girl Katherine","furisode-girl-katherine",2880,"Top right room",[["Sweet Veil",["Endeavor","Aromatherapy","Draining Kiss","Energy Ball"]]]],
+ ]],
+ ["Anistar","百刻道馆","Arène_de_Flusselles","Follow the suspended paths inside the Gym.",[
+  [170,"Psychic Paschal","psychic-paschal",2576,null,[["Chlorophyll",["Stomp","Psyshock","Egg Bomb","Wood Hammer"]]]],
+  [171,"Psychic Harry","psychic-harry",2576,null,[["Pure Power",["Force Palm","High Jump Kick","Psych Up","Acupressure"]]]],
+  [172,"Psychic Arthur","psychic-arthur",2576,null,[["Magic Guard",["Pain Split","Psychic","Dizzy Punch","Skill Swap"]]]],
+  [366,"Hex Maniac Arachna","hex-maniac-arachna",1472,null,[["Oblivious",["Fake Tears","Wake-Up Slap","Avalanche","Body Slam"]]]],
+  [365,"Hex Maniac Melanie","hex-maniac-melanie",1472,null,[["Trace",["Heal Pulse","Calm Mind","Psychic","Imprison"]]]],
+ ]],
+ ["Snowbelle","映雪道馆","Arène_d%27Auffrac-les-Congères","Talk to Wulfric in Pokémon Village to reopen the Gym. Rotate the platforms to reach the trainers.",[
+  [169,"Ace Trainer Imelda","ace-trainer-imelda",5500,null,[["Inner Focus",["Slash","Snatch","Punishment","Ice Shard"]],["Shell Armor",["Aurora Beam","Spike Cannon","Spikes","Icicle Crash"]]]],
+  [32,"Ace Trainer Viktor","ace-trainer-viktor",5500,null,[["Hustle",["Present"]],["Snow Cloak",["Mist","Thrash","Earthquake","Blizzard"]]]],
+  [168,"Ace Trainer Shannon","ace-trainer-shannon",5400,null,[["Levitate",["Slash","Confuse Ray","Recover","Freeze-Dry"]],["Oblivious",["Mist","Thrash","Earthquake","Blizzard"]],["Oblivious",["Wake-Up Slap","Avalanche","Body Slam","Wring Out"]]]],
+  [31,"Ace Trainer Theo","ace-trainer-theo",5500,null,[["Snow Cloak",["Icicle Crash","Rest","Blizzard","Hail"]],["Ice Body",["Acid Armor","Ice Beam","Hail","Mirror Coat"]]]],
+ ]],
+];
+for(const [city,chinese,french,condition,trainers] of gymTrainerGroups){
+ const gym=city+' Gym';
+ for(const [id,alias,lookup,reward,room,party] of trainers){
+  const area=room?gym+', '+room:gym;
+  kalosPublishedDetails(id,{
+   key:city.toLowerCase()+'-gym',alias,lookup,area,encounterLocation:area,kind:'Gym Trainer Battle',condition,reward,
+   sharedBattle:'kalos:'+id,abilities:party.map(([ability])=>ability),moves:party.map(([,moves])=>moves),
+   ...(id===121?{partyNames:{1:'Wormadam (Plant)'}}:{}),
+   ...(id===124?{partyOrder:[0,2,1]}:{}),
+  },city+'_Gym'+(city==='Lumiose'?'#'+room:'#Trainers'),[
+   'https://wiki.52poke.com/wiki/'+chinese,'https://www.pokepedia.fr/'+french,
+  ]);
+ }
+}
+
+kalosPublishedDetails(506,{
+ key:'looker-bureau',area:'Looker Bureau',encounterLocation:'Looker Bureau',alias:'Butler Chalmers',lookup:'butler-chalmers',
+ kind:'Looker Case Battle',condition:'At the start of Chapter 5 of the postgame Looker investigation, accept Chalmers’s challenge at the Bureau.',
+ reward:4960,sharedBattle:'kalos:506',abilities:['Keen Eye'],moves:[['Crush Claw','Sky Drop','Superpower','Whirlwind']],
+},'Chalmers#Pokémon',[wiki+'Looker_Bureau#Trainers','https://www.pokepedia.fr/Agence_Beladonis']);
 
 const gangLookups=new Map();
 for(const [id,earlierId,name,reward,moves] of [

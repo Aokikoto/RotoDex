@@ -2607,7 +2607,7 @@ test('Kalos preserves story order, changing class titles and complete paired opp
  const korrina=trainerRecords('korrina','x');
  assert.deepEqual(korrina.slice(0,3).map(row=>row.t.role),['Gym Leader','Gym Leader','Successor']);
  assert.match(korrina[2].choiceLabel,/Tower of Mastery/);
- assert.equal(trainerRecords('emma','y').length,7);
+ assert.equal(trainerRecords('emma','y').length,8);
  assert.deepEqual(trainerRecords('essentia','y'),trainerRecords('emma','y'));
  const [first,second,last]=trainerRecords('tierno','x');
  assert.match(first.battleLabel,/Route 5/);
@@ -2670,6 +2670,40 @@ test('Kiloude City keeps each rival’s three starters in one daily rematch',()=
   const vaporeon=battle.records.at(-1).t.team.find(mon=>mon.name==='Vaporeon');
   assert.deepEqual(vaporeon.moves.map(move=>move.name),['Hydro Pump','Aurora Beam','Quick Attack']);
  }
+});
+
+test('Kalos Gym Trainers show their rooms, verified teams, and battle requirements',()=>{
+ const [arno]=trainerRecords('schoolboy-arno','bundle-xy');
+ assert.deepEqual(arno.editions,['x','y']);
+ assert.equal(arno.t.encounterLocation,'Lumiose Gym, 2F');
+ assert.equal(arno.t.reward,1088);
+ assert.match(arno.t.condition,/Bonnie’s quiz.*unavailable/);
+ assert.equal(trainerRecords('rising-star-nelly','x')[0].t.encounterLocation,'Lumiose Gym, 3F');
+ assert.equal(trainerRecords('furisode-girl-blossom','y')[0].t.encounterLocation,'Laverre Gym, Left room');
+ const [brooke]=trainerRecords('pokemon-ranger-brooke','bundle-xy');
+ assert.equal(brooke.t.team.at(-1).name,'Wormadam (Plant)');
+ assert.deepEqual(brooke.t.team.at(-1).types,['Bug','Grass']);
+ assert.equal(brooke.t.team.at(-1).learnset,false);
+ assert.deepEqual(trainerRecords('pokemon-ranger-maurice','x')[0].t.team.map(mon=>mon.name),['Ferroseed','Lombre','Carnivine']);
+ assert.match(trainerRecords('ace-trainer-imelda','x')[0].t.condition,/Talk to Wulfric in Pokémon Village/);
+ const ramos=trainerRecords('ramos','x').find(row=>row.t.encounterLocation==='Coumarine Gym');
+ assert.equal(ramos.t.reward,5440);
+ assert.deepEqual(ramos.t.team[0].moves.map(move=>move.name),['Grass Knot','Acrobatics','Leech Seed']);
+});
+
+test('The Looker Bureau records Chalmers and Emma’s postgame weekly rematch',()=>{
+ const [chalmers,...duplicates]=trainerRecords('butler-chalmers','bundle-xy');
+ assert.equal(duplicates.length,0);
+ assert.match(chalmers.t.condition,/Chapter 5/);
+ assert.equal(chalmers.t.team[0].ability,'Keen Eye');
+ assert.equal(chalmers.t.reward,4960);
+ const emma=trainerRecords('essentia','bundle-xy');
+ const [weekly,...copies]=emma.filter(row=>row.key==='looker-bureau');
+ assert.equal(copies.length,0);
+ assert.equal(emma.filter(row=>row.key!=='looker-bureau').length,7);
+ assert.match(weekly.t.condition,/Tuesdays, Thursdays, and Saturdays/);
+ assert.deepEqual(weekly.t.team.map(mon=>[mon.name,mon.level]),[['Crobat',73],['Malamar',75]]);
+ assert.deepEqual(weekly.t.team[1].moves.map(move=>move.name),['Psycho Cut','Slash','Night Slash','Superpower']);
 });
 
 test('Alola uses the published edition, progression, titles and teams for story opponents',()=>{

@@ -219,7 +219,7 @@ export function modernArchivedBattles(name,game){
     const pokemonId=breedId??id;
     const publishedMoves=review?.moves?.[index];
     return {
-     name:paldeanTaurosBreed[breedId]??battlePokemonName(name),level:review?.levels?.[index]??level,
+     name:review?.partyNames?.[index]??paldeanTaurosBreed[breedId]??battlePokemonName(name),level:review?.levels?.[index]??level,
      ability:review?.abilities?.[index]??ability,heldItem,moves:(publishedMoves??moves).map(name=>({name})),
      types,possibleAbilities,learnset:!publishedMoves&&!!learnset,form,...(pokemonId?{id:pokemonId}:{}),...(trainer?{trainer}:{}),
     };

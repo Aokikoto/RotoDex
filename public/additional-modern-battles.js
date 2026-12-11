@@ -3,9 +3,10 @@ const entries=[];
 const games={oras:['omega-ruby','alpha-sapphire'],xy:['x','y'],lg:['lets-go-pikachu','lets-go-eevee'],bd:['brilliant-diamond','shining-pearl'],sm:['sun','moon'],us:['ultra-sun','ultra-moon']};
 const paths={oras:'omegarubyalphasapphire',xy:'xy',lg:'letsgopikachueevee',bd:'brilliantdiamondshiningpearl',sm:'sunmoon',us:'ultrasunultramoon'};
 function add(set,location,place,name,role,order,lines,options={}){
- const {condition='',reward=null,sourcePage=role==='Gym Leader'?'gyms':'elitefour',versions=games[set],extraSources=[]}=options;
+ const {condition='',reward=null,sourcePage=role==='Gym Leader'?'gyms':'elitefour',versions=games[set],extraSources=[],
+  source='https://www.serebii.net/'+paths[set]+'/'+sourcePage+'.shtml'}=options;
  const team=lines.split('/').map(line=>{const [name,level,moves,ability,heldItem,id]=line.split('|');return {name,level:Number(level),moves:moves.split(';').map(name=>({name})),...(ability?{ability}:{}),...(heldItem?{heldItem}:{}),...(id?{id:Number(id)}:{})};});
- entries.push({games:versions,location,area:order===2?'Rematch':role==='Gym Leader'?'Gym battle':role,name,role,order,team,condition,reward,encounterLocation:place,source:'https://www.serebii.net/'+paths[set]+'/'+sourcePage+'.shtml',extraSources});
+ entries.push({games:versions,location,area:order===2?'Rematch':role==='Gym Leader'?'Gym battle':role,name,role,order,team,condition,reward,encounterLocation:place,source,extraSources});
 }
 const gym=(set,loc,place,name,team,options)=>add(set,loc,place,name,'Gym Leader',1,team,options);
 gym('oras','fortree-city','Fortree Gym','Winona','Swellow|33|Quick Attack;Aerial Ace;Double Team;Endeavor/Pelipper|33|Water Pulse;Roost;Protect;Aerial Ace/Skarmory|33|Sand Attack;Air Cutter;Steel Wing;Aerial Ace/Altaria|35|Earthquake;Dragon Breath;Cotton Guard;Roost');
@@ -14,7 +15,10 @@ add('oras','meteor-falls','Meteor Falls','Tabitha','Team Magma Admin',1,'Mightye
 add('oras','meteor-falls','Meteor Falls','Shelly','Team Aqua Admin',1,'Mightyena|23|Odor Sleuth;Roar;Snarl;Swagger/Carvanha|23|Aqua Jet;Assurance;Screech;Swagger',{sourcePage:'team',versions:['alpha-sapphire'],condition:'Double battle with a Team Aqua Grunt; player partnered with rival'});
 gym('xy','santalune-city','Santalune Gym','Viola','Surskit|10|Bubble;Water Sport;Quick Attack|Swift Swim/Vivillon|12|Harden;Tackle;Infestation|Shield Dust');
 gym('xy','cyllage-city','Cyllage Gym','Grant','Amaura|25|Thunder Wave;Rock Tomb;Aurora Beam;Take Down|Refrigerate/Tyrunt|25|Bite;Rock Tomb;Stomp|Strong Jaw');
-gym('xy','coumarine-city','Coumarine Gym','Ramos','Jumpluff|30|Bullet Seed;Acrobatics;Leech Seed|Chlorophyll/Weepinbell|31|Grass Knot;Poison Powder;Acid;Gastro Acid|Chlorophyll/Gogoat|34|Bulldoze;Grass Knot;Take Down|Sap Sipper');
+gym('xy','coumarine-city','Coumarine Gym','Ramos','Jumpluff|30|Grass Knot;Acrobatics;Leech Seed|Chlorophyll/Weepinbell|31|Grass Knot;Poison Powder;Acid;Gastro Acid|Chlorophyll/Gogoat|34|Bulldoze;Grass Knot;Take Down|Sap Sipper',{
+ source:'https://bulbapedia.bulbagarden.net/wiki/Ramos#Gym_battle',reward:5440,
+ extraSources:['https://wiki.52poke.com/wiki/比翼道馆','https://www.pokepedia.fr/Ar%C3%A8ne_de_Port_Temp%C3%A8res'],
+});
 gym('xy','lumiose-city','Lumiose Gym','Clemont','Emolga|35|Volt Switch;Quick Attack;Aerial Ace|Static/Magneton|35|Thunderbolt;Electric Terrain;Mirror Shot|Sturdy/Heliolisk|37|Thunderbolt;Quick Attack;Grass Knot|Dry Skin');
 gym('xy','laverre-city','Laverre Gym','Valerie','Mawile|38|Feint Attack;Crunch;Iron Defense|Hyper Cutter/Mr. Mime|39|Light Screen;Reflect;Psychic;Dazzling Gleam|Soundproof||122/Sylveon|42|Dazzling Gleam;Quick Attack;Swift;Charm|Cute Charm');
 gym('xy','anistar-city','Anistar Gym','Olympia','Sigilyph|44|Psychic;Air Slash;Light Screen;Reflect|Magic Guard/Slowking|45|Psychic;Calm Mind;Power Gem;Yawn|Oblivious/Meowstic (Female)|48|Psychic;Calm Mind;Fake Out;Shadow Ball|Infiltrator');

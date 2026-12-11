@@ -266,6 +266,10 @@ def encounter_rows(table, issues, region):
             level = edition_level
         if len(species) == 1 and level:
             name_with_form = text(species[0])
+            if region == 'kalos' and name_with_form == 'Wormadam':
+                cloak = re.search(r'\b(Plant|Sandy|Trash) Cloak\b', slot_text)
+                if cloak:
+                    name_with_form += f' ({cloak[1]})'
             if region == 'alola':
                 if 'Alolan form' in slot_text:
                     name_with_form += ' (Alolan)'
