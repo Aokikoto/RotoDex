@@ -135,7 +135,8 @@ function trainerReferenceIndex(){
    rowsByEdition.get(edition).push(row);
    if(!choicesByEdition.has(edition))choicesByEdition.set(edition,new Map());
    const names=choicesByEdition.get(edition);
-   const aliases=new Set([referenceLookupKey(name,role),lookupKey(titledTrainer(name,role))]);
+   const publishedIdentity=kantoTrainerVenue(edition,'reference:'+entry[0])?.lookup;
+   const aliases=new Set(publishedIdentity?[publishedIdentity]:[referenceLookupKey(name,role),lookupKey(titledTrainer(name,role))]);
    if(name==='GAME FREAK Morimoto')aliases.add('morimoto');
    const hoennAlias=hoennPlace?.alias;
    const wrongHoennFaction=hoennAlias&&name.replace(/s$/,'')!==hoennAlias;
@@ -169,7 +170,7 @@ function trainerReferenceIndex(){
 
 export function referenceTrainerNames(game){
  return [...new Set((trainerReferenceIndex().rowsByEdition.get(game)??[]).map(([id,,name,role])=>
-  referenceLookupKey(hoennTrainerReview(game,'reference:'+id)?.alias??name,role)))];
+  kantoTrainerVenue(game,'reference:'+id)?.lookup??referenceLookupKey(hoennTrainerReview(game,'reference:'+id)?.alias??name,role)))];
 }
 
 export function referenceTrainerTitle(name,game){
@@ -220,7 +221,7 @@ function trainerRecord(row,game){
  const area=battleMaster?'Indigo Plateau, outside the Pokémon League':mission?.[0]??stage?.area??kanto?.area??sinnoh?.area??hoenn?.area??paldea?.area??rawArea;
  const banditKind=bandit&&(banditStage?.[0]??`Wandering Rematch (Lv. ${team.map(mon=>mon.level).join('–')})`);
  const kind=battleMaster?'Battle Master Battle':league?.[0]??ingo?.[1]??stage?.kind??sinnoh?.kind??hoenn?.kind??(banditKind||rawKind);
- const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion.':league?.[1]??ingo?.[2]??stage?.note??[...new Set([condition,sinnoh?.condition,hoenn?.condition].filter(Boolean))].join(' • ');
+ const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion.':league?.[1]??ingo?.[2]??stage?.note??[...new Set([condition,kanto?.condition,sinnoh?.condition,hoenn?.condition].filter(Boolean))].join(' • ');
  const nighttime=game==='legends-za'&&/^(?:(?:Infinite )?Z-A Royale|Rank [A-Z]) Battle$/.test(rawKind);
  const availability=nighttime?'Available in the nighttime battle zones.':'';
  const battleLabel=(towerTeam?'Rank 9 Singles':league||bandit?kind:trainerBattleKind(kind,note))+' — '+area;
@@ -229,7 +230,7 @@ function trainerRecord(row,game){
   gruntRoster?note+' — '+team.map(mon=>mon.name).join(' / '):
   mission?.[2]?battleLabel+' · '+mission[2]:note?battleLabel+' · '+note:battleLabel;
  return {key:battleMaster?'indigo-plateau':stage?.key??kanto?.key??sinnoh?.key??hoenn?.key??paldea?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
-  t:{name:hoenn?.alias&&name.replace(/s$/,'')!==hoenn.alias?hoenn.alias:name,role:stage?.role??role,team,condition:[note,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward,source:sourceUrl,encounterLocation:area,
+  t:{name:hoenn?.alias&&name.replace(/s$/,'')!==hoenn.alias?hoenn.alias:name,role:stage?.role??role,team,condition:[note,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward:kanto?.reward??reward,source:sourceUrl,encounterLocation:area,
    ...(bandit?{storyOrder:banditStage?.[1]??4,portrait:'https://archives.bulbagarden.net/media/upload/thumb/'+bandit[1]+'/150px-'+bandit[1].split('/').at(-1),extraSources:[banditPage]}:
     battleMaster?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:
     ingo?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Ingo#Pokémon_Legends:_Arceus_2']}:

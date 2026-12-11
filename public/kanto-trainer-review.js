@@ -197,4 +197,19 @@ for(const [editions,file,stages] of [
  venuesByBattle.set(game+'|archive:'+file+':'+id,{...joseVenue,kind,condition,order:index+1});
 }
 
+// These route Trainers have the same English names as unrelated Trainers elsewhere.
+const routeTrainerIdentities=[
+ ['firered leafgreen',25,'camper-flint-kanto',280,undefined,['archive:firered_leafgreen:471','reference:9acbc407f4c4fb27']],
+ ['firered leafgreen',15,'beauty-olivia-kanto',2088,undefined,['archive:firered_leafgreen:274','reference:076797ae2a3d25fe']],
+ ['lets-go-pikachu lets-go-eevee',13,'bug-catcher-milo',432,'Also awards three Poké Balls.',['reference:73e7ce240570e0d8']],
+ ['gold silver',9,'hiker-sidney',1024,undefined,['archive:gold_silver:Hiker 15','reference:b549c7b1266dfb0b']],
+ ['crystal',9,'hiker-sidney',1024,undefined,['archive:crystal:Hiker 15','reference:76be0bbf23a24078']],
+];
+for(const [editions,route,lookup,reward,condition,battles] of routeTrainerIdentities){
+ const key=`kanto-route-${route}`,area=`Kanto Route ${route}`;
+ const encounter={key,area,encounterLocation:area,lookup,reward,condition,verified:true,sharedBattle:lookup,
+  sources:[`https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_${route}#Trainers`]};
+ for(const game of editions.split(' '))for(const battle of battles)venuesByBattle.set(game+'|'+battle,encounter);
+}
+
 export const kantoTrainerVenue=(game,battle)=>venuesByBattle.get(game+'|'+battle);

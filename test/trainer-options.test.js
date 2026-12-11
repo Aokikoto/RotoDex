@@ -102,6 +102,30 @@ test('the two Roxannes open different game menus and the skier has one shared GS
  assert.deepEqual(trainerRecords('roxanne','bundle-gsc'),[]);
 });
 
+test('Kanto route trainers have separate lookups from other characters with the same name',async()=>{
+ const encounters=[
+  ['flint','camper-flint-kanto','Camper Flint (Kanto)','bundle-frlg','kanto-route-25',['Rattata','Ekans']],
+  ['olivia','beauty-olivia-kanto','Beauty Olivia (Kanto)','bundle-frlg','kanto-route-15',['Bulbasaur','Ivysaur']],
+  ['milo','bug-catcher-milo','Bug Catcher Milo','bundle-lgpe','kanto-route-13',['Scyther','Pinsir']],
+  ['sidney','hiker-sidney','Hiker Sidney','bundle-gsc','kanto-route-9',['Dugtrio','Onix']],
+ ];
+ for(const [name,key,title,bundle,venue,team] of encounters){
+  assert.ok(choices([],'name',name).some(row=>row.value===key&&row.name===title),title);
+  assert.ok(!trainerRecords(name,bundle).some(row=>row.key===venue),title);
+  const card=await browseTrainer(key);
+  assert.deepEqual(trainerMenu(card,'Choose a game').options.map(option=>option.value),[bundle]);
+  const records=trainerRecords(key,bundle);
+  assert.deepEqual(records.map(row=>[row.key,row.t.team.map(mon=>mon.name)]),[[venue,team]]);
+  assert.ok(records[0].t.team.every(mon=>mon.moves.length>0),title);
+ }
+ const [sidney]=trainerRecords('hiker-sidney','bundle-gsc');
+ assert.deepEqual(sidney.editions,['gold','silver','crystal']);
+ assert.deepEqual(sidney.t.team.map(mon=>mon.level),[34,32]);
+ const [milo]=trainerRecords('bug-catcher-milo','bundle-lgpe');
+ assert.equal(milo.t.reward,432);
+ assert.match(milo.t.condition,/three Poké Balls/);
+});
+
 test('Ruby and Sapphire rival lookups combine old aliases and group the playable battles',async()=>{
  const suggest=name=>choices([],'name',name).filter(option=>['brendan','may','wally'].includes(option.value)||/^3 /.test(option.name));
  for(const name of ['brendan','may','wally']){

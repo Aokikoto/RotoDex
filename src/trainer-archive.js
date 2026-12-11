@@ -70,7 +70,10 @@ function legacyTrainerIndex(){
    if((file==='diamond_pearl'||file==='platinum')&&row[0]==='galactic-grunt')keys.push('team-galactic-grunt');
    if((hoenn||sinnoh)&&row[3]&&row[1].startsWith(row[3]+' '))keys.push(slug(row[1].slice(row[3].length+1)));
    if(unova?.alias)keys.push(slug(unova.alias.normalize('NFKD').replace(/\p{M}/gu,'')));
-   for(const key of new Set(keys.map(trainerClassKey))){const list=names.get(key)||[];list.push({file,row,kanto,frlgBlue});names.set(key,list);}
+   const publishedIdentity=kantoTrainerVenue(game,'archive:'+file+':'+row[7])?.lookup;
+   for(const key of publishedIdentity?[publishedIdentity]:new Set(keys.map(trainerClassKey))){
+    const list=names.get(key)||[];list.push({file,row,kanto,frlgBlue});names.set(key,list);
+   }
   }
  }
  for(const game of Object.keys(japaneseKantoSources))index.set(game,index.get('red'));

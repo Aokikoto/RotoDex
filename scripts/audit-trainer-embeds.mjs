@@ -133,7 +133,7 @@ const editions=games.map(game=>{
  const visible=[...cards.values()];
  const possibleDuplicateLookups=[];
  for(const [encounter,lookups] of lookupsByEncounter){
-  if(new Set([...lookups.values()].map(card=>card.trainer)).size<2)continue;
+  if(lookups.size<2)continue;
   const [lastWord]=JSON.parse(encounter);
   const suggestions=suggestedTrainerKeys(lastWord);
   const visibleChoices=[...lookups].filter(([key])=>suggestions.has(key));
