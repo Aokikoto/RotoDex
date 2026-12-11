@@ -1,4 +1,5 @@
 import {categories,unnamed,aliases,label,resourceRef} from '../public/catalog.js';
+import {fossilRevivals} from '../public/fossil-revival.js';
 import {characters} from './characters.js';
 import {supplementalPlaces} from '../public/location-supplement.js';
 import {normalize,LookupError} from './pokeapi.js';
@@ -100,10 +101,18 @@ export function createEncyclopedia(get){
  return {results:matches.slice(0,100).map(({rank,...r})=>r),total:matches.length,unavailable,incomplete:incomplete||unavailable.length>0||matches.length>100};}
  return {list,lookup,search};
 }
+export function fossilRevivalField(key){
+ const revivals=fossilRevivals(key);
+ if(!revivals.length)return null;
+ const value=revivals.map(({pokemon,partner})=>label(pokemon)+(partner?' · with '+label(partner):'')).join('\n');
+ return {name:'Revives',value};
+}
+
 export function summary(entry){
  const d=entry.data;const english=a=>(a||[]).filter(x=>x.language?.name==='en');const effect=english(d.effect_entries).find(x=>x.short_effect||x.effect);const flavor=english(d.flavor_text_entries).at(-1);
  const desc=effect?.short_effect||effect?.effect||flavor?.flavor_text||english(d.descriptions)[0]?.description||d.role||'';
- const fields=[];for(const k of ['type','damage_class','power','accuracy','pp','priority','cost','category','generation','region','location','role','specialty','increased_stat','decreased_stat','move','item','version_group','main_generation','growth_rate','size','firmness','natural_gift_power']){
+ const revival=entry.category==='item'?fossilRevivalField(entry.key):null;
+ const fields=revival?[revival]:[];for(const k of ['type','damage_class','power','accuracy','pp','priority','cost','category','generation','region','location','role','specialty','increased_stat','decreased_stat','move','item','version_group','main_generation','growth_rate','size','firmness','natural_gift_power']){
  const v=d[k];if(v===null||v===undefined)continue;const value=typeof v==='object'?v.name: v;if(value!==undefined)fields.push({name:label(k),value:typeof value==='string'?label(value):String(value)});}
  return {description:String(desc).replace(/\s+/g,' '),fields};
 }

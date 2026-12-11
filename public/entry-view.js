@@ -1,5 +1,7 @@
 // Human-readable encyclopedia summaries; no invented fields for missing upstream data.
 import {guideFor} from './guide-registry.js';
+import {label} from './catalog.js';
+import {fossilRevivals} from './fossil-revival.js';
 const en=a=>Array.isArray(a)?a.filter(x=>x.language?.name==='en'):[];
 const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
 export function entryView(entry){
@@ -22,7 +24,12 @@ export function entryView(entry){
  add('Generation introduced',d.generation);list('Pokémon with this ability',(d.pokemon??[]).map(x=>({ref:x.pokemon,detail:x.is_hidden?'Hidden ability':'Standard ability'})));break;
  case 'machine':add('Item',d.item);add('Move',d.move);add('Game version group',d.version_group);m.machineDetails=entry.machineDetails;break;
  case 'item':
- m.machineDetails=entry.machineDetails;add('Category',d.category);add('Purchase price',d.cost);add('Fling power',d.fling_power);list('Attributes',d.attributes);list('Pokémon holding this item',(d.held_by_pokemon??[]).map(x=>({ref:x.pokemon})));break;
+ m.machineDetails=entry.machineDetails;add('Category',d.category);add('Purchase price',d.cost);add('Fling power',d.fling_power);
+ list('Revives',fossilRevivals(entry.key).map(({pokemon,partner})=>({
+  ref:{name:pokemon,url:`https://pokeapi.co/api/v2/pokemon/${pokemon}/`},
+  ...(partner?{detail:`Combine with ${label(partner)} in Sword and Shield.`}:{}),
+ })));
+ list('Attributes',d.attributes);list('Pokémon holding this item',(d.held_by_pokemon??[]).map(x=>({ref:x.pokemon})));break;
  case 'region':
  add('Generation introduced',d.main_generation);list('Locations',d.locations);list('Pokédexes',d.pokedexes);list('Game version groups',d.version_groups);break;
  case 'type':

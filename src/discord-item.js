@@ -1,7 +1,7 @@
 import {guides} from '../public/guide-registry.js';
 import {label} from '../public/catalog.js';
 import {machineSprite} from '../public/item-art.js';
-import {summary} from './encyclopedia.js';
+import {fossilRevivalField,summary} from './encyclopedia.js';
 import {versionGroupVersions} from './game-versions.js';
 import {mapBundleFor,mapGameBundles,releaseName} from './map-game-bundles.js';
 import {gameOptionEmoji,gameTags} from './discord-game-tags.js';
@@ -103,11 +103,13 @@ export function itemMessage(entry,origin,owner,{view='details',game=null,page=1,
     components.push(...pageMenuRows(result.index,result.labels,kind=>id('locations-'+kind),'Choose a location or method'));
    }
   }
+  const revival=fossilRevivalField(entry.key);
+  if(revival)embed.fields=[revival,...(embed.fields??[])];
  }else{
   const bag=bagDescription(entry.data,game);
   const details=summary(entry);
   embed.description=bag?'**Bag description · '+bag.games.map(releaseName).join(' / ')+'**\n'+clip(bag.text,3000):clip(details.description||'No recorded bag description.',3000);
-  embed.fields=details.fields.slice(0,12).map(field=>({name:clip(field.name,256),value:clip(field.value,200)||'Unknown',inline:true}));
+  embed.fields=details.fields.slice(0,12).map(field=>({name:clip(field.name,256),value:clip(field.value,200)||'Unknown',inline:field.name!=='Revives'}));
   const types=[...new Set((entry.machineDetails??[]).filter(machine=>!bag||machine.game===bag.group).map(machine=>machine.type).filter(Boolean))];
   for(let offset=0;offset<types.length;offset+=7){
    embed.fields.push({name:offset?'\u200b':types.length===1?'Move Type':'Move Types',value:typeTags(types.slice(offset,offset+7),emojiIds),inline:types.length===1});
