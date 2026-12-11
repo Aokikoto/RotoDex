@@ -11,7 +11,7 @@ import {megaDimensionTrainerProfiles} from './mega-dimension-trainer-profiles.js
 import {additionalModernBattles} from './additional-modern-battles.js';
 import {sourcedRocketBattles} from './sourced-rocket-battles.js';
 import {sourcedHoennAdminBattles} from './sourced-hoenn-admin-battles.js';
-import {sourcedHoennBattles,sourcedHoennGruntBattles} from './sourced-hoenn-battles.js';
+import {sourcedHoennBattles,sourcedHoennGruntBattles,sourcedHoennLeagueBattles} from './sourced-hoenn-battles.js';
 import {earlyHoennGymLeaders} from './hoenn-gym-leaders.js';
 import {sourcedGalacticBattles} from './sourced-galactic-battles.js';
 import {sourcedSinnohBattles} from './sourced-sinnoh-battles.js';
@@ -38,7 +38,7 @@ const baseModernBattles=modernBattles.filter(record=>record.name!=='Geeta');
 const trainerGuides=[rivalBattles,baseModernBattles,hisuiTrainerProfiles,paldeaTrainerProfiles,
  paldeaRaidPartnerProfiles,kitakamiTrainerProfiles,terariumTrainerProfiles,lumioseTrainerProfiles,megaDimensionTrainerProfiles,
  additionalModernBattles,
- sourcedRocketBattles,sourcedHoennAdminBattles,sourcedHoennBattles,sourcedHoennGruntBattles,earlyHoennGymLeaders,sourcedKalosBattles,
+ sourcedRocketBattles,sourcedHoennAdminBattles,sourcedHoennBattles,sourcedHoennGruntBattles,sourcedHoennLeagueBattles,earlyHoennGymLeaders,sourcedKalosBattles,
  sourcedGalacticBattles,sourcedSinnohBattles,sourcedUnovaBattles,sourcedAlolaBattles,sourcedGalarBattles,sourcedStarTournamentBattles,kantoMasterTrainerBattles,sourcedKantoBattles,sourcedJohtoBattles];
 for(const records of trainerGuides)for(const record of records){
  for(const location of [record.location,...(record.alternateLocations??[])]){

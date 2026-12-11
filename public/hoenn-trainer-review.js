@@ -1471,8 +1471,11 @@ for(const game of hoennRemakes)for(const [id,alias,route,reward,levels,abilities
  reviewed.set(game+'|modern:'+id,{key,area,encounterLocation:area,referenceArea:key,alias,kind:'Battle',verified:true,reward,levels,abilities,moves,
   sharedBattle:'hoenn:swimmer:'+id,sources:[areaTable,`https://www.pokewiki.de/Route_${route}_(Hoenn)#Trainer_3`]});
 }
-// Dive and the Mind Badge are required to reach the key. The Feather Badge party cannot be fought.
-export const excludedHoennArchive=(game,id)=>hoennRemakes.includes(game)&&id==='782';
+const excludedRemakeBattles=new Set([
+ '782', // Dive and the Mind Badge are required to reach the sisters’ room key.
+ '680', // Steven’s Lv. 35 Metang battles alongside the player.
+]);
+export const excludedHoennArchive=(game,id)=>hoennRemakes.includes(game)&&excludedRemakeBattles.has(id);
 const swimmerComparisons=new Set(['e62dc413544a57dc','e23a262499ddb054']);
 export const supersededHoennReference=(game,id)=>hoennRemakes.includes(game)&&swimmerComparisons.has(id);
 const retired=new Set();

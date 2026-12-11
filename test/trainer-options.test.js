@@ -929,6 +929,40 @@ test('early Hoenn Gym trainers retain the published names, room conditions and d
  assert.equal(trainerRecords('cooltrainer-parker','emerald')[0].t.condition,'Confusion Room.');
 });
 
+test('Hoenn League cards preserve edition lineups and the Delta Episode rematches',()=>{
+ for(const name of ['sidney','phoebe','glacia','drake','steven']){
+  const role=name==='steven'?'Champion':'Elite Four';
+  const bundle=trainerRecords((role==='Champion'?'champion-':'elite-four-')+name,'bundle-oras');
+  assert.deepEqual(bundle.map(row=>row.choiceLabel),[
+   role+' Battle — Pokémon League, Ever Grande City',
+   role+' Rematch (after completing the Delta Episode) — Pokémon League, Ever Grande City',
+  ]);
+  assert.ok(bundle.every(row=>row.editions.join()==='omega-ruby,alpha-sapphire'&&row.t.role===role));
+  assert.match(bundle[1].t.condition,/Mega Evolves/);
+  assert.ok(bundle[1].t.team.at(-1).heldItem);
+  const rubySapphire=trainerRecords(name,'bundle-rs');
+  assert.equal(rubySapphire.length,1);
+  assert.equal(rubySapphire[0].key,'ever-grande-city');
+  assert.equal(rubySapphire[0].t.role,role);
+ }
+ const [sidney]=trainerRecords('sidney','emerald');
+ assert.deepEqual(sidney.t.team[0].moves.map(move=>move.name).sort(),['Crunch','Double-Edge','Roar','Sand-Attack'].sort());
+ assert.equal(sidney.t.team[0].level,46);
+ assert.ok(sidney.t.team.some(mon=>mon.name==='Crawdaunt'));
+ const [phoebe]=trainerRecords('phoebe','ruby');
+ assert.deepEqual(phoebe.t.team.map(mon=>mon.name),['Dusclops','Banette','Sableye','Banette','Dusclops']);
+ assert.ok(phoebe.t.team[1].moves.some(move=>move.name==='Will-O-Wisp'));
+ const [steven]=trainerRecords('steven','emerald');
+ assert.equal(steven.t.role,'Pokémon Trainer');
+ assert.equal(steven.t.encounterLocation,'Meteor Falls');
+ assert.match(steven.t.condition,/Hall of Fame/);
+ const [wallace]=trainerRecords('wallace','emerald');
+ assert.equal(wallace.t.role,'Champion');
+ assert.deepEqual(trainerRecords('wallace','omega-ruby').map(row=>row.t.role),['Gym Leader','Sootopolitan']);
+ assert.ok(trainerRecords('steven','black-2').some(row=>row.t.role==='PWT Trainer'));
+ assert.ok(trainerRecords('wallace','white-2').some(row=>row.t.role==='PWT Trainer'));
+});
+
 test('ORAS merges alternate titles and shows Aarune’s stages and both Delta Episode opponents’ teams',async()=>{
  for(const [name,title] of [['aarune','Secret Base Expert Aarune'],['wallace','Gym Leader Wallace'],['zinnia','Lorekeeper Zinnia']]){
   assert.deepEqual(choices([],'name',name),[{name:title,value:name}]);

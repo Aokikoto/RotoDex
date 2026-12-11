@@ -367,6 +367,9 @@ def hoenn_grunt_parties(document, title, issues):
 def read_location(file, title, paths, issues):
     region = paths[0].split('/')[2]
     anchor = 'Trainers_2' if title == 'Spikemuth_Gym' else 'Trainers'
+    hoenn_league = title == 'Pokémon_League_(Hoenn)'
+    if hoenn_league:
+        anchor = 'Elite_Four_and_Champion'
     source = 'https://bulbapedia.bulbagarden.net/wiki/' + quote(title, safe='()_,!:-') + '#' + anchor
     document = parse(str(file))
     if region == 'hoenn' and title in HOENN_FRONTIER_BRAINS:
@@ -405,7 +408,7 @@ def read_location(file, title, paths, issues):
         segments = {}
         inactive_sections = set()
         rank = int(heading.tag[1:])
-        area = title.replace('_', ' ')
+        area = 'Pokémon League, Ever Grande City' if hoenn_league else title.replace('_', ' ')
         if trick_house:
             puzzle = text(heading.xpath('preceding-sibling::h4[1]')[0])
             area = f'Trick House, {puzzle}'

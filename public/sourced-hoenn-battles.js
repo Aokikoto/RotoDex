@@ -1,5 +1,6 @@
 import {publishedTrainerBattles} from './published-trainer-battles.js';
 export {sourcedHoennGruntBattles} from './sourced-hoenn-grunts.js';
+export {sourcedHoennLeagueBattles} from './sourced-hoenn-league-battles.js';
 
 const wiki='https://bulbapedia.bulbagarden.net/wiki/';
 const archives='https://archives.bulbagarden.net/media/upload/thumb/';
@@ -7,7 +8,6 @@ const oras='omega-ruby alpha-sapphire';
 const delta='https://www.serebii.net/omegarubyalphasapphire/deltaepisode.shtml';
 const fortree='https://www.serebii.net/pokearth/hoenn/fortreecity.shtml';
 const aarune=archives+'c/c9/VSAarune.png/150px-VSAarune.png';
-const wallace=archives+'3/3d/VSWallace.png/150px-VSWallace.png';
 const zinnia=archives+'b/be/VSZinnia.png/150px-VSZinnia.png';
 
 export const sourcedHoennBattles=publishedTrainerBattles([
@@ -19,22 +19,6 @@ export const sourcedHoennBattles=publishedTrainerBattles([
   'Available once per day after entering the Hall of Fame.',3180,[
    ['Flygon',53,'Levitate','Normal Gem','Secret Power|Fly|Earthquake|Dragon Rush'],
   ],wiki+'Aarune#Post–Hall_of_Fame',fortree,aarune],
- ['wallace',oras,1,'sootopolis-city','Sootopolis Gym','Wallace','Gym Leader','Gym Battle',null,5520,[
-  ['Luvdisc',44,'Swift Swim',null,'Draining Kiss|Attract|Sweet Kiss|Water Pulse'],
-  ['Whiscash',44,'Oblivious',null,'Earthquake|Zen Headbutt|Waterfall|Mud Sport'],
-  ['Sealeo',44,'Thick Fat',null,'Encore|Waterfall|Aurora Beam|Body Slam'],
-  ['Seaking',44,'Swift Swim',null,'Waterfall|Rain Dance|Aqua Ring|Horn Drill'],
-  ['Milotic',46,'Marvel Scale',null,'Hydro Pump|Recover|Ice Beam|Disarming Voice'],
- ],wiki+'Wallace#Gym_battle','https://www.serebii.net/omegarubyalphasapphire/gyms.shtml',wallace],
- ['wallace',oras,2,'hoenn-route-131','Route 131, Sky Pillar entrance','Wallace','Sootopolitan','Delta Episode Battle',
-  'Defeat Wallace to gain access to Sky Pillar.',6840,[
-   ['Wailord',55,'Oblivious',null,'Water Spout|Heavy Slam|Earthquake|Blizzard'],
-   ['Tentacruel',55,'Clear Body',null,'Sludge Wave|Brine|Rain Dance|Dazzling Gleam'],
-   ['Ludicolo',55,'Swift Swim',null,'Fake Out|Scald|Energy Ball|Ice Beam'],
-   ['Whiscash',55,'Oblivious',null,'Earthquake|Muddy Water|Rock Tomb|Rain Dance'],
-   ['Gyarados',55,'Intimidate',null,'Waterfall|Crunch|Ice Fang|Stone Edge'],
-   ['Milotic',57,'Marvel Scale',null,'Dragon Pulse|Blizzard|Recover|Hydro Pump'],
-  ],wiki+'Wallace#Delta_Episode',delta,wallace],
  ['zinnia',oras,1,'granite-cave','Granite Cave','Zinnia','Pokémon Trainer','First Battle',
   'During the Delta Episode, Zinnia battles the player by the mural.',5700,[
    ['Tyrantrum',55,'Strong Jaw',null,'Dragon Claw|Crunch|Earthquake|Stone Edge'],
