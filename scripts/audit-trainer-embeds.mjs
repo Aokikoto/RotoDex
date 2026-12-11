@@ -46,6 +46,7 @@ function lumioseName(value){
 }
 const areaKey=value=>nameKey(String(value??'')
  .replace(/\s*\(Kanto\)$/, '')
+ .replace(/^Victory Road \(Kalos\)$/i,'Victory Road')
  .replace(/^(?:johto|kanto|hoenn|sinnoh|unova|kalos|alola|galar|paldea)[ -](?=(?:sea[ -])?route[ -]\d)/i,'')
  .replace(/^sea[ -](?=route[ -]\d)/i,'')
  .replace(/^team rocket hideout$/i,'Rocket Hideout')

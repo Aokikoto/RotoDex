@@ -10,7 +10,7 @@ import {paldeaTrainerIdentities} from './paldea-trainer-identities.js';
 import {excludedHoennArchive,hoennTrainerReview} from '../public/hoenn-trainer-review.js';
 import {isHoennGruntAlias} from '../public/sourced-hoenn-grunts.js';
 import {hoennNamedTrainerKey} from './hoenn-trainer-identities.js';
-import {excludedKalosArchive,kalosTrainerReview} from '../public/kalos-trainer-review.js';
+import {excludedKalosArchive,kalosArchiveLookup,kalosTrainerReview} from '../public/kalos-trainer-review.js';
 import {alolaTrainerReview,excludedAlolaArchive} from '../public/alola-trainer-review.js';
 import {excludedGalarArchive,galarTrainerReview} from '../public/galar-trainer-review.js';
 import {paldeanTaurosBreed} from '../public/paldea-trainer-review.js';
@@ -62,7 +62,7 @@ function indexTrainers(edition){
   const review=hoenn??kalosTrainerReview(game,row[7])??alolaTrainerReview(game,row[7])??galarTrainerReview(game,row[7]);
   const hoennLookup=hoenn?.lookup??hoennNamedTrainerKey(game,hoenn?.area,hoenn?.alias??titledTrainer(row[1],row[3]));
   const original=row[4]?row[0]:slug(row[2]);
-  const key=identity?slug(identity[0]):hoennLookup??review?.lookup??original;
+  const key=identity?slug(identity[0]):hoennLookup??review?.lookup??kalosArchiveLookup(game,row[7],row[4])??original;
   if(!identity&&paldeaTrainerIdentities[game]&&internalPaldea(row)){
    if(!unlisted.has(edition))unlisted.set(edition,new Set());
    unlisted.get(edition).add(key);
@@ -238,7 +238,8 @@ export function modernArchivedBattles(name,game){
   const existingSources=sourced?.sources??kalos?.sources??[];
   const additionalSources=keepPublishedContext?existingSources.filter(url=>!reviewed.sources.some(source=>source.split('#')[0]===url.split('#')[0])):[];
   const sources=reviewed?[...reviewed.sources,...additionalSources,...(eye?[trainerEyeSources[0]]:[])]:identity?[identity[5]]:sourced?.sources||kalos?.sources||(eye?trainerEyeSources:encounterSources(game,name));
-  const t={name:reviewed?.alias||identity||role?name:display,role,team,source,archive:true,condition:[...conditions,verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(identity?.[7]?{starter:identity[7]}:{}),...(reviewed?{encounterLocation:area}:{}),...(verified?{extraSources:sources}: {}),...(reviewed?.alternateLocations?{alternateLocations:reviewed.alternateLocations}:{})};
+  const publishedSource=reviewed?.publishedSource;
+  const t={name:reviewed?.alias||identity||role?name:display,role,team,source:publishedSource??source,archive:!publishedSource,condition:[...conditions,verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(identity?.[7]?{starter:identity[7]}:{}),...(reviewed?{encounterLocation:area}:{}),...(verified?{extraSources:sources}: {}),...(reviewed?.alternateLocations?{alternateLocations:reviewed.alternateLocations}:{})};
   if(reviewed?.reward!=null)t.reward=reviewed.reward;
   const lineup=reviewed?.showTeamInChoice?team.map(mon=>mon.name).join(' / '):null;
   const choiceLabel=verified?[label,identity?.[6]?identity[4]:null,lineup].filter(Boolean).join(' · '):kind+' ('+range+') — '+area;

@@ -18,7 +18,7 @@ import {retiredSinnohReference,sinnohTrainerIdentity,sinnohTrainerReview} from '
 import {sinnohVictoryRoadTrainerKey} from '../public/sourced-sinnoh-victory-road.js';
 import {sinnohGymTrainerKey} from '../public/sourced-sinnoh-gyms.js';
 import {retiredUnovaReference} from '../public/unova-trainer-review.js';
-import {retiredKalosReference} from '../public/kalos-trainer-review.js';
+import {kalosReferenceLookup,retiredKalosReference} from '../public/kalos-trainer-review.js';
 import {retiredAlolaReference} from '../public/alola-trainer-review.js';
 import {retiredGalarReference} from '../public/galar-trainer-review.js';
 import {paldeaTrainerReview,paldeanTaurosBreed} from '../public/paldea-trainer-review.js';
@@ -186,7 +186,7 @@ function trainerReferenceIndex(){
 export function referenceTrainerNames(game){
  return [...new Set((trainerReferenceIndex().rowsByEdition.get(game)??[]).map(([id,,name,role,area])=>{
   const hoenn=hoennTrainerReview(game,'reference:'+id);
-  return kantoTrainerVenue(game,'reference:'+id)?.lookup??sinnohTrainerIdentity(game,'reference:'+id)??hoenn?.lookup??
+  return kalosReferenceLookup(game,id)??kantoTrainerVenue(game,'reference:'+id)?.lookup??sinnohTrainerIdentity(game,'reference:'+id)??hoenn?.lookup??
    johtoGymTrainerKey(game,titledTrainer(name,role),area)??johtoGymTrainerKey(game,name,area)??
    sinnohVictoryRoadTrainerKey(game,area,titledTrainer(name,role))??sinnohGymTrainerKey(game,area,titledTrainer(name,role))??
    hoennNamedTrainerKey(game,hoenn?.area??area,hoenn?.alias??titledTrainer(name,role))??referenceLookupKey(hoenn?.alias??name,role);

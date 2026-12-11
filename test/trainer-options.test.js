@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {commands} from '../src/discord.js';
-import {nativeChoices} from '../src/discord-autocomplete.js';
+import {namesFor,nativeChoices} from '../src/discord-autocomplete.js';
 import {guideResult,withGuideControls,readGuideControl} from '../src/discord-game-picker.js';
 import {pokegearMessage} from '../src/discord-pokegear.js';
 import {guideMessage,trainerMessage,trainerRecords,selectedTrainerRecords,renderTrainerRecords} from '../src/discord-guides.js';
@@ -2617,6 +2617,59 @@ test('Kalos preserves story order, changing class titles and complete paired opp
  const admins=trainerRecords('team-flare-admin','y');
  assert.equal(admins.length,9);
  assert.equal(admins.filter(row=>row.t.team.some(mon=>mon.trainer==='Team Flare Grunt')).length,3);
+});
+
+test('Kalos uses a single lookup for the same trainer and a single card for shared battles',()=>{
+ for(const [qualified,alias] of [['youngster-aidan','aidan'],['lass-anna','anna'],['team-flare-grunt','grunt'],
+  ['lumiose-gang-member-eris','eris'],['lumiose-gang-member-sedna','sedna'],['lumiose-gang-member-nix','nix']]){
+  for(const game of ['x','y']){
+   const names=namesFor('trainer',game);
+   assert.ok(names.includes(qualified));
+   assert.ok(!names.includes(alias));
+   assert.deepEqual(trainerRecords(alias,game),trainerRecords(qualified,game));
+  }
+ }
+ for(const [name,levels,reward,ability] of [
+  ['sky-trainer-gavin',[37,37,39],3900,'Flame Body'],
+  ['sky-trainer-jeremy',[46,47,50],5000,'Unburden'],
+ ]){
+  const [battle,...copies]=trainerRecords(name,'bundle-xy');
+  assert.equal(copies.length,0);
+  assert.deepEqual(battle.editions,['x','y']);
+  assert.match(battle.battleLabel,/^Sky Battle/);
+  assert.deepEqual(battle.t.team.map(mon=>mon.level),levels);
+  assert.ok(battle.t.team.some(mon=>mon.ability===ability));
+  assert.equal(battle.t.reward,reward);
+ }
+ const grunts=trainerRecords('team-flare-grunt','bundle-xy');
+ const cafe=grunts.filter(row=>row.key==='lysandre-cafe');
+ assert.deepEqual(cafe.map(row=>row.t.team[0].name),['Scrafty','Liepard']);
+ assert.ok(cafe.every(row=>row.t.reward===1840&&row.t.condition.includes('Psychic Badge')&&row.editions.length===2));
+ const golbat=grunts.filter(row=>row.t.encounterLocation==='Lysandre Labs, B1F'&&row.t.team[0].name==='Golbat');
+ assert.equal(golbat.length,1);
+ assert.equal(golbat[0].t.team[0].ability,'Inner Focus');
+ assert.ok(!grunts.some(row=>row.key==='flare-cafe'));
+ for(const [name,species] of [['eris',['Pangoro','Bouffalant']],['sedna',['Mandibuzz']],['nix',['Druddigon','Krookodile']]]){
+  const [confirmed,...copies]=trainerRecords('lumiose-gang-member-'+name,'bundle-xy').filter(row=>row.verified);
+  assert.equal(copies.length,0);
+  assert.equal(confirmed.t.encounterLocation,'Lysandre Labs, Hidden Floor');
+  assert.deepEqual(confirmed.t.team.map(mon=>mon.name),species);
+  assert.ok(confirmed.t.team.every(mon=>!mon.learnset&&mon.moves.length===4));
+ }
+});
+
+test('Kiloude City keeps each rival’s three starters in one daily rematch',()=>{
+ for(const [name,player] of [['calem','Serena'],['serena','Calem']]){
+  const records=trainerRecords(name,'bundle-xy').filter(row=>row.key==='kiloude-city');
+  const [battle,...copies]=trainerBattles(records);
+  assert.equal(copies.length,0);
+  assert.equal(battle.label,'Daily Rematch — Kiloude City');
+  assert.deepEqual(battle.records.map(row=>row.t.starter),['Chespin','Fennekin','Froakie']);
+  assert.ok(battle.records.every(row=>row.t.condition.includes('If you play as '+player)&&
+   row.t.condition.includes('Battle Maison')&&row.t.condition.includes('Absolite')));
+  const vaporeon=battle.records.at(-1).t.team.find(mon=>mon.name==='Vaporeon');
+  assert.deepEqual(vaporeon.moves.map(move=>move.name),['Hydro Pump','Aurora Beam','Quick Attack']);
+ }
 });
 
 test('Alola uses the published edition, progression, titles and teams for story opponents',()=>{

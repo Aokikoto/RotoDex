@@ -359,6 +359,7 @@ const reviewed=new Map();
 for(const [editions,id,venue,kind,alias,condition,order,partyOrder] of battles){
  const [key,area,source]=venues[venue];
  const data={key,area,kind,alias,condition,order,partyOrder,verified:true,sources:[source],encounterLocation:area};
+ if(editions==='x y')data.sharedBattle='kalos:'+id;
  for(const game of editions.split(' '))reviewed.set(game+'|'+id,data);
 }
 const redundant=new Set(redundantReferences.flatMap(([editions,...ids])=>editions.split(' ').flatMap(game=>ids.map(id=>game+'|'+id))));
@@ -366,7 +367,8 @@ const redundant=new Set(redundantReferences.flatMap(([editions,...ids])=>edition
 const wiki='https://bulbapedia.bulbagarden.net/wiki/';
 const rivalPartner='Calem or Serena partners with the player.';
 function kalosFollowup(id,key,area,kind,alias,order,article,condition=null,partner=null,lookup=null,moves=null){
- const battle={key,area,kind,alias,order,condition,partner,lookup,moves,verified:true,encounterLocation:area,sources:[wiki+article]};
+ const battle={key,area,kind,alias,order,condition,partner,lookup,moves,verified:true,encounterLocation:area,
+  sharedBattle:'kalos:'+id,sources:[wiki+article]};
  for(const game of ['x','y'])reviewed.set(game+'|'+id,battle);
 }
 kalosFollowup(573,'kalos-route-5','Kalos Route 5','First Battle','Pokémon Trainer Tierno',1,'Kalos_Route_5#Trainers');
@@ -418,12 +420,111 @@ for(const [route,trainers] of [
 }
 kalosFollowup(427,'lost-hotel','Lost Hotel','Triple Battle','Punk Couple Zoya & Asa',1,'Lost_Hotel#Trainers');
 
+function kalosPublishedDetails(id,details,source,corroboration){
+ for(const game of ['x','y']){
+  const key=game+'|'+id;
+  reviewed.set(key,{...reviewed.get(key),...details,publishedSource:wiki+source,sources:corroboration});
+ }
+}
+
+const skyRequirement='An optional Sky Battle. Bring a Pokémon eligible for Sky Battles.';
+for(const [id,route,reward,abilities] of [
+ [380,16,3900,['Levitate','Levitate','Flame Body']],
+ [382,18,5000,['Speed Boost','Unburden','Levitate']],
+]){
+ kalosPublishedDetails(id,{kind:'Sky Battle',condition:skyRequirement,reward,abilities},
+  'Kalos_Route_'+route+'#Trainers',[
+   'https://wiki.52poke.com/wiki/'+(route===16?'１６':'１８')+'号道路（卡洛斯）#训练家',
+   'https://www.pokepedia.fr/Route_'+route+'_(Kalos)',wiki+'Sky_Battle',
+  ]);
+}
+
+for(const [id,ability] of [[326,'Shed Skin'],[352,'Unburden']]){
+ kalosPublishedDetails(id,{
+  kind:'Café Guard Battle',showTeamInChoice:true,reward:1840,abilities:[ability],
+  condition:'After earning the Psychic Badge, battle the disguised Grunts inside Lysandre Café to learn the password for the bookcase entrance.',
+ },'Lysandre_Caf%C3%A9#Trainers',[
+  'https://wiki.52poke.com/wiki/弗拉达利咖啡店#訓練家','https://www.pokepedia.fr/Caf%C3%A9_Lysandre',
+ ]);
+}
+kalosPublishedDetails(311,{area:'Lysandre Labs, B1F',encounterLocation:'Lysandre Labs, B1F',reward:1840,abilities:['Inner Focus']},
+ 'Lysandre_Labs#B1',['https://wiki.52poke.com/wiki/弗拉达利研究所#訓練家','https://www.pokepedia.fr/Labos_Lysandre']);
+
+const gangLookups=new Map();
+for(const [id,earlierId,name,reward,moves] of [
+ [516,500,'eris',4800,[['Entrainment','Parting Shot','Sky Uppercut','Hammer Arm'],['Megahorn','Reversal','Thrash','Swords Dance']]],
+ [517,501,'sedna',4960,[['Dark Pulse','Embargo','Bone Rush','Whirlwind']]],
+ [518,502,'nix',4880,[['Night Slash','Dragon Tail','Rock Climb','Superpower'],['Foul Play','Sandstorm','Earthquake','Outrage']]],
+]){
+ const lookup='lumiose-gang-member-'+name;
+ gangLookups.set(String(id),lookup);
+ gangLookups.set(String(earlierId),lookup);
+ kalosPublishedDetails(id,{
+  area:'Lysandre Labs, Hidden Floor',encounterLocation:'Lysandre Labs, Hidden Floor',
+  kind:'Looker Case Battle',reward,moves,
+  condition:'During the postgame Looker investigation, Malva unlocks the Hidden Floor on the B1 elevator.',
+ },'Lysandre_Labs#Hidden_Floor',[
+  'https://wiki.52poke.com/wiki/弗拉达利研究所#訓練家',wiki+'Looker_Bureau',
+ ]);
+}
+
+// These references share their venue and party with a class-qualified Kalos lookup.
+const namedReferenceLookups=new Map([
+ ["10bc041ec53158de","youngster-aidan"],
+ ["eea4b28abe42812a","ace-trainer-emil"],
+ ["255d14c77947fd57","youngster-anthony"],
+ ["74b2b77ec9c68585","youngster-jacob"],
+ ["6a3a689123c4ced1","lass-anna"],
+ ["40162de259f430ad","schoolgirl-bridget"],
+ ["83c3057f36293d89","preschooler-adrian"],
+ ["f1864e9543e3838e","artist-georgia"],
+ ["9c581923132b9842","pokemon-breeder-mercy"],
+ ["e47619e34ea9b429","fisherman-ewan"],
+ ["f48cf24a106f1854","psychic-emanuel"],
+ ["1044b2f263c533e7","sky-trainer-yvette"],
+ ["20ba7b8f38001219","pokemon-breeder-foster"],
+ ["72780936de9b553e","ace-trainer-robbie"],
+ ["b7fe1d83ea51e3a4","ace-trainer-mireille"],
+ ["cccb9e0161d69aba","ace-trainer-neil"],
+ ["1902820b5777a530","ace-trainer-evan"],
+ ["92162e333e90b492","hex-maniac-luna"],
+ ["0a8f585f1be01f86","hex-maniac-carrie"],
+ ["e0462a47cd463081","black-belt-alonzo"],
+ ["3973ce9d120fe6e8","black-belt-gunnar"],
+ ["5abf0bddc7afcb70","worker-dimitri"],
+ ["3d0da7dea2bff001","sky-trainer-clara"],
+ ["57fba8dd23b4b88e","punk-girl-jeanne"],
+ ["685fe621d7b7d011","punk-guy-sid"],
+ ["ec32e9c918eed6c1","punk-girl-cecile"],
+ ["e6ac57230da1cab5","youngster-jayden"],
+ ["d54475f764d2eec7","lass-sara"],
+ ["3b16f52e02b122c5","hiker-alain"],
+ ["1463b7b821332efa","hiker-brent"],
+ ["2382f2ad2efb9fab","hiker-ross"],
+ ["859e70fc0dd08f76","hiker-aaron"],
+ ["0de69e0c80f757a6","roller-skater-roland"],
+ ["bac7c1f5ae5539cd","psychic-robert"],
+ ["2f5732732341fa41","scientist-sonia"],
+ ["83cb29eda3ebf173","black-belt-markus"],
+ ["03759768d43f812a","artist-vincent"],
+ ["8f53dcd4bb6734b6","poke-fan-corey"],
+ ["1d3be4f6d84a1e31","ace-trainer-anton"],
+ ["2752fb40102e32a3","rising-star-tyson"],
+]);
+
 for(const game of ['x','y'])for(const id of ['c814da7da7a0f1ad','78c04de3a10f3450','d0e715858b2560b0','b3c674510760d9a4',
- '2a2176f96d7d6bbf','7428833a4ed926f6','2d2250d7b2a8206d','3d5042a735bb0b49']){
+ '2a2176f96d7d6bbf','7428833a4ed926f6','2d2250d7b2a8206d','3d5042a735bb0b49',
+ '3c10f2912967b713','b30f67dbc80a6fee','170cf9bcf884effd','ec8ed221acc7c49a',
+ '3f47feabf66443a1','fe929f1c2567ea71','e8d9b5e316204ae4']){
  redundant.add(game+'|'+id);
 }
 // Three extra Admin slots and a second Scrafty slot have no independent encounter.
-const unsupported=new Set(['471','474','475','552']);
-export const excludedKalosArchive=(game,id)=>(game==='x'||game==='y')&&unsupported.has(id);
+// The second identical Golbat slot has only one published B1 encounter.
+const unsupported=new Set(['471','474','475','552','553']);
+const isKalos=game=>game==='x'||game==='y';
+export const excludedKalosArchive=(game,id)=>isKalos(game)&&unsupported.has(id);
+export const kalosArchiveLookup=(game,id,role)=>isKalos(game)?
+ gangLookups.get(id)??(role===grunt?gruntKey:null):null;
+export const kalosReferenceLookup=(game,id)=>isKalos(game)?namedReferenceLookups.get(id):undefined;
 export const kalosTrainerReview=(game,id)=>reviewed.get(game+'|'+id);
 export const retiredKalosReference=(game,id)=>redundant.has(game+'|'+id);
