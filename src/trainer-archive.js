@@ -25,7 +25,7 @@ import {sinnohTrainerInventory} from './sinnoh-trainer-inventory.js';
 import {japaneseKantoSources,kantoTrainerAreas,kantoTrainerInventory} from './kanto-trainer-inventory.js';
 import {archiveRole,titledTrainer,trainerClassKey} from './trainer-roles.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
-import {hgssCallHours,hgssCallPeriod,hgssGymRematches,hgssRematchSources} from './hgss-gym-rematches.js';
+import {hgssCallHours,hgssCallPeriod,hgssGymRematches,hgssRematchSources,hgssRematchUnlock} from './hgss-gym-rematches.js';
 import {frlgBlueArchiveBattle} from './frlg-blue-battles.js';
 import {kantoTrainerCitation,kantoTrainerVenue,retiredKantoArchive} from '../public/kanto-trainer-review.js';
 import {seviiTrainerReview} from '../public/sevii-trainer-review.js';
@@ -172,10 +172,18 @@ for(const id of [245,246,247,418])hgss[id]=['First Battle','Indigo Plateau'];
 for(const id of [702,703,704,705])hgss[id]=['Rematch','Indigo Plateau','After earning all 16 badges'];
 
 const hgssGymBattles=new Map();
-for(const [first,rematch,,gym,city,day,period] of hgssGymRematches){
+for(const [first,rematch,name,gym,city,day,period,registration] of hgssGymRematches){
  hgssGymBattles.set(String(first),{kind:'First Battle',area:city==='seafoam-islands'?'Cinnabar Gym, Seafoam Islands':gym+' Gym',key:city,referenceArea:city,verified:true});
- hgssGymBattles.set(String(rematch),{kind:'Rematch',area:'Fighting Dojo, Saffron City',key:'saffron-city',
-  referenceArea:'saffron-city',verified:true,sources:hgssRematchSources,callWindow:{day,period:hgssCallPeriod[period],hours:hgssCallHours[period]}});
+ const area='Fighting Dojo, Saffron City';
+ const johto=rematch<=719?{
+  publishedSource:'https://bulbapedia.bulbagarden.net/wiki/'+name+'#Rematch',encounterLocation:area,
+  condition:hgssRematchUnlock+'\n**Get the number** · '+registration+'\nThe leader has three Full Restores.',
+  storyOrder:name==='Clair'?3:2,
+  // Bulbapedia, Japanese Pokémon Wiki and Poképédia agree on Poliwrath's ability.
+  ...(name==='Chuck'?{abilities:{5:'Water Absorb'}}:{}),
+ }:{};
+ hgssGymBattles.set(String(rematch),{kind:'Rematch',area,key:'saffron-city',referenceArea:'saffron-city',verified:true,
+  sources:hgssRematchSources,callWindow:{day,period:hgssCallPeriod[period],hours:hgssCallHours[period]},...johto});
 }
 export function archiveEncounterLabel(file,row,ordinal,count,game){
  const [,display,rawName,trainerClass,location,,party,id,battleType]=row;
@@ -248,7 +256,7 @@ export function archivedBattles(name,game){
   const encounter=archiveEncounterLabel(file,row,ordinal,results.length,game);
   const area=encounter.area;
   const tag=pwt?'PWT roster (tentative name match)':challenge?'Challenge Mode':'ROM archive';
-  const source='https://github.com/Scotts-Thoughts/pokemon-data/blob/96107bb60fc031b699602483ce67fe201443af1d/trainers/'+file+'.js';
+  const source=encounter.publishedSource??'https://github.com/Scotts-Thoughts/pokemon-data/blob/96107bb60fc031b699602483ce67fe201443af1d/trainers/'+file+'.js';
   const crossBenga=file==='black2_white2'&&row[0]==='benga'&&String(id)!==(game==='black-2'?'202':'201');
   const genericArchive=!encounter.referenceArea&&!encounter.encounterLocation;
   const condition=[genericArchive?tag+' • '+(trainerClass||rawName):null,encounter.condition,
@@ -269,8 +277,9 @@ export function archivedBattles(name,game){
    }
   }
   const t={name:encounter.alias||display,role:encounter.role??(encounter.alias?null:archiveRole(file,row)),reward:encounter.reward??reward,team,
-   condition,source,archive:true,...(encounter.starter?{starter:encounter.starter}:{}),
+   condition,source,archive:!encounter.publishedSource,...(encounter.starter?{starter:encounter.starter}:{}),
    ...(encounter.encounterLocation?{encounterLocation:encounter.encounterLocation}:{}),
+   ...(encounter.storyOrder?{storyOrder:encounter.storyOrder}:{}),
    ...(file==='platinum'&&encounter.partner&&display==='Volkner'?{storyOrder:encounter.order}:{}),
    ...(file==='platinum'&&encounter.sources?.some(url=>url.endsWith('/Pok%C3%A9mon_Center#Trainers'))?
     {dayLocations:trainerWeekdayLocations(encounter.condition)}:{}),
@@ -279,7 +288,7 @@ export function archivedBattles(name,game){
   const window=encounter.callWindow;
   return {key:encounter.key||slug(area)||'unknown',v:{key:game,name:game},t,battle:'archive:'+file+':'+id,battleLabel,verified:encounter.verified,
    ...(encounter.sharedBattle?{sharedBattle:encounter.sharedBattle}:{}),
-   ...(encounter.order?{battleOrder:encounter.order}:{}),
+   ...(encounter.order||encounter.storyOrder?{battleOrder:encounter.order??encounter.storyOrder}:{}),
    ...(window?{callWindow:window,choiceLabel:battleLabel+' · '+window.day+' '+window.period}:{}),
    ...(encounter.referenceArea?{referenceArea:encounter.referenceArea}:{}),
    ...(kantoByFile.has(file)&&encounter.condition?{choiceLabel:battleLabel+' · '+encounter.condition}:{})};

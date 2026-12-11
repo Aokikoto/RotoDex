@@ -1,7 +1,7 @@
 import {gameOptionEmoji} from './discord-game-tags.js';
 import {mapBundleFor} from './map-game-bundles.js';
 import {fieldPage,pageMenuRows,selectedPage} from './discord-page-menu.js';
-import {hgssCallHours,hgssCallPeriod,hgssGymRematches} from './hgss-gym-rematches.js';
+import {hgssCallHours,hgssCallPeriod,hgssGymRematches,hgssNumberUnlock,hgssRematchUnlock} from './hgss-gym-rematches.js';
 import {gearCards,gearRadio,pokegearContacts} from './pokegear-data.js';
 
 const games=['bundle-gsc','bundle-hgss'];
@@ -32,10 +32,10 @@ export function pokegearMessage(origin,owner,{game='bundle-hgss',view='cards',ed
  if(view==='gyms'){
   const [,,name,,,day,period,registration]=activeLeader;
   embed.title='Pokégear — '+name;
-  embed.description+='\n\nRegister the Gym Leader’s number, then call during their rematch window. Accepted rematches are held at the Fighting Dojo in Saffron City.';
+  embed.description+='\n\n'+hgssNumberUnlock+' Accepted rematches are held at the Fighting Dojo in Saffron City.';
   embed.fields=[
    {name:'Get the number',value:registration},
-   {name:'Call for a rematch',value:day+' '+hgssCallPeriod[period]+' · '+hgssCallHours[period]+' in-game'},
+   {name:'Call for a rematch',value:day+' '+hgssCallPeriod[period]+' · '+hgssCallHours[period]+' in-game\n'+hgssRematchUnlock},
   ];
   if(owner)components.push(select(id('leader'),'Choose a Gym Leader',hgssGymRematches.map(([,,name])=>({label:name,value:name,default:name===activeLeader[2]}))));
  }else{

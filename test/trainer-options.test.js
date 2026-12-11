@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {commands} from '../src/discord.js';
 import {nativeChoices} from '../src/discord-autocomplete.js';
 import {guideResult,withGuideControls,readGuideControl} from '../src/discord-game-picker.js';
+import {pokegearMessage} from '../src/discord-pokegear.js';
 import {trainerMessage,trainerRecords,selectedTrainerRecords,renderTrainerRecords} from '../src/discord-guides.js';
 import {trainerSprite} from '../src/trainer-sprites.js';
 import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
@@ -1473,7 +1474,8 @@ test('HGSS leaders reconcile the gym battle and scheduled rematch against city r
  for(const [name,schedule] of Object.entries(schedules)){
   const records=trainerRecords(name,game);
   assert.equal(records.length,name==='clair'?3:2,name);
-  const [first,rematch]=records;
+  const [first]=records;
+  const rematch=records.at(-1);
   assert.match(first.choiceLabel??first.battleLabel,/^First Battle/);
   assert.ok(!first.callWindow);
   assert.equal(rematch.battleLabel,'Rematch — Fighting Dojo, Saffron City');
@@ -1489,6 +1491,28 @@ test('HGSS leaders reconcile the gym battle and scheduled rematch against city r
  assert.match(card.components[0].components[0].content,/Pokégear call window\*\* · Sunday night \(00:00–03:59 or 20:00–23:59 in-game\)/);
  const [menu]=card.components.at(-1).components;
  assert.deepEqual(menu.options.map(option=>option.label),['First Battle — Viridian Gym','Rematch — Fighting Dojo, Saffron City · Sunday night']);
+});
+
+test('Johto Dojo rematches agree with the Pokégear guide and follow their prerequisites',async()=>{
+ const result=await browseTrainer('clair','bundle-hgss');
+ const options=trainerMenu(result,'Choose a battle').options;
+ assert.deepEqual(options.map(option=>option.label),[
+  'First Battle — Blackthorn Gym','Multi Battle with Lance — Dragon’s Den',
+  'Rematch — Fighting Dojo, Saffron City · Friday night',
+ ]);
+ const rematch=await chooseTrainerOption(result,'Choose a battle',options[2].value);
+ assert.match(headline(rematch),/Pokégear call window\*\* · Friday night/);
+ assert.match(headline(rematch),/Requires the Earth Badge/);
+ assert.match(headline(rematch),/First team up with Silver to defeat Clair and Lance/);
+ const [gear]=pokegearMessage(origin,owner,{view:'gyms',leader:'Clair'}).embeds;
+ assert.match(gear.description,/Enter the Hall of Fame/);
+ assert.match(gear.fields[0].value,/First team up with Silver to defeat Clair and Lance/);
+ assert.match(gear.fields[1].value,/Friday night[\s\S]*Requires the Earth Badge/);
+ for(const game of ['heartgold','soulsilver']){
+  const chuck=trainerRecords('chuck',game).find(row=>row.callWindow);
+  assert.equal(chuck.t.team.at(-1).ability,'Water Absorb');
+  assert.equal(chuck.t.source,'https://bulbapedia.bulbagarden.net/wiki/Chuck#Rematch');
+ }
 });
 
 test('Johto Gym battles show edition-specific requirements, floors, and complete teams',()=>{

@@ -843,6 +843,7 @@ for(const [id,partner] of [['733','Clair'],['734','Lance']])for(const game of ['
  encounters.set(game+'|heartgold_soulsilver:'+id,{
   key:'dragons-den',area:'Dragon’s Den',encounterLocation:'Dragon’s Den',kind:'Multi Battle with '+partner,
   condition:'After battling Silver at Mt. Moon. Silver partners with the player.',
+  ...(id==='734'?{storyOrder:2}:{}),
   team:denTeam,reward:22200,verified:true,sources:['https://bulbapedia.bulbagarden.net/wiki/Dragon%27s_Den#Trainers'],
  });
 }
