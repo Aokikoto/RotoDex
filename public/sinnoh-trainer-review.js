@@ -1086,6 +1086,23 @@ for(const [editions,id,venue,kind,condition,order,partyOrder,partner] of battles
 const keyed=groups=>new Set(groups.flatMap(([editions,...ids])=>editions.split(' ').flatMap(game=>ids.map(id=>game+'|'+id))));
 const placeholders=keyed(excludedArchive),redundant=keyed(redundantReferences);
 
+// The Western and Japanese Route 203 demos each document three of these parties.
+// The third variant for each demo trainer has no verified retail encounter.
+for(const game of ['diamond','pearl','platinum']){
+ for(const id of [817,818,819,820,821,822,823,824,825])placeholders.add(game+'|'+id);
+ for(const id of [296,297,835,836])placeholders.add(game+'|'+id);
+}
+// Pokéarth's Platinum hotel page repeats all three demo or provisional Carrie teams.
+for(const id of ['09e0de66499e90c4','a2ea31482a9c20f5','2af32ad6bb43c79e'])redundant.add('platinum|'+id);
+// Lindsay is an Eterna Gym opponent in Diamond and Pearl. Platinum's Gym omits her.
+placeholders.add('platinum|348');
+// The Floaroma parties and both halves of the Iron Island Multi Battle use the published stage records.
+for(const [games,...ids] of [
+ ['diamond pearl','c962d4dcffaad5b4','a32f09e28ce788aa','dc9b4ae07456e2af','baae3580c0763a44'],
+ ['platinum','1a5cc1dcb7e1b780','fadf19bd6a975a2c'],
+ ['brilliant-diamond shining-pearl','db7c2ea6953f1a53','a70ba56914f5644c','04da21cbde10798a','4c5a6593b15011cb'],
+])for(const game of games.split(' '))for(const id of ids)redundant.add(game+'|'+id);
+
 const centerTrainerGuide='https://wiki.pokemonwiki.com/wiki/ポケモンセンターで戦えるトレーナー';
 const centerProgression=[
  ['First Battle','After receiving the Vs. Seeker and Dowsing Machine on Route 207.'],
@@ -1132,9 +1149,6 @@ function reviewedPlatinumBattle(id,key,area,kind,order,article,condition=null,pa
 const fightAreaCondition='Barry partners with the player against Flint and Volkner after entering the Hall of Fame.';
 reviewedPlatinumBattle(921,'fight-area','Fight Area','Multi Battle with Flint',2,'Fight_Area',fightAreaCondition,['Flint','archive:922']);
 reviewedPlatinumBattle(922,'fight-area','Fight Area','Multi Battle with Volkner',2,'Fight_Area',fightAreaCondition,['Volkner','archive:921']);
-const ironIslandPartner='Riley partners with the player against two Team Galactic Grunts.';
-reviewedPlatinumBattle(835,'iron-island','Iron Island, B2F 2','Multi Battle',1,'Iron_Island',ironIslandPartner,['Second Galactic Grunt','archive:836']);
-placeholders.add('platinum|836');
 reviewedPlatinumBattle(263,'pokemon-league','Pokémon League','First Battle',1,'Pokémon_League_(Sinnoh)');
 reviewedPlatinumBattle(868,'pokemon-league','Pokémon League','Rematch',3,'Pokémon_League_(Sinnoh)','After completing the Stark Mountain story');
 reviewedPlatinumBattle(320,'sunyshore-city','Sunyshore Gym','Gym Battle',1,'Sunyshore_Gym');
@@ -1163,14 +1177,6 @@ const galacticFollowup=[
  ["celestic-town","Celestic Town","Celestic_Town#Trainers",[
   ["diamond pearl platinum","archive:416",null],
   ["brilliant-diamond shining-pearl","reference:2cc0c15fd8c8c838",null],
- ]],
- ["floaroma-meadow","Floaroma Meadow","Floaroma_Meadow#Trainers",[
-  ["diamond pearl","reference:c962d4dcffaad5b4",null],
-  ["diamond pearl","reference:a32f09e28ce788aa",null],
-  ["platinum","archive:296",null],
-  ["platinum","archive:297",null],
-  ["brilliant-diamond shining-pearl","reference:db7c2ea6953f1a53",null],
-  ["brilliant-diamond shining-pearl","reference:a70ba56914f5644c",null],
  ]],
  ["jubilife-city","Jubilife City","Jubilife_City#Trainers",[
   ["diamond pearl platinum","archive:414","Double Battle with the following Grunt"],

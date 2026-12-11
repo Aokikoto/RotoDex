@@ -99,6 +99,53 @@ const lakeGrunt=publishedTrainerBattles([
   ],wiki+'Lake_Verity#Trainers',pokeEarth+'lakeverity.shtml',null],
 ]).map(battle=>({...battle,supplementsArchive:true}));
 
+const floaroma='https://wiki.pokemonwiki.com/wiki/ソノオのはなばたけ#トレーナー';
+const galacticGrunts='team-galactic-grunt';
+const grunt='Team Galactic Grunt';
+const originals='diamond pearl';
+const floaromaParties=[
+ [originals,1,360,[['Wurmple',9,'Shield Dust',null,'Tackle|String Shot'],['Silcoon',9,'Shed Skin',null,'Tackle|Harden']]],
+ [originals,2,440,[['Zubat',11,'Inner Focus',null,'Leech Life|Astonish']]],
+ ['platinum',1,520,[['Stunky',13,'Stench',null,'Focus Energy|Poison Gas|Screech|Fury Swipes']]],
+ ['platinum',2,440,[['Zubat',11,'Inner Focus',null,'Leech Life|Supersonic|Astonish'],['Zubat',11,'Inner Focus',null,'Leech Life|Supersonic|Astonish']]],
+ [remakes,1,648,[['Wurmple',9,'Shield Dust',null,'Tackle|String Shot|Poison Sting'],['Silcoon',9,'Shed Skin',null,'Harden']]],
+ [remakes,2,704,[['Zubat',11,'Inner Focus',null,'Absorb|Supersonic|Astonish|Mean Look']]],
+];
+const floaromaBattles=publishedTrainerBattles(floaromaParties.map(([games,order,reward,party])=>[
+ galacticGrunts,games,order,'floaroma-meadow','Floaroma Meadow',grunt,null,order===1?'First Battle':'Second Battle',
+ 'Back-to-back battles on the first visit to Floaroma Meadow.',reward,party,wiki+'Floaroma_Meadow#Trainers',floaroma,null,
+]));
+
+const originalBatMoves='Wing Attack|Mean Look|Air Cutter|Confuse Ray';
+const ironIslandParties=[
+ [originals,2640,[
+  ['Zubat',31,'Inner Focus',null,originalBatMoves],['Zubat',31,'Inner Focus',null,originalBatMoves],['Golbat',34,'Inner Focus',null,originalBatMoves],
+ ],[
+  ['Glameow',32,'Limber',null,'Assist|Fury Swipes|Captivate|Charm'],['Croagunk',32,'Anticipation',null,'Mud Bomb|Sucker Punch|Swagger|Revenge'],
+  ['Stunky',32,'Stench',null,'Night Slash|Slash|Smokescreen|Toxic'],
+ ]],
+ ['platinum',2720,[
+  ['Zubat',34,'Inner Focus',null,'Air Cutter|Poison Fang|Confuse Ray|Mean Look'],['Golbat',34,'Inner Focus',null,'Air Cutter|Wing Attack|Confuse Ray|Mean Look'],
+  ['Houndour',34,'Early Bird',null,'Fire Fang|Bite|Beat Up|Odor Sleuth'],
+ ],[
+  ['Glameow',34,'Limber',null,'Fury Swipes|Assist|Charm|Captivate'],['Croagunk',34,'Anticipation',null,'Sucker Punch|Mud Bomb|Swagger|Revenge'],
+  ['Stunky',34,'Stench',null,'Night Slash|Slash|Toxic|Feint'],
+ ]],
+ [remakes,3168,[
+  ['Zubat',31,'Inner Focus',null,'Supersonic|Poison Fang|Air Cutter|Bite'],['Zubat',31,'Inner Focus',null,'Poison Fang|Quick Guard|Air Cutter|Bite'],
+  ['Golbat',34,'Inner Focus',null,'Screech|Poison Fang|Air Cutter|Bite'],
+ ],[
+  ['Glameow',32,'Limber',null,'Growl|Aerial Ace|Fury Swipes|Retaliate'],['Croagunk',32,'Anticipation',null,'Taunt|Venoshock|Sucker Punch|Poison Jab'],
+  ['Stunky',32,'Aftermath',null,'Poison Gas|Bite|Venoshock|Toxic'],
+ ]],
+];
+const ironIslandBattles=publishedTrainerBattles(ironIslandParties.map(([games,reward,first,second])=>[
+ galacticGrunts,games,1,'iron-island','Iron Island, B2F 2',grunt,null,'Multi Battle',
+ 'Riley partners with the player against two Team Galactic Grunts.',reward,[
+  ...first.map(mon=>[...mon,'First Galactic Grunt']),...second.map(mon=>[...mon,'Second Galactic Grunt']),
+ ],wiki+'Iron_Island#Trainers','https://wiki.pokemonwiki.com/wiki/こうてつじま#トレーナー',null,
+]));
+
 const lookupAliases={
  'madam-rebecca':['madam-rebecca','gentleman-leonardo'],
  'ace-trainer-maya':['ace-trainer-maya','maya'],
@@ -109,4 +156,5 @@ export const sourcedSinnohBattles=[
  ...publishedTrainerBattles([...helen,...william,...jeremy,...jennifer,...maya,...indoorBattles]).map(battle=>
   lookupAliases[battle.trainerKey]?{...battle,alternateTrainers:lookupAliases[battle.trainerKey]}:battle),
  ...lakeGrunt,
+ ...[...floaromaBattles,...ironIslandBattles].map(battle=>({...battle,supplementsArchive:true})),
 ];

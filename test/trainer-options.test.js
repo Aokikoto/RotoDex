@@ -565,6 +565,47 @@ test('Sinnoh Victory Road shows each edition’s parties with verified floors an
  }
 });
 
+test('Sinnoh Gym cards separate the puzzle rooms, initial teams and retail rematches',()=>{
+ for(const game of ['diamond','pearl','platinum','brilliant-diamond','shining-pearl']){
+  const [catherine]=trainerRecords('ace-trainer-catherine',game);
+  assert.equal(trainerRecords('ace-trainer-catherine',game).length,1);
+  assert.equal(catherine.t.encounterLocation,game==='platinum'?'Hearthome Gym, third room':'Hearthome Gym, 5F');
+  assert.deepEqual(catherine.t.team.map(mon=>mon.name),game==='platinum'?['Haunter','Misdreavus']:['Misdreavus','Drifblim']);
+  assert.ok(catherine.t.team.every(mon=>mon.moves.length));
+  assert.equal(trainerRecords('beauty-lindsay',game).length,game==='platinum'?0:1);
+ }
+ for(const game of ['brilliant-diamond','shining-pearl']){
+  for(const [name,lead,levels] of [
+   ['gardenia','Jumpluff',[66,70,69,68,68,72]],
+   ['fantina','Drifblim',[68,65,70,70,72,72]],
+  ]){
+   const rows=trainerRecords(name,game);
+   assert.deepEqual(rows.slice(0,2).map(row=>row.t.team.length),[3,6]);
+   assert.equal(rows[1].t.team[0].name,lead);
+   assert.deepEqual(rows[1].t.team.map(mon=>mon.level),levels);
+   assert.equal(rows[1].t.reward,8928);
+   assert.match(rows[1].t.condition,/once per day.*Hall of Fame.*National Pokédex/);
+   assert.ok(rows.slice(2).some(row=>row.key==='battle-tower'));
+  }
+ }
+});
+
+test('Sinnoh retail lookups exclude demo rosters and group both Iron Island opponents',()=>{
+ for(const game of ['diamond','pearl','platinum','brilliant-diamond','shining-pearl']){
+  for(const name of ['youngster-roland','lass-carrie','youngster-norman'])assert.equal(trainerRecords(name,game).length,0);
+  const grunts=trainerRecords('team-galactic-grunt',game);
+  const floaroma=grunts.filter(row=>row.key==='floaroma-meadow');
+  assert.deepEqual(floaroma.map(row=>row.choiceLabel),['First Battle — Floaroma Meadow','Second Battle — Floaroma Meadow']);
+  const iron=grunts.filter(row=>row.key==='iron-island');
+  assert.equal(iron.length,1);
+  assert.equal(iron[0].t.encounterLocation,'Iron Island, B2F 2');
+  assert.deepEqual(iron[0].t.team.map(mon=>mon.trainer),[
+   ...Array(3).fill('First Galactic Grunt'),...Array(3).fill('Second Galactic Grunt'),
+  ]);
+  assert.equal(iron[0].t.reward,game==='platinum'?2720:['diamond','pearl'].includes(game)?2640:3168);
+ }
+});
+
 test('published profiles replace duplicate aliases and exclude opposing-version boss fights',async()=>{
  assert.deepEqual(trainerRecords('rival-gary','red'),trainerRecords('blue','red'));
  assert.equal(trainerRecords('blue','red').length,24);
