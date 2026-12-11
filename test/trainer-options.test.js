@@ -1341,6 +1341,49 @@ test('Swimmer Luis keeps the Cerulean and Hoenn battles distinct from the Route 
  }
 });
 
+test('Kanto League cards distinguish the initial teams, postgame unlocks, and regional forms',()=>{
+ const elite=['lorelei','bruno','agatha','lance'];
+ for(const game of ['firered','leafgreen']){
+  for(const name of elite){
+   const [first,rematch,...copies]=trainerRecords(name,game).filter(row=>row.key==='indigo-plateau');
+   assert.equal(copies.length,0,name);
+   assert.equal(first.choiceLabel??first.battleLabel,'Elite Four Battle — Indigo Plateau');
+   assert.match(rematch.choiceLabel??rematch.battleLabel,/^Elite Four Rematch.*Indigo Plateau$/);
+   assert.match(first.t.condition,/National Pokédex.*Icefall Cave/);
+   assert.match(rematch.t.condition,/after completing Celio’s Network Machine/i);
+   assert.ok([first,rematch].every(row=>row.t.team.every(mon=>mon.ability&&mon.moves.length)));
+  }
+  const [first,rematch]=trainerRecords('lorelei',game);
+  assert.equal(first.t.team.at(-1).ability,'Water Absorb');
+  assert.equal(rematch.t.reward,6600);
+  assert.ok(trainerRecords('blue',game).filter(row=>row.key==='indigo-plateau').every(row=>row.t.source.includes('FireRed_and_LeafGreen#')));
+ }
+ const forms=[['Alolan Sandslash',['ice','steel']],['Alolan Golem',['rock','electric']],
+  ['Alolan Marowak',['fire','ghost']],['Alolan Exeggutor',['grass','dragon']]];
+ for(const game of ['lets-go-pikachu','lets-go-eevee']){
+  for(const [i,name] of elite.entries()){
+   const [first,rematch,...copies]=trainerRecords(name,game).filter(row=>row.key==='indigo-plateau');
+   assert.equal(copies.length,0,name);
+   assert.equal(first.choiceLabel,'Elite Four Battle — Pokémon League');
+   assert.equal(rematch.choiceLabel,'Elite Four Rematch — Pokémon League');
+   assert.match(rematch.t.condition,/Hall of Fame/);
+   assert.equal(first.t.reward,10400+i*200);
+   assert.equal(rematch.t.reward,12400+i*200);
+   const [form,types]=forms[i];
+   assert.deepEqual(battlePokemonTypes(rematch.t.team.find(mon=>mon.name===form),game),types);
+  }
+  const [first,rematch]=trainerRecords('trace',game).filter(row=>row.key==='indigo-plateau');
+  assert.equal(first.t.role,'Champion');
+  assert.equal(rematch.t.role,'Pokémon Trainer');
+  assert.ok([first,rematch].every(row=>row.t.team[0].heldItem==null&&row.t.condition.includes('Mega Evolves Pidgeot')));
+  const [,lance]=trainerRecords('lance',game).filter(row=>row.key==='indigo-plateau');
+  assert.match(lance.t.condition,/Mega Charizard X \(Fire\/Dragon\)/);
+  assert.equal(lance.t.team.find(mon=>mon.name==='Charizard').heldItem,null);
+  const [red]=trainerRecords('red',game).filter(row=>row.key==='indigo-plateau');
+  assert.match(red.t.condition,/six Master Trainers.*six Pokémon.*Bag items are disabled.*Battle Master title.*defeat the Elite Four again/);
+ }
+});
+
 test('Johto looks up Eusine, Li, and Tully once and keeps their edition-specific names',()=>{
  const trainerCases=[
   ['eusine','Mystery Man Eusine',['crystal','heartgold','soulsilver'],['Mysticalman','Mystery Man','Mystery Man']],

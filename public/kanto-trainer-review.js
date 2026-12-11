@@ -1,4 +1,5 @@
 import {kantoCoastalTrainerReview} from './kanto-coastal-trainer-review.js';
+import {frlgLeagueInitial,frlgLeagueUpgrade,frlgLeagueGuide,letsGoLeagueRematch,letsGoLeagueGuide} from './kanto-league-access.js';
 
 // Published Kanto audit evidence grouped by the Bulbapedia article that corroborates each party.
 // Each match uses the edition, trainer class, venue or floor and exact published party.
@@ -276,6 +277,36 @@ const route20Luis={lookup:'swimmer-luis-route-20',key:'kanto-route-20',area:'Kan
  sources:['https://www.serebii.net/pokearth/kanto/4th/route20.shtml']};
 for(const game of ['heartgold','soulsilver'])for(const battle of ['archive:heartgold_soulsilver:586','reference:cfaf6f59867dd366']){
  venuesByBattle.set(game+'|'+battle,route20Luis);
+}
+for(const [id,trainer,room,rematch,abilities] of [
+ ['410','Lorelei','First chamber.',false,['Thick Fat','Shell Armor','Oblivious','Oblivious','Water Absorb']],
+ ['735','Lorelei','First chamber.',true,['Thick Fat','Shell Armor','Oblivious','Oblivious','Water Absorb']],
+ ['411','Bruno','Second chamber, after Lorelei.',false,['Rock Head','Keen Eye','Limber','Rock Head','Guts']],
+ ['736','Bruno','Second chamber, after Lorelei.',true,['Sturdy','Keen Eye','Limber','Sturdy','Guts']],
+]){
+ const area='Indigo Plateau';
+ const publishedSource='https://bulbapedia.bulbagarden.net/wiki/'+trainer+(rematch?'#Rematch':'#Pokémon_FireRed_and_LeafGreen');
+ const kind=rematch?'Elite Four Rematch':'Elite Four Battle';
+ const condition=rematch?frlgLeagueUpgrade+' • '+room:room+' '+frlgLeagueInitial;
+ for(const game of ['firered','leafgreen'])venuesByBattle.set(game+'|archive:firered_leafgreen:'+id,{
+  key:'indigo-plateau',area,encounterLocation:area,publishedSource,verified:true,kind,condition,abilities,
+  sources:[frlgLeagueGuide,'https://www.serebii.net/pokearth/kanto/3rd/indigoplateau.shtml'],
+ });
+}
+for(const [id,trainer,room,reward,rematch,partyNames] of [
+ ['3e9db9769a8b3a2e','Lorelei','First chamber.',10400,false],
+ ['52205ad13d3a0e52','Lorelei','First chamber.',12400,true,{4:'Alolan Sandslash'}],
+ ['cd053a80f520d89e','Bruno','Second chamber, after Lorelei.',10600,false],
+ ['9a23f5cc72f702a5','Bruno','Second chamber, after Lorelei.',12600,true,{4:'Alolan Golem'}],
+]){
+ const area='Pokémon League';
+ const kind=rematch?'Elite Four Rematch':'Elite Four Battle';
+ const condition=rematch?room+' '+letsGoLeagueRematch:room+' The League opens after you earn all eight Badges.';
+ const anchor=rematch?(trainer==='Bruno'?'Rematch_3':'Rematch_2'):"Pokémon:_Let's_Go,_Pikachu!_and_Let's_Go,_Eevee!";
+ for(const game of ['lets-go-pikachu','lets-go-eevee'])venuesByBattle.set(game+'|reference:'+id,{
+  key:'indigo-plateau',area,encounterLocation:area,verified:true,kind,condition,reward,partyNames,
+  sources:['https://bulbapedia.bulbagarden.net/wiki/'+trainer+'#'+anchor,letsGoLeagueGuide],
+ });
 }
 const joseVenue={key:'kanto-route-27',area:'Kanto Route 27',encounterLocation:'Kanto Route 27',verified:true,
  sources:['https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_27#Trainers','https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9gear#Phone']};

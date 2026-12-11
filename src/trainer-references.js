@@ -213,6 +213,7 @@ function trainerRecord(row,game){
  const roster=coinStory?[{name:'Toxicroak',id:454,level:23,moves:[{name:'Venoshock'},{name:'Rock Smash'}]}]:
   correction?correction.party.map(([name,level])=>({name,level,moves:[]})):readMembers(party);
  const team=sinnoh?.partyOrder?.map(index=>roster[index])??roster;
+ if(kanto?.partyNames)for(const [index,name] of Object.entries(kanto.partyNames))team[index].name=name;
  if(game==='scarlet'||game==='violet')for(const mon of team){
   if(paldeanTaurosBreed[mon.id])mon.name=paldeanTaurosBreed[mon.id];
  }
@@ -228,7 +229,9 @@ function trainerRecord(row,game){
  const bandit=game==='legends-arceus'?hisuiBanditPages[name]:null;
  const banditStage=bandit?(name==='The Bandit Coin'&&rawArea==='Molten Arena'?['Second Battle',2]:hisuiBanditAreas[rawArea]):null;
  const banditPage=bandit?'https://bulbapedia.bulbagarden.net/wiki/'+bandit[0]:null;
- const sourceUrl=coinStory?banditPage+'#First_battle':correction?.source??trainerSources[source];
+ const battleMaster=id==='33979ee73c6b3b81';
+ const sourceUrl=battleMaster?"https://bulbapedia.bulbagarden.net/wiki/Red_(game)#Pokémon:_Let's_Go,_Pikachu!_and_Let's_Go,_Eevee!":
+  coinStory?banditPage+'#First_battle':correction?.source??trainerSources[source];
  const stage=isFrlg(game)&&name==='Blue'?frlgBlueReferenceBattle(sourceUrl,team):null;
  const leagueStage=bdsp.has(game)?bdspLeagueOrder.get(id):undefined;
  const towerTeam=bdsp.has(game)&&name==='Cynthia'&&rawKind==='Battle Tower Singles'?condition.match(/^Possible team (\d+)$/)?.[1]:null;
@@ -237,23 +240,24 @@ function trainerRecord(row,game){
  const ingo=hisuiIngoStages[id];
  const solitude=game==='legends-arceus'&&rawKind==='Path of Solitude';
  const mission=lumioseMissionBattles[id];
- const battleMaster=id==='33979ee73c6b3b81';
+ const kantoLeagueKind=kanto?.key==='indigo-plateau'?kanto.kind:null;
  const area=battleMaster?'Indigo Plateau, outside the Pokémon League':mission?.[0]??stage?.area??kanto?.area??sinnoh?.area??hoenn?.area??paldea?.area??rawArea;
  const banditKind=bandit&&(banditStage?.[0]??`Wandering Rematch (Lv. ${team.map(mon=>mon.level).join('–')})`);
- const kind=battleMaster?'Battle Master Battle':league?.[0]??ingo?.[1]??stage?.kind??sinnoh?.kind??hoenn?.kind??(banditKind||rawKind);
- const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion.':league?.[1]??ingo?.[2]??stage?.note??[...new Set([condition,kanto?.condition,sinnoh?.condition,hoenn?.condition].filter(Boolean))].join(' • ');
+ const kind=battleMaster?'Battle Master Battle':league?.[0]??ingo?.[1]??stage?.kind??kantoLeagueKind??sinnoh?.kind??hoenn?.kind??(banditKind||rawKind);
+ const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion and bring six Pokémon. Bag items are disabled. Red Mega Evolves Venusaur. Winning earns the Battle Master title. Red returns after you defeat the Elite Four again.':
+  league?.[1]??ingo?.[2]??stage?.note??[...new Set([condition,kanto?.condition,sinnoh?.condition,hoenn?.condition].filter(Boolean))].join(' • ');
  const nighttime=game==='legends-za'&&/^(?:(?:Infinite )?Z-A Royale|Rank [A-Z]) Battle$/.test(rawKind);
  const availability=nighttime?'Available in the nighttime battle zones.':'';
  const battleLabel=(towerTeam?'Rank 9 Singles':league||bandit?kind:trainerBattleKind(kind,note))+' — '+area;
  const gruntRoster=nighttime&&name==='Rust Syndicate Grunt'&&note.startsWith('Streak ');
- const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league||ingo||bandit?battleLabel:
+ const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league||ingo||bandit||kantoLeagueKind||battleMaster?battleLabel:
   gruntRoster?note+' — '+team.map(mon=>mon.name).join(' / '):
   mission?.[2]?battleLabel+' · '+mission[2]:note?battleLabel+' · '+note:battleLabel;
  const hoennName=hoenn?.alias&&name.replace(/s$/,'')!==hoenn.alias?hoenn.alias:null;
  return {key:battleMaster?'indigo-plateau':stage?.key??kanto?.key??sinnoh?.key??hoenn?.key??paldea?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
   t:{name:hoennName??name,role:stage?.role??(hoennName?null:role),team,condition:[note,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward:kanto?.reward??hoenn?.reward??reward,source:sourceUrl,encounterLocation:area,
    ...(bandit?{storyOrder:banditStage?.[1]??4,portrait:'https://archives.bulbagarden.net/media/upload/thumb/'+bandit[1]+'/150px-'+bandit[1].split('/').at(-1),extraSources:[banditPage]}:
-    battleMaster?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:
+    battleMaster?{extraSources:[trainerSources[source],'https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:
     ingo?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Ingo#Pokémon_Legends:_Arceus_2']}:
     solitude?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Path_of_Solitude']}:
     kanto?{extraSources:kanto.sources}:sinnoh?{extraSources:sinnoh.sources}:hoenn?{extraSources:hoenn.sources}:
