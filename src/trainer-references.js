@@ -244,7 +244,7 @@ function trainerRecord(row,game){
   mission?.[2]?battleLabel+' · '+mission[2]:note?battleLabel+' · '+note:battleLabel;
  const hoennName=hoenn?.alias&&name.replace(/s$/,'')!==hoenn.alias?hoenn.alias:null;
  return {key:battleMaster?'indigo-plateau':stage?.key??kanto?.key??sinnoh?.key??hoenn?.key??paldea?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
-  t:{name:hoennName??name,role:stage?.role??(hoennName?null:role),team,condition:[note,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward:kanto?.reward??reward,source:sourceUrl,encounterLocation:area,
+  t:{name:hoennName??name,role:stage?.role??(hoennName?null:role),team,condition:[note,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward:kanto?.reward??hoenn?.reward??reward,source:sourceUrl,encounterLocation:area,
    ...(bandit?{storyOrder:banditStage?.[1]??4,portrait:'https://archives.bulbagarden.net/media/upload/thumb/'+bandit[1]+'/150px-'+bandit[1].split('/').at(-1),extraSources:[banditPage]}:
     battleMaster?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:
     ingo?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Ingo#Pokémon_Legends:_Arceus_2']}:

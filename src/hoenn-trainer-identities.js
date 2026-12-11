@@ -51,7 +51,7 @@ const trainersByArea={
 const sharedTitles=new Set((
  'ruin-maniac-foster swimmer-dawn swimmer-nicole swimmer-denise swimmer-tony swimmer-darrin swimmer-jerome swimmer-matthew swimmer-tara '+
  'swimmer-barry swimmer-nikki fisherman-henry fisherman-jonah swimmer-katie swimmer-kara swimmer-susie swimmer-jack hiker-eric '+
- 'psychic-preston gentleman-clifford').split(' '));
+ 'psychic-preston gentleman-clifford youngster-ben youngster-josh cooltrainer-berke cooltrainer-george cooltrainer-mary').split(' '));
 
 const identities=new Map(Object.entries(trainersByArea).map(([area,names])=>[area,new Set(names.split(' '))]));
 const key=value=>value.normalize('NFKD').replace(/[.\p{M}]/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');

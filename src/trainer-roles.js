@@ -57,6 +57,8 @@ export function titledTrainer(name,role){
 }
 
 const primaryTitles={
+ 'battle-girl-sadie':'Battle Girl Sadie (Ruby/Sapphire/Emerald)',
+ 'battle-girl-sadie-oras':'Battle Girl Sadie (Omega Ruby/Alpha Sapphire)',
  barry:'Rival Barry',blue:'Pokémon Trainer Blue',koga:'Gym Leader Koga',larry:'Gym Leader Larry',
  steven:'Champion Steven',trace:'Rival Trace',brendan:'Rival Brendan',may:'Rival May',wally:'Rival Wally',silver:'Rival Silver',
  giovanni:'Team Rocket Boss Giovanni',
@@ -107,7 +109,14 @@ const primaryAliases={
  'rival-blue':'blue','champion-blue':'blue','gym-leader-blue':'blue','pokemon-trainer-blue':'blue','pokémon-trainer-blue':'blue',
  'rival-gary':'blue','champion-gary':'blue',dianthe:'diantha','grand-duchess-diantha':'diantha','tate-liza':'tate-and-liza','liza-and-tate':'tate-and-liza','liza-tate':'tate-and-liza',
  'gym-leader-koga':'koga','elite-four-koga':'koga',
- 'gym-leader-roxanne':'roxanne',
+ 'gym-leader-roxanne':'roxanne','gym-leader-brawly':'brawly','gym-leader-wattson':'wattson',
+ 'gym-leader-flannery':'flannery','gym-leader-norman':'norman',
+ 'battle-girl-jocelyn':'battle-girl-tessa','battle-girl-danielle':'battle-girl-sadie',
+ 'cooltrainer-gerald':'cooltrainer-zane','cool-trainer-gerald':'cooltrainer-zane','ace-trainer-zane':'cooltrainer-zane',
+ 'ninja-boy-shoji':'kindler-jeff','schoolkid-georgia':'school-kid-georgia',
+ 'ace-trainer-randall':'cooltrainer-randall','ace-trainer-parker':'cooltrainer-parker',
+ 'ace-trainer-lori':'cooltrainer-lori','ace-trainer-jody':'cooltrainer-jody',
+ 'ace-trainer-berke':'cooltrainer-berke-hoenn','ace-trainer-george':'cooltrainer-george-hoenn','ace-trainer-mary':'cooltrainer-mary-hoenn',
  'elite-four-flint':'flint','elite-four-olivia':'olivia','island-kahuna-olivia':'olivia',
  'gym-leader-milo':'milo','elite-four-sidney':'sidney',
  'camper-flint':'camper-terrell','picknicker-ashley':'picnicker-ashley','schoolkid-karen':'school-kid-karen',

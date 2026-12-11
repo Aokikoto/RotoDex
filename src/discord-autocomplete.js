@@ -20,9 +20,12 @@ const index=(game,kind)=>encounterIndex[game]?.[kind]||[];
 const unique=values=>[...new Set(values)];
 const clean=value=>String(value??'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 const placeName=key=>{const record=worldDirectory[key],english=record?.names.en;if(!english)return pretty(key);return /(?:^|-)route-\d+/.test(key)&&record.region?pretty(record.region)+' '+english:english;};
-function matchingChoices(values,query,label=pretty){
+function matchingChoices(values,query,label=pretty,alternateLabels){
  const q=clean(query);
- return unique(values).map(value=>({name:label(value).slice(0,100),value})).filter(c=>c.value.length<=100&&(clean(c.name).includes(q)||clean(c.value).includes(q)||Object.values(worldDirectory[c.value]?.names||{}).some(n=>clean(n).includes(q)))).sort((a,b)=>Number(clean(b.name).startsWith(q))-Number(clean(a.name).startsWith(q))||a.name.localeCompare(b.name,undefined,{numeric:true}));
+ return unique(values).map(value=>({name:label(value).slice(0,100),value})).filter(c=>c.value.length<=100&&(
+  clean(c.name).includes(q)||clean(c.value).includes(q)||alternateLabels?.(c.value).some(n=>clean(n).includes(q))||
+  Object.values(worldDirectory[c.value]?.names||{}).some(n=>clean(n).includes(q))
+ )).sort((a,b)=>Number(clean(b.name).startsWith(q))-Number(clean(a.name).startsWith(q))||a.name.localeCompare(b.name,undefined,{numeric:true}));
 }
 const choices=(values,query,label)=>matchingChoices(values,query,label).slice(0,25);
 function trainerChoices(values,query,label,game){
@@ -107,7 +110,7 @@ function allTrainerChoices(query){
     const [name,roles]=title.split(' — ');
     votes.get(bundle).push(...(roles?roles.split(' / ').map(role=>titledTrainer(name,role)):[title]));
    }
-   return [key,preferredTrainerTitle(key,votes.values())];
+   return [key,{title:preferredTrainerTitle(key,votes.values()),editionTitles:[...new Set([...votes.values()].flat())]}];
   }));
   trainerDirectory=titles;
  }
@@ -115,7 +118,7 @@ function allTrainerChoices(query){
  try{lookup=trainerLookupKey(query);}catch{ /* Partial trainer names can include punctuation. */ }
  const exact=clean(lookup);
  const keys=exact!==clean(query)&&trainerDirectory.has(lookup)?[lookup]:[...trainerDirectory.keys()];
- const matches=matchingChoices(keys,lookup,key=>trainerDirectory.get(key));
+ const matches=matchingChoices(keys,lookup,key=>trainerDirectory.get(key).title,key=>trainerDirectory.get(key).editionTitles);
  matches.sort((a,b)=>Number(clean(b.value)===exact)-Number(clean(a.value)===exact));
  const names=new Set();
  return matches.filter(choice=>{

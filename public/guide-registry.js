@@ -1,7 +1,6 @@
 import {mauvilleGuide} from './location-guides.js';
 import {casteliaGuide} from './castelia-guide.js';
 import {rivalBattles} from './rival-battles.js';
-import {battles} from './trainer-battles.js';
 import {modernBattles} from './modern-trainer-battles.js';
 import {hisuiTrainerProfiles} from './hisui-trainer-profiles.js';
 import {paldeaRaidPartnerProfiles,paldeaTrainerProfiles} from './paldea-trainer-profiles.js';
@@ -13,6 +12,7 @@ import {additionalModernBattles} from './additional-modern-battles.js';
 import {sourcedRocketBattles} from './sourced-rocket-battles.js';
 import {sourcedHoennAdminBattles} from './sourced-hoenn-admin-battles.js';
 import {sourcedHoennBattles,sourcedHoennGruntBattles} from './sourced-hoenn-battles.js';
+import {earlyHoennGymLeaders} from './hoenn-gym-leaders.js';
 import {sourcedGalacticBattles} from './sourced-galactic-battles.js';
 import {sourcedSinnohBattles} from './sourced-sinnoh-battles.js';
 import {sourcedUnovaBattles} from './sourced-unova-battles.js';
@@ -35,10 +35,10 @@ const mauville={
 };
 const allGuides={'mauville-city':mauville,'castelia-city':casteliaGuide};
 const baseModernBattles=modernBattles.filter(record=>record.name!=='Geeta');
-const trainerGuides=[rivalBattles,[battles.roxanneEmerald],baseModernBattles,hisuiTrainerProfiles,paldeaTrainerProfiles,
+const trainerGuides=[rivalBattles,baseModernBattles,hisuiTrainerProfiles,paldeaTrainerProfiles,
  paldeaRaidPartnerProfiles,kitakamiTrainerProfiles,terariumTrainerProfiles,lumioseTrainerProfiles,megaDimensionTrainerProfiles,
  additionalModernBattles,
- sourcedRocketBattles,sourcedHoennAdminBattles,sourcedHoennBattles,sourcedHoennGruntBattles,sourcedKalosBattles,
+ sourcedRocketBattles,sourcedHoennAdminBattles,sourcedHoennBattles,sourcedHoennGruntBattles,earlyHoennGymLeaders,sourcedKalosBattles,
  sourcedGalacticBattles,sourcedSinnohBattles,sourcedUnovaBattles,sourcedAlolaBattles,sourcedGalarBattles,sourcedStarTournamentBattles,kantoMasterTrainerBattles,sourcedKantoBattles,sourcedJohtoBattles];
 for(const records of trainerGuides)for(const record of records){
  for(const location of [record.location,...(record.alternateLocations??[])]){

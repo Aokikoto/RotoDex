@@ -254,7 +254,7 @@ export function archivedBattles(name,game){
    pwt?'Pool, not a fixed party; trainer attribution provisional':null,
    !pwt&&!encounter.verified&&['red_blue','gold_silver','firered_leafgreen','diamond_pearl','heartgold_soulsilver','black_white','black2_white2','black2_white2_challenge'].includes(file)?'Combined-version data; individual version availability not confirmed':null,
    !pwt&&!location&&!encounter.verified?'Exact encounter location / availability not confirmed':null].filter(Boolean).join(' • ');
-  const mapMember=([name,level,ability,heldItem,moves,id],index)=>({name,level,ability,heldItem,
+  const mapMember=([name,level,ability,heldItem,moves,id],index)=>({name,level,ability:encounter.abilities?.[index]??ability,heldItem,
    moves:(encounter.moves?.[index]??moves).map(name=>({name})),...(id?{id}:{})});
   const team=encounter.team??(encounter.partyOrder?.map(index=>party[index])??party).slice(0,6).map(mapMember);
   if(encounter.partner){

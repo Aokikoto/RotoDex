@@ -1,3 +1,5 @@
+import {earlyHoennGymReview} from './hoenn-gym-trainers.js';
+
 // Hoenn encounters matched to the published trainer, venue, and species and levels.
 const venues=[
  ["abandoned-ship","Abandoned Ship","Abandoned_Ship#Trainers"],
@@ -1253,6 +1255,14 @@ for(const [editions,id,venue,alias,kind,condition,order,partyOrder,moves] of bat
   verified:true,sources:['https://bulbapedia.bulbagarden.net/wiki/'+path]};
  for(const game of editions.split(' '))reviewed.set(game+'|'+id,encounter);
 }
+for(const [id,reference,lookup] of [
+ [255,'27407186257bd979','gentleman-tucker'],[119,'5fd4f89b51c9b290','lady-anette'],
+]){
+ const key='emerald|archive:'+id;
+ const encounter={...reviewed.get(key),lookup};
+ reviewed.set(key,encounter);
+ reviewed.set('emerald|reference:'+reference,encounter);
+}
 const hoennRemakes=['omega-ruby','alpha-sapphire'];
 const wiki='https://bulbapedia.bulbagarden.net/wiki/';
 const pokeEarth='https://www.serebii.net/pokearth/hoenn/';
@@ -1492,5 +1502,5 @@ for(const game of hoennRemakes)for(const id of [
  '6214e7d1fa25d0db','3ea69da84752f926',
 ])retired.add(game+'|'+id);
 
-export const hoennTrainerReview=(game,id)=>reviewed.get(game+'|'+id);
+export const hoennTrainerReview=(game,id)=>earlyHoennGymReview(game,id)??reviewed.get(game+'|'+id);
 export const retiredHoennReference=(game,id)=>retired.has(game+'|'+id);

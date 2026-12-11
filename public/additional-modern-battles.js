@@ -9,10 +9,6 @@ function add(set,location,place,name,role,order,lines,options={}){
 }
 const gym=(set,loc,place,name,team,options)=>add(set,loc,place,name,'Gym Leader',1,team,options);
 const hoenn=(name,order,team,condition='')=>add('oras','hoenn-pokemon-league','Pokémon League, Ever Grande City',name,name==='Steven'?'Champion':'Elite Four',order,team,{condition});
-gym('oras','rustboro-city','Rustboro Gym','Roxanne','Geodude|12|Tackle;Defense Curl;Rock Tomb|Sturdy/Nosepass|14|Tackle;Harden;Rock Tomb|Magnet Pull',{reward:1680,extraSources:['https://bulbapedia.bulbagarden.net/wiki/Rustboro_Gym']});
-gym('oras','dewford-town','Dewford Gym','Brawly','Machop|14|Leer;Karate Chop;Seismic Toss;Bulk Up/Makuhita|16|Arm Thrust;Knock Off;Sand Attack;Bulk Up');
-gym('oras','lavaridge-town','Lavaridge Gym','Flannery','Slugma|26|Overheat;Rock Throw;Light Screen;Sunny Day/Numel|26|Earth Power;Lava Plume;Amnesia;Sunny Day/Torkoal|28|Overheat;Body Slam;Curse;Sunny Day');
-gym('oras','petalburg-city','Petalburg Gym','Norman','Slaking|28|Encore;Retaliate;Yawn;Feint Attack/Vigoroth|28|Fury Swipes;Feint Attack;Retaliate;Encore/Slaking|30|Chip Away;Swagger;Retaliate;Feint Attack');
 gym('oras','fortree-city','Fortree Gym','Winona','Swellow|33|Quick Attack;Aerial Ace;Double Team;Endeavor/Pelipper|33|Water Pulse;Roost;Protect;Aerial Ace/Skarmory|33|Sand Attack;Air Cutter;Steel Wing;Aerial Ace/Altaria|35|Earthquake;Dragon Breath;Cotton Guard;Roost');
 gym('oras','mossdeep-city','Mossdeep Gym','Tate and Liza','Lunatone|45|Light Screen;Psychic;Hypnosis;Calm Mind/Solrock|45|Sunny Day;Rock Slide;Psychic;Solar Beam',{condition:'Double battle'});
 hoenn('Sidney',1,'Mightyena|50|Swagger;Take Down;Sucker Punch;Crunch/Shiftry|50|Fake Out;Feint Attack;Extrasensory;Leaf Blade/Cacturne|50|Leech Seed;Payback;Needle Arm;Spiky Shield/Sharpedo|50|Crunch;Poison Fang;Aqua Jet;Slash/Absol|52|Aerial Ace;Night Slash;Psycho Cut;Slash');

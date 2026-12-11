@@ -894,6 +894,41 @@ test('Hoenn Grunt lookups retain distinct battles and only the opposing factions
  assert.deepEqual(finale.t.team.map(mon=>mon.trainer),['Courtney','Team Magma Grunt','Team Magma Grunt']);
 });
 
+test('Hoenn’s first five Gym Leaders show the original match and Emerald’s ordered Double Battle rematches',()=>{
+ for(const [key,venue] of [['roxanne','Rustboro Gym'],['brawly','Dewford Gym'],['wattson','Mauville Gym'],
+  ['flannery','Lavaridge Gym'],['norman','Petalburg Gym']]){
+  const rows=trainerRecords('gym-leader-'+key,'emerald');
+  const kinds=['Gym Battle','First Double Battle Rematch','Second Double Battle Rematch',
+   'Third Double Battle Rematch','Fourth Double Battle Rematch'];
+  assert.deepEqual(rows.map(row=>row.choiceLabel),kinds.map(kind=>kind+' — '+venue));
+  assert.match(rows[1].t.condition,/Match Call.*Hall of Fame/);
+  assert.match(rows[2].t.condition,/every Hoenn Gym Leader’s first rematch/);
+  for(const game of ['bundle-rs','bundle-oras']){
+   const [battle,...extra]=trainerRecords(key,game);
+   assert.equal(extra.length,0);
+   assert.equal(battle.t.encounterLocation,venue);
+   assert.ok(battle.t.team.every(mon=>mon.ability&&mon.moves.length));
+  }
+  assert.ok(trainerRecords(key,'black-2').some(row=>row.t.role==='PWT Trainer'));
+ }
+ assert.match(trainerRecords('wattson','emerald')[1].t.condition,/New Mauville/);
+});
+
+test('early Hoenn Gym trainers retain the published names, room conditions and distinct identities',()=>{
+ const [kirk]=trainerRecords('guitarist-kirk','bundle-oras');
+ assert.equal(kirk.t.encounterLocation,'Mauville Gym');
+ assert.equal(kirk.t.reward,448);
+ assert.deepEqual(kirk.editions,['omega-ruby','alpha-sapphire']);
+ assert.equal(trainerRecords('guitarist-shawn','alpha-sapphire')[0].t.team[1].level,17);
+ assert.match(trainerRecords('guitarist-kirk','emerald')[0].t.condition,/Potential Double Battle with Vivian/);
+ assert.equal(trainerRecords('battle-girl-tessa','emerald')[0].t.name,'Battle Girl Jocelyn');
+ assert.ok(choices([],'name','Jocelyn').some(option=>option.value==='battle-girl-tessa'));
+ assert.ok(choices([],'name','Shoji').some(option=>option.value==='kindler-jeff'));
+ assert.equal(trainerRecords('battle-girl-sadie','omega-ruby').length,0);
+ assert.equal(trainerRecords('battle-girl-sadie-oras','omega-ruby')[0].t.name,'Battle Girl Sadie');
+ assert.equal(trainerRecords('cooltrainer-parker','emerald')[0].t.condition,'Confusion Room.');
+});
+
 test('ORAS merges alternate titles and shows Aarune’s stages and both Delta Episode opponents’ teams',async()=>{
  for(const [name,title] of [['aarune','Secret Base Expert Aarune'],['wallace','Gym Leader Wallace'],['zinnia','Lorekeeper Zinnia']]){
   assert.deepEqual(choices([],'name',name),[{name:title,value:name}]);
@@ -1188,6 +1223,9 @@ test('Hoenn trainer results keep verified venues, rematch stages and faction-exc
  assert.match(shelby[0].t.condition,/After visiting Lavaridge Town/);
  assert.equal(trainerRecords('fisherman-ronald','ruby')[0].t.encounterLocation,'Hoenn Route 132');
  assert.equal(trainerRecords('gentleman-tucker','emerald')[0].t.name,'Gentleman Micah');
+ assert.equal(trainerRecords('micah','emerald').length,0);
+ assert.equal(trainerRecords('naomi','emerald').length,0);
+ assert.equal(trainerRecords('lady-anette','emerald')[0].t.name,'Lady Naomi');
  assert.equal(trainerRecords('sis-and-bro-rita-sam','sapphire').length,5);
  assert.deepEqual(choices([],'name','Austina').map(option=>option.name),['Cooltrainer Austina','Tuber Austina']);
  for(const [edition,faction,ace] of [['omega-ruby','Magma','Weezing'],['alpha-sapphire','Aqua','Muk']]){
