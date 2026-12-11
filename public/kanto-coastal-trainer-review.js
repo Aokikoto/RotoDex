@@ -30,8 +30,6 @@ const fireredReferences=[
  [17,'biker-jaxon','1b9bdb0993f52452','63e560dc44ea66ce'],
  [17,'biker-nikolas','27334f7af9076d6c'],
  [17,'biker-william','82e00791e2131be2'],
- [19,'swimmer-m-douglas','a2a812a6cddb35de'],
- [21,'swimmer-m-spencer','71fd7ac021ddfa3d'],
 ];
 const heartgoldReferences=[
  [12,'fisherman-kyle','11c8dc966e6083cf','702111145d51b97f','8946a16b2b9e5578','cd21db12d28c07a0'],

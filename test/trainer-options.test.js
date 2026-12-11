@@ -220,10 +220,10 @@ test('Kanto preserves the edition and starter differences in reviewed battle tab
  }
 });
 
-test('Let’s Go Douglas has one lookup for the Route 20 battle and its rewards',()=>{
- assert.equal(choices([],'name','douglas').filter(choice=>choice.value==='swimmer-douglas').length,1);
+test('Kanto Douglas keeps both remake venues and their rewards in one lookup',()=>{
+ assert.equal(choices([],'name','douglas').filter(choice=>choice.value==='swimmer-douglas-kanto').length,1);
  for(const game of ['lets-go-pikachu','lets-go-eevee']){
-  const records=trainerRecords('swimmer-douglas',game);
+  const records=trainerRecords('swimmer-douglas-kanto',game);
   assert.equal(records.length,1);
   const [row]=records;
   assert.equal(row.key,'kanto-sea-route-20');
@@ -232,7 +232,11 @@ test('Let’s Go Douglas has one lookup for the Route 20 battle and its rewards'
   assert.equal(row.t.reward,820);
   assert.match(row.t.condition,/East of the Seafoam Islands.*three Poké Balls/);
  }
- assert.equal(trainerRecords('swimmer-m-douglas','firered')[0].t.encounterLocation,'Kanto Route 19');
+ const [frlg,...copies]=trainerRecords('swimmer-douglas-kanto','bundle-frlg');
+ assert.equal(copies.length,0);
+ assert.equal(frlg.t.encounterLocation,'Kanto Route 19');
+ assert.deepEqual(frlg.editions,['firered','leafgreen']);
+ assert.equal(trainerRecords('swimmer-m-douglas','firered').length,0);
 });
 
 test('Hoenn keeps Trainer identities, Gym venues and published rematch stages by game',async()=>{
@@ -1549,6 +1553,48 @@ test('FireRed and LeafGreen Cycling Road cards distinguish gates and matching pa
   assert.match(jacob[0].records[0].t.condition,/Fuchsia City side/);
   assert.equal(jacob[1].records[0].t.team[0].moves[0].name,'Growl');
  }
+});
+
+test('FireRed and LeafGreen Routes 19–21 preserve the shore battles and ordered water rematches',()=>{
+ for(const game of ['firered','leafgreen']){
+  assert.equal(trainerRecords('swimmer-m-richard',game)[0].t.condition,'On the beach south of Fuchsia City.');
+  assert.match(trainerRecords('swimmer-f-alice',game)[0].t.condition,/Use Surf/);
+  const darrin=trainerRecords('swimmer-m-darrin',game);
+  assert.ok(darrin.every(row=>row.t.condition.includes('east side of the Seafoam Islands')));
+  assert.deepEqual(darrin[0].t.team.map(mon=>mon.name),['Horsea','Horsea','Seadra','Horsea']);
+  assert.deepEqual(darrin[0].t.team[2].moves.map(move=>move.name),['Bubble','Smokescreen','Leer','Water Gun']);
+  const missy=trainerBattles(trainerRecords('picnicker-missy',game));
+  assert.deepEqual(missy.map(({records:[row]})=>row.t.reward),[620,980,1080]);
+  assert.ok(missy.every(({records:[row]})=>row.t.condition.includes('west side of the Seafoam Islands')));
+  assert.match(missy[1].label,/after becoming Champion/);
+  assert.match(missy[2].label,/after delivering the Sapphire to Celio/);
+  assert.equal(trainerRecords('sis-and-bro-lia-luc',game)[0].battleLabel,'Double Battle — Kanto Route 19');
+  const siblings=trainerBattles(trainerRecords('sis-and-bro-lil-ian',game));
+  assert.equal(siblings.length,3);
+  assert.ok(siblings.every(({label})=>label.includes('Double Battle')));
+  assert.match(siblings[1].label,/after becoming Champion/);
+  assert.match(siblings[2].label,/after delivering the Sapphire to Celio/);
+ }
+});
+
+test('Kanto water-route autocomplete preserves the correct remake trainer identities',()=>{
+ for(const [name,key,role] of [
+  ['Richard','swimmer-m-richard','Swimmer'],['Alice','swimmer-f-alice','Beauty'],
+  ['Melissa','swimmer-f-melissa','Beauty'],['Claude','fisherman-claude','Sailor'],
+  ['Jerome','swimmer-m-jerome','Swimmer'],['Spencer','swimmer-spencer-kanto','Swimmer'],
+ ]){
+  assert.ok(choices([],'name',name).some(choice=>choice.value===key));
+  assert.ok(trainerRecords(key,'bundle-frlg').length);
+  const [remake,...copies]=trainerRecords(key,'bundle-lgpe');
+  assert.equal(copies.length,0);
+  assert.equal(remake.t.role,role);
+ }
+ assert.equal(trainerRecords('fisherman-nolan-kanto','bundle-frlg').length,1);
+ assert.equal(trainerRecords('fisherman-nolan-kanto','bundle-lgpe').length,0);
+ assert.equal(trainerRecords('fisherman-nolan-lgpe','bundle-frlg').length,0);
+ assert.equal(trainerRecords('fisherman-nolan-lgpe','bundle-lgpe').length,1);
+ assert.equal(trainerRecords('fisherman-wade-kanto','bundle-xy').length,0);
+ assert.equal(trainerRecords('swimmer-m-spencer','firered').length,0);
 });
 
 test('Kanto League cards distinguish the initial teams, postgame unlocks, and regional forms',()=>{

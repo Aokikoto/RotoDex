@@ -376,7 +376,7 @@ for(const game of ['heartgold','soulsilver']){
 for(const game of ['lets-go-pikachu','lets-go-eevee']){
  // Tatsuo's Gyarados appears east of the Seafoam Islands on Route 20.
  venuesByBattle.set(game+'|reference:1e23fafd9cfa92e7',{
-  key:'kanto-sea-route-20',area:'Kanto Route 20',lookup:'swimmer-douglas',reward:820,
+  key:'kanto-sea-route-20',area:'Kanto Route 20',lookup:'swimmer-douglas-kanto',reward:820,
   condition:'East of the Seafoam Islands. Also awards three Poké Balls.',verified:true,
   sources:['https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20#Trainers','https://wiki.pokemonwiki.com/wiki/20ばんどうろ_(カントー地方)'],
  });

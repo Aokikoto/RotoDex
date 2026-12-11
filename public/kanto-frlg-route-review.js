@@ -28,6 +28,13 @@ const unovaAndrew=wiki+'Unova_Route_4#Trainers';
 const route17Ernest=wiki+'Kanto_Route_17#Generation_IV_2';
 const hoennBecky=wiki+'Hoenn_Route_111#Trainers';
 const tidalCouple=wiki+'S.S._Tidal#Trainers';
+const seadraLearnset=wiki+'Seadra_(Pokémon)/Generation_III_learnset';
+const poliwrathLearnset=wiki+'Poliwrath_(Pokémon)/Generation_III_learnset';
+const hoennDouglas=wiki+'Hoenn_Route_106#Trainers';
+const hoennIrene=wiki+'Hoenn_Route_111#Trainers';
+const hoennWade=wiki+'Hoenn_Route_118#Trainers';
+const kalosWade=wiki+'Kalos_Route_16#Trainers';
+const hoennSpencer=wiki+'Hoenn_Route_124#Trainers';
 const nuggetGuide=wiki+'Walkthrough:Pok%C3%A9mon_FireRed_and_LeafGreen/Part_5#Nugget_Bridge';
 const harden=['Harden'];
 const beedrillMoves=['Fury Attack','Focus Energy'];
@@ -35,6 +42,9 @@ const raticateBefore20=['Tackle','Tail Whip','Quick Attack','Hyper Fang'];
 const raticateAfter20=['Tail Whip','Quick Attack','Hyper Fang','Scary Face'];
 
 const fearowWithGrowl=['Growl','Leer','Fury Attack','Pursuit'];
+
+const seakingWithWaterSport=['Water Sport','Supersonic','Horn Attack','Flail'];
+const seadraWithBubble=['Bubble','Smokescreen','Leer','Water Gun'];
 
 const initial={kind:'First Battle',order:1};
 const firstRematch={kind:'First Rematch',order:2,condition:'After getting the Vs. Seeker • Defeat the opening team, then use the Vs. Seeker near this Trainer.'};
@@ -54,6 +64,9 @@ const doubleSapphire={...secondSapphire,kind:'Second Double Battle Rematch'};
 const championRematch={...secondChampion,kind:'Vs. Seeker Rematch',order:2};
 const secondDoubleChampion={...secondChampion,kind:'Second Double Battle Rematch'};
 const thirdDoubleSapphire={...thirdSapphire,kind:'Third Double Battle Rematch'};
+const sapphireRematch={...secondSapphire,kind:'Vs. Seeker Rematch',order:2};
+const firstChampion={...championRematch,kind:'First Rematch'};
+const firstDoubleChampion={...championRematch,kind:'First Double Battle Rematch'};
 const northTunnel='Northern segment, on the Route 9 side of Rock Tunnel.';
 const southTunnel='Southern segment, on the Lavender Town side of Rock Tunnel.';
 const powerPlantShore='Use Surf to reach the shore southwest of the Power Plant.';
@@ -61,10 +74,15 @@ const northSnorlax='North of the sleeping Snorlax, on the Lavender Town side.';
 const southSnorlax='South of the sleeping Snorlax, on the Route 13 side.';
 const cyclingRoad='A Bicycle is required on Cycling Road.';
 const route16Cut='Use Cut to take the northern path past the tall grass.';
+const route19Beach='On the beach south of Fuchsia City.';
+const seafoamEast='Use Surf to reach the east side of the Seafoam Islands from Route 19.';
 const routeAccess={
  'kanto-route-16':cyclingRoad+' From Celadon City, clear the sleeping Snorlax with the Poké Flute.',
  'kanto-route-17':cyclingRoad,
  'kanto-route-18':'In the grass south of the main path, on the Fuchsia City side of the Cycling Road gate.',
+ 'kanto-route-19':'Use Surf off the beach south of Fuchsia City.',
+ 'kanto-route-20':'Use Surf to reach the west side of the Seafoam Islands from Cinnabar Island.',
+ 'kanto-route-21':'Use Surf between Pallet Town and Cinnabar Island.',
 };
 const nuggetBridge={kind:'Nugget Bridge Battle',condition:'Defeat the five Trainers on the bridge, then speak to the man at the north end. He gives you a Nugget and battles when you decline to join Team Rocket.'};
 
@@ -201,7 +219,7 @@ const routes=[
    [285,null,['Soundproof','Soundproof'],initial,{condition:southSnorlax}],
    [477,'736286144e291093',['Poison Point','Poison Point'],null,{condition:southSnorlax+' Use Cut to reach Justin.'}],
    [233,'9e632d0d0d4454a8',['Swift Swim','Swift Swim'],null,{lookup:'fisherman-andrew-kanto',sources:[hoennAndrew,sinnohAndrew,unovaAndrew],condition:southSnorlax}],
-   [653,'ca0e3aa3fbc01328',['Water Absorb','Shell Armor','Swift Swim','Poison Point'],fuchsiaRematch,{moves:{2:['Water Sport','Supersonic','Horn Attack','Flail']},sources:[seakingLearnset],condition:northSnorlax}],
+   [653,'ca0e3aa3fbc01328',['Water Absorb','Shell Armor','Swift Swim','Poison Point'],fuchsiaRematch,{moves:{2:seakingWithWaterSport},sources:[seakingLearnset],condition:northSnorlax}],
    [706,'ee093115fdd44239',['Poison Point','Poison Point'],firstDoubleFuchsia,{lookup:'gia-jes',partyOrder:[1,0],condition:northSnorlax}],
    [707,'8ab0191431f62cd7',['Poison Point','Poison Point'],doubleSapphire,{lookup:'gia-jes',condition:northSnorlax}],
    [654,null,['Soundproof','Soundproof'],fuchsiaRematch,{condition:southSnorlax}],
@@ -303,6 +321,56 @@ const routes=[
    [680,null,['Keen Eye','Keen Eye','Keen Eye','Keen Eye'],firstFuchsia,{moves:{0:fearowWithGrowl,2:fearowWithGrowl},sources:[fearowLearnset]}],
    [681,null,['Keen Eye','Keen Eye','Keen Eye','Keen Eye'],secondChampion],
  ]],
+ ['kanto-route-19','Kanto Route 19','Kanto_Route_19#Generation_III_3',
+  'Chenal_19_(Kanto)#Troisième_génération','１９号水路（关都）#訓練家','route19.shtml',[
+   [235,'aa8c1c8c7eb24365',['Clear Body','Shell Armor'],null,{condition:route19Beach,alias:'Swimmer Richard'}],
+   [236,'64f08c6e99e83d8c',['Swift Swim','Swift Swim','Illuminate'],null,{condition:route19Beach,alias:'Swimmer Reece'}],
+   [240,'103c9e7e7b57736a',['Swift Swim','Swift Swim'],initial,{alias:'Swimmer Tony'}],
+   [239,'a02be7205604943c',['Swift Swim','Shell Armor','Swift Swim'],null,{alias:'Swimmer David'}],
+   [238,'a2a812a6cddb35de',['Swift Swim','Clear Body','Clear Body','Swift Swim'],null,{lookup:'swimmer-douglas-kanto',sources:[hoennDouglas],alias:'Swimmer Douglas'}],
+   [237,'a3a0bddc9f81229e',['Water Absorb','Water Absorb'],initial,{alias:'Swimmer Matthew'}],
+   [490,null,['Swift Swim','Swift Swim'],null,{alias:'Sis and Bro Lia & Luc'}],
+   [241,'166c00c4374724cf',['Clear Body','Clear Body','Illuminate','Swift Swim','Clear Body'],null,{alias:'Swimmer Axle'}],
+   [277,'d310cbc995944541',['Swift Swim','Swift Swim'],initial,{alias:'Swimmer Alice'}],
+   [276,'b08dee2f37cde312',['Water Absorb','Swift Swim','Swift Swim','Swift Swim','Water Absorb'],null,{moves:{2:seakingWithWaterSport},sources:[seakingLearnset],alias:'Swimmer Anya'}],
+   [278,'54c597c6f1c82457',['Illuminate','Illuminate','Illuminate'],null,{alias:'Swimmer Connie'}],
+   [733,'1193b67d70fe8688',['Poison Point','Poison Point'],championRematch,{alias:'Swimmer Tony'}],
+   [732,'193b877c70541be9',['Water Absorb','Water Absorb'],championRematch,{moves:{1:['Hypnosis','Water Gun','Double Slap','Submission']},sources:[poliwrathLearnset],alias:'Swimmer Matthew'}],
+   [682,'1f76e3ff27b8ab95',['Swift Swim','Swift Swim'],championRematch,{alias:'Swimmer Alice'}],
+ ]],
+ ['kanto-route-20','Kanto Route 20','Kanto_Route_20#Generation_III_3',
+  'Chenal_20_(Kanto)#Troisième_génération_2','２０号水路（关都）#訓練家','route20.shtml',[
+   [242,'914eae8e527cbe34',['Shell Armor','Shell Armor'],null,{condition:seafoamEast,alias:'Swimmer Barry'}],
+   [244,'2c916b29e0b1a066',['Swift Swim','Swift Swim','Poison Point','Swift Swim'],initial,{moves:{2:seadraWithBubble},sources:[seadraLearnset],condition:seafoamEast,alias:'Swimmer Darrin'}],
+   [279,'3c1ce7ce86cc4710',['Poison Point','Swift Swim','Poison Point'],null,{condition:seafoamEast,alias:'Swimmer Shirley'}],
+   [270,'c3da0b2505d75eae',['Swift Swim'],null,{condition:seafoamEast,alias:'Swimmer Tiffany'}],
+   [473,'5015a74faf00455c',['Clear Body','Swift Swim','Thick Fat'],null,{lookup:'picnicker-irene-kanto',sources:[hoennIrene]}],
+   [310,null,['Keen Eye','Keen Eye','Keen Eye'],null,{moves:{0:fearowWithGrowl,1:fearowWithGrowl},sources:[fearowLearnset]}],
+   [271,'c0eea56d02c71aaa',['Shell Armor','Shell Armor','Shell Armor'],null,{alias:'Swimmer Nora'}],
+   [243,'ea312e851b44f7b7',['Illuminate'],null,{alias:'Swimmer Dean'}],
+   [472,'59c1c6c772ad05c2',['Swift Swim','Swift Swim'],initial],
+   [272,'5d7d1bcd72848991',['Water Absorb','Swift Swim'],initial,{alias:'Swimmer Melissa'}],
+   [683,'89efac562908cc74',['Poison Point','Poison Point','Poison Point','Poison Point'],sapphireRematch,{condition:seafoamEast,alias:'Swimmer Darrin'}],
+   [684,'052389cb8a76fdd4',['Swift Swim','Swift Swim'],firstChampion,{reward:980,sources:[prizeMoney]}],
+   [685,'9e8e31d16b67efbe',['Swift Swim','Swift Swim'],secondSapphire],
+   [734,'6ca387247827afdf',['Water Absorb','Swift Swim'],championRematch,{alias:'Swimmer Melissa'}],
+ ]],
+ ['kanto-route-21','Kanto Route 21','Kanto_Route_21#Generation_III_2',
+  'Chenal_21_(Kanto)#Troisième_génération_2','２１号水路（关都）#訓練家','route21.shtml',[
+   [231,'a37fceae281b2060',['Swift Swim','Swift Swim','Swift Swim','Swift Swim','Swift Swim','Swift Swim'],initial,{lookup:'fisherman-wade-kanto',sources:[hoennWade,kalosWade]}],
+   [229,'e5df99d1884403fd',['Swift Swim','Swift Swim','Swift Swim','Swift Swim'],null,{moves:{0:seakingWithWaterSport,2:seakingWithWaterSport,3:seakingWithWaterSport},sources:[seakingLearnset]}],
+   [491,null,['Poison Point','Illuminate'],firstDouble,{alias:'Sis and Bro Lil & Ian'}],
+   [245,'71fd7ac021ddfa3d',['Poison Point','Clear Body'],null,{lookup:'swimmer-spencer-kanto',sources:[hoennSpencer],alias:'Swimmer Spencer'}],
+   [230,'11f17041351cf4cc',['Shell Armor','Shell Armor']],
+   [232,'37156bfd1261574f',['Swift Swim','Swift Swim'],null,{lookup:'fisherman-nolan-kanto'}],
+   [246,'3e5d8693abbb0ec8',['Illuminate'],initial,{lookup:'swimmer-jack',alias:'Swimmer Jack'}],
+   [248,'50c2bb9a06e55250',['Water Absorb','Clear Body','Poison Point'],null,{alias:'Swimmer Roland'}],
+   [247,'6e52cfe4af6c2e2f',['Illuminate','Torrent'],null,{alias:'Swimmer Jerome'}],
+   [686,'d7e68092b6e6af62',['Swift Swim','Swift Swim','Swift Swim','Swift Swim','Swift Swim','Swift Swim'],championRematch,{lookup:'fisherman-wade-kanto',sources:[hoennWade,kalosWade]}],
+   [688,null,['Poison Point','Illuminate'],firstDoubleChampion,{alias:'Sis and Bro Lil & Ian'}],
+   [689,null,['Poison Point','Illuminate'],doubleSapphire,{alias:'Sis and Bro Lil & Ian'}],
+   [687,'f06619610d04c220',['Illuminate'],championRematch,{lookup:'swimmer-jack',alias:'Swimmer Jack'}],
+ ]],
  ['kanto-route-24','Kanto Route 24','Kanto_Route_24#Generation_III_2',
   'Route_24_(Kanto)#Troisième_génération_2','２４号道路（关都）#訓練家','route24.shtml',[
    [110,'df5266acf9373150',['Shield Dust','Shield Dust','Shed Skin','Shed Skin'],null,{moves:{2:harden,3:harden},sources:[metapodLearnset,kakunaLearnset]}],
@@ -368,6 +436,29 @@ const letsGoRouteIdentities=new Map([
  ['reference:81eb214f7958aff6',{lookup:'picnicker-alicia-lgpe',sources:[wiki+'Kanto_Route_9#Generation_VII_2']}],
  ['reference:48e8aade12b5e292',{lookup:'picnicker-caitlin-lgpe',sources:[wiki+'Kanto_Route_9#Generation_VII_2']}],
 ]);
+for(const [route,id,lookup] of [
+ [19,'3080f986dee65367','swimmer-m-richard'],
+ [19,'72036b28159c1aa0','swimmer-m-reece'],
+ [19,'3000e660a123ea3d','swimmer-m-david'],
+ [19,'652f9cc410e2c1e2','swimmer-m-axle'],
+ [19,'a9b34ccc1b9d5bbb','swimmer-f-alice'],
+ [19,'bae9cefba0ae6d01','swimmer-f-anya'],
+ [19,'5c9ffe149df852a7','swimmer-f-connie'],
+ [20,'af7c7e2d04a63235','swimmer-m-darrin'],
+ [20,'c7214a9b5c7a2ea7','swimmer-f-shirley'],
+ [20,'6f980ca2f848e1aa','picnicker-irene-kanto'],
+ [20,'0aace7340a3b3563','swimmer-f-nora'],
+ [20,'2b7dd6ae3408930c','swimmer-m-dean'],
+ [20,'fbe3aa470f7af670','swimmer-f-melissa'],
+ [21,'5f5c29a92e1a31a7','fisherman-wade-kanto'],
+ [21,'dbf614a190d6d754','swimmer-spencer-kanto'],
+ [21,'d5ef46137efb59c3','fisherman-claude'],
+ [21,'56b51b66fd5456df','fisherman-nolan-lgpe'],
+ [21,'8c6d6753233fa1f8','swimmer-m-roland'],
+ [21,'653f1a376221199d','swimmer-m-jerome'],
+]){
+ letsGoRouteIdentities.set('reference:'+id,{lookup,sources:[wiki+'Kanto_Route_'+route+'#Generation_VII_2']});
+}
 const isFrlg=game=>game==='firered'||game==='leafgreen';
 export const retiredFrlgRouteReference=(game,id)=>isFrlg(game)&&retiredReferences.has(id);
 export function frlgRouteTrainerReview(game,battle){

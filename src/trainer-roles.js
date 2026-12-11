@@ -83,6 +83,13 @@ const primaryTitles={
  'biker-ernest':'Biker Ernest','biker-ernest-route-17':'Biker Ernest (Kanto Route 17)',
  'bird-keeper-perry':'Bird Keeper Perry','bird-keeper-perry-johto-games':'Bird Keeper Perry (Gold/Silver/Crystal and HGSS)',
  'bird-keeper-beck':'Bird Keeper Beck','picnicker-becky-kanto':'Picnicker Becky (Kanto Route 15)',
+ 'swimmer-douglas-kanto':'Swimmer Douglas (Kanto)','swimmer-spencer-kanto':'Swimmer Spencer (Kanto)',
+ 'picnicker-irene-kanto':'Picnicker Irene (Kanto Route 20)','fisherman-wade-kanto':'Fisherman Wade (Kanto Route 21)',
+ 'fisherman-nolan-lgpe':'Fisherman Nolan (Let’s Go)','fisherman-claude':'Fisherman Claude',
+ 'fisherman-nolan-kanto':'Fisherman Nolan (FireRed/LeafGreen)',
+ 'swimmer-m-richard':'Swimmer Richard (Kanto Route 19)','swimmer-m-matthew':'Swimmer Matthew (Kanto Route 19)',
+ 'swimmer-m-dean':'Swimmer Dean (Kanto Route 20)','swimmer-m-roland':'Swimmer Roland (Kanto Route 21)',
+ 'swimmer-m-jerome':'Swimmer Jerome (Kanto Route 21)',
  archie:'Team Aqua Boss Archie',maxie:'Team Magma Boss Maxie',
  aarune:'Secret Base Expert Aarune',wallace:'Gym Leader Wallace',zinnia:'Lorekeeper Zinnia',
  tabitha:'Team Magma Admin Tabitha',courtney:'Team Magma Admin Courtney',
@@ -107,6 +114,9 @@ const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],lar
  'cooltrainer-paul':['bundle-gsc','bundle-hgss']};
 const sharedNameSuffix='-other-trainers';
 const primaryAliases={
+ 'beauty-alice':'swimmer-f-alice','beauty-nora':'swimmer-f-nora','sailor-claude':'fisherman-claude',
+ 'swimmer-reece':'swimmer-m-reece','swimmer-axle':'swimmer-m-axle','swimmer-darrin':'swimmer-m-darrin',
+ 'swimmer-m-jack':'swimmer-jack',
  'twins-eli-anne':'eli-anne',
  'young-couple-gia-jes':'gia-jes',
  'dragon-tamer-andre':'dragon-tamer-ondrej',
