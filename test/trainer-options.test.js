@@ -1158,6 +1158,35 @@ test('FireRed and LeafGreen keep the published indoor battles, floors, and trigg
  }
 });
 
+test('Silph Co. keeps unique FireRed and LeafGreen battles on their published floors',()=>{
+ for(const game of ['firered','leafgreen']){
+  const battles=name=>trainerRecords(name,game).filter(row=>row.key==='silph-co');
+  const grunts=battles('team-rocket-grunt');
+  assert.equal(grunts.length,19);
+  assert.equal(new Set(grunts.map(row=>row.choiceLabel??row.battleLabel)).size,19);
+  assert.ok(grunts.every(row=>/available until you defeat Giovanni/.test(row.t.condition)));
+  assert.deepEqual(grunts.filter(row=>(row.choiceLabel??row.battleLabel).startsWith('Rocket Brother'))
+   .map(row=>row.t.encounterLocation).sort(),['Silph Co., 6F','Silph Co., 7F','Silph Co., 8F','Silph Co., 9F']);
+  const aRaticate=grunts.find(row=>row.t.encounterLocation==='Silph Co., 3F').t.team[0];
+  assert.deepEqual(aRaticate.moves.map(move=>move.name),['Tail Whip','Quick Attack','Hyper Fang','Scary Face']);
+  const mixedTeam=grunts.find(row=>row.t.encounterLocation==='Silph Co., 8F'&&row.t.team[0].name==='Raticate').t.team;
+  assert.deepEqual(mixedTeam.map(mon=>mon.name),['Raticate','Golbat','Arbok','Koffing']);
+  assert.equal(mixedTeam[1].ability,'Inner Focus');
+  const [connor]=battles('scientist-connor');
+  assert.equal(connor.t.encounterLocation,'Silph Co., 2F');
+  assert.match(connor.t.condition,/Card Key or a warp panel.*Speak to Connor/);
+  assert.equal(battles('juggler-dalton').length,1);
+  assert.equal(battles('juggler-dalton')[0].t.encounterLocation,'Silph Co., 5F');
+  const blue=battles('blue');
+  assert.deepEqual(blue.map(row=>row.t.starter).sort(),['Bulbasaur','Charmander','Squirtle']);
+  assert.ok(blue.every(row=>row.t.encounterLocation==='Silph Co., 7F'&&/central room on 3F/.test(row.t.condition)));
+  const [giovanni,...duplicates]=battles('giovanni');
+  assert.equal(duplicates.length,0);
+  assert.equal(giovanni.choiceLabel??giovanni.battleLabel,'Second Battle — Silph Co., 11F');
+  assert.match(giovanni.t.condition,/Card Key.*Master Ball/);
+ }
+});
+
 test('Johto looks up Eusine, Li, and Tully once and keeps their edition-specific names',()=>{
  const trainerCases=[
   ['eusine','Mystery Man Eusine',['crystal','heartgold','soulsilver'],['Mysticalman','Mystery Man','Mystery Man']],

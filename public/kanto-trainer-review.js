@@ -264,12 +264,34 @@ const frlgInteriorFloors=[
   ['B3F',[['364'],['365']]],
   ['B4F',[['366'],['367'],['368']]],
  ]],
+ ['silph-co','Silph Co.','Silph_Co.#Generation_III_2','シルフカンパニー#第三世代_3','silphco',[
+  ['2F',[['373'],['374'],['336'],['337','dab7b7440cc49042']]],
+  ['3F',[['375'],['338','66c6a712ce89ba4d']]],
+  ['4F',[['376'],['377'],['339','6bc74f835dbfb287']]],
+  ['5F',[['378'],['379'],['286','288f5d3ac1745ebb'],['340','57b9b90cdcd5c6cb']]],
+  ['6F',[['380'],['381'],['341','3f9c6fd88f966d59']]],
+  ['7F',[['383'],['384'],['385'],['342','d57ea86d3d966b9b']]],
+  ['8F',[['382'],['386'],['343','e295a54ce2f6390e']]],
+  ['9F',[['387'],['388'],['344','30644245b5a4553f']]],
+  ['10F',[['389'],['345','d2b59d3b988401f8']]],
+  ['11F',[['390'],['391']]],
+ ]],
 ];
 const frlgRocketFloorGate='After using the Silph Scope to identify and defeat the ghost Marowak on 6F.';
 const frlgLiftFloorGate='Use the Lift Key to reach B4F, then speak to the guard. Defeat both guards to enter Giovanni’s room.';
+const silphGate='Rescue Mr. Fuji in Pokémon Tower to enter Silph Co. This battle is available until you defeat Giovanni on 11F.';
+const silphCardOrWarp='Use the Card Key or a warp panel to reach this trainer.';
 const raticateMoves=['Tail Whip','Quick Attack','Hyper Fang','Scary Face'];
 const frlgIndoorDetails={
+ 286:{abilities:{1:'Soundproof'}},
  335:{condition:'Drop through the left opening on the south side of 3F to reach Ted on 1F.'},
+ 336:{condition:silphCardOrWarp+' Speak to Connor to battle.'},
+ 338:{condition:'Use the Card Key to reach Jose.',abilities:{1:'Levitate'}},
+ 339:{condition:silphCardOrWarp},
+ 340:{abilities:{1:'Levitate',2:'Levitate'}},
+ 341:{abilities:{1:'Levitate',4:'Levitate'}},
+ 344:{abilities:{1:'Levitate'}},
+ 345:{abilities:{1:'Levitate'}},
  358:{kind:'Grunt with Drowzee'},
  359:{kind:'Grunt with two Raticate',moves:{0:raticateMoves,1:raticateMoves}},
  360:{kind:'Grunt with Grimer'},
@@ -283,14 +305,36 @@ const frlgIndoorDetails={
  369:{kind:'First Grunt Battle',condition:frlgRocketFloorGate},
  370:{kind:'Second Grunt Battle',condition:frlgRocketFloorGate},
  371:{kind:'Third Grunt Battle',condition:frlgRocketFloorGate,moves:{2:raticateMoves}},
+ 373:{kind:'Grunt with Cubone',abilities:{1:'Inner Focus'}},
+ 374:{kind:'Grunt with Golbat',abilities:{0:'Inner Focus',1:'Inner Focus',2:'Inner Focus',4:'Inner Focus'},moves:{3:raticateMoves}},
+ 375:{kind:'Grunt with two Raticate',abilities:{1:'Insomnia'},moves:{0:raticateMoves,2:raticateMoves}},
+ 376:{kind:'Grunt with Machop',abilities:{0:'Guts',1:'Insomnia'}},
+ 377:{kind:'Grunt with Ekans',abilities:{0:'Intimidate',1:'Inner Focus'}},
+ 378:{kind:'Grunt with Arbok',abilities:{0:'Intimidate'}},
+ 379:{kind:'Grunt with Hypno',abilities:{0:'Insomnia'}},
+ 380:{kind:'Rocket Brother',abilities:{0:'Guts',1:'Guts'}},
+ 381:{kind:'Grunt with two Zubat',abilities:{0:'Inner Focus',1:'Inner Focus',2:'Inner Focus'}},
+ 382:{kind:'Grunt with Raticate',partyOrder:[0,3,1,2],abilities:{1:'Inner Focus',2:'Intimidate',3:'Levitate'}},
+ 383:{kind:'Rocket Brother'},
+ 384:{kind:'Grunt with Sandshrew',condition:silphCardOrWarp,abilities:{0:'Sand Veil',1:'Sand Veil'}},
+ 385:{kind:'Grunt with Raticate',abilities:{1:'Inner Focus',2:'Inner Focus'},moves:{0:raticateMoves}},
+ 386:{kind:'Rocket Brother',abilities:{0:'Levitate',1:'Inner Focus',2:'Levitate'}},
+ 387:{kind:'Grunt with Drowzee',abilities:{0:'Insomnia',2:'Guts'}},
+ 388:{kind:'Rocket Brother',abilities:{0:'Inner Focus',1:'Insomnia',2:'Insomnia'}},
+ 389:{kind:'Grunt with Machoke',abilities:{0:'Guts'}},
+ 390:{kind:'Grunt with three Rattata',partyOrder:[0,2,4,1,3],abilities:{1:'Inner Focus',2:'Intimidate'}},
+ 391:{kind:'Boardroom Guard',condition:'Defeat Blue on 7F and take the nearby warp panel to the west side of 11F. This grunt guards the boardroom door.',abilities:{1:'Insomnia'}},
 };
 for(const [key,building,article,japanese,pokearth,floors] of frlgInteriorFloors){
  const publishedSource='https://bulbapedia.bulbagarden.net/wiki/'+article;
  const sources=['https://wiki.pokemonwiki.com/wiki/'+japanese,'https://www.serebii.net/pokearth/kanto/3rd/'+pokearth+'.shtml'];
+ const beforeGiovanni=key==='silph-co'?silphGate:null;
  for(const [floor,encounters] of floors)for(const [id,reference] of encounters){
   const area=building+', '+floor;
+  const details=frlgIndoorDetails[id];
+  const condition=[beforeGiovanni,details?.condition].filter(Boolean).join(' ');
   for(const game of ['firered','leafgreen']){
-   venuesByBattle.set(game+'|archive:firered_leafgreen:'+id,{key,area,encounterLocation:area,publishedSource,sources,verified:true,...frlgIndoorDetails[id]});
+   venuesByBattle.set(game+'|archive:firered_leafgreen:'+id,{key,area,encounterLocation:area,publishedSource,sources,verified:true,...details,condition});
    if(reference){
     if(!retiredByReference.has(reference))retiredByReference.set(reference,new Set());
     retiredByReference.get(reference).add(game);
