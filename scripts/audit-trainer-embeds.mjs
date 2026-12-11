@@ -58,7 +58,7 @@ const areaKey=value=>nameKey(String(value??'')
  .replace(/^magma hideout \(jagged pass\)$/i,'Magma Hideout')
  .replace(/^underground path\s*\((?:kanto routes|rt\.)\s*(\d)[–-](\d)\)$/i,'Underground Path $1-$2')
  .replace(/^jubilife tv lobby$/i,'Jubilife TV'));
-const venueKey=value=>areaKey(String(value??'').split(/\s+—\s+|, (?:B?\d+F|Deck|Survival Area|Pokémon Road|(?:second|third) room)\b/i)[0]);
+const venueKey=value=>areaKey(String(value??'').split(/\s+—\s+|, (?:B?\d+F|Deck|Survival Area|Pokémon Road|(?:first|second|third) room)\b/i)[0]);
 const partyKey=team=>JSON.stringify(team.map(([name,level])=>[nameKey(name),level]).sort());
 const moveKey=name=>nameKey(name).replace(/^faintattack$/,'feintattack').replace(/^vicegrip$/,'visegrip').replace(/^hijumpkick$/,'highjumpkick');
 const article=source=>/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net)\//.test(source??'');
@@ -180,6 +180,7 @@ const editions=games.map(game=>{
  function matchingParties(location,trainer,party,details){
   const locationId=areaKey(location);
   if(sinnoh){
+   if((locationId==='pastoriagym'||locationId==='battleground')&&/^(?:(?:Gym )?Leader )?Wake$/.test(trainer))trainer='Crasher Wake';
    const galactic=trainer.match(/^(?:Commander|(?:Team )?Galactic(?: Commander| Boss)?) (Jupiter|Saturn|Cyrus)$/);
    const hq=locationId==='veilstonegalacticbuilding'?'Team Galactic HQ':
     locationId==='eternagalacticbuilding'?'Team Galactic Eterna Building':
@@ -337,9 +338,12 @@ const editions=games.map(game=>{
   const matchingLocation=factionHideout?areaKey('Team '+factionHideout+' Hideout'):locationId;
   const listed=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>
    [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey),...(row.alternateLocations??[]).map(areaKey)].includes(matchingLocation)&&
+   (!sinnoh||!details?.room||row.location.endsWith(', '+details.room))&&
    (!details?.solitudeRequirement||row.label.endsWith(' · '+details.solitudeRequirement)));
-  const signature=partyIdentity(party);
-  const matches=listed.flatMap(row=>[row.party,row.ownParty,...(row.opponentParties??[])].filter(team=>team&&partyIdentity(team)===signature));
+  const comparisonIdentity=sinnoh&&trainer==='Sailor Samson'&&party.some(([name])=>name==='Shellos')&&party.every(([name])=>!name.startsWith('Shellos ('))?
+   team=>partyIdentity(team.map(([name,...slot])=>[name.replace(/^Shellos \((?:West|East) Sea\)$/,'Shellos'),...slot])):partyIdentity;
+  const signature=comparisonIdentity(party);
+  const matches=listed.flatMap(row=>[row.party,row.ownParty,...(row.opponentParties??[])].filter(team=>team&&comparisonIdentity(team)===signature));
   return {matches,reason:listed.length?'party differs':'trainer or venue does not match a visible card'};
  }
  function compareParty(location,trainer,party,source,details){

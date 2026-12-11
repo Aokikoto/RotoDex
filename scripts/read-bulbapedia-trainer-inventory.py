@@ -189,7 +189,7 @@ def mode_numbers(node):
     return None
 
 
-def encounter_rows(table, issues, region):
+def encounter_rows(table, issues, region, shellos_forms=False):
     remaining = 0
     name, party = '', []
     edition_marks = []
@@ -207,6 +207,8 @@ def encounter_rows(table, issues, region):
             heading = text(row)
             if region == 'sinnoh' and heading in ('Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'):
                 day = heading
+            if region == 'sinnoh' and heading in ('1 FL 1','1 FL 2','1 FL 3'):
+                room = ('first room','second room','third room')[int(heading[-1]) - 1]
             if region == 'alola' and not remaining and row.xpath('./th[@colspan="2"]'):
                 room = heading or None
             if region == 'sevii' and heading in ('Rematch', 'Rematches'):
@@ -273,6 +275,10 @@ def encounter_rows(table, issues, region):
                 name_with_form += ' (Galarian)'
             if region == 'hoenn' and name_with_form == 'Gastrodon' and 'East Sea' in slot_text:
                 name_with_form += ' (East Sea)'
+            if shellos_forms and name_with_form == 'Shellos':
+                sea = re.search(r'\b(West|East) Sea\b', slot_text)
+                if sea:
+                    name_with_form += f' ({sea[1]} Sea)'
             if region == 'paldea':
                 if name_with_form == 'Tauros' and 'Combat Breed' in slot_text:
                     name_with_form += ' (Paldean Combat Breed)'
@@ -502,7 +508,7 @@ def read_location(file, title, paths, issues):
                 issues['allied trainer party shown as context'] += sum(
                     bool(row.xpath('./td[1]//b[starts-with(normalize-space(.), "Gym Trainer ")]')) for row in direct_rows(element))
                 continue
-            for trainer, party, marks, details in encounter_rows(element, issues, 'sevii' if sevii else region):
+            for trainer, party, marks, details in encounter_rows(element, issues, 'sevii' if sevii else region, title == 'Pastoria_Gym'):
                 directory = directories[max(directories)]
                 if title in GALAR_SPLIT_GYMS:
                     # These paired tables are ordered Sword, then Shield, in the game section.

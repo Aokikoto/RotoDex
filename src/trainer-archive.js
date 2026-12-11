@@ -269,6 +269,7 @@ export function archivedBattles(name,game){
   const t={name:encounter.alias||display,role:encounter.role??(encounter.alias?null:archiveRole(file,row)),reward:encounter.reward??reward,team,
    condition,source,archive:true,...(encounter.starter?{starter:encounter.starter}:{}),
    ...(encounter.encounterLocation?{encounterLocation:encounter.encounterLocation}:{}),
+   ...(file==='platinum'&&encounter.partner&&display==='Volkner'?{storyOrder:encounter.order}:{}),
    ...(file==='platinum'&&encounter.sources?.some(url=>url.endsWith('/Pok%C3%A9mon_Center#Trainers'))?
     {dayLocations:trainerWeekdayLocations(encounter.condition)}:{}),
    ...(encounter.sources?{extraSources:encounter.sources}:encounter.verified&&file==='black2_white2'?{extraSources:[row[0]==='benga'?(String(id)==='201'?'https://bulbapedia.bulbagarden.net/wiki/White_Treehollow':'https://bulbapedia.bulbagarden.net/wiki/Black_Tower'):'https://bulbapedia.bulbagarden.net/wiki/Nimbasa_City',row[0]==='benga'?'https://www.serebii.net/black2white2/bswth/':'https://bulbapedia.bulbagarden.net/wiki/Battle_Subway']}: {})};

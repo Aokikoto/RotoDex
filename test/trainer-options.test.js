@@ -6,6 +6,7 @@ import {guideResult,withGuideControls,readGuideControl} from '../src/discord-gam
 import {trainerMessage,trainerRecords,selectedTrainerRecords,renderTrainerRecords} from '../src/discord-guides.js';
 import {trainerSprite} from '../src/trainer-sprites.js';
 import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
+import {trainerBattles} from '../src/discord-trainer-picker.js';
 import {unovaTrainerModes} from '../src/discord-trainer-conditions.js';
 import {sourcedRivalBattles} from '../public/sourced-rival-battles.js';
 import {sourcedRocketBattles} from '../public/sourced-rocket-battles.js';
@@ -1662,6 +1663,75 @@ test('Sinnoh distinguishes companion teams, weekend opponents and the Fight Area
  }
  assert.match(trainerRecords('cheryl','platinum')[0].battleLabel,/Battleground/);
  assert.equal(trainerRecords('team-galactic-grunt','diamond').length,trainerRecords('galactic-grunt','diamond').length);
+});
+
+test('Sinnoh Gym Leaders show their first battle and the distinct remake rematch once per edition',()=>{
+ const gyms=[
+  ['roark','Oreburgh','Stone Sticker A',8928],['maylene','Veilstone','Burning Sticker B',9176],
+  ['crasher-wake','Pastoria','Cool Sticker A',8928],['byron','Canalave','Stone Sticker B',8928],
+  ['candice','Snowpoint','Cool Sticker B',8928],['volkner','Sunyshore','Spark Sticker C',9300],
+ ];
+ for(const [name,city,sticker,prize] of gyms){
+  for(const game of ['diamond','pearl','platinum','brilliant-diamond','shining-pearl']){
+   const remakes=game==='brilliant-diamond'||game==='shining-pearl';
+   const records=trainerRecords(name,game).filter(row=>row.key===city.toLowerCase()+'-city');
+   assert.equal(records.length,remakes?2:1,`${name} in ${game}`);
+   assert.equal(records[0].t.encounterLocation,city+' Gym'+(remakes&&name==='byron'?', 4F':''));
+   assert.ok(records.every(row=>row.t.team.every(mon=>mon.ability&&mon.moves.length)));
+   if(!remakes)continue;
+   const rematch=records[1].t;
+   assert.equal(rematch.reward,prize);
+   assert.match(rematch.condition,/once per day after entering the Hall of Fame and obtaining the National Pokédex/);
+   assert.ok(rematch.condition.includes(sticker));
+   assert.ok(rematch.team.length===6&&rematch.team.every(mon=>mon.heldItem));
+   if(name==='byron'){
+    assert.equal(rematch.team.find(mon=>mon.name==='Aggron').level,71);
+    assert.match(rematch.condition,/Lv\. 72 in game version 1\.0\.0/);
+   }
+  }
+ }
+});
+
+test('Platinum Gym Leaders keep the initial fight before the daily Battleground rematch',()=>{
+ for(const name of ['roark','gardenia','fantina','maylene','crasher-wake','byron','candice','volkner']){
+  const battles=trainerBattles(trainerRecords(name,'bundle-platinum'));
+  assert.match(battles[0].label,/Gym Battle — .* Gym$/);
+  assert.equal(battles.at(-1).label,'Postgame Rematch — Battleground, Survival Area');
+  assert.equal(battles.length,name==='volkner'?3:2);
+  const [record]=battles.at(-1).records;
+  assert.match(record.t.condition,/After completing the Stark Mountain story\. Available once per day/);
+  assert.equal(record.t.team.length,5);
+  if(name==='volkner')assert.equal(battles[1].label,'Multi Battle with Flint — Fight Area');
+ }
+ assert.equal(choices([],'name','wake').filter(choice=>choice.value==='crasher-wake').length,1);
+});
+
+test('Sinnoh Gym Trainers keep published rooms, prizes, localized titles and Shellos forms',()=>{
+ const [tiera]=trainerRecords('school-kid-tiera','platinum');
+ assert.equal(tiera.t.encounterLocation,'Sunyshore Gym, first room');
+ assert.equal(tiera.t.condition,'Can use a Hyper Potion.');
+ assert.equal(trainerRecords('school-kid-forrest','platinum')[0].t.encounterLocation,'Sunyshore Gym, second room');
+ for(const [name,game,venue,prize] of [
+  ['ace-trainer-savannah','platinum','Snowpoint Gym',2520],
+  ['worker-gerardo','brilliant-diamond','Canalave Gym, 3F',1392],
+  ['black-belt-david','shining-pearl','Canalave Gym, 3F',1024],
+ ]){
+  const [record]=trainerRecords(name,game);
+  assert.equal(record.t.encounterLocation,venue);
+  assert.equal(record.t.reward,prize);
+ }
+ for(const name of ['walter','erick']){
+  const [original]=trainerRecords('fisher-'+name,'diamond');
+  const [remake]=trainerRecords('fisherman-'+name,'brilliant-diamond');
+  assert.equal(original.t.role,'Fisherman');
+  assert.equal(remake.t.role,'Fisher');
+  assert.equal(choices([],'name','fisher '+name)[0].value,'fisherman-'+name);
+ }
+ const [samson]=trainerRecords('sailor-samson','shining-pearl');
+ assert.deepEqual(samson.t.team.map(mon=>mon.name),['Shellos (West Sea)','Wingull','Shellos (East Sea)']);
+ assert.equal(samson.t.team[0].id,422);
+ assert.equal(samson.t.team[2].id,422);
+ assert.match(samson.t.team[2].sprite,/shellos-east\.png$/);
 });
 
 test('Kalos preserves story order, changing class titles and complete paired opponents',()=>{

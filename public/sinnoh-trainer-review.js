@@ -1067,6 +1067,8 @@ const excludedArchive=[
 ];
 
 const redundantReferences=[
+ ["platinum","99c37e36e5fe81f7"], // Volkner's party is part of the Fight Area Multi Battle with Flint.
+ ["brilliant-diamond shining-pearl","4b09adafbabfcd2e"], // Byron's rematch card records the current and launch-version Aggron levels.
  ["brilliant-diamond shining-pearl","41a210c3268514dd","f4551c4116ee4a7c","fc68350814213be5","8515a92fb839e025","fbd475d4214b22bd",
   "c7f161101751e7f8","c9e729eb758f42dd","cd0cd568b4caa25e","3c3f9db5a6a40eaa","f9fd388dd0b00773","abb25d1281acf382"],
  ["brilliant-diamond shining-pearl","766a87fef93b4268"], // The Lake Verity area table lists the Lv. 32 Grunt’s two Pokémon.
