@@ -1537,6 +1537,27 @@ test('Johto Gym battles show edition-specific requirements, floors, and complete
  assert.equal(trainerRecords('twins-amy-may','gold')[0].t.battleKind,'Gym Trainer Battle');
 });
 
+test('Kanto Dojo rematches show the published progression and retain the initial Gym battles',async()=>{
+ for(const game of ['heartgold','soulsilver','bundle-hgss']){
+  const [gym,dojo]=trainerRecords('janine',game);
+  assert.match(gym.battleLabel,/^First Battle.*Fuchsia Gym/);
+  assert.match(dojo.t.condition,/Route 22 entrance/);
+  assert.equal(dojo.t.encounterLocation,'Fighting Dojo, Saffron City');
+ }
+ const blue=await browseTrainer('blue','bundle-hgss');
+ const rematch=await chooseTrainerOption(blue,'Choose a battle',trainerMenu(blue,'Choose a battle').options[1].value);
+ assert.match(headline(rematch),/Requires the Earth Badge/);
+ assert.match(headline(rematch),/Show her a Pokémon with maximum friendship any time/);
+ assert.match(headline(rematch),/four Full Restores/);
+ const [gear]=pokegearMessage(origin,owner,{view:'gyms',leader:'Blue'}).embeds;
+ assert.match(gear.fields[0].value,/seven massages.*15:00 to 16:00/);
+ assert.match(gear.fields[1].value,/Sunday night/);
+ const sabrina=trainerRecords('sabrina','soulsilver').find(row=>row.callWindow);
+ assert.equal(sabrina.t.team[0].ability,'Synchronize');
+ assert.equal(sabrina.t.team.find(mon=>mon.name==='Jynx').ability,'Forewarn');
+ assert.ok(sabrina.t.team.find(mon=>mon.name==='Mr. Mime').moves.some(move=>move.name==='Skill Swap'));
+});
+
 test('Kanto Gym records keep their venue, format and trainer identity across the Johto releases',()=>{
  for(const game of ['gold','silver','crystal','heartgold','soulsilver']){
   const [parker,...duplicates]=trainerRecords('sailor-parker',game);

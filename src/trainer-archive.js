@@ -173,17 +173,20 @@ for(const id of [702,703,704,705])hgss[id]=['Rematch','Indigo Plateau','After ea
 
 const hgssGymBattles=new Map();
 for(const [first,rematch,name,gym,city,day,period,registration] of hgssGymRematches){
- hgssGymBattles.set(String(first),{kind:'First Battle',area:city==='seafoam-islands'?'Cinnabar Gym, Seafoam Islands':gym+' Gym',key:city,referenceArea:city,verified:true});
+ hgssGymBattles.set(String(first),{kind:'First Battle',area:city==='seafoam-islands'?'Cinnabar Gym, Seafoam Islands':gym+' Gym',
+  key:city,referenceArea:city,verified:true,storyOrder:1});
  const area='Fighting Dojo, Saffron City';
- const johto=rematch<=719?{
-  publishedSource:'https://bulbapedia.bulbagarden.net/wiki/'+name+'#Rematch',encounterLocation:area,
-  condition:hgssRematchUnlock+'\n**Get the number** · '+registration+'\nThe leader has three Full Restores.',
+ const article=name==='Blue'?'Blue_(game)#Rematch_2':name.replaceAll(' ','_')+'#Rematch';
+ const restores=name==='Blue'?'four':'three';
+ hgssGymBattles.set(String(rematch),{
+  kind:'Rematch',area,encounterLocation:area,key:'saffron-city',referenceArea:'saffron-city',verified:true,
+  publishedSource:'https://bulbapedia.bulbagarden.net/wiki/'+article,sources:hgssRematchSources,
+  callWindow:{day,period:hgssCallPeriod[period],hours:hgssCallHours[period]},
+  condition:hgssRematchUnlock+'\n**Get the number** · '+registration+'\nThe leader has '+restores+' Full Restores.',
   storyOrder:name==='Clair'?3:2,
   // Bulbapedia, Japanese Pokémon Wiki and Poképédia agree on Poliwrath's ability.
   ...(name==='Chuck'?{abilities:{5:'Water Absorb'}}:{}),
- }:{};
- hgssGymBattles.set(String(rematch),{kind:'Rematch',area,key:'saffron-city',referenceArea:'saffron-city',verified:true,
-  sources:hgssRematchSources,callWindow:{day,period:hgssCallPeriod[period],hours:hgssCallHours[period]},...johto});
+ });
 }
 export function archiveEncounterLabel(file,row,ordinal,count,game){
  const [,display,rawName,trainerClass,location,,party,id,battleType]=row;
@@ -202,16 +205,16 @@ export function archiveEncounterLabel(file,row,ordinal,count,game){
   return {kind:kind||genericKind,area,key,verified:true,alias,starter,condition,
    sources:[(japaneseKantoSources[game]??kantoTrainerInventory[file][0])+section+map+'.asm',...(citation?[citation]:[])]};
  }
+ const gym=file==='heartgold_soulsilver'?hgssGymBattles.get(id):null;
  const publishedVenue=kantoTrainerVenue(game,'archive:'+file+':'+id);
  if(publishedVenue){
   const role=archiveRole(file,row);
   const alias=publishedVenue.alias??(display.toLowerCase()==='lt. surge'?'Lt. Surge':null);
-  return {...publishedVenue,alias,role,kind:publishedVenue.kind??(role==='Gym Leader'?'Gym Battle':battleType==='double'?'Double Battle':'Battle')};
+  return {...gym,...publishedVenue,alias,role,kind:publishedVenue.kind??(role==='Gym Leader'?'Gym Battle':battleType==='double'?'Double Battle':'Battle')};
  }
  const sevii=file==='firered_leafgreen'?seviiTrainerReview(id):null;
  if(sevii)return sevii;
  const unova={201:['Facility Boss Battle','White Treehollow — Area 10'],202:['Facility Boss Battle','Black Tower — Area 10'],732:['Multi Battle with Emmet','Nimbasa City — Gear Station'],733:['Multi Battle with Ingo','Nimbasa City — Gear Station']};
- const gym=file==='heartgold_soulsilver'?hgssGymBattles.get(id):null;
  if(gym)return gym;
  const known=file==='heartgold_soulsilver'?hgss[id]:file==='black2_white2'?unova[id]:file==='emerald'&&String(id)==='804'?['Special Battle','Meteor Falls']:null;
  const johto=johtoTrainerReview(game,file+':'+id);
