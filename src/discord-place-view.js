@@ -24,6 +24,7 @@ const page=(section,description,{rows=[],fields=[],image,menuLabel=section}={})=
 function monDetails(p,emojiIds,game){
  const types=battlePokemonTypes(p,game);
  const moves=trainerMoves(p);
+ const moveList=entries=>entries.map(move=>'• '+label(move.name)+(move.type?' · '+typeTag(move.type,emojiIds):'')).join('\n');
  return [
   p.trainer?'**Trainer:** '+p.trainer:'',
   types.length?'**Type:** '+typeTags(types,emojiIds):'',
@@ -34,7 +35,8 @@ function monDetails(p,emojiIds,game){
   p.dvs?.length?'**DVs:** '+p.dvs.map((value,index)=>['Atk','Def','Spe','Special'][index]+' '+value).join(' · '):'',
   p.statExp?.length?'**Stat Exp.:** '+p.statExp.map((value,index)=>['HP','Atk','Def','Spe','Special'][index]+' '+value.toLocaleString('en-US')).join(' · '):'',
   p.teraType?'**Tera type:** '+typeTag(p.teraType,emojiIds):'',
-  moves.length?'**Moves**\n'+moves.map(m=>'• '+label(m.name)+(m.type?' · '+typeTag(m.type,emojiIds):'')).join('\n'):'**Moves:** Unrecorded'
+  moves.length?'**Moves**\n'+moveList(moves):'**Moves:** Unrecorded',
+  p.alternateMoves?.length?'**Alternate moves**\n'+moveList(p.alternateMoves):'',
  ].filter(Boolean).join('\n');
 }
 export function trainerTeamEmbeds(team,emojiIds,game){

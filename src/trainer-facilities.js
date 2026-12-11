@@ -2,12 +2,20 @@ import {facilityOpponents,facilityRosters,facilitySetData} from './trainer-facil
 import {titledTrainer} from './trainer-roles.js';
 import {internationalTowerDetails,trainerTowerCardOpponents} from './sevii-trainer-tower.js';
 import {hoennFrontierOpponents} from '../public/hoenn-frontier-brains.js';
+import {sinnohFrontierOpponents} from '../public/sinnoh-frontier-brains.js';
 
 const slug=value=>String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[’'.]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const evLabels=['HP','Atk','Def','Sp. Atk','Sp. Def','Spe'];
 const facilityIndex=new Map();
-const opponents=[...facilityOpponents,...trainerTowerCardOpponents,...hoennFrontierOpponents];
+const sinnohReviewedEditions=new Map(sinnohFrontierOpponents.map(([id,games])=>[id,games]));
+const importedOpponents=facilityOpponents.flatMap(row=>{
+ const reviewed=sinnohReviewedEditions.get(row[0]);
+ if(!reviewed)return [row];
+ const otherEditions=row[1].filter(game=>!reviewed.includes(game));
+ return otherEditions.length?[[row[0],otherEditions,...row.slice(2)]]:[];
+});
+const opponents=[...importedOpponents,...trainerTowerCardOpponents,...hoennFrontierOpponents,...sinnohFrontierOpponents];
 function entryFor(game){
  if(facilityIndex.has(game))return facilityIndex.get(game);
  const entry={names:new Set(),aliases:new Map(),rosters:0,battles:0};
@@ -21,7 +29,7 @@ function entryFor(game){
   entry.names.add(key);
   if(fixed)entry.battles++;
   else entry.rosters++;
-  const aliases=new Set([key,titleKey]);
+  const aliases=new Set([key,titleKey,...(options?.lookupAliases??[])]);
   if(fixed&&!options?.lookup&&(!tower||name.includes(' & ')))for(const member of name.split(' & '))aliases.add(slug(member));
   for(const alias of aliases){
    if(!entry.aliases.has(alias))entry.aliases.set(alias,[]);
@@ -49,9 +57,10 @@ export function facilityTrainerBattles(name,game){
   const base={key:options?.locationKey??slug(venue),v:{key:game,name:game},battleLabel,choiceLabel:battleLabel,verified:true};
   const opponent={name:display,role,source,encounterLocation:venue,roster:!fixed};
   if(cardTeam){
-   const {portrait,extraSources,battleAliases,variableLevels,rentalParty}=options??{};
+   const {portrait,extraSources,battleAliases,variableLevels,rentalParty,variableParty}=options??{};
    return [{...base,battle,...(battleAliases?{battleAliases}:{}),t:{...opponent,team:cardTeam,condition:extra,
-    ...(portrait?{portrait}:{}),...(extraSources?{extraSources}:{}),...(variableLevels?{variableLevels}:{}),...(rentalParty?{rentalParty}:{})}}];
+    ...(portrait?{portrait}:{}),...(extraSources?{extraSources}:{}),...(variableLevels?{variableLevels}:{}),
+    ...(rentalParty?{rentalParty}:{}),...(variableParty?{variableParty}:{})}}];
   }
   const sets=facilityRosters[roster];
   const condition=fixed?extra:[sets.length+' possible Pokémon sets',extra].filter(Boolean).join(' · ');

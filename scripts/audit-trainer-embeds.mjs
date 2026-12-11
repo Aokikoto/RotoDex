@@ -61,7 +61,7 @@ const areaKey=value=>nameKey(String(value??'')
 const venueKey=value=>areaKey(String(value??'').split(/\s+—\s+|, (?:B?\d+F|Deck|Survival Area|Pokémon Road|(?:first|second|third) room)\b/i)[0]);
 const partyKey=team=>JSON.stringify(team.map(([name,level])=>[nameKey(name),level]).sort());
 const moveKey=name=>nameKey(name).replace(/^faintattack$/,'feintattack').replace(/^vicegrip$/,'visegrip').replace(/^hijumpkick$/,'highjumpkick');
-const article=source=>/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net)\//.test(source??'');
+const article=source=>/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net|www\.pokewiki\.de)\//.test(source??'');
 const wikiByGame=Map.groupBy(inventory?.battles??[],row=>row[0]);
 const trainerSuggestions=new Map();
 function suggestedTrainerKeys(query){
@@ -83,13 +83,14 @@ function inspectBattle(row,game){
  if(t.team.some(mon=>!trainerMoves(mon).length))flags.push('missing moves');
  if(!t.variableLevels&&t.team.some(mon=>mon.level==null))flags.push('level absent or variable');
  if(t.team.some(mon=>!battlePokemonTypes(mon,game).length))flags.push('missing typing');
- if((!t.rentalParty&&!t.team.length)||t.team.length>6)flags.push('unsupported party size');
+ if((!t.rentalParty&&!t.variableParty&&!t.team.length)||t.team.length>6)flags.push('unsupported party size');
  const rendered=renderTrainerRecords([row],game,origin,1).embeds;
  if(rendered.length!==Math.min(t.team.length,6)+1)flags.push('party size differs in embed');
  for(const [i,mon] of t.team.slice(0,6).entries()){
   const card=rendered[i+1];
   if(!card.thumbnail?.url&&!flags.includes('missing Pokémon sprite'))flags.push('missing Pokémon sprite');
   if(trainerMoves(mon).length&&!card.description?.includes('**Moves**\n• '))flags.push('recorded moves absent from embed');
+  if(mon.alternateMoves?.length&&!card.description?.includes('**Alternate moves**\n• '))flags.push('alternate moves absent from embed');
  }
  const trainer=titledTrainer(t.name,t.role);
  const slot=mon=>[mon.name,mon.level,trainerMoves(mon).map(move=>move.name)];

@@ -105,7 +105,7 @@ export function trainerPickerResult(name,game,origin,filters){
  }
  const battles=trainerBattles(records);
  const stored=filters.trainerEncounterKey?battles.findIndex(group=>group.records.some(row=>
-  (row.encounterKey??row.battle)===filters.trainerEncounterKey)):-1;
+  (row.encounterKey??row.battle)===filters.trainerEncounterKey||row.battleAliases?.includes(filters.trainerEncounterKey))):-1;
  const battle=stored>=0?stored+1:Math.max(1,Math.min(battles.length,filters.trainerBattle??1));
  const encounter=battles[battle-1];
  const seasons=trainerSeasons.filter(value=>encounter.records.some(row=>row.season===value))

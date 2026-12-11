@@ -1067,6 +1067,11 @@ const excludedArchive=[
 ];
 
 const redundantReferences=[
+ ["diamond pearl","b4150585f7fd3ad5","a4f98aa33a9625dc"], // Palmer's Battle Park entries repeat the Battle Tower challenges.
+ ["platinum","1bfbf0d39ae48f1d","ed10bf3ef66b1581"], // Palmer's Silver and Gold rematches at the Battle Tower.
+ // Palmer's remakes use the reviewed Singles and Barry/Palmer Doubles lineups.
+ ["brilliant-diamond shining-pearl","e1e34c970f644133","90526fec6460ce2d","a48891bd21845678","b9b86dc199347455",
+  "c52cb5d668bafab2","870a2c4f886f2f64","cd04626f259a8ba6","75d97a25ad02eaf5"],
  ["platinum","99c37e36e5fe81f7"], // Volkner's party is part of the Fight Area Multi Battle with Flint.
  ["brilliant-diamond shining-pearl","4b09adafbabfcd2e"], // Byron's rematch card records the current and launch-version Aggron levels.
  // The reviewed Route 220, 221 and 230 lineups replace these malformed "Swimmer?" labels.

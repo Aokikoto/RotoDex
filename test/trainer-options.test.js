@@ -349,6 +349,79 @@ test('Emerald Frontier Brains expose both Symbol challenges and their published 
  assert.deepEqual(trainerRecords('brandon','emerald'),[]);
 });
 
+test('Sinnoh gives Palmer exactly two original Battle Tower challenges per edition',()=>{
+ for(const game of ['diamond','pearl','platinum']){
+  const records=trainerRecords('palmer',game);
+  assert.equal(records.length,2);
+  assert.ok(records.every(row=>row.key==='sinnoh-battle-tower'&&row.t.role==='Tower Tycoon'));
+  assert.deepEqual(records.map(row=>row.t.team.map(mon=>mon.name)),[
+   ['Milotic','Rhyperior','Dragonite'],['Regigigas','Heatran','Cresselia'],
+  ]);
+  assert.ok(records.every(row=>row.t.team.every(mon=>mon.level===50&&mon.nature&&mon.effortValues.length&&mon.moves.length===4)));
+  assert.match(records[0].t.condition,/21st consecutive Single Battle.*20 BP/);
+  assert.match(records[1].t.condition,/49th consecutive Single Battle.*20 BP/);
+  assert.equal(records[0].t.team[0].heldItem,game==='platinum'?'Shell Bell':'Salac Berry');
+ }
+ assert.equal(selectedTrainerRecords('palmer','diamond','reference:b4150585f7fd3ad5')[0].key,'sinnoh-battle-tower');
+ assert.equal(trainerRecords('palmer','heartgold')[0].t.team[0].heldItem,'shell-bell');
+});
+
+test('Platinum exposes Thorton and Argenta with their actual variable parties and streaks',async()=>{
+ for(const [name,facility,streaks] of [['thorton','Battle Factory',[21,49]],['argenta','Battle Hall',[50,170]]]){
+  const records=trainerRecords(name,'platinum');
+  assert.deepEqual(records.map(row=>row.choiceLabel),['Silver','Gold'].map(rank=>`${rank} Print challenge — ${facility}`));
+  for(const [index,row] of records.entries()){
+   assert.ok(row.t.condition.startsWith(String(streaks[index])));
+   assert.match(row.t.condition,/Published Pokémon sets/);
+   assert.ok(row.t.variableParty);
+   assert.deepEqual(row.t.team,[]);
+  }
+  assert.equal(trainerRecords(name,'diamond').length,0);
+ }
+ const [silver,gold]=trainerRecords('thorton','platinum');
+ assert.match(silver.t.condition,/12 IVs.+use the Gold pool.+Open Level/);
+ assert.match(gold.t.condition,/31 IVs.+use the Silver pool.+Level 50/);
+ const argenta=await browseTrainer('argenta');
+ const goldChoice=trainerMenu(argenta,'Choose a battle').options[1];
+ const next=await chooseTrainerOption(argenta,'Choose a battle',goldChoice.value);
+ assert.match(headline(next),/170th consecutive Single Battle.+500 or higher/);
+ assert.equal(trainerMenu(next,'Choose your starter'),undefined);
+});
+
+test('Platinum keeps Darach’s two move sets on one team card per Print challenge',async()=>{
+ const castle=trainerRecords('darach','platinum');
+ assert.deepEqual(castle.map(row=>row.choiceLabel),['Silver','Gold'].map(rank=>`${rank} Print challenge — Battle Castle`));
+ assert.ok(castle.every(row=>!row.t.roster&&row.t.team.length===3&&row.t.team.every(mon=>mon.alternateMoves.length===4)));
+ assert.deepEqual(castle[0].t.team[0].alternateMoves.map(move=>move.name),['Fire Fang','Thunder Fang','Reversal','Endure']);
+ assert.equal(selectedTrainerRecords('darach','platinum','pool:4af271fcee46ebfe')[0].battle,castle[0].battle);
+ const payload=await browseTrainer('darach');
+ assert.equal(trainerMenu(payload,'Choose a battle').options.length,2);
+ const card=JSON.stringify(payload.components);
+ assert.match(card,/Alternate moves.+Thunder Fang/);
+ assert.match(card,/Castle Valet Darach/);
+ const arcade=trainerRecords('dahlia','platinum');
+ assert.ok(arcade.every(row=>row.t.team.every(mon=>mon.heldItem===null&&mon.nature)));
+});
+
+test('Remake Palmer lists both version-dependent Doubles teams under either opponent',()=>{
+ for(const game of ['brilliant-diamond','shining-pearl']){
+  const palmer=trainerRecords('palmer',game);
+  assert.equal(palmer.length,10);
+  assert.deepEqual(palmer.slice(0,2).map(row=>row.choiceLabel),['21st Singles Battle — Battle Tower','49th Singles Battle — Battle Tower']);
+  const doubles=palmer.filter(row=>row.t.name==='Barry & Palmer');
+  assert.equal(doubles.length,5);
+  assert.equal(doubles.filter(row=>row.t.condition.includes('versions 1.0.0 through 1.1.0')).length,2);
+  assert.equal(doubles.filter(row=>row.t.condition.includes('both documented patch groups')).length,1);
+  assert.ok(doubles.every(row=>row.t.team.map(mon=>mon.trainer).join('|')===
+   'Pokémon Trainer Barry|Pokémon Trainer Barry|Tower Tycoon Palmer|Tower Tycoon Palmer'));
+  assert.deepEqual(trainerRecords('barry',game).filter(row=>row.t.name==='Barry & Palmer'),doubles);
+  const original=doubles.find(row=>row.choiceLabel.includes('Team 2 (v1.0.0'));
+  assert.equal(original.t.team[0].heldItem,'Expert Belt');
+  assert.ok(original.t.team[0].moves.some(move=>move.name==='Megahorn'));
+  assert.equal(selectedTrainerRecords('palmer',game,'reference:cd04626f259a8ba6')[0].t.team[0].heldItem,'Choice Scarf');
+ }
+});
+
 test('Ruby and Sapphire rival lookups combine old aliases and group the playable battles',async()=>{
  const suggest=name=>choices([],'name',name).filter(option=>['brendan','may','wally'].includes(option.value)||/^3 /.test(option.name));
  for(const name of ['brendan','may','wally']){
