@@ -827,12 +827,18 @@ test('FRLG Blue exposes nine distinct fights in order, each with all three start
    assert.deepEqual(route.map(row=>row.key),locations);
    assert.deepEqual(route.map(row=>row.t.team.at(-1).name),[first,first,first,middle,middle,last,last,last,last]);
    assert.deepEqual(route.map(row=>row.t.reward),[80,144,288,720,900,1440,1908,6300,7500]);
+   assert.ok(route.every(row=>row.t.source.startsWith('https://bulbapedia.bulbagarden.net/wiki/Blue_(game)/FireRed_and_LeafGreen#')));
+   assert.match(route[0].t.condition,/whether you win or lose/);
+   assert.match(route[1].t.condition,/Oak’s Parcel.*until you battle Blue in Cerulean City/);
+   assert.match(route[2].t.condition,/before Nugget Bridge.*Fame Checker/);
+   assert.equal(route[2].t.team.find(mon=>mon.name==='Rattata').ability,'Guts');
+   assert.match(route[4].t.condition,/2F.*Lavender Town/);
   }
  }
  let card=await chooseTrainerOption(await browseTrainer('blue'),'Choose a game','bundle-frlg');
  const options=trainerMenu(card,'Choose a battle').options;
  assert.deepEqual(options.map(o=>o.label),[
-  'First Battle — Professor Oak’s Laboratory','Optional Early Battle — Kanto Route 22','Nugget Bridge Battle — Cerulean City',
+  'First Battle — Professor Oak’s Laboratory','Optional Early Battle — Kanto Route 22','North Exit Battle — Cerulean City',
   'Rival Battle — S.S. Anne, 2F','Rival Battle — Pokémon Tower, 2F','Rival Battle — Silph Co., 7F',
   'Mandatory Battle (after the Earth Badge) — Kanto Route 22','Champion Battle — Indigo Plateau',
   'Champion Rematch (after completing Celio’s Network Machine on the Sevii Islands) — Indigo Plateau',
