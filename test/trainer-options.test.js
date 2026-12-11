@@ -173,7 +173,7 @@ test('Kanto Pokégear opponents have three ordered rematches with the published 
  for(const [name,route,day,period] of [
   ['fisherman-kyle',12,'Wednesday','daytime'],['fisherman-kyler',12,'Thursday','daytime'],
   ['camper-tanner',13,'Monday','night'],['school-kid-billy',15,'Friday','night'],['biker-reese',17,'Sunday','night'],
-  ['biker-aiden',17,'Monday','morning'],['biker-ernest',17,'Sunday','daytime'],
+  ['biker-aiden',17,'Monday','morning'],['biker-ernest-route-17',17,'Sunday','daytime'],
  ]){
   const card=await browseTrainer(name);
   const result=await chooseTrainerOption(card,'Choose a game','bundle-hgss');
@@ -1479,6 +1479,49 @@ test('Kanto route identities keep Heidi’s HGSS fight on Route 9 and retain Tre
  assert.equal(trainerRecords('fisherman-andrew-kanto','bundle-lgpe').length,1);
  assert.equal(trainerRecords('fisherman-andrew-kanto','bundle-dp').length,0);
  assert.equal(trainerRecords('fisherman-andrew-kanto','bundle-bw').length,0);
+});
+
+test('FireRed and LeafGreen Routes 13–15 keep the published rematches and Double Battles',()=>{
+ const ron=trainerBattles(trainerRecords('crush-kin-ron-mya','bundle-frlg'));
+ assert.deepEqual(ron.map(fight=>fight.label),[
+  'First Double Battle — Kanto Route 15',
+  'First Double Battle Rematch (after reaching Fuchsia City) — Kanto Route 15',
+  'Second Double Battle Rematch (after becoming Champion) — Kanto Route 15',
+  'Third Double Battle Rematch (after delivering the Sapphire to Celio) — Kanto Route 15',
+ ]);
+ assert.deepEqual(ron.map(({records:[row]})=>row.t.reward),[1392,1584,2448,2688]);
+ for(const {records:[row]} of ron){
+  assert.deepEqual(row.editions,['firered','leafgreen']);
+  assert.deepEqual(row.t.team.map(mon=>[mon.name,mon.heldItem]),[['Hitmonchan','Black Belt'],['Hitmonlee','Black Belt']]);
+ }
+ const [twins,...copies]=trainerRecords('twins-kiri-jan','bundle-frlg');
+ assert.equal(copies.length,0);
+ assert.equal(twins.battleLabel,'Double Battle — Kanto Route 14');
+ assert.deepEqual(twins.t.team.map(mon=>mon.name),['Charmander','Squirtle']);
+ for(const game of ['firered','leafgreen']){
+  assert.equal(trainerRecords('beauty-sheila',game)[0].t.reward,2088);
+  const susie=trainerRecords('picnicker-susie',game);
+  assert.deepEqual(susie[3].t.team.map(mon=>mon.level),[52,52,52,52,52]);
+  const robert=trainerRecords('bird-keeper-robert',game);
+  assert.deepEqual(robert[0].t.team[3].moves.map(move=>move.name),['Growl','Leer','Fury Attack','Pursuit']);
+  assert.deepEqual(trainerRecords('bird-keeper-chester',game)[1].t.team.map(mon=>mon.name),['Dodrio','Dodrio','Doduo']);
+ }
+});
+
+test('Kanto coastal lookups preserve remake classes and distinguish the two Ernests and Perrys',()=>{
+ assert.equal(trainerRecords('biker-ernest','bundle-lgpe')[0].t.role,'Punk Guy');
+ assert.equal(trainerRecords('biker-ernest','bundle-hgss').length,0);
+ assert.equal(trainerRecords('biker-ernest-route-17','bundle-hgss').length,4);
+ assert.equal(trainerRecords('biker-ernest-route-17','bundle-frlg').length,0);
+ assert.equal(trainerRecords('bird-keeper-beck','bundle-lgpe')[0].t.role,'Camper');
+ assert.equal(trainerRecords('bird-keeper-perry','bundle-lgpe')[0].t.role,'Camper');
+ assert.equal(trainerRecords('bird-keeper-perry','bundle-gsc').length,0);
+ const [perry,...copies]=trainerRecords('bird-keeper-perry-johto-games','bundle-gsc');
+ assert.equal(copies.length,0);
+ assert.deepEqual(perry.editions,['gold','silver','crystal']);
+ assert.deepEqual(perry.t.team.map(mon=>[mon.name,mon.level]),[['Farfetch’d',34]]);
+ assert.equal(trainerRecords('picnicker-becky-kanto','bundle-frlg').length,4);
+ assert.equal(trainerRecords('picnicker-becky-kanto','bundle-oras').length,0);
 });
 
 test('Kanto League cards distinguish the initial teams, postgame unlocks, and regional forms',()=>{

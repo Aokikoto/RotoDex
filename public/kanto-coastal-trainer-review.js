@@ -1,6 +1,7 @@
 // The class, route and party in the area tables identify these Pokéarth rows.
 // Canonical lookups keep the existing battle IDs and the more detailed archived teams.
 const goldReferences=[
+ [13,'bird-keeper-perry-johto-games','74658f17cfe4ccfb','3c302b640af076f7'],
  [17,'biker-riley','5465b461c68d0f4b','f8cdcc4ee3f171df'],
  [19,'swimmer-dawn','199874880d3636be','af5b7934d360c139'],
  [19,'swimmer-harold','556020f578a01a1b','6a0f17ee2825cdad'],
@@ -37,6 +38,7 @@ const heartgoldReferences=[
  [12,'fisherman-kyler','b436b377985dac2a','aa09ba7907694e5d','252ab72d54c39f5d','7f1f4982b6596642'],
  [12,'fisherman-martin','e30401d67de0aa12'],
  [13,'camper-clark','b93252d51115688c'],
+ [13,'bird-keeper-perry-johto-games','e04177e2aa7695ec'],
  [13,'camper-tanner','1b05905e46f9855a','553867ce2c0c229f','b9accdf5b0236c73','f8434eef4b5a2de4'],
  [13,'picnicker-ginger','0236dfee18f88191'],
  [13,'picnicker-piper','f626b164f7346ab9'],
@@ -52,7 +54,7 @@ const heartgoldReferences=[
  [15,'school-kid-kipp','407baa33547e7322'],
  [17,'biker-aiden','102ccbef4edf720e','64de4f90596b4aa9','9819883efd9d712b','9984ad61f5c508cc'],
  [17,'biker-dale','77c554f924aa54da'],
- [17,'biker-ernest','1c61d1429a7371de','bbffa4fddb0d1f9d','d5e71b0df91f87aa','f026c87a78c14284'],
+ [17,'biker-ernest-route-17','1c61d1429a7371de','bbffa4fddb0d1f9d','d5e71b0df91f87aa','f026c87a78c14284'],
  [17,'biker-jacob','edb95e3b79470dbb'],
  [17,'biker-reese','0f10f7274a737aa1','340d5d4709025116','504a2dc23dea939a','ed960878a6598210'],
  [19,'swimmer-harold','62f4a3751015c0b6'],
@@ -102,20 +104,20 @@ const publishedPhoneMoves={
  561:{0:['Faint Attack','Rock Tomb','Rock Slide','Slam']},
  642:{0:['Trick Room','Psychic','Substitute','Safeguard']},
 };
-for(const [route,day,period,ids] of [
+for(const [route,day,period,ids,lookup] of [
  [12,'Wednesday','daytime',[59,661,662,663]], // Kyle
  [12,'Thursday','daytime',[558,664,665,666]], // Kyler
  [13,'Monday','night',[561,658,659,660]], // Tanner
  [15,'Friday','night',[331,640,641,642]], // Billy
  [17,'Sunday','night',[313,628,629,630]], // Reese
  [17,'Monday','morning',[574,631,632,633]], // Aiden
- [17,'Sunday','daytime',[579,634,635,636]], // Ernest
+ [17,'Sunday','daytime',[579,634,635,636],'biker-ernest-route-17'],
 ]){
  const sources=[areaSource(route),serebii+'rematch-'+day.toLowerCase()+'.shtml'];
  for(const game of ['heartgold','soulsilver'])for(const [index,id] of ids.entries()){
   const moves=publishedPhoneMoves[id];
   coastalBattles.set(game+'|archive:heartgold_soulsilver:'+id,{
-   ...routeVenue(route),kind:phoneStages[index],order:index+1,moves,
+   ...routeVenue(route),kind:phoneStages[index],order:index+1,moves,lookup,
    sources:moves?[...sources,'https://www.serebii.net/pokearth/kanto/4th/route'+route+'.shtml']:sources,
    ...(index?{callWindow:{day,period,hours:callHours[period]},
     condition:'Requires seven Badges and clearing the Goldenrod Radio Tower. Call from outside this route.'}:{}),
@@ -127,12 +129,15 @@ const westernAlex={...routeVenue(13),alias:'Pokéfan Alex',kind:'Western Version
  sharedBattle:'pokefan-alex-western',condition:'Western-language versions.'};
 const cameron={...routeVenue(20),alias:'Swimmer Cameron',sharedBattle:'swimmer-cameron',
  sources:[areaSource(20),'https://www.pokewiki.de/Route_20_(Kanto)']};
+const noriaki={...routeVenue(13),lookup:'bird-keeper-perry-johto-games',sharedBattle:'bird-keeper-perry-johto-games'};
+for(const game of ['heartgold','soulsilver'])coastalBattles.set(game+'|archive:heartgold_soulsilver:420',noriaki);
 const sharedGoldSilverCrystal=[
  [17,'Biker 7','Biker Riley'],[19,'SwimmerF 12','Swimmer Dawn'],[19,'SwimmerM 1','Swimmer Harold'],
  [19,'SwimmerM 14','Swimmer Jerome'],[19,'SwimmerM 15','Swimmer Tucker'],[20,'SwimmerF 15','Swimmer Lori'],
  [20,'SwimmerF 14','Swimmer Nicole'],[21,'SwimmerF 17','Swimmer Nikki'],[21,'SwimmerM 18','Swimmer Seth'],
 ];
 for(const [game,file] of [['gold','gold_silver'],['silver','gold_silver'],['crystal','crystal']]){
+ coastalBattles.set(game+'|archive:'+file+':Bird Keeper 15',noriaki);
  coastalBattles.set(game+'|archive:'+file+':PokefanM 12',westernAlex);
  coastalBattles.set(game+'|archive:'+file+':SwimmerM 17',cameron);
  for(const [route,id,alias] of sharedGoldSilverCrystal){

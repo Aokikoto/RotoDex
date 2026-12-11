@@ -25,11 +25,15 @@ const hoennHeidi=wiki+'Hoenn_Route_111#Trainers';
 const hoennAndrew=wiki+'Hoenn_Route_103#Trainers';
 const sinnohAndrew=wiki+'Sinnoh_Route_205#Trainers';
 const unovaAndrew=wiki+'Unova_Route_4#Trainers';
+const route17Ernest=wiki+'Kanto_Route_17#Generation_IV_2';
+const hoennBecky=wiki+'Hoenn_Route_111#Trainers';
 const nuggetGuide=wiki+'Walkthrough:Pok%C3%A9mon_FireRed_and_LeafGreen/Part_5#Nugget_Bridge';
 const harden=['Harden'];
 const beedrillMoves=['Fury Attack','Focus Energy'];
 const raticateBefore20=['Tackle','Tail Whip','Quick Attack','Hyper Fang'];
 const raticateAfter20=['Tail Whip','Quick Attack','Hyper Fang','Scary Face'];
+
+const fearowWithGrowl=['Growl','Leer','Fury Attack','Pursuit'];
 
 const initial={kind:'First Battle',order:1};
 const firstRematch={kind:'First Rematch',order:2,condition:'After getting the Vs. Seeker • Defeat the opening team, then use the Vs. Seeker near this Trainer.'};
@@ -46,6 +50,9 @@ const firstFuchsia={...fuchsiaRematch,kind:'First Rematch'};
 const secondSapphire={...thirdSapphire,kind:'Second Rematch',order:3};
 const firstDoubleFuchsia={...doubleFuchsia,kind:'First Double Battle Rematch'};
 const doubleSapphire={...secondSapphire,kind:'Second Double Battle Rematch'};
+const championRematch={...secondChampion,kind:'Vs. Seeker Rematch',order:2};
+const secondDoubleChampion={...secondChampion,kind:'Second Double Battle Rematch'};
+const thirdDoubleSapphire={...thirdSapphire,kind:'Third Double Battle Rematch'};
 const northTunnel='Northern segment, on the Route 9 side of Rock Tunnel.';
 const southTunnel='Southern segment, on the Lavender Town side of Rock Tunnel.';
 const powerPlantShore='Use Surf to reach the shore southwest of the Power Plant.';
@@ -191,6 +198,67 @@ const routes=[
    [707,'8ab0191431f62cd7',['Poison Point','Poison Point'],doubleSapphire,{lookup:'gia-jes',condition:northSnorlax}],
    [654,null,['Soundproof','Soundproof'],fuchsiaRematch,{condition:southSnorlax}],
  ]],
+ ['kanto-route-13','Kanto Route 13','Kanto_Route_13#Generation_III_2',
+  'Route_13_(Kanto)#Troisième_génération_2','１３号道路（关都）#训练家','route13.shtml',[
+   [466,null,['Swift Swim','Water Absorb','Swift Swim']],
+   [300,null,['Keen Eye','Keen Eye']],
+   [467,'64b73f7e451ee58f',['Keen Eye','Pickup','Run Away','Static','Pickup'],initial],
+   [268,null,['Run Away','Static','Run Away']],
+   [269,'de90e125ce7665e3',['Cute Charm','Pickup'],initial,{reward:2088,sources:[prizeMoney]}],
+   [468,null,['Water Absorb','Water Absorb']],
+   [469,'898467eeb617b4f2',['Keen Eye','Pickup','Keen Eye','Keen Eye']],
+   [302,null,['Keen Eye','Keen Eye','Keen Eye','Keen Eye'],initial,{moves:{3:fearowWithGrowl},sources:[fearowLearnset]}],
+   [301,null,['Keen Eye','Keen Eye','Keen Eye','Keen Eye','Keen Eye']],
+   [195,null,['Levitate','Levitate','Levitate']],
+   [658,'c3720bcfae976afa',['Keen Eye','Pickup','Run Away','Static','Pickup'],firstFuchsia,{moves:{2:raticateAfter20},sources:[raticateLearnset]}],
+   [659,'92430e505b766de9',['Keen Eye','Limber','Run Away','Static','Limber'],secondChampion],
+   [660,'22b91bf1549f222a',['Keen Eye','Limber','Run Away','Static','Limber'],thirdSapphire],
+   [655,'439020c3cf964afd',['Cute Charm','Limber'],championRematch],
+   [656,null,['Keen Eye','Keen Eye','Keen Eye','Keen Eye'],firstFuchsia,{moves:{2:fearowWithGrowl,3:fearowWithGrowl},sources:[fearowLearnset]}],
+   [657,null,['Keen Eye','Keen Eye','Keen Eye','Keen Eye'],secondChampion],
+ ]],
+ ['kanto-route-14','Kanto Route 14','Kanto_Route_14#Generation_III_2',
+  'Route_14_(Kanto)#Troisième_génération_2','１４号道路（关都）#训练家','route14.shtml',[
+   [313,null,['Keen Eye','Run Away','Keen Eye']],
+   [314,null,['Keen Eye','Keen Eye','Keen Eye','Keen Eye'],null,{moves:{3:fearowWithGrowl},sources:[fearowLearnset]}],
+   [316,null,['Keen Eye','Run Away','Keen Eye'],initial,{moves:{2:fearowWithGrowl},sources:[fearowLearnset]}],
+   [315,null,['Keen Eye','Keen Eye'],null,{moves:{1:fearowWithGrowl},sources:[fearowLearnset]}],
+   [303,null,['Keen Eye']],
+   [304,null,['Keen Eye','Keen Eye'],initial,{moves:{1:fearowWithGrowl},sources:[fearowLearnset]}],
+   [487,'7071a65f638a1539',['Blaze','Torrent']],
+   [209,null,['Levitate','Stench']],
+   [196,null,['Levitate','Stench']],
+   [208,null,['Stench','Stench','Levitate']],
+   [207,null,['Levitate','Levitate','Stench','Levitate'],initial],
+   [664,null,['Keen Eye','Run Away','Keen Eye'],firstFuchsia,{moves:{0:fearowWithGrowl,2:fearowWithGrowl},sources:[fearowLearnset]}],
+   [665,null,['Keen Eye','Run Away','Keen Eye'],secondChampion],
+   [662,null,['Keen Eye','Keen Eye'],firstFuchsia],
+   [663,null,['Keen Eye','Keen Eye'],secondChampion],
+   [661,null,['Levitate','Levitate','Stench','Levitate'],championRematch],
+ ]],
+ ['kanto-route-15','Kanto Route 15','Kanto_Route_15#Generation_III_2',
+  'Route_15_(Kanto)#Troisième_génération_2','１５号道路（关都）/训练家（火红/叶绿）','route15.shtml',[
+   [480,'44e384d266a20039',['Static','Static'],initial,{lookup:'picnicker-becky-kanto',sources:[hoennBecky]}],
+   [488,null,['Keen Eye','Limber'],firstDouble],
+   [481,null,['Cute Charm']],
+   [197,null,['Levitate','Levitate','Levitate','Levitate','Stench'],null,{lookup:'biker-ernest',sharedBattle:'biker-ernest',sources:[route17Ernest]}],
+   [198,null,['Levitate','Stench','Levitate']],
+   [273,null,['Keen Eye','Cute Charm'],initial],
+   [274,null,['Overgrow','Overgrow'],null,{lookup:'beauty-olivia-kanto',sharedBattle:'beauty-olivia-kanto'}],
+   [479,'749615d9a124f6c3',['Chlorophyll','Chlorophyll','Chlorophyll']],
+   [306,null,['Run Away','Run Away','Run Away'],initial],
+   [305,null,['Keen Eye','Keen Eye','Run Away','Keen Eye']],
+   [478,'abc6e642f7ec139b',['Chlorophyll','Chlorophyll','Chlorophyll']],
+   [666,null,['Keen Eye','Cute Charm'],championRematch],
+   [667,null,['Run Away','Run Away','Run Away'],firstFuchsia],
+   [668,null,['Run Away','Run Away','Run Away'],secondChampion],
+   [669,'e3f50ed4d2d2832a',['Static','Static'],firstFuchsia,{lookup:'picnicker-becky-kanto',sources:[hoennBecky]}],
+   [670,'40d1331ab55c0b78',['Static','Static'],secondChampion,{lookup:'picnicker-becky-kanto',sources:[hoennBecky]}],
+   [671,'8395832535685934',['Static','Static'],thirdSapphire,{lookup:'picnicker-becky-kanto',sources:[hoennBecky]}],
+   [672,null,['Keen Eye','Limber'],firstDoubleFuchsia],
+   [673,null,['Keen Eye','Limber'],secondDoubleChampion],
+   [674,null,['Keen Eye','Limber'],thirdDoubleSapphire],
+ ]],
  ['kanto-route-24','Kanto Route 24','Kanto_Route_24#Generation_III_2',
   'Route_24_(Kanto)#Troisième_génération_2','２４号道路（关都）#訓練家','route24.shtml',[
    [110,'df5266acf9373150',['Shield Dust','Shield Dust','Shed Skin','Shed Skin'],null,{moves:{2:harden,3:harden},sources:[metapodLearnset,kakunaLearnset]}],
@@ -250,6 +318,9 @@ const letsGoRouteIdentities=new Map([
  ['reference:dacf9cc1e7d906bc',{lookup:'camper-drew-route-9',sources:[wiki+'Kanto_Route_9#Generation_VII_2',hoennDrew,sinnohDrew]}],
  ['reference:c5d9fdbc205e54ec',{lookup:'hiker-trent',sources:[wiki+'Kanto_Route_10#Generation_VII_2']}],
  ['reference:955e9404dfa3e5c7',{lookup:'fisherman-andrew-kanto',sources:[wiki+'Kanto_Route_12#Generation_VII_2',hoennAndrew,sinnohAndrew,unovaAndrew]}],
+ ['reference:0778f068d61a64a4',{lookup:'bird-keeper-perry',sources:[wiki+'Kanto_Route_13#Generation_VII_2']}],
+ ['reference:216956402f16962b',{lookup:'bird-keeper-beck',sources:[wiki+'Kanto_Route_14#Generation_VII_2']}],
+ ['reference:b4bd7f53f5c0221e',{lookup:'biker-ernest',sources:[wiki+'Kanto_Route_15#Generation_VII_2',route17Ernest]}],
  ['reference:81eb214f7958aff6',{lookup:'picnicker-alicia-lgpe',sources:[wiki+'Kanto_Route_9#Generation_VII_2']}],
  ['reference:48e8aade12b5e292',{lookup:'picnicker-caitlin-lgpe',sources:[wiki+'Kanto_Route_9#Generation_VII_2']}],
 ]);
