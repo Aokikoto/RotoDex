@@ -1063,6 +1063,7 @@ const excludedBattles=[
  ["black-2","black2_white2:812"],
  ["black-2 white-2","black2_white2:616","black2_white2:617","black2_white2:618","black2_white2:619","black2_white2:620","black2_white2:772","black2_white2:773","black2_white2:774","black2_white2:775","black2_white2:776","black2_white2:777","black2_white2:778","black2_white2:779","black2_white2:780","black2_white2:781"],
  ["white","black_white:133"],
+ ["white-2","black2_white2:343"],
 ];
 
 const review=new Map();
@@ -1502,6 +1503,25 @@ for(const [editions,id,alias,kind,condition,order] of [
  const record={key,area,alias,kind,condition,order,encounterLocation:area,referenceArea:key,verified:true,
   sources:['https://bulbapedia.bulbagarden.net/wiki/Castelia_City#Game_Freak']};
  for(const game of editions.split(' '))review.set(game+'|'+id,record);
+}
+
+const frigateKey='plasma-frigate';
+const frigateRoom='Plasma Frigate, Route 21, B1F (bow entrance), bottom left room';
+review.set('black-2|black2_white2:343',{
+ key:frigateKey,area:frigateRoom,kind:'Grunt Battle',condition:'Enter the docked ship from Route 21 after passing through Seaside Cave. This Grunt is in the bottom left room of the bow basement.',
+ encounterLocation:frigateRoom,referenceArea:frigateKey,verified:true,reward:1840,
+ publishedSource:'https://bulbapedia.bulbagarden.net/wiki/Plasma_Frigate#B1FB2_(bow_entrance)',
+ sources:['https://wiki.52poke.com/wiki/等离子驱逐舰','https://www.pokepedia.fr/Fr%C3%A9gate_Plasma#Pokémon_Noir_2'],
+});
+for(const game of ['black-2','white-2']){
+ const encounter=game+'|black2_white2:357';
+ const nishino=review.get(encounter);
+ review.set(encounter,{
+  ...nishino,reward:1280,moves:[['Double Slap','Growl','Encore','Follow Me']],
+  publishedSource:nishino.sources[0],
+  sources:[...nishino.sources,'https://www.serebii.net/pokearth/unova/casteliacity.shtml',
+   'https://bulbapedia.bulbagarden.net/wiki/Nishino'],
+ });
 }
 
 export const unovaTrainerReview=(game,id)=>review.get(game+'|'+id);

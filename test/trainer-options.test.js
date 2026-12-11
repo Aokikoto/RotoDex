@@ -2321,7 +2321,36 @@ test('Wayward Cave shows the full Platinum Wayne party under one battle',()=>{
  assert.ok(records[0].t.team.every(mon=>mon.moves.length===4));
 });
 
+test('Unova shows the Black 2 bow-room grunt and Nishino’s complete Clefairy set by mode',()=>{
+ const bow=trainerRecords('team-plasma-grunt','black-2').find(row=>row.battle==='archive:black2_white2:343');
+ assert.equal(bow.key,'plasma-frigate');
+ assert.equal(bow.t.role,'Team Plasma Grunt');
+ assert.match(bow.battleLabel,/Route 21, B1F \(bow entrance\), bottom left room/);
+ assert.deepEqual(bow.t.team.map(mon=>[mon.name,mon.level,mon.ability]),[['Scraggy',46,'Moxie'],['Liepard',46,'Limber']]);
+ assert.equal(bow.t.reward,1840);
+ assert.equal(trainerRecords('team-plasma-grunt','white-2').some(row=>row.battle===bow.battle),false);
+ const bowModes=unovaTrainerModes([bow],'team-plasma-grunt');
+ assert.deepEqual(bowModes.modes.map(mode=>mode.value),['regular','challenge','easy']);
+ assert.deepEqual(bowModes.records.map(row=>[row.mode,row.t.team[0].level,row.t.reward]),[
+  ['regular',46,1840],['easy',42,1680],['challenge',50,2000],
+ ]);
+ for(const game of ['black-2','white-2']){
+  const [nishino]=trainerRecords('nishino',game);
+  const {records}=unovaTrainerModes([nishino],'nishino');
+  assert.deepEqual(records.map(row=>[row.mode,row.t.team[0].level,row.t.reward]),[
+   ['regular',16,1280],['easy',14,1120],['challenge',18,1440],
+  ]);
+  assert.ok(records.every(row=>row.t.team[0].moves.some(move=>move.name==='Follow Me')));
+  assert.ok(records.every(row=>row.t.team[0].heldItem==='Leftovers'));
+ }
+});
+
 test('Unova keeps story rematches in order, combines both opponents and displays trade scaling by mode',()=>{
+ for(const game of ['black','white']){
+  const gate=trainerRecords('bianca',game).filter(row=>row.key==='castelia-gate');
+  assert.equal(gate.length,3);
+  assert.ok(gate.every(row=>row.t.encounterLocation==='Castelia Gate on Route 4'));
+ }
  const city=' — Driftveil City, west of the market';
  for(const [game,labels] of [
   ['black',['Rotation Battle'+city]],['white',['Triple Battle'+city]],

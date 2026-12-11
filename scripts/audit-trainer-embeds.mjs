@@ -291,7 +291,7 @@ const editions=games.map(game=>{
   }
   if(['black','white','black-2','white-2'].includes(game)){
    if(trainer==='Team Plasma N'||trainer==='Team Plasma Ghetsis')trainer=trainer.slice('Team Plasma '.length);
-   if(locationId==='casteliacity'&&trainer==='PKMN Trainer Bianca')location='Castelia Gate';
+   if(locationId==='casteliacity'&&trainer==='PKMN Trainer Bianca')return matchingParties('Castelia Gate',trainer,party,details);
   }
   if(alola&&locationId==='aetherparadise'&&trainer==='Faba & Employee'){
    const matches=visible.filter(row=>areaKey(row.locationKey)===locationId&&row.opponents==='Faba & Aether Foundation Employee')
