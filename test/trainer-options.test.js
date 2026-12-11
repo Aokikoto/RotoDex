@@ -1524,6 +1524,33 @@ test('Kanto coastal lookups preserve remake classes and distinguish the two Erne
  assert.equal(trainerRecords('picnicker-becky-kanto','bundle-oras').length,0);
 });
 
+test('FireRed and LeafGreen Cycling Road cards distinguish gates and matching parties',()=>{
+ for(const game of ['firered','leafgreen']){
+  const northern=trainerRecords('young-couple-lea-jed',game).filter(row=>row.key==='kanto-route-16');
+  assert.equal(northern.length,1);
+  assert.equal(northern[0].battleLabel,'Double Battle — Kanto Route 16');
+  assert.match(northern[0].t.condition,/Use Cut.*Format: double/);
+  const [luke,...moreLuke]=trainerRecords('cue-ball-luke',game);
+  const [camron,rematch,...moreCamron]=trainerRecords('cue-ball-camron',game);
+  assert.equal(moreLuke.length,0);
+  assert.equal(moreCamron.length,0);
+  assert.deepEqual(luke.t.team,camron.t.team);
+  assert.notEqual(luke.battle,camron.battle);
+  assert.match(luke.t.condition,/Bicycle.*Poké Flute/);
+  assert.deepEqual(rematch.t.team.map(mon=>mon.name),['Primeape','Machoke']);
+  const ruben=trainerRecords('biker-ruben',game);
+  assert.deepEqual(ruben[1].t.team.map(mon=>mon.name),['Weezing','Weezing','Weezing']);
+  assert.match(trainerRecords('biker-jaxon',game)[1].t.condition,/After becoming Champion.*Bicycle/);
+  const jacob=trainerBattles(trainerRecords('bird-keeper-jacob',game));
+  assert.deepEqual(jacob.map(fight=>fight.label),[
+   'First Battle — Kanto Route 18','First Rematch (after reaching Fuchsia City) — Kanto Route 18',
+   'Second Rematch (after becoming Champion) — Kanto Route 18',
+  ]);
+  assert.match(jacob[0].records[0].t.condition,/Fuchsia City side/);
+  assert.equal(jacob[1].records[0].t.team[0].moves[0].name,'Growl');
+ }
+});
+
 test('Kanto League cards distinguish the initial teams, postgame unlocks, and regional forms',()=>{
  const elite=['lorelei','bruno','agatha','lance'];
  for(const game of ['firered','leafgreen']){

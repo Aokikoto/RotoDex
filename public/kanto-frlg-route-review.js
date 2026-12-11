@@ -27,6 +27,7 @@ const sinnohAndrew=wiki+'Sinnoh_Route_205#Trainers';
 const unovaAndrew=wiki+'Unova_Route_4#Trainers';
 const route17Ernest=wiki+'Kanto_Route_17#Generation_IV_2';
 const hoennBecky=wiki+'Hoenn_Route_111#Trainers';
+const tidalCouple=wiki+'S.S._Tidal#Trainers';
 const nuggetGuide=wiki+'Walkthrough:Pok%C3%A9mon_FireRed_and_LeafGreen/Part_5#Nugget_Bridge';
 const harden=['Harden'];
 const beedrillMoves=['Fury Attack','Focus Energy'];
@@ -58,6 +59,13 @@ const southTunnel='Southern segment, on the Lavender Town side of Rock Tunnel.';
 const powerPlantShore='Use Surf to reach the shore southwest of the Power Plant.';
 const northSnorlax='North of the sleeping Snorlax, on the Lavender Town side.';
 const southSnorlax='South of the sleeping Snorlax, on the Route 13 side.';
+const cyclingRoad='A Bicycle is required on Cycling Road.';
+const route16Cut='Use Cut to take the northern path past the tall grass.';
+const routeAccess={
+ 'kanto-route-16':cyclingRoad+' From Celadon City, clear the sleeping Snorlax with the Poké Flute.',
+ 'kanto-route-17':cyclingRoad,
+ 'kanto-route-18':'In the grass south of the main path, on the Fuchsia City side of the Cycling Road gate.',
+};
 const nuggetBridge={kind:'Nugget Bridge Battle',condition:'Defeat the five Trainers on the bridge, then speak to the man at the north end. He gives you a Nugget and battles when you decline to join Team Rocket.'};
 
 // English area order, with abilities and moves from the corresponding Chinese party tables.
@@ -259,6 +267,42 @@ const routes=[
    [673,null,['Keen Eye','Limber'],secondDoubleChampion],
    [674,null,['Keen Eye','Limber'],thirdDoubleSapphire],
  ]],
+ ['kanto-route-16','Kanto Route 16','Kanto_Route_16#Generation_III_2',
+  'Route_16_(Kanto)#Troisième_génération_2','１６号道路（关都）#訓練家','route16.shtml',[
+   [489,'4333848ae51ba201',['Run Away','Flash Fire'],null,{condition:route16Cut,sources:[tidalCouple]}],
+   [199,null,['Stench','Levitate']],
+   [249,null,['Guts','Vital Spirit','Guts']],
+   [250,null,['Vital Spirit','Guts']],
+   [201,null,['Levitate']],
+   [202,null,['Levitate','Levitate','Levitate'],initial],
+   [251,null,['Vital Spirit','Guts'],initial],
+   [675,null,['Levitate','Levitate','Levitate'],championRematch],
+   [676,null,['Vital Spirit','Guts'],championRematch],
+ ]],
+ ['kanto-route-17','Kanto Route 17','Kanto_Route_17#Generation_III_2',
+  'Route_17_(Kanto)#Troisième_génération_2','１７号道路（关都）#訓練家','route17.shtml',[
+   [253,null,['Guts','Guts'],initial],
+   [470,'aa812d97595b5fe6',['Levitate','Levitate','Levitate']],
+   [252,null,['Vital Spirit','Vital Spirit']],
+   [203,'4fd1b41ac0fc7cb3',['Stench']],
+   [255,null,['Vital Spirit','Vital Spirit','Guts','Guts']],
+   [204,null,['Soundproof','Soundproof']],
+   [254,null,['Guts']],
+   [256,null,['Vital Spirit','Guts'],initial],
+   [205,null,['Levitate','Stench'],initial],
+   [206,null,['Levitate','Levitate','Levitate','Levitate','Levitate']],
+   [678,null,['Guts','Guts'],championRematch],
+   [679,null,['Vital Spirit','Guts'],championRematch],
+   [677,null,['Levitate','Stench'],championRematch],
+ ]],
+ ['kanto-route-18','Kanto Route 18','Kanto_Route_18#Generation_III_2',
+  'Route_18_(Kanto)#Troisième_génération','１８号道路（关都）#訓練家','route18.shtml',[
+   [309,null,['Keen Eye','Keen Eye','Keen Eye','Keen Eye'],initial,{moves:{2:fearowWithGrowl},sources:[fearowLearnset]}],
+   [307,null,['Keen Eye','Keen Eye'],null,{moves:{1:fearowWithGrowl},sources:[fearowLearnset]}],
+   [308,null,['Run Away']],
+   [680,null,['Keen Eye','Keen Eye','Keen Eye','Keen Eye'],firstFuchsia,{moves:{0:fearowWithGrowl,2:fearowWithGrowl},sources:[fearowLearnset]}],
+   [681,null,['Keen Eye','Keen Eye','Keen Eye','Keen Eye'],secondChampion],
+ ]],
  ['kanto-route-24','Kanto Route 24','Kanto_Route_24#Generation_III_2',
   'Route_24_(Kanto)#Troisième_génération_2','２４号道路（关都）#訓練家','route24.shtml',[
    [110,'df5266acf9373150',['Shield Dust','Shield Dust','Shed Skin','Shed Skin'],null,{moves:{2:harden,3:harden},sources:[metapodLearnset,kakunaLearnset]}],
@@ -303,7 +347,7 @@ for(const [key,area,article,french,chinese,serebii,lineups] of routes){
    ...(stage?.order>1?[vsSeeker,rematchGuide]:[]),...(stage===nuggetBridge?[nuggetGuide]:[]),...(details?.sources??[])];
   venues.set('archive:firered_leafgreen:'+id,{
    key,area,encounterLocation:area,publishedSource,verified:true,abilities,...stage,...details,sources,
-   condition:[stage?.condition,details?.condition].filter(Boolean).join(' • '),
+   condition:[stage?.condition,details?.condition??routeAccess[key]].filter(Boolean).join(' • '),
   });
   for(const duplicate of [reference].flat())if(duplicate)retiredReferences.add(duplicate);
  }

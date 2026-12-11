@@ -88,16 +88,6 @@ for(const [editions,rows] of [
  for(const id of ids)coastalBattles.set(game+'|reference:'+id,{...routeVenue(route),lookup});
 }
 
-// The area tables name the post-Champion parties separately from the initial fights.
-for(const [route,first,rematch] of [[14,207,661],[15,273,666],[16,202,675],[17,205,677]]){
- for(const game of ['firered','leafgreen'])for(const [index,id] of [first,rematch].entries()){
-  coastalBattles.set(game+'|archive:firered_leafgreen:'+id,{
-   ...routeVenue(route),kind:index?'Vs. Seeker Rematch':'First Battle',order:index+1,
-   ...(index?{condition:'After becoming Champion',sources:[areaSource(route),wiki+'Rematch#Regular_Trainers']} : {}),
-  });
- }
-}
-
 const callHours={morning:'04:00–09:59',daytime:'10:00–19:59',night:'00:00–03:59 or 20:00–23:59'};
 const phoneStages=['First Battle','First Pokégear Rematch','Second Pokégear Rematch','Third Pokégear Rematch Onward'];
 const publishedPhoneMoves={
