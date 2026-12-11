@@ -1187,6 +1187,38 @@ test('Silph Co. keeps unique FireRed and LeafGreen battles on their published fl
  }
 });
 
+test('FireRed and LeafGreen Victory Road shows one sourced fight per published trainer',()=>{
+ const floors={
+  '1F':['cooltrainer-naomi','cooltrainer-rolando'],
+  '2F':['black-belt-daisuke','juggler-nelson','tamer-vincent','juggler-gregory','pokemaniac-dawson'],
+  '3F':['cooltrainer-george','cooltrainer-alexa','cooltrainer-colby','cooltrainer-caroline','cool-couple-ray-tyra'],
+ };
+ for(const game of ['firered','leafgreen']){
+  const battle=name=>trainerRecords(name,game).filter(row=>row.key==='victory-road');
+  for(const [floor,trainers] of Object.entries(floors))for(const trainer of trainers){
+   const [row,...duplicates]=battle(trainer);
+   assert.equal(duplicates.length,0,trainer);
+   assert.equal(row.t.encounterLocation,'Victory Road, '+floor);
+   assert.match(row.t.condition,/eight Kanto Badges.*Strength/);
+   assert.ok(row.t.team.every(mon=>mon.moves.length===4&&mon.ability));
+  }
+  const daisuke=battle('black-belt-daisuke')[0].t;
+  assert.equal(daisuke.reward,1032);
+  assert.deepEqual(daisuke.team.map(mon=>[mon.name,mon.ability,mon.heldItem]),[
+   ['Machoke','Guts','Black Belt'],['Machop','Guts','Black Belt'],['Machoke','Guts','Black Belt'],
+  ]);
+  const dawson=battle('pokemaniac-dawson')[0].t;
+  assert.equal(dawson.name,'PokéManiac Dawson');
+  assert.match(dawson.condition,/ladder.*3F.*separate part of 2F/);
+  const pair=battle('cool-couple-ray-tyra')[0];
+  assert.equal(pair.battleLabel,'Double Battle — Victory Road, 3F');
+  assert.deepEqual(pair.t.team.map(mon=>mon.name),['Nidoqueen','Nidoking']);
+ }
+ const bundled=trainerRecords('black-belt-daisuke','bundle-frlg').filter(row=>row.key==='victory-road');
+ assert.equal(bundled.length,1);
+ assert.deepEqual(bundled[0].editions,['firered','leafgreen']);
+});
+
 test('Johto looks up Eusine, Li, and Tully once and keeps their edition-specific names',()=>{
  const trainerCases=[
   ['eusine','Mystery Man Eusine',['crystal','heartgold','soulsilver'],['Mysticalman','Mystery Man','Mystery Man']],

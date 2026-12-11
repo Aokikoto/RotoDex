@@ -243,28 +243,30 @@ for(const game of ['lets-go-pikachu','lets-go-eevee']){
  });
 }
 
+const frlgPokearth='https://www.serebii.net/pokearth/kanto/3rd/';
+const jaWiki='https://wiki.pokemonwiki.com/wiki/';
 // Match named opponents using their published roster and floor before retiring a Pokéarth copy.
 const frlgInteriorFloors=[
- ['pokemon-tower','Pokémon Tower','Pok%C3%A9mon_Tower#Generation_III_3','ポケモンタワー#第三世代_3','pokemontower',[
+ ['pokemon-tower','Pokémon Tower','Pok%C3%A9mon_Tower#Generation_III_3',[jaWiki+'ポケモンタワー#第三世代_3',frlgPokearth+'pokemontower.shtml'],[
   ['3F',[['441','481fe4d25c8e16cb'],['442','b39e358cb1993943'],['443','774798071fe316ea']]],
   ['4F',[['444','a0a9771a54ae3e6a'],['445','2726256cd331392f'],['446','ab7b2b7e70d4ebaf']]],
   ['5F',[['447','f2bed34f60a30302'],['448','988db714ba8abb67'],['449','404c30dbba7a5455'],['450','553b815facb3cf69']]],
   ['6F',[['451','0eb259b1af7954c6'],['452','e6128d3e7f89d214'],['453','002f69600e4754b7']]],
   ['7F',[['369'],['370'],['371']]],
  ]],
- ['pokemon-mansion','Pokémon Mansion','Pok%C3%A9mon_Mansion_(Kanto)#Generation_III_2','ポケモンやしき_(カントー地方)#第三世代_3','pokemonmansion',[
+ ['pokemon-mansion','Pokémon Mansion','Pok%C3%A9mon_Mansion_(Kanto)#Generation_III_2',[jaWiki+'ポケモンやしき_(カントー地方)#第三世代_3',frlgPokearth+'pokemonmansion.shtml'],[
   ['1F',[['335','830e961dd08fe1b9'],['534','72b01eb657a62554']]],
   ['2F',[['216','b02e8cd500a6daa3']]],
   ['3F',[['218','a79f0419d825867a'],['346','a83185e3398a7262']]],
   ['B1F',[['219','d64a9f7dba5b2981'],['347','ccab1f0377f44c3b']]],
  ]],
- ['rocket-hideout','Rocket Hideout','Rocket_Hideout#Generation_III','ロケットだんアジト_(タマムシシティ)#第三世代_2','rockethideout',[
+ ['rocket-hideout','Rocket Hideout','Rocket_Hideout#Generation_III',[jaWiki+'ロケットだんアジト_(タマムシシティ)#第三世代_2',frlgPokearth+'rockethideout.shtml'],[
   ['B1F',[['358'],['359'],['360'],['361'],['362']]],
   ['B2F',[['363']]],
   ['B3F',[['364'],['365']]],
   ['B4F',[['366'],['367'],['368']]],
  ]],
- ['silph-co','Silph Co.','Silph_Co.#Generation_III_2','シルフカンパニー#第三世代_3','silphco',[
+ ['silph-co','Silph Co.','Silph_Co.#Generation_III_2',[jaWiki+'シルフカンパニー#第三世代_3',frlgPokearth+'silphco.shtml'],[
   ['2F',[['373'],['374'],['336'],['337','dab7b7440cc49042']]],
   ['3F',[['375'],['338','66c6a712ce89ba4d']]],
   ['4F',[['376'],['377'],['339','6bc74f835dbfb287']]],
@@ -276,14 +278,31 @@ const frlgInteriorFloors=[
   ['10F',[['389'],['345','d2b59d3b988401f8']]],
   ['11F',[['390'],['391']]],
  ]],
+ ['victory-road','Victory Road','Victory_Road_(Kanto)#Generation_III_2',[
+  'https://www.pokepedia.fr/Route_Victoire_(Kanto)#Troisième_génération_2',
+  'https://wiki.52poke.com/wiki/冠军之路（关都）#训练家',frlgPokearth+'victoryroad.shtml',
+  'https://bulbapedia.bulbagarden.net/wiki/Walkthrough:Pok%C3%A9mon_FireRed_and_LeafGreen/Part_16#Victory_Road',
+ ],[
+  ['1F',[['406'],['396']]],
+  ['2F',[['325','c9ec42b7eaa9e019'],['287','f491997d0a10eeb5'],['298','78a84063febdc0ec'],['290','24f327dcb54f5225'],['167']]],
+  ['3F',[['393'],['404'],['394'],['403'],['485']]],
+ ]],
 ];
 const frlgRocketFloorGate='After using the Silph Scope to identify and defeat the ghost Marowak on 6F.';
 const frlgLiftFloorGate='Use the Lift Key to reach B4F, then speak to the guard. Defeat both guards to enter Giovanni’s room.';
-const silphGate='Rescue Mr. Fuji in Pokémon Tower to enter Silph Co. This battle is available until you defeat Giovanni on 11F.';
+const frlgInteriorAccess={
+ 'silph-co':'Rescue Mr. Fuji in Pokémon Tower to enter Silph Co. This battle is available until you defeat Giovanni on 11F.',
+ 'victory-road':'Show all eight Kanto Badges on Route 23 to enter Victory Road. Use Strength to move boulders onto switches as you explore.',
+};
 const silphCardOrWarp='Use the Card Key or a warp panel to reach this trainer.';
 const raticateMoves=['Tail Whip','Quick Attack','Hyper Fang','Scary Face'];
 const frlgIndoorDetails={
+ 167:{alias:'PokéManiac Dawson',condition:'Take the ladder in the northwest corner of 3F to reach Dawson in a separate part of 2F.',abilities:['Blaze','Water Absorb','Own Tempo']},
  286:{abilities:{1:'Soundproof'}},
+ 287:{abilities:['Insomnia','Insomnia','Synchronize','Synchronize']},
+ 290:{abilities:['Soundproof']},
+ 298:{abilities:['Limber','Damp']},
+ 325:{abilities:['Guts','Guts','Guts']},
  335:{condition:'Drop through the left opening on the south side of 3F to reach Ted on 1F.'},
  336:{condition:silphCardOrWarp+' Speak to Connor to battle.'},
  338:{condition:'Use the Card Key to reach Jose.',abilities:{1:'Levitate'}},
@@ -324,15 +343,20 @@ const frlgIndoorDetails={
  389:{kind:'Grunt with Machoke',abilities:{0:'Guts'}},
  390:{kind:'Grunt with three Rattata',partyOrder:[0,2,4,1,3],abilities:{1:'Inner Focus',2:'Intimidate'}},
  391:{kind:'Boardroom Guard',condition:'Defeat Blue on 7F and take the nearby warp panel to the west side of 11F. This grunt guards the boardroom door.',abilities:{1:'Insomnia'}},
+ 393:{abilities:['Chlorophyll','Sand Veil','Shell Armor','Soundproof','Intimidate']},
+ 394:{abilities:['Hyper Cutter','Water Absorb','Clear Body','Poison Point','Torrent']},
+ 396:{abilities:['Run Away','Overgrow','Torrent','Blaze','Blaze']},
+ 403:{abilities:['Chlorophyll','Chlorophyll','Chlorophyll','Effect Spore','Effect Spore']},
+ 404:{abilities:['Cute Charm','Cute Charm','Limber','Thick Fat','Natural Cure']},
+ 406:{abilities:['Limber','Run Away','Run Away','Flash Fire','Flash Fire']},
+ 485:{kind:'Double Battle',condition:'Bring at least two Pokémon able to battle.',abilities:['Poison Point','Poison Point']},
 };
-for(const [key,building,article,japanese,pokearth,floors] of frlgInteriorFloors){
+for(const [key,building,article,sources,floors] of frlgInteriorFloors){
  const publishedSource='https://bulbapedia.bulbagarden.net/wiki/'+article;
- const sources=['https://wiki.pokemonwiki.com/wiki/'+japanese,'https://www.serebii.net/pokearth/kanto/3rd/'+pokearth+'.shtml'];
- const beforeGiovanni=key==='silph-co'?silphGate:null;
  for(const [floor,encounters] of floors)for(const [id,reference] of encounters){
   const area=building+', '+floor;
   const details=frlgIndoorDetails[id];
-  const condition=[beforeGiovanni,details?.condition].filter(Boolean).join(' ');
+  const condition=[frlgInteriorAccess[key],details?.condition].filter(Boolean).join(' ');
   for(const game of ['firered','leafgreen']){
    venuesByBattle.set(game+'|archive:firered_leafgreen:'+id,{key,area,encounterLocation:area,publishedSource,sources,verified:true,...details,condition});
    if(reference){
