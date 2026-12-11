@@ -162,7 +162,7 @@ const additionalRoutes = [
     ["youngster-austin", "First Battle", [["Starly", 15], ["Geodude", 15], ["Chimchar", 18]]],
     ["hiker-kevin", "First Battle", [["Geodude", 15], ["Geodude", 16], ["Zubat", 17], ["Geodude", 16]]],
     ["battle-girl-helen", "First Battle", [["Meditite", 18], ["Machop", 18]]],
-    ["battle-girl-helen", "Rematch 1", [["Meditite", 31], ["Machop", 33]], "", "Pokéarth and the game archive give Machop Lv. 33. Bulbapedia gives Lv. 32."],
+    ["battle-girl-helen", "Rematch 1", [["Meditite", 31], ["Machop", 33]], "", "Pokéarth and the Japanese Pokémon Wiki list Machop Lv. 33."],
     ["battle-girl-helen", "Rematch 2", [["Medicham", 38], ["Machoke", 40]]],
     ["battle-girl-helen", "Rematch 3", [["Medicham", 58], ["Machamp", 60]]],
   ], [
@@ -493,7 +493,7 @@ const additionalRoutes = [
     ["ace-trainer-dennis", "Rematch 1", [["Monferno", 39], ["Luxio", 39], ["Gyarados", 39]]],
     ["ace-trainer-dennis", "Rematch 2", [["Monferno", 59], ["Luxio", 59], ["Gyarados", 59]]],
     ["ace-trainer-maya", "Rematch 1", [["Glameow", 40], ["Kadabra", 40]]],
-    ["ace-trainer-maya", "Rematch 2", [["Purugly", 60], ["Alakazam", 60]], "", "Pokéarth and the game archive list Alakazam. Bulbapedia lists Kadabra."],
+    ["ace-trainer-maya", "Rematch 2", [["Purugly", 60], ["Alakazam", 60]], "", "Pokéarth and the Japanese Pokémon Wiki list Alakazam."],
   ], [
     ["ruin-maniac-calvin", "First Battle", [["Bronzor", 23], ["Shieldon", 23]]],
     ["jogger-craig", "First Battle", [["Luxio", 22], ["Luxio", 24]], "", "Morning only"],

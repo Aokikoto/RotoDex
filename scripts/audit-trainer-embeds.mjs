@@ -251,9 +251,9 @@ const editions=games.map(game=>{
     return matchingParties('Hotel Grand Lake',trainer,party);
    }
    if(locationId==='spearpillar'&&trainer==='Mars & Jupiter'){
-    const matches=visible.filter(row=>areaKey(row.location)==='spearpillar'&&row.opponents==='Mars & Jupiter')
-     .map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));
-    return {matches,reason:'trainer or venue does not match a visible card'};
+    const cards=visible.filter(row=>areaKey(row.location)==='spearpillar'&&row.opponents==='Mars & Jupiter');
+    const matches=cards.map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));
+    return {matches,reason:cards.length?'party differs':'trainer or venue does not match a visible card'};
    }
   }
   if(['black','white','black-2','white-2'].includes(game)){

@@ -139,7 +139,7 @@ test('Sinnoh route segments and disputed rematch parties remain tied to the exac
  const helen=trainerRecords('battle-girl-helen','pearl').find(r=>r.battleLabel.startsWith('Rematch 1'));
  assert.equal(helen.verified,true);
  assert.deepEqual(helen.t.team.map(p=>[p.name,p.level]),[['Meditite',31],['Machop',33]]);
- assert.match(helen.t.condition,/Bulbapedia gives Lv\. 32/);
+ assert.match(helen.t.condition,/Pokéarth and the Japanese Pokémon Wiki list Machop Lv\. 33/);
 });
 
 test('Unova route battles respect split versions and battle formats',()=>{
@@ -185,10 +185,10 @@ test('Sinnoh Route 214 and 215 reconciliations preserve forms and source discrep
  const devon=trainerRecords('beauty-devon','platinum').find(r=>r.key==='sinnoh-route-214');
  assert.equal(devon.verified,true);
  assert.deepEqual(devon.t.team.map(p=>p.name),['Wormadam','Wormadam (Sandy)','Wormadam (Trash)']);
- const maya=trainerRecords('ace-trainer-maya','diamond').find(r=>r.battleLabel.startsWith('Rematch 2 — Route 215'));
+ const maya=trainerRecords('ace-trainer-maya','diamond').find(r=>r.choiceLabel==='Second Rematch Onward — Sinnoh Route 215');
  assert.equal(maya.verified,true);
  assert.ok(maya.t.team.some(p=>p.name==='Alakazam'&&p.level===60));
- assert.match(maya.t.condition,/Bulbapedia lists Kadabra/);
+ assert.match(maya.t.condition,/Vs\. Seeker/);
 });
 
 test('Sinnoh Routes 216–222 preserve rematch tiers, access conditions and unfinished matches',()=>{

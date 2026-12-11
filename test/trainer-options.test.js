@@ -376,7 +376,7 @@ test('Barry and Cheren menus show story order and one option per battle',async()
  const pastoria=await chooseTrainerOption(card,'Choose a battle',options[2].value);
  assert.equal(trainerMenu(pastoria,'Choose your starter').options.length,3);
  const chimchar=await chooseTrainerOption(pastoria,'Choose your starter','chimchar');
- assert.match(JSON.stringify(chimchar.components),/Roselia • Lv\. 27/);
+ assert.match(JSON.stringify(chimchar.components),/Roselia • Lv\. 26.*Natural Cure/);
  const finalRematch=await chooseTrainerOption(card,'Choose a battle',options[7].value);
  assert.deepEqual(trainerMenu(finalRematch,'Choose your starter').options.map(option=>option.value).sort(),['chimchar','piplup','turtwig']);
  const platinum=await chooseTrainerOption(barry,'Choose a game','bundle-platinum');
@@ -1323,6 +1323,52 @@ test('Sinnoh keeps the published rematch order, trainer aliases and paired resta
   const lake=trainerRecords('team-galactic-grunt',game).filter(row=>row.key==='lake-verity');
   assert.ok(lake.some(row=>row.t.team.map(mon=>mon.name).join(',')==='Stunky,Glameow'));
   assert.ok(lake.length>1);
+ }
+});
+
+test('Sinnoh uses the published rival branches and Galactic moves in both remakes and Platinum',()=>{
+ for(const game of ['brilliant-diamond','shining-pearl']){
+  const locations=['hearthome-city','pastoria-city','canalave-city'];
+  const barry=trainerRecords('barry',game).filter(row=>locations.includes(row.key));
+  assert.equal(barry.length,9);
+  const targets=barry.filter(row=>row.t.starter==='Chimchar');
+  assert.deepEqual(targets.map(row=>row.t.team[1]).map(mon=>[mon.name,mon.level,mon.ability,mon.heldItem,mon.moves.map(move=>move.name)]),[
+   ['Roselia',20,'Natural Cure',null,['Growth','Stun Spore','Leech Seed','Magical Leaf']],
+   ['Roselia',26,'Natural Cure','Miracle Seed',['Growth','Stun Spore','Leech Seed','Magical Leaf']],
+   ['Roselia',33,'Natural Cure','Big Root',['Growth','Stun Spore','Leech Seed','Giga Drain']],
+  ]);
+  assert.ok(targets.every(row=>row.t.team.find(mon=>mon.name==='Ponyta').moves.some(move=>move.name==='Growl')));
+  assert.deepEqual(barry.filter(row=>row.t.starter==='Turtwig').map(row=>row.t.team.find(mon=>mon.name==='Roselia').level),[20,27,34]);
+  assert.ok(barry.filter(row=>row.t.starter==='Piplup').every(row=>!row.t.team.some(mon=>mon.name==='Roselia')));
+ }
+ const cyrus=trainerRecords('cyrus','platinum').find(row=>row.key==='celestic-town');
+ assert.deepEqual(cyrus.t.team.find(mon=>mon.name==='Golbat').moves.map(move=>move.name),['Air Cutter','Poison Fang','Supersonic','Bite']);
+});
+
+test('Sinnoh route rematches keep the verified team, stage and moves for each edition',()=>{
+ for(const game of ['diamond','pearl','platinum','brilliant-diamond','shining-pearl']){
+  const maya=trainerRecords('ace-trainer-maya',game);
+  assert.deepEqual(trainerRecords('maya',game),maya);
+  assert.deepEqual(maya.map(row=>row.t.battleKind),['First Battle','First Rematch','Second Rematch Onward']);
+  assert.equal(maya.at(-1).t.team[1].name,game==='platinum'?'Gardevoir':'Alakazam');
+  assert.ok(maya.every(row=>row.t.team.every(mon=>mon.moves.length>0)));
+  if(!['brilliant-diamond','shining-pearl'].includes(game))continue;
+  const helen=trainerRecords('battle-girl-helen',game)[2].t.team;
+  assert.deepEqual(helen[0].moves.map(move=>move.name),['Fire Punch','Thunder Punch','Ice Punch','Low Kick']);
+  assert.equal(helen[1].ability,'No Guard');
+  const kevin=trainerRecords('artist-kevin',game).slice(1);
+  assert.ok(kevin.every(row=>row.t.team.every(mon=>mon.moves.length===4)));
+  assert.equal(kevin.at(-1).t.team[1].moves.at(-1).name,'Head Smash');
+  const jeremy=trainerRecords('gentleman-jeremy',game).at(-1);
+  assert.deepEqual(jeremy.t.team[0].moves.map(move=>move.name),['Hyper Voice','Chatter','Confide','Roost']);
+  const jennifer=trainerRecords('pokemon-breeder-jennifer',game);
+  assert.deepEqual(jennifer.map(row=>row.t.reward),[1088,1624,1976,2756]);
+  assert.equal(jennifer[0].t.team.find(mon=>mon.name==='Budew').level,15);
+  assert.ok(jennifer.slice(1).every(row=>row.t.condition.includes('Vs. Seeker')));
+  const oliver=trainerRecords('youngster-oliver',game);
+  assert.equal(oliver.length,1);
+  assert.equal(oliver[0].t.encounterLocation,'Lost Tower, 2F');
+  assert.equal(oliver[0].t.team.find(mon=>mon.name==='Kricketune').level,16);
  }
 });
 
