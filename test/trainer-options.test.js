@@ -1126,6 +1126,38 @@ test('Let’s Go field battles show the published moves, floors, and Lift Key st
  assert.ok(place.pageLabels.some(label=>label.startsWith('Shawn · Team Rocket Hideout, B4F')));
 });
 
+test('FireRed and LeafGreen keep the published indoor battles, floors, and triggers',()=>{
+ for(const game of ['firered','leafgreen']){
+  for(const [trainer,area] of [
+   ['channeler-hope','Pokémon Tower, 3F'],['channeler-tammy','Pokémon Tower, 5F'],
+   ['channeler-angelica','Pokémon Tower, 6F'],['burglar-arnie','Pokémon Mansion, 2F'],
+   ['scientist-ted','Pokémon Mansion, 1F'],['scientist-ivan','Pokémon Mansion, B1F'],
+  ]){
+   const [battle,...duplicates]=trainerRecords(trainer,game);
+   assert.equal(duplicates.length,0,trainer);
+   assert.equal(battle.t.encounterLocation,area);
+  }
+  const tower=trainerRecords('team-rocket-grunt',game).filter(row=>row.key==='pokemon-tower');
+  assert.deepEqual(tower.map(row=>row.choiceLabel??row.battleLabel),[
+   'First Grunt Battle — Pokémon Tower, 7F','Second Grunt Battle — Pokémon Tower, 7F','Third Grunt Battle — Pokémon Tower, 7F',
+  ]);
+  assert.ok(tower.every(row=>row.t.condition.includes('Silph Scope')));
+  const raticate=tower[2].t.team.find(mon=>mon.name==='Raticate');
+  assert.deepEqual(raticate.moves.map(move=>move.name),['Tail Whip','Quick Attack','Hyper Fang','Scary Face']);
+  const hideout=trainerRecords('team-rocket-grunt',game).filter(row=>row.key==='rocket-hideout');
+  assert.equal(hideout.length,11);
+  assert.equal(hideout.find(row=>row.t.encounterLocation==='Rocket Hideout, B2F').t.team.length,5);
+  const keyGuard=hideout.find(row=>(row.choiceLabel??row.battleLabel).startsWith('Lift Key Guard'));
+  assert.equal(keyGuard.t.encounterLocation,'Rocket Hideout, B4F');
+  assert.match(keyGuard.t.condition,/get the Lift Key/);
+  const ted=trainerRecords('scientist-ted',game)[0];
+  assert.match(ted.t.condition,/left opening.*3F/);
+  const giovanni=trainerRecords('giovanni',game)[0];
+  assert.equal(giovanni.t.encounterLocation,'Rocket Hideout, B4F');
+  assert.match(giovanni.t.condition,/drops the Silph Scope/);
+ }
+});
+
 test('Johto looks up Eusine, Li, and Tully once and keeps their edition-specific names',()=>{
  const trainerCases=[
   ['eusine','Mystery Man Eusine',['crystal','heartgold','soulsilver'],['Mysticalman','Mystery Man','Mystery Man']],

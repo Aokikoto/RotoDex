@@ -93,7 +93,9 @@ export function kantoTrainerCitation(game,battle){
 }
 
 export const retiredKantoReference=(game,id)=>retiredByReference.get(id)?.has(game)??false;
-const retiredArchiveBattles=new Set(['heartgold_soulsilver:377','heartgold_soulsilver:416','gold_silver:Twins 6','crystal:Twins 6']);
+const retiredArchiveBattles=new Set(['heartgold_soulsilver:377','heartgold_soulsilver:416','gold_silver:Twins 6','crystal:Twins 6',
+ // Published opponents Arnie, Rocket Grunt 370, Tammy and Angelica already cover these parties.
+ 'firered_leafgreen:217','firered_leafgreen:372','firered_leafgreen:454','firered_leafgreen:459']);
 export const retiredKantoArchive=battle=>retiredArchiveBattles.has(battle);
 
 // The town-level Pokéarth rows match these indoor parties by name and exact team.
@@ -239,6 +241,62 @@ for(const game of ['lets-go-pikachu','lets-go-eevee']){
   condition:'East of the Seafoam Islands. Also awards three Poké Balls.',verified:true,
   sources:['https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_20#Trainers','https://wiki.pokemonwiki.com/wiki/20ばんどうろ_(カントー地方)'],
  });
+}
+
+// Match named opponents using their published roster and floor before retiring a Pokéarth copy.
+const frlgInteriorFloors=[
+ ['pokemon-tower','Pokémon Tower','Pok%C3%A9mon_Tower#Generation_III_3','ポケモンタワー#第三世代_3','pokemontower',[
+  ['3F',[['441','481fe4d25c8e16cb'],['442','b39e358cb1993943'],['443','774798071fe316ea']]],
+  ['4F',[['444','a0a9771a54ae3e6a'],['445','2726256cd331392f'],['446','ab7b2b7e70d4ebaf']]],
+  ['5F',[['447','f2bed34f60a30302'],['448','988db714ba8abb67'],['449','404c30dbba7a5455'],['450','553b815facb3cf69']]],
+  ['6F',[['451','0eb259b1af7954c6'],['452','e6128d3e7f89d214'],['453','002f69600e4754b7']]],
+  ['7F',[['369'],['370'],['371']]],
+ ]],
+ ['pokemon-mansion','Pokémon Mansion','Pok%C3%A9mon_Mansion_(Kanto)#Generation_III_2','ポケモンやしき_(カントー地方)#第三世代_3','pokemonmansion',[
+  ['1F',[['335','830e961dd08fe1b9'],['534','72b01eb657a62554']]],
+  ['2F',[['216','b02e8cd500a6daa3']]],
+  ['3F',[['218','a79f0419d825867a'],['346','a83185e3398a7262']]],
+  ['B1F',[['219','d64a9f7dba5b2981'],['347','ccab1f0377f44c3b']]],
+ ]],
+ ['rocket-hideout','Rocket Hideout','Rocket_Hideout#Generation_III','ロケットだんアジト_(タマムシシティ)#第三世代_2','rockethideout',[
+  ['B1F',[['358'],['359'],['360'],['361'],['362']]],
+  ['B2F',[['363']]],
+  ['B3F',[['364'],['365']]],
+  ['B4F',[['366'],['367'],['368']]],
+ ]],
+];
+const frlgRocketFloorGate='After using the Silph Scope to identify and defeat the ghost Marowak on 6F.';
+const frlgLiftFloorGate='Use the Lift Key to reach B4F, then speak to the guard. Defeat both guards to enter Giovanni’s room.';
+const raticateMoves=['Tail Whip','Quick Attack','Hyper Fang','Scary Face'];
+const frlgIndoorDetails={
+ 335:{condition:'Drop through the left opening on the south side of 3F to reach Ted on 1F.'},
+ 358:{kind:'Grunt with Drowzee'},
+ 359:{kind:'Grunt with two Raticate',moves:{0:raticateMoves,1:raticateMoves}},
+ 360:{kind:'Grunt with Grimer'},
+ 361:{kind:'Grunt with Rattata',moves:{1:['Tackle','Tail Whip','Quick Attack','Hyper Fang'],2:['Tackle','Tail Whip','Quick Attack','Hyper Fang']}},
+ 362:{kind:'Elevator Shortcut Guard',condition:'Requires the Lift Key. Take the elevator to B1F and defeat the guard to open the shortcut.'},
+ 364:{kind:'Grunt with Rattata',moves:{1:raticateMoves}},
+ 365:{kind:'Grunt with two Machop'},
+ 366:{kind:'Grunt with Sandshrew',condition:frlgLiftFloorGate,moves:{2:['Defense Curl','Sand Attack','Poison Sting','Scratch']}},
+ 367:{kind:'Grunt with Ekans',condition:frlgLiftFloorGate,moves:{2:['Leer','Poison Sting','Bite','Glare']}},
+ 368:{kind:'Lift Key Guard',condition:'Defeat this guard to get the Lift Key.'},
+ 369:{kind:'First Grunt Battle',condition:frlgRocketFloorGate},
+ 370:{kind:'Second Grunt Battle',condition:frlgRocketFloorGate},
+ 371:{kind:'Third Grunt Battle',condition:frlgRocketFloorGate,moves:{2:raticateMoves}},
+};
+for(const [key,building,article,japanese,pokearth,floors] of frlgInteriorFloors){
+ const publishedSource='https://bulbapedia.bulbagarden.net/wiki/'+article;
+ const sources=['https://wiki.pokemonwiki.com/wiki/'+japanese,'https://www.serebii.net/pokearth/kanto/3rd/'+pokearth+'.shtml'];
+ for(const [floor,encounters] of floors)for(const [id,reference] of encounters){
+  const area=building+', '+floor;
+  for(const game of ['firered','leafgreen']){
+   venuesByBattle.set(game+'|archive:firered_leafgreen:'+id,{key,area,encounterLocation:area,publishedSource,sources,verified:true,...frlgIndoorDetails[id]});
+   if(reference){
+    if(!retiredByReference.has(reference))retiredByReference.set(reference,new Set());
+    retiredByReference.get(reference).add(game);
+   }
+  }
+ }
 }
 
 export const kantoTrainerVenue=(game,battle)=>kantoCoastalTrainerReview(game,battle)??venuesByBattle.get(game+'|'+battle);
