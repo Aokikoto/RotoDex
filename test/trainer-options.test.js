@@ -1392,6 +1392,59 @@ test('trainer search separates the same English names on Route 25, Route 30 and 
  assert.deepEqual(trainerRecords('bug-catcher-doug-viridian-forest','firered')[0].t.team[1].moves.map(move=>move.name),['Harden']);
 });
 
+test('FireRed and LeafGreen Routes 6, 8 and 9 show all published rematches in order',()=>{
+ const fights=trainerBattles(trainerRecords('picnicker-isabelle','bundle-frlg'));
+ assert.deepEqual(fights.map(fight=>fight.label),[
+  'First Battle — Kanto Route 6',
+  'First Rematch (after getting the Vs. Seeker) — Kanto Route 6',
+  'Second Rematch (after reaching Fuchsia City) — Kanto Route 6',
+  'Third Rematch (after becoming Champion) — Kanto Route 6',
+ ]);
+ assert.deepEqual(fights.map(({records:[row]})=>row.t.team.map(mon=>mon.level)),[[16,16,16],[21,21,18],[29,29,26],[47,47,50]]);
+ for(const {records:[row]} of fights)assert.deepEqual(row.editions,['firered','leafgreen']);
+ for(const game of ['firered','leafgreen']){
+  const twins=trainerBattles(trainerRecords('eli-anne',game));
+  assert.deepEqual(twins.map(fight=>fight.label),[
+   'First Double Battle — Kanto Route 8','Double Battle Rematch (after reaching Fuchsia City) — Kanto Route 8',
+  ]);
+  assert.deepEqual(twins.map(({records:[row]})=>row.t.reward),[528,672]);
+  assert.ok(twins.every(({records:[row]})=>row.t.condition.includes('Format: double')));
+  const jeff=trainerRecords('camper-jeff',game)[2];
+  assert.equal(jeff.t.reward,580);
+  assert.deepEqual(jeff.t.team[0].moves.map(move=>move.name),['Growl','Leer','Fury Attack','Pursuit']);
+  const alicia=trainerBattles(trainerRecords('picnicker-alicia',game));
+  assert.deepEqual(alicia.map(fight=>fight.label),[
+   'First Battle — Kanto Route 9','First Rematch (after reaching Celadon City) — Kanto Route 9',
+   'Second Rematch (after reaching Fuchsia City) — Kanto Route 9',
+   'Third Rematch (after delivering the Sapphire to Celio) — Kanto Route 9',
+  ]);
+ }
+ assert.deepEqual(choices([],'name','eli anne'),[{name:'Twins Eli & Anne',value:'eli-anne'}]);
+});
+
+test('Kanto trainer lookups retain remake class changes and separate unrelated names',()=>{
+ for(const [key,oldName,newRole] of [
+  ['camper-chris','Camper Chris','Youngster'],
+  ['hiker-brice','Hiker Brice','Black Belt'],
+  ['super-nerd-glenn','Super Nerd Glenn','Rocker'],
+ ]){
+  assert.equal(trainerRecords(key,'firered')[0].t.name,oldName);
+  const [remake,...copies]=trainerRecords(key,'bundle-lgpe');
+  assert.equal(copies.length,0);
+  assert.match(remake.t.role||remake.t.name,new RegExp('^'+newRole));
+ }
+ assert.equal(trainerRecords('hiker-jeremy-kanto','bundle-frlg').length,2);
+ assert.equal(trainerRecords('hiker-jeremy-kanto','bundle-lgpe').length,1);
+ assert.equal(trainerRecords('hiker-jeremy-kanto','black-2').length,0);
+ assert.ok(trainerRecords('hiker-jeremy','black-2').length);
+ assert.equal(trainerRecords('camper-drew-route-9','bundle-bdsp').length,0);
+ for(const key of ['picnicker-alicia','picnicker-caitlin']){
+  assert.ok(trainerRecords(key,'bundle-frlg').length);
+  assert.equal(trainerRecords(key,'bundle-lgpe').length,0);
+  assert.equal(trainerRecords(key+'-lgpe','bundle-lgpe').length,1);
+ }
+});
+
 test('Kanto League cards distinguish the initial teams, postgame unlocks, and regional forms',()=>{
  const elite=['lorelei','bruno','agatha','lance'];
  for(const game of ['firered','leafgreen']){
