@@ -859,12 +859,31 @@ test('Hoenn admin records follow the opposing edition and include the complete e
  assert.deepEqual(tabitha.t.team.map(mon=>mon.trainer),['Maxie','Maxie','Maxie','Tabitha','Tabitha','Tabitha']);
 });
 
-test('Ruby and Sapphire expose the opposing faction’s grunts in the correct edition',()=>{
- for(const [name,game,other] of [['team-magma-grunt','ruby','sapphire'],['team-aqua-grunt','sapphire','ruby']]){
-  assert.ok(trainerRecords(name,game).length>0);
-  assert.deepEqual(trainerRecords(name,other),[]);
-  assert.ok(trainerRecords(name,'emerald').length>0);
+test('Hoenn Grunt lookups retain distinct battles and only the opposing factions',()=>{
+ const editions=[['ruby',21,0],['sapphire',0,21],['emerald',26,26],['omega-ruby',39,0],['alpha-sapphire',0,39]];
+ for(const [game,magma,aqua] of editions){
+  assert.deepEqual(trainerRecords('grunt',game),[]);
+  for(const [name,count] of [['team-magma-grunt',magma],['team-aqua-grunt',aqua]]){
+   const records=trainerRecords(name,game);
+   assert.equal(records.length,count);
+   assert.equal(new Set(records.map(row=>row.choiceLabel)).size,count);
+   assert.ok(records.every(row=>row.verified&&row.t.team.every(mon=>mon.moves.length)));
+  }
  }
+ const ruby=trainerRecords('team-magma-grunt','ruby');
+ assert.equal(ruby.filter(row=>row.t.encounterLocation==='Oceanic Museum').length,2);
+ const emerald=trainerRecords('team-aqua-grunt','emerald');
+ assert.equal(emerald.filter(row=>row.t.encounterLocation==='Team Aqua Hideout'&&row.t.team[0].name==='Carvanha'&&row.t.team[0].level===32).length,3);
+ const oras=trainerRecords('team-magma-grunt','bundle-oras');
+ assert.ok(oras.every(row=>row.editions.join()==='omega-ruby'));
+ const weather=oras.find(row=>row.t.encounterLocation==='Weather Institute'&&row.t.team[0].name==='Mightyena');
+ assert.deepEqual(weather.t.team.map(mon=>mon.level),[29,29]);
+ assert.ok(oras.some(row=>row.t.encounterLocation==='Mt. Chimney'&&row.t.team[0].level===22));
+ const horde=oras.find(row=>row.t.encounterLocation==='Team Magma Hideout'&&row.t.team.length===5);
+ assert.equal(horde.t.name,'Team Magma Grunts');
+ assert.ok(horde.t.team.every(mon=>mon.name==='Poochyena'&&mon.level===18));
+ const finale=oras.find(row=>row.choiceLabel.startsWith('Delta Episode Multi Battle with Courtney'));
+ assert.deepEqual(finale.t.team.map(mon=>mon.trainer),['Courtney','Team Magma Grunt','Team Magma Grunt']);
 });
 
 test('ORAS merges alternate titles and shows Aarune’s stages and both Delta Episode opponents’ teams',async()=>{
@@ -1166,7 +1185,7 @@ test('Hoenn trainer results keep verified venues, rematch stages and faction-exc
  for(const [edition,faction,ace] of [['omega-ruby','Magma','Weezing'],['alpha-sapphire','Aqua','Muk']]){
   const key=`team-${faction.toLowerCase()}-grunt`;
   const rows=trainerRecords(key,edition);
-  assert.ok(rows.some(row=>row.battleLabel===`Horde Battle — Team ${faction} Hideout`&&row.t.team.length===5));
+  assert.ok(rows.some(row=>row.choiceLabel===`Horde Battle — Team ${faction} Hideout`&&row.t.team.length===5));
   assert.ok(rows.some(row=>row.key==='seafloor-cavern'&&row.t.team.length===1&&row.t.team[0].name===ace));
   assert.ok(rows.every(row=>row.t.name.startsWith(`Team ${faction}`)));
  }

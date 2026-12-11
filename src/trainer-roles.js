@@ -206,7 +206,7 @@ export const curatedTrainerKey=t=>trainerLookupKey(t.trainerKey??t.name);
 const nonBattleEditions={
  archie:['ruby','omega-ruby'],maxie:['sapphire','alpha-sapphire'],tabitha:['sapphire','alpha-sapphire'],
  // Ruby and Sapphire's opposing grunts follow the story's villainous team.
- 'team-aqua-grunt':['ruby'],'team-magma-grunt':['sapphire'],
+ 'team-aqua-grunt':['ruby','omega-ruby'],'team-magma-grunt':['sapphire','alpha-sapphire'],
  courtney:['sapphire','emerald','alpha-sapphire'],shelly:['ruby','omega-ruby'],matt:['ruby','omega-ruby'],
  dulse:['ultra-moon'],soliera:['ultra-sun'],
  klara:['sword','shield','the-isle-of-armor-shield','the-crown-tundra-shield'],

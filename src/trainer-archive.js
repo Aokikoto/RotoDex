@@ -31,6 +31,7 @@ import {kantoTrainerCitation,kantoTrainerVenue,retiredKantoArchive} from '../pub
 import {seviiTrainerReview} from '../public/sevii-trainer-review.js';
 import {johtoTrainerReview,retiredJohtoArchive} from '../public/johto-trainer-review.js';
 import {hoennTrainerReview} from '../public/hoenn-trainer-review.js';
+import {isHoennGruntAlias} from '../public/sourced-hoenn-grunts.js';
 import {hoennNamedTrainerKey} from './hoenn-trainer-identities.js';
 import {excludedSinnohArchive,sinnohTrainerReview} from '../public/sinnoh-trainer-review.js';
 import {excludedUnovaArchive,unovaTrainerReview} from '../public/unova-trainer-review.js';
@@ -48,7 +49,7 @@ function legacyTrainerIndex(){
   const names=index.get(game)||new Map();index.set(game,names);
   const locations=kantoByFile.get(file);
   for(const row of rows){
-   if(retiredKantoArchive(file+':'+row[7])||retiredJohtoArchive(game,file+':'+row[7])||
+   if(isHoennGruntAlias(game,row[0])||retiredKantoArchive(file+':'+row[7])||retiredJohtoArchive(game,file+':'+row[7])||
     excludedSinnohArchive(game,row[7])||excludedUnovaArchive(game,file+':'+row[7]))continue;
    const kanto=locations?.get(row[7]);
    const frlgBlue=file==='firered_leafgreen'?frlgBlueArchiveBattle(row[7]):null;

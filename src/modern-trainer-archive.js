@@ -8,6 +8,7 @@ import {mapExpansions} from './map-game-bundles.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
 import {paldeaTrainerIdentities} from './paldea-trainer-identities.js';
 import {hoennTrainerReview} from '../public/hoenn-trainer-review.js';
+import {isHoennGruntAlias} from '../public/sourced-hoenn-grunts.js';
 import {hoennNamedTrainerKey} from './hoenn-trainer-identities.js';
 import {excludedKalosArchive,kalosTrainerReview} from '../public/kalos-trainer-review.js';
 import {alolaTrainerReview,excludedAlolaArchive} from '../public/alola-trainer-review.js';
@@ -42,7 +43,7 @@ function indexTrainers(edition){
  if(indexed.has(game)||!Object.hasOwn(datasets,game))return;
  const rows=datasets[game];
  for(const row of rows){
-  if(excludedKalosArchive(game,row[7])||excludedAlolaArchive(game,row[7])||excludedGalarArchive(game,row[7]))continue;
+  if(isHoennGruntAlias(game,row[0])||excludedKalosArchive(game,row[7])||excludedAlolaArchive(game,row[7])||excludedGalarArchive(game,row[7]))continue;
   // Both ROMs retain opponent slots for the opposite version's exclusive gyms.
   if(game==='sword'&&['allister','melony'].includes(row[0]))continue;
   if(game==='shield'&&['bea','gordie'].includes(row[0]))continue;

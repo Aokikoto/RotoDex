@@ -6,7 +6,7 @@ import {trainerBattles} from '../src/discord-trainer-picker.js';
 import {gameVersions} from '../src/discord-locations.js';
 import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
 import {normalize} from '../src/pokeapi.js';
-import {referenceTrainerBattles,referenceTrainerNames} from '../src/trainer-references.js';
+import {hoennGruntComparisonBattles,referenceTrainerBattles,referenceTrainerNames} from '../src/trainer-references.js';
 import {titledTrainer,trainerLookupKey} from '../src/trainer-roles.js';
 import {trainerMoves} from '../src/trainer-team-moves.js';
 
@@ -55,6 +55,7 @@ const areaKey=value=>nameKey(String(value??'')
  .replace(/^cinnabar gym, seafoam islands$/i,'Cinnabar Gym')
  .replace(/^goldenrod tunnel$/i,'Goldenrod Underground')
  .replace(/^mount mortar$/i,'Mt. Mortar')
+ .replace(/^magma hideout \(jagged pass\)$/i,'Magma Hideout')
  .replace(/^underground path\s*\((?:kanto routes|rt\.)\s*(\d)[–-](\d)\)$/i,'Underground Path $1-$2')
  .replace(/^jubilife tv lobby$/i,'Jubilife TV'));
 const venueKey=value=>areaKey(String(value??'').split(/\s+—\s+|, (?:B?\d+F|Deck|Survival Area|Pokémon Road)\b/i)[0]);
@@ -141,6 +142,7 @@ const editions=games.map(game=>{
   possibleDuplicateLookups.push(visibleChoices.map(([key,{trainer,location,label,party,source}])=>({key,trainer,location,label,party,source})));
  }
  const alola=['sun','moon','ultra-sun','ultra-moon'].includes(game);
+ const hoenn=['ruby','sapphire','emerald','omega-ruby','alpha-sapphire'].includes(game);
  const unova=['black','white','black-2','white-2'].includes(game);
  const kitakami=game.startsWith('the-teal-mask-');
  const identity=kitakami?value=>listedTrainerKey(value.replace(/^Kitakami Ogre Clan\s+|\s+of the Kitakami Ogre Clan$/i,'')):
@@ -150,7 +152,8 @@ const editions=games.map(game=>{
    .replace(/^Clerk [♀♂] /i,'Clerk ').replace(/^Zinzolin & Grunt$/,'Zinzolin & Team Plasma Grunt')):
   game==='legends-arceus'?hisuiName:game.startsWith('the-indigo-disk-')?
   value=>listedTrainerKey(value.replace(/^(.*) the Student$/i,'$1').replace(/^(?:League Club|Student|BB League Elite Four)\s+/i,'')):
-  game==='legends-za'||game==='mega-dimension'?lumioseName:listedTrainerKey;
+  game==='legends-za'||game==='mega-dimension'?lumioseName:
+  hoenn?value=>listedTrainerKey(value.replace(/^(?:Team )?(Aqua|Magma) Grunts?(?:\s+[♀♂])?$/i,'Team $1 Grunt')):listedTrainerKey;
  const partyIdentity=game==='legends-za'||game==='mega-dimension'?party=>partyKey(party.map(([name,level])=>[
   name.replace(/\s*\((?:Male |Female )?Mega(?: [XYZ])?\)|\s*\((?:Male|Female)\)/gi,''),level,
  ])):game==='legends-arceus'?party=>partyKey(party.map(([name,level])=>[
@@ -168,6 +171,9 @@ const editions=games.map(game=>{
  for(const row of pending)for(const flag of row.flags)flags[flag]=(flags[flag]??0)+1;
  const pokearthParties=new Map();
  for(const name of referenceTrainerNames(game))for(const row of referenceTrainerBattles(name,game)){
+  if(row.t.source.startsWith('https://www.serebii.net/pokearth/'))pokearthParties.set(JSON.stringify([row.battle,row.t.starter,row.t.team]),row);
+ }
+ for(const row of hoennGruntComparisonBattles(game)){
   if(row.t.source.startsWith('https://www.serebii.net/pokearth/'))pokearthParties.set(JSON.stringify([row.battle,row.t.starter,row.t.team]),row);
  }
  function matchingParties(location,trainer,party,details){
@@ -302,7 +308,8 @@ const editions=games.map(game=>{
     .map(row=>row.party).filter(team=>partyIdentity(team)===partyIdentity(party));
    if(matches.length)return {matches,reason:'party differs'};
   }
-  const matchingLocation=areaKey(location);
+  const factionHideout=hoenn&&locationId==='aquamagmahideout'&&trainer.match(/\b(Aqua|Magma) Grunts?\b/i)?.[1];
+  const matchingLocation=factionHideout?areaKey('Team '+factionHideout+' Hideout'):locationId;
   const listed=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>
    [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey),...(row.alternateLocations??[]).map(areaKey)].includes(matchingLocation)&&
    (!details?.solitudeRequirement||row.label.endsWith(' · '+details.solitudeRequirement)));

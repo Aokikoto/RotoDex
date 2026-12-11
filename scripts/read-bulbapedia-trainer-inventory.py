@@ -23,6 +23,7 @@ GAMES = {
     'rgby': 'red blue yellow red-japan green-japan blue-japan',
     'gold and silver': 'gold silver', 'gold, silver, and crystal': 'gold silver crystal', 'crystal': 'crystal',
     'ruby and sapphire': 'ruby sapphire', 'ruby': 'ruby', 'sapphire': 'sapphire', 'emerald': 'emerald',
+    'sapphire and emerald': 'sapphire emerald',
     'ruby, sapphire, and emerald': 'ruby sapphire emerald', 'firered and leafgreen': 'firered leafgreen',
     'diamond and pearl': 'diamond pearl', 'platinum': 'platinum', 'heartgold and soulsilver': 'heartgold soulsilver',
     'black and white': 'black white', 'black': 'black', 'white': 'white',
@@ -76,6 +77,7 @@ UNOVA_EXCLUSIVE_AREAS = {
 }
 ALOLA_AREA_EDITIONS = {'Big_Wave_Beach':'ultra-sun ultra-moon', 'Ultra_Forest':'ultra-sun'}
 HOENN_FRONTIER_BRAINS = {'Greta', 'Tucker', 'Spenser', 'Lucy', 'Brandon', 'Anabel'}
+HOENN_GRUNT_CLASSES = {'Team_Aqua_Grunt_(Trainer_class)', 'Team_Magma_Grunt_(Trainer_class)'}
 
 EDITION_MARKS = {
     'R':'red', 'B':'blue', 'Y':'yellow', 'G':'gold', 'S':'silver', 'C':'crystal',
@@ -333,6 +335,35 @@ def frontier_brain_parties(document, title, issues):
         yield ['emerald', text(venues[0]), trainer, roster, source, {'moves':moves}]
 
 
+def hoenn_grunt_parties(document, title, issues):
+    for heading in document.xpath('//h4[span[@class="mw-headline"]]'):
+        games = GAMES.get(text(heading).lower().removeprefix('pokémon '))
+        if not games or len(games.split()) != 1:
+            continue
+        tables = heading.xpath('following-sibling::table[1]')
+        if not tables:
+            issues['missing Hoenn Grunt class table'] += 1
+            continue
+        source = ('https://bulbapedia.bulbagarden.net/wiki/' + title + '#' +
+                  quote(heading.xpath('./span[@class="mw-headline"]/@id')[0], safe='_'))
+        for row in direct_rows(tables[0]):
+            slots = row.xpath('./td')
+            if len(slots) < 4:
+                continue
+            venues = slots[0].xpath('./a/@title')
+            party = []
+            for slot in slots[3:]:
+                names = slot.xpath('.//a[contains(@href,"_(Pok%C3%A9mon)")]/@title')
+                level = re.search(r'Lv\.\s*(\d+)', text(slot))
+                if len(names) == 1 and level:
+                    party.append([names[0], int(level[1])])
+            if len(venues) != 1 or not party:
+                issues['unsupported Hoenn Grunt class row'] += 1
+                continue
+            trainer = re.sub(r'\s*[♀♂]\*?$', '', text(slots[0]))
+            yield [games, venues[0], trainer, party, source]
+
+
 def read_location(file, title, paths, issues):
     region = paths[0].split('/')[2]
     anchor = 'Trainers_2' if title == 'Spikemuth_Gym' else 'Trainers'
@@ -340,6 +371,9 @@ def read_location(file, title, paths, issues):
     document = parse(str(file))
     if region == 'hoenn' and title in HOENN_FRONTIER_BRAINS:
         yield from frontier_brain_parties(document, title, issues)
+        return
+    if region == 'hoenn' and title in HOENN_GRUNT_CLASSES:
+        yield from hoenn_grunt_parties(document, title, issues)
         return
     trick_house = title == 'Trick_House'
     encounter_headings = (document.xpath('//h5[span[starts-with(@id,"Trainers")]]') if trick_house else
@@ -355,6 +389,8 @@ def read_location(file, title, paths, issues):
             default_games = 'heartgold soulsilver'
         if region == 'hoenn' and title in ('Battle_Resort','Sea_Mauville'):
             default_games = 'omega-ruby alpha-sapphire'
+        if region == 'hoenn' and title == 'Magma_Hideout_(Jagged_Pass)':
+            default_games = 'emerald'
         if region == 'lumiosecity' and title in KALOS_LUMIOSE_TABLES:
             default_games = 'x y'
         sevii = region == 'kanto' and title in SEVII_LOCATIONS
