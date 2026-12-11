@@ -2748,7 +2748,45 @@ test('Kalos Battle Maison keeps fixed courses and both rosters for each Multi Ba
  assert.equal(dana.t.team.find(mon=>mon.name==='Regice').heldItem,'Zoom Lens');
  assert.equal(dana.t.team.find(mon=>mon.name==='Registeel').moves[0].name,'Rock Polish');
  assert.ok(trainerRecords('morgan','black').every(row=>row.t.role==='Fisherman'));
- assert.equal(trainerRecords('battle-chatelaine-nita','omega-ruby').length,2);
+});
+
+test('Hoenn Battle Maison distinguishes Chatelaine courses and Wally’s two Resort rematches',()=>{
+ const games=['omega-ruby','alpha-sapphire'];
+ for(const name of ['nita','evelyn','dana','morgan']){
+  const key='battle-chatelaine-'+name;
+  for(const game of games){
+   assert.ok(namesFor('trainer',game).includes(key));
+   assert.ok(!namesFor('trainer',game).includes(name));
+   assert.deepEqual(trainerRecords(name,game),trainerRecords(key,game));
+  }
+  const rows=trainerRecords(key,'bundle-oras');
+  const kalos=trainerRecords(key,'bundle-xy');
+  const battles=trainerBattles(rows);
+  assert.equal(battles.length,6);
+  assert.equal(new Set(battles.map(row=>row.label)).size,6);
+  assert.ok(battles.every(row=>row.label.length<=100));
+  assert.deepEqual(rows.map(row=>row.t.team),kalos.map(row=>row.t.team));
+  for(const row of rows){
+   assert.deepEqual(row.editions,games);
+   assert.equal(row.key,'battle-maison');
+   assert.equal(row.t.encounterLocation,'Battle Maison, Battle Resort');
+   assert.match(row.t.condition,/Delta Episode.*S\.S\. Ticket from Norman.*S\.S\. Tidal/);
+   assert.ok(row.verified);
+  }
+ }
+ const wally=trainerRecords('wally','bundle-oras');
+ assert.equal(wally.length,4);
+ assert.ok(wally.every(row=>row.t.role==='Pokémon Trainer'));
+ assert.match(wally[0].t.condition,/HM06 \(Rock Smash\)/);
+ assert.match(wally[1].t.condition,/2F.*Dawn Stone/);
+ assert.deepEqual(wally.map(row=>row.choiceLabel),['First Battle — Mauville City','Rival Battle — Victory Road',
+  'Rematch 1 — Battle Maison','Rematch 2 onward — Battle Maison']);
+ const [first,later]=wally.slice(2);
+ assert.match(first.t.condition,/battle 50 of any Super Course/);
+ assert.match(later.t.condition,/statue on 1F.*1% chance.*Ability Capsule/);
+ assert.deepEqual([first,later].map(row=>row.t.team.at(-1).level),[66,81]);
+ assert.deepEqual([first,later].map(row=>row.t.reward),[2640,3240]);
+ assert.equal(selectedTrainerRecords('wally','bundle-oras','battle-maison:3:battle-maison').length,1);
 });
 
 test('Alola uses the published edition, progression, titles and teams for story opponents',()=>{

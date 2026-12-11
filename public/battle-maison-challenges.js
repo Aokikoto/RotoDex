@@ -1,4 +1,4 @@
-// Published Battle Maison opponent sets for Pokémon X and Y.
+// Published Battle Maison opponent sets shared by Kalos and the Hoenn remakes.
 const chatelaines=[
  ["Nita","Single","Nix","thumb/e/ee/VSNita.png/150px-VSNita.png",[
   ["169bd5370c406178","bac10dc928a1b8e1",[
@@ -60,13 +60,20 @@ const chatelaines=[
  ]],
 ];
 
-const editions=['x','y'];
-const maison='Battle Maison';
 const role='Battle Chatelaine';
 const wiki='https://bulbapedia.bulbagarden.net/wiki/';
 const localizedMaison='https://wiki.52poke.com/wiki/对战屋';
-const serebii='https://www.serebii.net/xy/battlemaison.shtml';
 const portraits='https://archives.bulbagarden.net/media/upload/';
+const kalosEditions=['x','y'];
+const releases=[
+ {editions:kalosEditions,venue:'Battle Maison',prefix:'kalos-maison',
+  access:'After entering the Hall of Fame, take the train from Lumiose Station to Kiloude City.',
+  guide:'https://www.serebii.net/xy/battlemaison.shtml',venueSources:[],hasLegacyReferences:true},
+ {editions:['omega-ruby','alpha-sapphire'],venue:'Battle Maison, Battle Resort',prefix:'hoenn-maison',
+  access:'Finish the Delta Episode and receive the S.S. Ticket from Norman in Littleroot Town. Take the S.S. Tidal from Slateport City or Lilycove City to the Battle Resort.',
+  guide:'https://www.serebii.net/omegarubyalphasapphire/battlemaison.shtml',
+  venueSources:[wiki+'Battle_Resort#Battle_Maison_Replica','https://www.pokepedia.fr/Atoll_de_Combat#Maison_de_Combat']},
+];
 const evLabels=['HP','Atk','Def','Sp. Atk','Sp. Def','Spe'];
 const lookup=name=>'battle-chatelaine-'+name.toLowerCase();
 const movesFor=value=>value.split('|').map(name=>({name}));
@@ -76,7 +83,6 @@ const teamFor=(party,owner)=>party.map(([id,name,heldItem,moves,nature,evs,abili
  ...(abilities.length===1?{ability:abilities[0]}:{possibleAbilities:abilities}),
  ...(owner?{trainer:role+' '+owner}:{}),
 }));
-const access='After entering the Hall of Fame, take the train from Lumiose Station to Kiloude City.';
 const alternateSourceNotes=[
  {Evelyn:'Published guides disagree on whether Primeape uses Retaliate or Revenge.'},
  {Dana:'Published guides disagree on Regice’s held item and whether Registeel uses Rock Polish or Lock-On.'},
@@ -84,16 +90,16 @@ const alternateSourceNotes=[
 const rewards=['20 BP for winning.','50 BP for winning.'];
 const unlock='Win the Normal Course in the same format to unlock the Super Course.';
 
-const fixedBattles=chatelaines.flatMap(([name,course,french,portrait,phases])=>
+const fixedBattles=({editions,venue,access,guide,venueSources,hasLegacyReferences})=>chatelaines.flatMap(([name,course,french,portrait,phases])=>
  phases.map(([id,oldReference,party],index)=>{
   const stage=index?'50th':'20th';
   const mode=(index?'Super ':'')+course+' Battle';
   const source=wiki+name+'#'+mode.replaceAll(' ','_')+'_(on_'+stage+'_consecutive_battle)';
   const note=[access,index?unlock:null,rewards[index],alternateSourceNotes[index][name]].filter(Boolean).join(' ');
-  return [id,editions,name,role,maison,mode+' (on '+stage+' consecutive battle)',50,null,source,note,true,teamFor(party),{
+  return [id,editions,name,role,venue,mode+' (on '+stage+' consecutive battle)',50,null,source,note,true,teamFor(party),{
    lookup:lookup(name),lookupAliases:[name.toLowerCase()],portrait:portraits+portrait,
-   extraSources:[localizedMaison,'https://www.pokepedia.fr/'+french,serebii],
-   battleAliases:['reference:'+oldReference],
+   locationKey:'battle-maison',extraSources:[localizedMaison,'https://www.pokepedia.fr/'+french,guide,...venueSources],
+   ...(hasLegacyReferences?{battleAliases:['reference:'+oldReference]}:{}),
   }];
  }));
 
@@ -105,7 +111,7 @@ const matchups=[
  ['Nita','Dana','a friend',1],
 ];
 const byName=new Map(chatelaines.map(row=>[row[0],row]));
-const multiBattles=matchups.flatMap(([first,second,partner,index])=>{
+const multiBattles=({editions,venue,prefix,access,venueSources})=>matchups.flatMap(([first,second,partner,index])=>{
  const stage=index?'50th':'20th';
  const mode=index?'Super Multi Battle':'Multi Battle';
  const round=mode+' ('+stage+' consecutive)';
@@ -118,15 +124,15 @@ const multiBattles=matchups.flatMap(([first,second,partner,index])=>{
   const note=[access,index?unlock:null,'This matchup appears with '+partner+'. Each Chatelaine uses two Pokémon randomly selected from her roster.',
    'This card shows '+owner+'’s possible Pokémon.',rewards[index],
    alternateSourceNotes[index][owner]].filter(Boolean).join(' ');
-  return ['kalos-maison:'+stage+':'+first.toLowerCase()+':'+second.toLowerCase()+':'+owner.toLowerCase(),
-   editions,'Battle Chatelaines '+pair,null,maison,round+' · '+pair+' · '+owner+' roster',50,null,source,note,true,teamFor(party,owner),{
+  return [prefix+':'+stage+':'+first.toLowerCase()+':'+second.toLowerCase()+':'+owner.toLowerCase(),
+   editions,'Battle Chatelaines '+pair,null,venue,round+' · '+pair+' · '+owner+' roster',50,null,source,note,true,teamFor(party,owner),{
     lookup:lookup(first),lookupAliases:[lookup(second),first.toLowerCase(),second.toLowerCase()],
-    portrait:portraits+portrait,extraSources:[...otherSources,localizedMaison],variableParty:true,
+    locationKey:'battle-maison',portrait:portraits+portrait,extraSources:[...otherSources,localizedMaison,...venueSources],variableParty:true,
    }];
  });
 });
 
-export const kalosMaisonOpponents=[...fixedBattles,...multiBattles];
+export const battleMaisonOpponents=releases.flatMap(release=>[...fixedBattles(release),...multiBattles(release)]);
 
 const duplicateReferences=new Set(chatelaines.flatMap(([, , , ,phases])=>phases.map(([, id])=>id)));
-export const retiredKalosMaisonReference=(game,id)=>editions.includes(game)&&duplicateReferences.has(id);
+export const retiredKalosMaisonReference=(game,id)=>kalosEditions.includes(game)&&duplicateReferences.has(id);

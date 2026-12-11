@@ -3,13 +3,13 @@ import {titledTrainer} from './trainer-roles.js';
 import {internationalTowerDetails,trainerTowerCardOpponents} from './sevii-trainer-tower.js';
 import {hoennFrontierOpponents} from '../public/hoenn-frontier-brains.js';
 import {frontierBrainOpponents} from '../public/frontier-brain-challenges.js';
-import {kalosMaisonOpponents} from '../public/kalos-battle-maison.js';
+import {battleMaisonOpponents} from '../public/battle-maison-challenges.js';
 
 const slug=value=>String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[’'.]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const evLabels=['HP','Atk','Def','Sp. Atk','Sp. Def','Spe'];
 const facilityIndex=new Map();
-const reviewedFacilityOpponents=[...frontierBrainOpponents,...kalosMaisonOpponents];
+const reviewedFacilityOpponents=[...frontierBrainOpponents,...battleMaisonOpponents];
 const reviewedOpponents=Map.groupBy(reviewedFacilityOpponents,([id])=>id);
 const importedOpponents=facilityOpponents.flatMap(row=>{
  const reviewed=reviewedOpponents.get(row[0]);
