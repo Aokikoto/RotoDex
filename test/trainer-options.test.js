@@ -85,7 +85,7 @@ async function chooseTrainerOption(payload,placeholder,value){
  return browseTrainer(control.name,control.game,control.filters,control.page);
 }
 
-test('the two Roxannes open different game menus and the skier has one shared GSC battle',async()=>{
+test('the two Roxannes are separate and the skier uses her localized names across Johto',async()=>{
  assert.deepEqual(choices([],'name','roxanne'),[
   {name:'Gym Leader Roxanne',value:'roxanne'},{name:'Skier Roxanne',value:'skier-roxanne'},
  ]);
@@ -94,7 +94,7 @@ test('the two Roxannes open different game menus and the skier has one shared GS
   ['bundle-rs','bundle-emerald','bundle-b2w2','bundle-oras']);
  assert.match(headline(gymLeader),/Gym Leader Roxanne/);
  const skier=await browseTrainer('skier-roxanne');
- assert.deepEqual(trainerMenu(skier,'Choose a game').options.map(option=>option.value),['bundle-gsc']);
+ assert.deepEqual(trainerMenu(skier,'Choose a game').options.map(option=>option.value),['bundle-gsc','bundle-hgss']);
  assert.equal(trainerMenu(skier,'Choose a battle'),undefined);
  assert.match(headline(skier),/Skier Roxanne[\s\S]*Mahogany Gym/);
  const parties=trainerRecords('skier-roxanne','bundle-gsc');
@@ -102,6 +102,10 @@ test('the two Roxannes open different game menus and the skier has one shared GS
  assert.deepEqual(parties[0].editions,['gold','silver','crystal']);
  assert.deepEqual(parties[0].t.team.map(mon=>[mon.name,mon.level]),[['Jynx',28]]);
  assert.deepEqual(trainerRecords('roxanne','bundle-gsc'),[]);
+ const remake=await chooseTrainerOption(skier,'Choose a game','bundle-hgss');
+ assert.match(headline(remake),/Skier Diana[\s\S]*Mahogany Gym, second room/);
+ assert.equal(trainerMenu(remake,'Choose a battle'),undefined);
+ assert.deepEqual(trainerRecords('roxanne','bundle-hgss'),[]);
 });
 
 test('Kanto route trainers have separate lookups from other characters with the same name',async()=>{
@@ -1470,7 +1474,7 @@ test('HGSS leaders reconcile the gym battle and scheduled rematch against city r
   const records=trainerRecords(name,game);
   assert.equal(records.length,name==='clair'?3:2,name);
   const [first,rematch]=records;
-  assert.match(first.battleLabel,/^First Battle/);
+  assert.match(first.choiceLabel??first.battleLabel,/^First Battle/);
   assert.ok(!first.callWindow);
   assert.equal(rematch.battleLabel,'Rematch — Fighting Dojo, Saffron City');
   assert.equal(rematch.callWindow.day+' '+rematch.callWindow.period,schedule);
@@ -1485,6 +1489,28 @@ test('HGSS leaders reconcile the gym battle and scheduled rematch against city r
  assert.match(card.components[0].components[0].content,/Pokégear call window\*\* · Sunday night \(00:00–03:59 or 20:00–23:59 in-game\)/);
  const [menu]=card.components.at(-1).components;
  assert.deepEqual(menu.options.map(option=>option.label),['First Battle — Viridian Gym','Rematch — Fighting Dojo, Saffron City · Sunday night']);
+});
+
+test('Johto Gym battles show edition-specific requirements, floors, and complete teams',()=>{
+ for(const game of ['gold','silver','crystal','heartgold','soulsilver']){
+  const morty=trainerRecords('morty',game)[0];
+  assert.equal(morty.t.encounterLocation,'Ecruteak Gym');
+  assert.equal(Boolean(morty.t.condition?.includes('Burned Tower')),game!=='gold'&&game!=='silver');
+  assert.equal(morty.t.team.length,4);
+  assert.ok(morty.t.team.every(mon=>mon.moves.length===4));
+ }
+ const [classic]=trainerRecords('cooltrainer-cody','crystal');
+ assert.equal(classic.t.encounterLocation,'Blackthorn Gym, 2F');
+ assert.deepEqual(classic.t.team.map(mon=>[mon.name,mon.level]),[['Horsea',34],['Seadra',36]]);
+ const [remake]=trainerRecords('ace-trainer-cody','soulsilver');
+ assert.equal(remake.t.encounterLocation,'Blackthorn Gym, second platform');
+ assert.equal(remake.t.reward,2220);
+ assert.deepEqual(remake.t.team.map(mon=>[mon.name,mon.level]),[['Horsea',35],['Seadra',37]]);
+ const [clair]=trainerRecords('clair','heartgold');
+ assert.deepEqual(clair.t.team.slice(1,3).map(mon=>mon.moves[1].name),['Fire Blast','Aqua Tail']);
+ assert.equal(clair.t.team.at(-1).heldItem,'Sitrus Berry');
+ assert.equal(trainerRecords('twins-amy-may','heartgold')[0].t.battleKind,'Double Battle');
+ assert.equal(trainerRecords('twins-amy-may','gold')[0].t.battleKind,'Gym Trainer Battle');
 });
 
 test('Kanto Gym records keep their venue, format and trainer identity across the Johto releases',()=>{

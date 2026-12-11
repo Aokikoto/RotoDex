@@ -58,7 +58,7 @@ const areaKey=value=>nameKey(String(value??'')
  .replace(/^magma hideout \(jagged pass\)$/i,'Magma Hideout')
  .replace(/^underground path\s*\((?:kanto routes|rt\.)\s*(\d)[–-](\d)\)$/i,'Underground Path $1-$2')
  .replace(/^jubilife tv lobby$/i,'Jubilife TV'));
-const venueKey=value=>areaKey(String(value??'').split(/\s+—\s+|, (?:B?\d+F|Deck|Survival Area|Pokémon Road|(?:first|second|third) room)\b/i)[0]);
+const venueKey=value=>areaKey(String(value??'').split(/\s+—\s+|, (?:B?\d+F|Deck|Survival Area|Pokémon Road|upper level|(?:first|second|third) (?:room|platform))\b/i)[0]);
 const partyKey=team=>JSON.stringify(team.map(([name,level])=>[nameKey(name),level]).sort());
 const moveKey=name=>nameKey(name).replace(/^faintattack$/,'feintattack').replace(/^vicegrip$/,'visegrip').replace(/^hijumpkick$/,'highjumpkick');
 const article=source=>/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net|www\.pokewiki\.de)\//.test(source??'');
@@ -147,6 +147,7 @@ const editions=games.map(game=>{
  const unova=['black','white','black-2','white-2'].includes(game);
  const kitakami=game.startsWith('the-teal-mask-');
  const sinnoh=['diamond','pearl','platinum','brilliant-diamond','shining-pearl'].includes(game);
+ const johto=['gold','silver','crystal','heartgold','soulsilver'].includes(game);
  const identity=kitakami?value=>listedTrainerKey(value.replace(/^Kitakami Ogre Clan\s+|\s+of the Kitakami Ogre Clan$/i,'')):
   alola?value=>listedTrainerKey(value.replace(/^(?:Aether President|Team Skull(?= Gladion)|Team Plasma(?: Boss)?(?= Ghetsis)|Team Rainbow Rocket(?: Boss)?(?= Giovanni)) /i,'')
    .replace(/^Faba & Employee$/,'Faba & Aether Foundation Employee')):
@@ -344,7 +345,7 @@ const editions=games.map(game=>{
   const matchingLocation=factionHideout?areaKey('Team '+factionHideout+' Hideout'):locationId;
   const listed=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>
    [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey),...(row.alternateLocations??[]).map(areaKey)].includes(matchingLocation)&&
-   (!sinnoh||!details?.room||row.location.endsWith(', '+details.room))&&
+   (!(sinnoh||johto)||!details?.room||row.location.endsWith(', '+details.room))&&
    (!details?.solitudeRequirement||row.label.endsWith(' · '+details.solitudeRequirement)));
   const signature=comparisonIdentity(party);
   const matches=listed.flatMap(row=>[row.party,row.ownParty,...(row.opponentParties??[])].filter(team=>team&&comparisonIdentity(team)===signature));

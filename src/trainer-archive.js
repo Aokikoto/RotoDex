@@ -30,6 +30,7 @@ import {frlgBlueArchiveBattle} from './frlg-blue-battles.js';
 import {kantoTrainerCitation,kantoTrainerVenue,retiredKantoArchive} from '../public/kanto-trainer-review.js';
 import {seviiTrainerReview} from '../public/sevii-trainer-review.js';
 import {johtoTrainerReview,retiredJohtoArchive} from '../public/johto-trainer-review.js';
+import {johtoGymTrainerKey} from '../public/sourced-johto-gyms.js';
 import {hoennTrainerReview} from '../public/hoenn-trainer-review.js';
 import {isHoennGruntAlias} from '../public/sourced-hoenn-grunts.js';
 import {hoennNamedTrainerKey} from './hoenn-trainer-identities.js';
@@ -75,7 +76,8 @@ function legacyTrainerIndex(){
    if(unova?.alias)keys.push(slug(unova.alias.normalize('NFKD').replace(/\p{M}/gu,'')));
    const hoennLookup=hoenn?.lookup??hoennNamedTrainerKey(game,hoenn?.area,hoenn?.alias??row[1]);
    const sinnohLookup=sinnohTrainerIdentity(game,'archive:'+row[7]);
-   const publishedIdentity=kantoTrainerVenue(game,'archive:'+file+':'+row[7])?.lookup??sinnohLookup??hoennLookup;
+   const publishedIdentity=kantoTrainerVenue(game,'archive:'+file+':'+row[7])?.lookup??sinnohLookup??hoennLookup??
+    johtoGymTrainerKey(game,row[1],row[4]);
    for(const key of publishedIdentity?[publishedIdentity]:new Set(keys.map(trainerClassKey))){
     const list=names.get(key)||[];list.push({file,row,kanto,frlgBlue,hoennLookup,sinnohLookup});names.set(key,list);
    }

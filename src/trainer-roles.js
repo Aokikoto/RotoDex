@@ -91,7 +91,9 @@ const primaryTitles={
 // These story characters share a name with unrelated route or facility trainers.
 const hoennAdminGames=['bundle-rs','bundle-emerald','bundle-oras'];
 const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],larry:['bundle-sv'],trace:['bundle-lgpe'],
- ariana:['bundle-gsc','bundle-hgss'],shelly:hoennAdminGames,matt:hoennAdminGames};
+ ariana:['bundle-gsc','bundle-hgss'],shelly:hoennAdminGames,matt:hoennAdminGames,
+ 'black-belt-nob':['bundle-gsc','bundle-hgss'],'black-belt-lao':['bundle-gsc','bundle-hgss'],
+ 'cooltrainer-paul':['bundle-gsc','bundle-hgss']};
 const sharedNameSuffix='-other-trainers';
 const primaryAliases={
  'dragon-tamer-andre':'dragon-tamer-ondrej',
@@ -256,6 +258,9 @@ export const trainerChoiceKey=(name,bundle)=>trainerNameFitsBundle(name,bundle)?
 
 export function preferredTrainerTitle(key,byGame){
  if(Object.hasOwn(primaryTitles,key))return primaryTitles[key];
+ if(key==='skier-roxanne')return 'Skier Roxanne';
+ if(key==='black-belt-nob'||key==='black-belt-lao')return (key.endsWith('nob')?'Black Belt Nob':'Black Belt Lao')+' (Cianwood Gym)';
+ if(key==='cooltrainer-paul')return 'Cooltrainer Paul (Blackthorn Gym)';
  const counts=new Map();
  for(const titles of byGame)for(const title of new Set(titles))counts.set(title,(counts.get(title)??0)+1);
  const title=[...counts].reduce((best,entry)=>best&&best[1]>=entry[1]?best:entry,null)?.[0];

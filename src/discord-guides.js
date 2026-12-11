@@ -10,6 +10,7 @@ import {modernArchivedBattles} from './modern-trainer-archive.js';
 import {reconcileTrainerReferences,referenceTrainerBattles} from './trainer-references.js';
 import {facilityTrainerBattles} from './trainer-facilities.js';
 import {curatedRole,curatedTrainerKey,titledTrainer,trainerBattlesInEdition,trainerLookupKey} from './trainer-roles.js';
+import {johtoGymTrainerKey} from '../public/sourced-johto-gyms.js';
 import {mapBundleFor,mapEditionName,mapExpansions,releaseName} from './map-game-bundles.js';
 import {gameTags} from './discord-game-tags.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
@@ -75,7 +76,7 @@ export function trainerRecords(name,game){
   const battleOrder=row=>row.t.storyOrder??(row.sharedBattle&&row.battleOrder||Infinity);
   return [...records.values()].sort((a,b)=>battleOrder(a)-battleOrder(b));
  }
- const q=trainerLookupKey(name),g=game?group(normalize(game)):'',matches=[];
+ const q=johtoGymTrainerKey(game,name)??trainerLookupKey(name),g=game?group(normalize(game)):'',matches=[];
  if(!trainerBattlesInEdition(q,game))return [];
  for(const [key,guide] of Object.entries(guides))for(const v of guide.versions)if(!g||g===v.key||game===v.key)for(const a of v.areas)for(const t of a.trainers??[]){
   if((curatedTrainerKey(t)!==q&&!t.alternateTrainers?.includes(q))||(t.location&&t.location!==key))continue;

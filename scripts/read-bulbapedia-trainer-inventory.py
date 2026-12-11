@@ -209,6 +209,8 @@ def encounter_rows(table, issues, region):
                 day = heading
             if region == 'sinnoh' and heading in ('1 FL 1','1 FL 2','1 FL 3'):
                 room = ('first room','second room','third room')[int(heading[-1]) - 1]
+            if region == 'johto' and re.fullmatch(r'(First|Second|Third) (room|platform)', heading):
+                room = heading.lower()
             if region == 'alola' and not remaining and row.xpath('./th[@colspan="2"]'):
                 room = heading or None
             if region == 'sevii' and heading in ('Rematch', 'Rematches'):

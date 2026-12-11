@@ -9,6 +9,7 @@ import {reviewedTrainerParties} from './reviewed-trainer-parties.js';
 import {kantoTrainerVenue,retiredKantoReference} from '../public/kanto-trainer-review.js';
 import {retiredSeviiReference} from '../public/sevii-trainer-review.js';
 import {retiredJohtoReference} from '../public/johto-trainer-review.js';
+import {johtoGymTrainerKey} from '../public/sourced-johto-gyms.js';
 import {hoennReferenceEdition,hoennTrainerReview,retiredHoennReference,supersededHoennReference} from '../public/hoenn-trainer-review.js';
 import {isHoennGruntAlias} from '../public/sourced-hoenn-grunts.js';
 import {retiredHoennFrontierReference} from '../public/hoenn-frontier-brains.js';
@@ -147,6 +148,7 @@ function trainerReferenceIndex(){
    if(!choicesByEdition.has(edition))choicesByEdition.set(edition,new Map());
    const names=choicesByEdition.get(edition);
    const publishedIdentity=kantoTrainerVenue(edition,'reference:'+entry[0])?.lookup??sinnohTrainerIdentity(edition,'reference:'+entry[0])??hoennPlace?.lookup??
+    johtoGymTrainerKey(edition,titledTrainer(name,role),area)??johtoGymTrainerKey(edition,name,area)??
     sinnohVictoryRoadTrainerKey(edition,area,titledTrainer(name,role))??sinnohGymTrainerKey(edition,area,titledTrainer(name,role))??
     hoennNamedTrainerKey(edition,hoennPlace?.area??area,hoennPlace?.alias??titledTrainer(name,role));
    const aliases=new Set(publishedIdentity?[publishedIdentity]:[referenceLookupKey(name,role),lookupKey(titledTrainer(name,role))]);
@@ -185,6 +187,7 @@ export function referenceTrainerNames(game){
  return [...new Set((trainerReferenceIndex().rowsByEdition.get(game)??[]).map(([id,,name,role,area])=>{
   const hoenn=hoennTrainerReview(game,'reference:'+id);
   return kantoTrainerVenue(game,'reference:'+id)?.lookup??sinnohTrainerIdentity(game,'reference:'+id)??hoenn?.lookup??
+   johtoGymTrainerKey(game,titledTrainer(name,role),area)??johtoGymTrainerKey(game,name,area)??
    sinnohVictoryRoadTrainerKey(game,area,titledTrainer(name,role))??sinnohGymTrainerKey(game,area,titledTrainer(name,role))??
    hoennNamedTrainerKey(game,hoenn?.area??area,hoenn?.alias??titledTrainer(name,role))??referenceLookupKey(hoenn?.alias??name,role);
  }))];
