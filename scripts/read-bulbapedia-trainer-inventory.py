@@ -411,6 +411,8 @@ def read_location(file, title, paths, issues):
         inactive_sections = set()
         rank = int(heading.tag[1:])
         area = 'Pokémon League, Ever Grande City' if hoenn_league else title.replace('_', ' ')
+        if title == 'Victory_Road_(Sinnoh)':
+            area = 'Victory Road'
         if trick_house:
             puzzle = text(heading.xpath('preceding-sibling::h4[1]')[0])
             area = f'Trick House, {puzzle}'
@@ -462,6 +464,8 @@ def read_location(file, title, paths, issues):
                     segments[depth] = text(element)
                 if title == 'Lake_Valor' and text(element) == 'Valor Cavern':
                     segments[depth] = text(element)
+                if title == 'Victory_Road_(Sinnoh)' and section == 'back':
+                    segments[depth] = 'Victory Road, 1F (back)'
                 if (rocket_castle and depth == rank+1) or (title == 'Aether_Paradise' and depth == rank+2):
                     segments[depth] = text(element)
                 if area == 'SS Aqua' and section in ('first voyage','olivine city to vermilion city','vermilion city to olivine city'):
@@ -469,7 +473,7 @@ def read_location(file, title, paths, issues):
                 continue
             floor = floors[max(floors)] if floors else None
             segment = segments[max(segments)] if segments else None
-            battle_area = segment if title in ('Team_Galactic_HQ', 'Lake_Valor') and segment else area
+            battle_area = segment if title in ('Team_Galactic_HQ', 'Lake_Valor', 'Victory_Road_(Sinnoh)') and segment else area
             if cafe_city:
                 battle_area = f'{cafe_city}, Battle Café'
             if title == 'Hammerlocke_Stadium':

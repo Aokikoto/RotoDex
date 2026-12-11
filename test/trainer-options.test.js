@@ -11,6 +11,7 @@ import {sourcedRivalBattles} from '../public/sourced-rival-battles.js';
 import {sourcedRocketBattles} from '../public/sourced-rocket-battles.js';
 import {sourcedHoennAdminBattles} from '../public/sourced-hoenn-admin-battles.js';
 import {sourcedGalacticBattles} from '../public/sourced-galactic-battles.js';
+import {sourcedSinnohVictoryRoadBattles} from '../public/sourced-sinnoh-victory-road.js';
 const origin='https://example.com',owner='123456789012345678';
 const base=[{name:'game',value:'emerald'},{name:'name',value:'may'}];
 const choices=(options,name,value='')=>nativeChoices('trainer',[...options,{name,value,focused:true}]);
@@ -381,7 +382,9 @@ test('Barry and Cheren menus show story order and one option per battle',async()
  assert.deepEqual(trainerMenu(finalRematch,'Choose your starter').options.map(option=>option.value).sort(),['chimchar','piplup','turtwig']);
  const platinum=await chooseTrainerOption(barry,'Choose a game','bundle-platinum');
  assert.equal(trainerMenu(platinum,'Choose a battle').options.length,10);
- assert.ok(trainerMenu(platinum,'Choose a battle').options.some(option=>option.label==='Rematch — Route 209'));
+ const gateOption=trainerMenu(platinum,'Choose a battle').options.find(option=>option.label==='Rematch — Route 209');
+ const gateBattle=await chooseTrainerOption(platinum,'Choose a battle',gateOption.value);
+ assert.match(headline(gateBattle),/Inside the Route 209 gate at Hearthome City/);
  assert.match(JSON.stringify(platinum.components),/Chimchar.*\*\*Moves\*\*\\n• Scratch\\n• Leer/);
  const cheren=await chooseTrainerOption(await browseTrainer('cheren'),'Choose a game','bundle-bw');
  const cherenOptions=trainerMenu(cheren,'Choose a battle').options;
@@ -533,6 +536,33 @@ test('Sinnoh route lookups keep same-name facility and Iron Island trainers sepa
  assert.ok(trainerRecords('vincent','platinum').every(row=>row.t.role==='Ninja Boy'));
  assert.equal(trainerRecords('worker-mason','platinum').length,1);
  assert.ok(trainerRecords('mason','platinum').every(row=>row.t.role==='Black Belt'));
+});
+
+test('Sinnoh Victory Road shows each edition’s parties with verified floors and access requirements',()=>{
+ for(const game of ['diamond','pearl','platinum','brilliant-diamond','shining-pearl']){
+  const battles=sourcedSinnohVictoryRoadBattles.filter(battle=>battle.games.includes(game));
+  assert.equal(battles.length,28);
+  for(const battle of battles){
+   const rows=trainerRecords(battle.trainerKey,game).filter(row=>row.key==='victory-road');
+   assert.equal(rows.length,1,battle.trainerKey);
+   const [row]=rows;
+   assert.equal(row.t.encounterLocation,battle.area);
+   assert.ok(row.verified&&row.t.team.every(mon=>mon.moves.length));
+  }
+  assert.equal(trainerRecords('ace-trainer-omar',game)[0].t.encounterLocation,'Victory Road, 2F');
+  assert.equal(trainerRecords('dragon-tamer-ondrej',game)[0].t.encounterLocation,'Victory Road, B1F');
+  assert.deepEqual(trainerRecords('dragon-tamer-andre',game),trainerRecords('dragon-tamer-ondrej',game));
+  const pair=trainerRecords('double-team-pat-jo',game)[0];
+  assert.match(pair.choiceLabel,/Double Battle — Victory Road, B1F/);
+  assert.deepEqual(pair.t.team.map(mon=>mon.name),game==='platinum'?['Lumineon','Rapidash']:['Gyarados','Medicham']);
+  const autumn=trainerRecords('bird-keeper-autumn',game)[0];
+  assert.equal(autumn.t.encounterLocation,'Victory Road, 1F (back)');
+  assert.match(autumn.t.condition,/Hall of Fame.*National Pokédex/);
+  assert.deepEqual(autumn.t.team.map(mon=>mon.name),game==='platinum'?['Murkrow','Xatu']:['Murkrow','Honchkrow']);
+  const arthur=trainerRecords('ace-trainer-arthur',game)[0];
+  assert.match(arthur.t.condition,/Requires Surf.*Clarice/);
+  assert.ok(arthur.t.team.some(mon=>mon.name==='Gastrodon (West Sea)'&&mon.id===423));
+ }
 });
 
 test('published profiles replace duplicate aliases and exclude opposing-version boss fights',async()=>{

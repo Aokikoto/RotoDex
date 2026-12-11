@@ -94,6 +94,9 @@ const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],lar
  ariana:['bundle-gsc','bundle-hgss'],shelly:hoennAdminGames,matt:hoennAdminGames};
 const sharedNameSuffix='-other-trainers';
 const primaryAliases={
+ 'dragon-tamer-andre':'dragon-tamer-ondrej',
+ 'double-team-pat-jo':'double-team-jo-pat','double-team-pat-and-jo':'double-team-jo-pat',
+ 'double-team-jo-and-pat':'double-team-jo-pat','double-team-al-and-kay':'double-team-al-kay',
  'swimmer-f-debra':'swimmer-debra','swimmer-m-franklin':'swimmer-franklin',
  'camper-ruben':'biker-ruben','fisher-kyle':'fisherman-kyle','schoolboy-billy':'school-kid-billy',
  'rival-barry':'barry','gym-leader-larry':'larry','elite-four-larry':'larry','rival-trace':'trace','rival-silver':'silver',

@@ -145,6 +145,7 @@ const editions=games.map(game=>{
  const hoenn=['ruby','sapphire','emerald','omega-ruby','alpha-sapphire'].includes(game);
  const unova=['black','white','black-2','white-2'].includes(game);
  const kitakami=game.startsWith('the-teal-mask-');
+ const sinnoh=['diamond','pearl','platinum','brilliant-diamond','shining-pearl'].includes(game);
  const identity=kitakami?value=>listedTrainerKey(value.replace(/^Kitakami Ogre Clan\s+|\s+of the Kitakami Ogre Clan$/i,'')):
   alola?value=>listedTrainerKey(value.replace(/^(?:Aether President|Team Skull(?= Gladion)|Team Plasma(?: Boss)?(?= Ghetsis)|Team Rainbow Rocket(?: Boss)?(?= Giovanni)) /i,'')
    .replace(/^Faba & Employee$/,'Faba & Aether Foundation Employee')):
@@ -178,6 +179,30 @@ const editions=games.map(game=>{
  }
  function matchingParties(location,trainer,party,details){
   const locationId=areaKey(location);
+  if(sinnoh){
+   const galactic=trainer.match(/^(?:Commander|(?:Team )?Galactic(?: Commander| Boss)?) (Jupiter|Saturn|Cyrus)$/);
+   const hq=locationId==='veilstonegalacticbuilding'?'Team Galactic HQ':
+    locationId==='eternagalacticbuilding'?'Team Galactic Eterna Building':
+    locationId==='lakevalor'&&galactic?.[1]==='Saturn'?'Valor Cavern':null;
+   if(galactic&&hq){
+    const name=galactic[1];
+    return matchingParties(hq, name==='Cyrus'?'Team Galactic Boss Cyrus':'Team Galactic Commander '+name,party,details);
+   }
+   // Pokéarth lists the gate fight with the city on its west side.
+   if(game==='platinum'&&locationId==='hearthomecity'&&identity(trainer)==='barry'){
+    return matchingParties('Route 209',trainer,party,details);
+   }
+   if(locationId.startsWith('victoryroad')){
+    if(/^Double Team (?:Pat (?:&|and) Jo|Jo (?:&|and) Pat)$/.test(trainer)){
+     trainer='Double Team '+(game==='platinum'?'Pat & Jo':'Jo & Pat');
+    }
+    const withoutSea=team=>team.map(([name,...details])=>[name.replace(/^Gastrodon \(West Sea\)$/,'Gastrodon'),...details]);
+    const cards=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>row.locationKey==='victory-road'&&
+     (locationId==='victoryroad'||areaKey(row.location)===locationId));
+    const matches=cards.map(row=>withoutSea(row.party)).filter(team=>partyIdentity(team)===partyIdentity(withoutSea(party)));
+    return {matches,reason:cards.length?'party differs':'trainer or venue does not match a visible card'};
+   }
+  }
   if(['brilliant-diamond','shining-pearl'].includes(game)&&locationId==='sevenstarsrestaurant'&&
    ['Madame Rebecca','Gentleman Leonardo'].includes(trainer)){
    const matches=visible.filter(row=>row.locationKey==='seven-stars-restaurant'&&row.opponents?.split(' & ').includes(trainer))
