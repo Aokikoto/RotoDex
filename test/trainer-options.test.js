@@ -4,7 +4,7 @@ import {commands} from '../src/discord.js';
 import {nativeChoices} from '../src/discord-autocomplete.js';
 import {guideResult,withGuideControls,readGuideControl} from '../src/discord-game-picker.js';
 import {pokegearMessage} from '../src/discord-pokegear.js';
-import {trainerMessage,trainerRecords,selectedTrainerRecords,renderTrainerRecords} from '../src/discord-guides.js';
+import {guideMessage,trainerMessage,trainerRecords,selectedTrainerRecords,renderTrainerRecords} from '../src/discord-guides.js';
 import {trainerSprite} from '../src/trainer-sprites.js';
 import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
 import {trainerBattles} from '../src/discord-trainer-picker.js';
@@ -1083,21 +1083,47 @@ test('Kanto Gym venues and variant requirements follow the published battles',()
  assert.match(yellow[2].t.condition,/lose or skip the optional Route 22 battle/);
 });
 
-test('Kanto adds the documented missing field fights and keeps their move data open',()=>{
+test('Let’s Go field battles show the published moves, floors, and Lift Key stages',()=>{
  for(const game of ['lets-go-pikachu','lets-go-eevee']){
-  const missing=[
-   [trainerRecords('poké maniac mark',game)[0],'Kanto Route 10',['Rhyhorn','Lickitung']],
-   [trainerRecords('swimmer-jack',game)[0],'Kanto Route 21',['Tentacool','Golduck','Tentacruel']],
-   [trainerRecords('team-rocket-grunt',game).find(row=>row.t.team.map(mon=>mon.name).join('/')==='Zubat/Gastly'),
-    'Team Rocket Hideout, B1F',['Zubat','Gastly']],
+  const grunts=trainerRecords('team-rocket-grunt',game).filter(row=>row.key==='rocket-hideout');
+  assert.equal(grunts.length,9);
+  assert.deepEqual(grunts.filter(row=>row.t.team[0].name==='Golbat').map(row=>row.t.encounterLocation),[
+   'Team Rocket Hideout, B1F','Team Rocket Hideout, B3F',
+  ]);
+  const shortcut=grunts.find(row=>row.t.team[0].name==='Zubat');
+  const cases=[
+   [trainerRecords('poké maniac mark',game)[0],'Kanto Route 10',[
+    ['Rhyhorn',['Rock Throw','Drill Run','Take Down','Megahorn']],['Lickitung',['Bind','Slam','Screech','Thrash']],
+   ]],
+   [trainerRecords('swimmer-jack',game)[0],'Kanto Route 21',[
+    ['Tentacool',['Surf','Barrier','Poison Jab','Screech']],['Golduck',['Disable','Psybeam','Screech','Surf']],
+    ['Tentacruel',['Bubble Beam','Wrap','Surf','Barrier']],
+   ]],
+   [shortcut,'Team Rocket Hideout, B1F',[
+    ['Zubat',['Confuse Ray','Haze','Leech Life','Toxic']],['Gastly',['Sucker Punch','Toxic','Shadow Ball','Dark Pulse']],
+   ]],
   ];
-  for(const [row,location,names] of missing){
+  for(const [row,location,team] of cases){
    assert.equal(row.t.encounterLocation,location);
-   assert.deepEqual(row.t.team.map(mon=>mon.name),names);
-   assert.ok(row.t.team.every(mon=>mon.moves.length===0));
+   assert.deepEqual(row.t.team.map(mon=>[mon.name,mon.moves.map(move=>move.name)]),team);
   }
+  assert.match(shortcut.t.condition,/Use the Lift Key.*open the shortcut/);
+  assert.match(grunts.at(-1).choiceLabel,/Lift Key Guard.*B4F/);
+  assert.equal(grunts.at(-1).t.team[0].name,'Grimer');
+  const [giovanni]=trainerRecords('giovanni',game);
+  assert.match(giovanni.choiceLabel,/First Battle.*B4F/);
+  assert.match(giovanni.t.condition,/After defeating Archer/);
   assert.deepEqual(choices([{name:'game',value:game}],'name','prita'),[{name:'Beauty Prita',value:'beauty-prita'}]);
  }
+ const grouped=trainerBattles(trainerRecords('team-rocket-grunt','bundle-lgpe')).filter(x=>x.records[0].key==='rocket-hideout');
+ assert.equal(grouped.length,9);
+ assert.ok(grouped.every(x=>x.records.length===1&&x.records[0].editions.length===2));
+ assert.equal(new Set(grouped.map(x=>x.label)).size,9);
+ const place=guideMessage({key:'rocket-hideout',name:'Team Rocket Hideout',data:{}},'lets-go-pikachu',origin);
+ const gruntLabels=place.pageLabels.filter(label=>label.startsWith('Team Rocket Grunt'));
+ assert.equal(new Set(gruntLabels).size,9);
+ assert.ok(place.pageLabels.some(label=>label.startsWith('Adam · Team Rocket Hideout, B1F')));
+ assert.ok(place.pageLabels.some(label=>label.startsWith('Shawn · Team Rocket Hideout, B4F')));
 });
 
 test('Johto looks up Eusine, Li, and Tully once and keeps their edition-specific names',()=>{

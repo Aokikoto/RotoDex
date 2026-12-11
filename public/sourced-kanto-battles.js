@@ -9,6 +9,27 @@ const vermilion=wiki+'Vermilion_City#Trainers';
 const mina=wiki+'Mina';
 const blue=wiki+'Blue_(game)';
 const bluePortrait='https://archives.bulbagarden.net/media/upload/thumb/5/5f/VSBlue_PE.png/90px-VSBlue_PE.png';
+const japaneseWiki='https://wiki.pokemonwiki.com/wiki/';
+const hideoutGuide=japaneseWiki+'ロケットだんアジト_(タマムシシティ)#第七世代_4';
+const hideoutGrunts=publishedTrainerBattles([
+ [2,1,null,null,[['Golbat','Bite|Swift|Confuse Ray|Haze']]],
+ [3,1,null,null,[['Koffing','Smog|Clear Smog|Sludge|Self-Destruct'],
+  ['Rattata','Crunch|Hyper Fang|Sucker Punch|Double-Edge'],['Rattata','Crunch|Hyper Fang|Sucker Punch|Double-Edge']]],
+ [4,1,null,null,[['Voltorb','Self-Destruct|Swift|Thunder Shock|Sonic Boom']]],
+ [5,1,null,null,[['Ekans','Haze|Glare|Poison Jab|Slam'],['Arbok','Bite|Haze|Glare|Poison Jab']]],
+ [1,1,'Elevator Shortcut Guard','Use the Lift Key to take the elevator to B1F, then win to open the shortcut.',[['Zubat','Confuse Ray|Haze|Leech Life|Toxic'],
+  ['Gastly','Sucker Punch|Toxic|Shadow Ball|Dark Pulse']]],
+ [6,2,null,null,[['Hypno','Hypnosis|Psybeam|Headbutt']]],
+ [7,3,null,null,[['Golbat','Bite|Swift|Confuse Ray|Haze']]],
+ [8,3,null,null,[['Rattata','Sucker Punch|Super Fang|Crunch'],['Voltorb','Screech|Swift|Thunder Shock|Sonic Boom']]],
+ [9,4,'Lift Key Guard','After the battle, retrieve the Lift Key with your partner Pokémon.',
+  [['Grimer','Harden|Minimize|Disable|Sludge']]],
+].map(([order,floor,kind,condition,party])=>[
+ 'team-rocket-grunt',letsGo,order,'rocket-hideout','Team Rocket Hideout, B'+floor+'F','Team Rocket Grunt',null,
+ kind??'Grunt with '+party[0][0],[condition,'Available until you defeat Giovanni at Viridian Gym.'].filter(Boolean).join(' '),
+ 812,party.map(([name,moves])=>[name,29,null,null,moves]),wiki+'Rocket_Hideout#Trainers',hideoutGuide,null,
+])).map((battle,index)=>({...battle,supplementsArchive:true,storyOrder:index+1,
+ menuLabel:'Team Rocket Grunt with '+battle.team[0].name}));
 const localizedAlex=publishedTrainerBattles([
  ['pokefan-alex','gold silver crystal',2,'kanto-route-13','Kanto Route 13','Alex','Pokéfan','Japanese and Korean Versions Battle',
   'Japanese and Korean versions.',4640,[
@@ -20,6 +41,7 @@ const localizedAlex=publishedTrainerBattles([
 
 export const sourcedKantoBattles=[
  {...localizedAlex,supplementsArchive:true,storyOrder:2},
+ ...hideoutGrunts,
  ...publishedTrainerBattles([
  ['jessie-james',letsGo,1,'mt-moon','Mt. Moon, B2F','Jessie & James',null,'First Double Battle',null,1152,[
   ['Ekans',12,null,null,'Wrap|Acid','Jessie'],['Koffing',12,null,null,'Poison Gas|Tackle','James'],
@@ -64,24 +86,18 @@ export const sourcedKantoBattles=[
    ['Charizard',68,null,null,'Fire Blast|Dragon Pulse|Hyper Beam|Air Slash'],
   ],blue+'#Rematch_3','https://www.serebii.net/letsgopikachueevee/gymrematch.shtml',bluePortrait],
  ['pokemaniac-mark',letsGo,1,'kanto-route-10','Kanto Route 10','Mark','Poké Maniac','Battle',
-  'The battle also awards three Poké Balls.',2016,[
-   ['Rhyhorn',42,null,null,null],['Lickitung',42,null,null,null],
-  ],wiki+'Kanto_Route_10#Trainers',null,null],
+  'North of Rock Tunnel. The battle also awards three Poké Balls.',2016,[
+   ['Rhyhorn',42,null,null,'Rock Throw|Drill Run|Take Down|Megahorn'],['Lickitung',42,null,null,'Bind|Slam|Screech|Thrash'],
+  ],wiki+'Kanto_Route_10#Trainers',japaneseWiki+'10ばんどうろ_(カントー地方)#第七世代_4',null],
  ['swimmer-jack',letsGo,1,'kanto-route-21','Kanto Route 21','Jack','Swimmer','Battle',
   'The battle also awards three Poké Balls.',840,[
-   ['Tentacool',42,null,null,null],['Golduck',42,null,null,null],['Tentacruel',42,null,null,null],
-  ],wiki+'Kanto_Route_21#Trainers',null,null],
+   ['Tentacool',42,null,null,'Surf|Barrier|Poison Jab|Screech'],['Golduck',42,null,null,'Disable|Psybeam|Screech|Surf'],
+   ['Tentacruel',42,null,null,'Bubble Beam|Wrap|Surf|Barrier'],
+  ],wiki+'Kanto_Route_21#Trainers',japaneseWiki+'21ばんすいどう_(カントー地方)#第七世代_3',null],
  ['biker-ruben',letsGo,1,'kanto-route-16','Kanto Route 16, Pokémon Road','Ruben','Camper','Battle',
   'The battle also awards two Great Balls.',700,[
    ['Psyduck',35,null,null,'Fury Swipes|Disable|Psybeam|Screech'],
    ['Psyduck',35,null,null,'Fury Swipes|Disable|Psybeam|Screech'],
   ],wiki+'Kanto_Route_16#Trainers','https://www.eurogamer.net/pokemon-lets-go-walkthrough-guide-5010?page=36',null],
  ]),
- // The B1F guard supplements the other encounters listed under Team Rocket Grunt.
- {
-  name:'Team Rocket Grunt',games:letsGo.split(' '),order:1,location:'rocket-hideout',area:'Team Rocket Hideout, B1F',
-  encounterLocation:'Team Rocket Hideout, B1F',battleKind:'Battle',condition:'Requires the Lift Key.',reward:812,
-  source:wiki+'Rocket_Hideout#Trainers',
-  team:['Zubat','Gastly'].map(name=>({name,level:29,moves:[]})),
- },
 ];

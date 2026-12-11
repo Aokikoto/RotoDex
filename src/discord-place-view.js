@@ -69,7 +69,7 @@ export function buildPlacePages(entry,game,guide,version,maps=[],emojiIds){
   for(const [i,team] of chunks(t.team,6).entries()){
    const condition=t.condition?.split(' • ').find(note=>/^(?:before |after |daily rematch |rematch )/i.test(note));
    const detail=t.starter?t.starter+' starter':condition;
-   const menuLabel=[t.name,area,detail,t.team.length>6?pageSpanLabel(team[0].name,team.at(-1).name):null].filter(Boolean).join(' · ');
+   const menuLabel=[t.menuLabel??t.name,area,detail,t.team.length>6?pageSpanLabel(team[0].name,team.at(-1).name):null].filter(Boolean).join(' · ');
    const description=['**'+area+'**',t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition||t.requirements||'',t.team.length>6?'Team part '+(i+1):''].filter(Boolean).join('\n');
    pages.push(page('Battle: '+t.name,description,{rows:trainerTeamEmbeds(team,emojiIds,game??version?.key),menuLabel}));
   }

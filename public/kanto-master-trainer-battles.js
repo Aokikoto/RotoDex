@@ -25,7 +25,7 @@ const entries=[
  ["bird-keeper-ralph","pewter-city","Pewter City","Ralph","Bird Keeper","Spearow",70,"Fury Attack|Focus Energy"],
  ["bird-keeper-theo","kanto-route-18","Route 18","Theo","Bird Keeper","Fearow",80,"Sky Attack|Focus Energy|Drill Run"],
  ["scientist-herbert","kanto-route-4","Route 4","Herbert","Scientist","Ekans",70,"Glare|Bite|Rock Slide"],
- ["scientist-adam","celadon-city","Team Rocket Hideout","Adam","Scientist","Arbok",75,"Glare|Facade|Wrap|Sucker Punch"],
+ ["scientist-adam","rocket-hideout","Team Rocket Hideout, B1F","Adam","Scientist","Arbok",75,"Glare|Facade|Wrap|Sucker Punch"],
  ["lass-ikue","viridian-forest","Viridian Forest","Ikue","Lass","Pikachu",75,"Slam|Toxic|Substitute|Reflect"],
  ["lass-charlotte","pokemon-tower","Pokémon Tower","Charlotte","Lass","Raichu",75,"Headbutt|Double Team|Hyper Beam"],
  ["hiker-paul","kanto-route-11","Route 11","Paul","Hiker","Sandshrew",70,"Poison Jab|Seismic Toss|Sand Attack"],
@@ -54,7 +54,7 @@ const entries=[
  ["hiker-colin","digletts-cave","Diglett's Cave","Colin","Hiker","Diglett",70,"Sucker Punch|Dig"],
  ["hiker-dexter","digletts-cave","Diglett's Cave","Dexter","Hiker","Dugtrio",75,"Sand Attack|Substitute|Fissure|Slash"],
  ["youngster-ken","viridian-city","Viridian City","Ken","Youngster","Meowth",70,"Nasty Plot|Thunderbolt|Dark Pulse"],
- ["youngster-shawn","celadon-city","Team Rocket Hideout","Shawn","Youngster","Persian",75,"Hypnosis|Dream Eater|Nasty Plot|Hyper Beam"],
+ ["youngster-shawn","rocket-hideout","Team Rocket Hideout, B4F","Shawn","Youngster","Persian",75,"Hypnosis|Dream Eater|Nasty Plot|Hyper Beam"],
  ["beauty-nicole","kanto-sea-route-21","Route 21","Nicole","Beauty","Psyduck",70,"Amnesia|Psychic|Rest"],
  ["beauty-camille","kanto-route-4","Route 4","Camille","Beauty","Golduck",75,"Yawn|Calm Mind|Psychic"],
  ["black-belt-tadashi","kanto-route-5","Route 5","Tadashi","Black Belt","Mankey",70,"Focus Energy|Karate Chop|Fury Swipes"],
@@ -111,9 +111,9 @@ const entries=[
  ["black-belt-wong","saffron-city","Fighting Dojo","Wong","Black Belt","Hitmonchan",75,"Bulk Up|Thunder Punch|Ice Punch|Fire Punch"],
  ["youngster-cid","kanto-route-16","Route 16","Cid","Youngster","Lickitung",70,"Fire Blast|Blizzard|Thunder|Disable"],
  ["scientist-albert","kanto-route-17","Route 17","Albert","Scientist","Koffing",70,"Shadow Ball|Will-O-Wisp|Protect"],
- ["scientist-donnie","celadon-city","Team Rocket Hideout","Donnie","Scientist","Weezing",75,"Flamethrower|Thunderbolt|Taunt"],
+ ["scientist-donnie","rocket-hideout","Team Rocket Hideout, B3F","Donnie","Scientist","Weezing",75,"Flamethrower|Thunderbolt|Taunt"],
  ["hiker-farkas","kanto-route-17","Route 17","Farkas","Hiker","Rhyhorn",70,"Dragon Pulse|Fire Blast"],
- ["hiker-eugine","celadon-city","Team Rocket Hideout","Eugine","Hiker","Rhydon",75,"Earthquake|Horn Drill"],
+ ["hiker-eugine","rocket-hideout","Team Rocket Hideout, B2F","Eugine","Hiker","Rhydon",75,"Earthquake|Horn Drill"],
  ["lass-mizuki","fuchsia-city","Fuchsia City","Mizuki","Lass","Chansey",75,"Seismic Toss|Soft-Boiled|Light Screen|Reflect"],
  ["lass-harleen","kanto-route-15","Route 15","Harleen","Lass","Tangela",75,"Bind|Hyper Beam|Toxic|Protect"],
  ["ace-trainer-mac","fuchsia-city","Fuchsia City","Mac","Ace Trainer","Kangaskhan",75,"Rage|Headbutt"],
@@ -156,4 +156,7 @@ export const kantoMasterTrainerBattles=publishedTrainerBattles(entries.map(([
  'After becoming Champion. Use only your own '+species+' in this battle. Items are disabled.',
  null,[[species,level,null,null,moves]],'https://bulbapedia.bulbagarden.net/wiki/Master_Trainer',
  'https://www.serebii.net/letsgopikachueevee/mastertrainers.shtml',null,
-]));
+])).map(battle=>battle.location==='rocket-hideout'?{
+ ...battle,alternateLocations:['celadon-city'],extraSources:[...battle.extraSources,
+  'https://wiki.pokemonwiki.com/wiki/ロケットだんアジト_(タマムシシティ)#第七世代_4'],
+}:battle);
