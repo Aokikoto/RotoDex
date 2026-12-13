@@ -1,5 +1,5 @@
 import {publishedTrainerBattles} from './published-trainer-battles.js';
-import {sourcedHoennAdminBattles} from './sourced-hoenn-admin-battles.js';
+import {sourcedHoennAdminBattles,weatherInstituteWalkthrough} from './sourced-hoenn-admin-battles.js';
 
 // Lineups are checked against both the trainer-class rosters and the location tables.
 // The area table gives the Omega Ruby Weather Institute Mightyena and Golbat Lv. 29.
@@ -113,10 +113,10 @@ const catalog=[
   [11,"Multi Battle with Tabitha",3220,null,null,"Tabitha",10],
   [3,"Grunt Battle",880,null,[["Poochyena",22,"Odor Sleuth|Roar|Swagger|Assurance","Quick Feet"],["Koffing",22,"Smokescreen|Assurance|Clear Smog|Sludge","Levitate"]],null,18],
   [12,"Multi Battle with Courtney",4260,null,null,"Courtney",4],
-  [4,"Grunt Battle · Mightyena / Golbat",1160,"During the takeover, on 1F.",[["Mightyena",29,"Snarl|Swagger|Assurance|Scary Face","Quick Feet"],["Golbat",29,"Confuse Ray|Air Cutter|Swift|Poison Fang","Inner Focus"]],null,6],
-  [4,"Grunt Battle · Koffing",1200,"During the takeover, on 1F.",[["Koffing",30,"Sludge|Self-Destruct|Haze|Gyro Ball","Levitate"]],null,6],
-  [4,"Grunt Battle · Numel / Mightyena",1120,"During the takeover, on 2F.",[["Numel",28,"Flame Burst|Amnesia|Lava Plume|Earth Power","Simple"],["Mightyena",28,"Snarl|Swagger|Assurance|Scary Face","Quick Feet"]],null,6],
-  [4,"Grunt Battle · Golbat",1200,"During the takeover, on 2F.",[["Golbat",30,"Confuse Ray|Air Cutter|Swift|Poison Fang","Inner Focus"]],null,6],
+  [4,"Grunt Battle · Mightyena / Golbat",1160,"During the takeover, east of the beds on 1F.",[["Mightyena",29,"Snarl|Swagger|Assurance|Scary Face","Quick Feet"],["Golbat",29,"Confuse Ray|Air Cutter|Swift|Poison Fang","Inner Focus"]],null,6],
+  [4,"Grunt Battle · Koffing",1200,"During the takeover, north of the first Grunt on 1F.",[["Koffing",30,"Sludge|Self-Destruct|Haze|Gyro Ball","Levitate"]],null,6],
+  [4,"Grunt Battle · Numel / Mightyena",1120,"During the takeover, south of the stairs on 2F.",[["Numel",28,"Flame Burst|Amnesia|Lava Plume|Earth Power","Simple"],["Mightyena",28,"Snarl|Swagger|Assurance|Scary Face","Quick Feet"]],null,6],
+  [4,"Grunt Battle · Golbat",1200,"Optional battle on 2F during the takeover. Walk around the south side of the table to avoid this Grunt.",[["Golbat",30,"Confuse Ray|Air Cutter|Swift|Poison Fang","Inner Focus"]],null,6],
   [5,"Grunt Battle · Koffing",1440,null,[["Koffing",36,"Self-Destruct|Haze|Gyro Ball|Sludge Bomb","Levitate",null,true]],null,16],
   [5,"Grunt Battle · Numel / Mightyena",1400,null,[["Numel",33,"Lava Plume|Earth Power|Curse|Take Down","Simple"],["Mightyena",35,"Swagger|Assurance|Scary Face|Embargo","Quick Feet"]],null,16],
   [5,"Grunt Battle · Mightyena / Golbat",1360,null,[["Mightyena",34,"Swagger|Assurance|Scary Face|Embargo","Quick Feet"],["Golbat",34,"Air Cutter|Swift|Poison Fang|Mean Look","Inner Focus"]],null,16],
@@ -205,10 +205,10 @@ const catalog=[
   [11,"Multi Battle with Shelly",3220,null,null,"Shelly",10],
   [3,"Grunt Battle",880,null,[["Poochyena",22,"Odor Sleuth|Roar|Swagger|Assurance","Run Away"],["Grimer",22,"Disable|Sludge|Mud Bomb|Minimize","Sticky Hold"]],null,18],
   [12,"Multi Battle with Matt",4260,null,null,"Matt",4],
-  [4,"Grunt Battle · Mightyena / Golbat",1120,"During the takeover, on 1F.",[["Mightyena",28,"Snarl|Swagger|Assurance|Scary Face","Intimidate"],["Golbat",28,"Confuse Ray|Air Cutter|Swift|Poison Fang","Inner Focus"]],null,6],
-  [4,"Grunt Battle · Grimer",1200,"During the takeover, on 1F.",[["Grimer",30,"Mud Bomb|Minimize|Fling|Sludge Bomb","Stench"]],null,6],
-  [4,"Grunt Battle · Carvanha / Mightyena",1120,"During the takeover, on 2F.",[["Carvanha",28,"Assurance|Screech|Swagger|Ice Fang","Rough Skin"],["Mightyena",28,"Snarl|Swagger|Assurance|Scary Face","Intimidate"]],null,6],
-  [4,"Grunt Battle · Golbat",1200,"During the takeover, on 2F.",[["Golbat",30,"Confuse Ray|Air Cutter|Swift|Poison Fang","Inner Focus"]],null,6],
+  [4,"Grunt Battle · Mightyena / Golbat",1120,"During the takeover, east of the beds on 1F.",[["Mightyena",28,"Snarl|Swagger|Assurance|Scary Face","Intimidate"],["Golbat",28,"Confuse Ray|Air Cutter|Swift|Poison Fang","Inner Focus"]],null,6],
+  [4,"Grunt Battle · Grimer",1200,"During the takeover, north of the first Grunt on 1F.",[["Grimer",30,"Mud Bomb|Minimize|Fling|Sludge Bomb","Stench"]],null,6],
+  [4,"Grunt Battle · Carvanha / Mightyena",1120,"During the takeover, south of the stairs on 2F.",[["Carvanha",28,"Assurance|Screech|Swagger|Ice Fang","Rough Skin"],["Mightyena",28,"Snarl|Swagger|Assurance|Scary Face","Intimidate"]],null,6],
+  [4,"Grunt Battle · Golbat",1200,"Optional battle on 2F during the takeover. Walk around the south side of the table to avoid this Grunt.",[["Golbat",30,"Confuse Ray|Air Cutter|Swift|Poison Fang","Inner Focus"]],null,6],
   [5,"Grunt Battle · Grimer",1440,null,[["Grimer",36,"Minimize|Fling|Sludge Bomb|Sludge Wave","Stench"]],null,16],
   [5,"Grunt Battle · Carvanha / Mightyena",1400,null,[["Carvanha",33,"Swagger|Ice Fang|Scary Face|Poison Fang","Rough Skin"],["Mightyena",35,"Swagger|Assurance|Scary Face|Embargo","Quick Feet"]],null,16],
   [5,"Grunt Battle · Mightyena / Golbat",1360,null,[["Mightyena",34,"Swagger|Assurance|Scary Face|Embargo","Quick Feet"],["Golbat",34,"Air Cutter|Swift|Poison Fang|Mean Look","Inner Focus",null,true]],null,16],
@@ -255,7 +255,10 @@ export const sourcedHoennGruntBattles=catalog.flatMap(([game,faction,section,row
   const title=kind.includes('Horde Battle')?name+'s':name;
   const [battle]=publishedTrainerBattles([[trainerKey,game,index+1,location,area,title,null,kind,notes,reward,lineUp,wiki+path,classSource]]);
   if(moveSource!=null)battle.extraSources.push('https://www.pokewiki.de/'+moveSources[moveSource]);
-  if(venue===4)battle.extraSources.push('https://wiki.pokemonwiki.com/wiki/てんきけんきゅうじょ');
+  if(venue===4){
+   battle.extraSources.push('https://wiki.pokemonwiki.com/wiki/てんきけんきゅうじょ');
+   if(game==='omega-ruby'||game==='alpha-sapphire')battle.extraSources.push(weatherInstituteWalkthrough);
+  }
   if(shared)battle.team=shared.team.map(mon=>({...mon,trainer:mon.trainer??partner}));
   return battle;
  });

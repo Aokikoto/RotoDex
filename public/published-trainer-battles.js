@@ -13,7 +13,7 @@ export function publishedTrainerBattles(catalog){
   trainerKey,games:editions.split(' '),order,location,area,encounterLocation:area,name,role,battleKind,reward,
   condition:starter?[condition,'Player chose '+starter].filter(Boolean).join(' • '):condition,
   ...(starter?{starter}:{}),
-  source,extraSources:corroboration?[corroboration]:[],portrait,sourcedRival:true,
+  source,extraSources:[corroboration].flat().filter(Boolean),portrait,sourcedRival:true,
   team:party.map(([name,level,ability,heldItem,moves,trainer])=>({
    name,level,ability,heldItem,moves:moves?moves.split('|').map(name=>({name})):[],...(trainer?{trainer}:{}),...seaForms[name],
   })),

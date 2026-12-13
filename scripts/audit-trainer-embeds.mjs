@@ -64,6 +64,23 @@ const partyKey=team=>JSON.stringify(team.map(([name,level])=>[nameKey(name),leve
 const moveKey=name=>nameKey(name).replace(/^faintattack$/,'feintattack').replace(/^vicegrip$/,'visegrip').replace(/^hijumpkick$/,'highjumpkick');
 const article=source=>/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net|www\.pokewiki\.de)\//.test(source??'');
 const wikiByGame=Map.groupBy(inventory?.battles??[],row=>row[0]);
+const hoennRemakes=['omega-ruby','alpha-sapphire'];
+const reviewedHoennPartyDifferences=[
+ {editions:hoennRemakes,trainer:'Swimmer ♂ Franklin',location:'Hoenn Route 133',
+  source:'https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_133#Trainers',
+  published:[['Whiscash',36],['Seadra',36]],displayed:[['Whiscash',38],['Seadra',36]],
+  evidence:['https://wiki.pokemonwiki.com/wiki/133ばんすいどう_(ホウエン地方)','https://www.pokewiki.de/Route_133_(Hoenn)#Trainer_3']},
+ {editions:hoennRemakes,trainer:'Mysterious Sisters Scall & Ion',location:'Sea Mauville',
+  source:'https://bulbapedia.bulbagarden.net/wiki/Sea_Mauville#Trainers',
+  published:[['Chimecho',45],['Gardevoir',45]],displayed:[['Chimecho',45],['Gardevoir',44]],
+  evidence:['https://wiki.pokemonwiki.com/wiki/シーキンセツ','https://www.pokepedia.fr/Lavandia_Sea#Dresseurs',
+   'https://bulbapedia.bulbagarden.net/wiki/Mysterious_Sisters_(Trainer_class)#Pokémon_Omega_Ruby_and_Alpha_Sapphire']},
+ {editions:['omega-ruby'],trainer:'Team Magma Grunt',location:'Weather Institute',
+  source:'https://bulbapedia.bulbagarden.net/wiki/Team_Magma_Grunt_(Trainer_class)#Pok%C3%A9mon_Omega_Ruby',
+  published:[['Mightyena',28],['Golbat',28]],displayed:[['Mightyena',29],['Golbat',29]],
+  evidence:['https://bulbapedia.bulbagarden.net/wiki/Weather_Institute#Trainers','https://www.serebii.net/pokearth/hoenn/route119.shtml',
+   'https://wiki.pokemonwiki.com/wiki/てんきけんきゅうじょ','https://www.pokewiki.de/Klima-Institut#Trainer']},
+];
 const trainerSuggestions=new Map();
 function suggestedTrainerKeys(query){
  if(!trainerSuggestions.has(query)){
@@ -354,7 +371,14 @@ const editions=games.map(game=>{
  }
  function compareParty(location,trainer,party,source,details){
   const {matches,reason}=matchingParties(location,trainer,party,details);
-  return matches.length?null:{trainer,location,party,source,reason,...(details?.localization?{localization:details.localization}:{})};
+  if(matches.length)return null;
+  const discrepancy={trainer,location,party,source,reason,...(details?.localization?{localization:details.localization}:{})};
+  const reviewed=reviewedHoennPartyDifferences.find(row=>row.editions.includes(game)&&row.trainer===trainer&&
+   row.location===location&&row.source===source&&partyIdentity(row.published)===partyIdentity(party));
+  if(reviewed&&matchingParties(location,trainer,reviewed.displayed,details).matches.length){
+   return {...discrepancy,reason:'published sources disagree',displayedParty:reviewed.displayed,corroboratingSources:reviewed.evidence};
+  }
+  return discrepancy;
  }
  const pokearthUnmatched=[...pokearthParties.values()].map(({t})=>compareParty(t.encounterLocation,titledTrainer(t.name,t.role),
   t.team.map(mon=>[mon.name,mon.level]),t.source)).filter(Boolean);

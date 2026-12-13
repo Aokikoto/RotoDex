@@ -2488,6 +2488,22 @@ test('Hoenn rival branches and Sapphire Matt display the published move correcti
  ]);
 });
 
+test('Weather Institute remake cards show the order, floors and optional Grunt battle',()=>{
+ for(const [game,faction,admin] of [['omega-ruby','magma','tabitha'],['alpha-sapphire','aqua','shelly']]){
+  const grunts=trainerRecords(`team-${faction}-grunt`,game).filter(row=>row.t.encounterLocation==='Weather Institute');
+  assert.equal(grunts.length,4);
+  assert.match(grunts[0].t.condition,/east of the beds on 1F/);
+  assert.match(grunts[1].t.condition,/north of the first Grunt on 1F/);
+  assert.match(grunts[2].t.condition,/south of the stairs on 2F/);
+  assert.match(grunts[3].t.condition,/Optional battle on 2F.*south side of the table/);
+  assert.deepEqual(grunts[0].t.team.map(mon=>mon.level),game==='omega-ruby'?[29,29]:[28,28]);
+  const fight=trainerRecords(admin,game).find(row=>row.key==='hoenn-route-119');
+  assert.match(fight.t.condition,/2F during the takeover.*gives you Castform/);
+  assert.ok(fight.t.extraSources.some(source=>source.includes('thonky.com')));
+  assert.ok(fight.t.extraSources.some(source=>source.includes('serebii.net')));
+ }
+});
+
 test('Sevii battles distinguish the tower exterior, Japanese course and postgame rematches',()=>{
  for(const name of ['psychic-dario','psychic-rodette']){
   const rows=trainerRecords(name,'bundle-frlg');
