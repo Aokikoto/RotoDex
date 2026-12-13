@@ -131,8 +131,21 @@ const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],lar
 };
 const sharedNameSuffix='-other-trainers';
 export const trainerNamesakeKey=name=>name+sharedNameSuffix;
-const legacyEmmaKeys={'bundle-rs':'beauty-emma','bundle-emerald':'expert-emma'};
-export const legacyTrainerKeyForBundle=(key,bundle)=>key==='emma'&&Object.hasOwn(legacyEmmaKeys,bundle)?legacyEmmaKeys[bundle]:key;
+// The short keys below repeat the same published Galar parties as the trainer-class keys.
+const galarTrainerLookups=[
+ 'lass-lauren','youngster-jake','youngster-benjamin','schoolgirl-hannah','schoolboy-marvin','schoolboy-peter',
+ 'worker-keith','worker-russel','worker-georgia','pokemon-breeder-bradley','cook-stuart','pokemon-breeder-adrian',
+ 'worker-francis','beauty-anita','office-worker-gabrielle','backpacker-ruth','artist-duncan','cook-derek',
+ 'backpacker-barbara','musician-charles','black-belt-reece','fisher-harriet','hiker-donald','office-worker-ronald',
+ 'black-belt-carter','swimmer-logan','swimmer-jacob','swimmer-layla','gentleman-caden','fisher-marina',
+ 'black-belt-brian','pokemon-breeder-elena','gym-challenger-kent','gym-challenger-terry',
+];
+const legacyTrainerKeysByBundle=new Map([
+ ['bundle-rs',new Map([['emma','beauty-emma']])],
+ ['bundle-emerald',new Map([['emma','expert-emma']])],
+ ['bundle-swsh',new Map(galarTrainerLookups.map(key=>[key.split('-').at(-1),key]))],
+]);
+export const legacyTrainerKeyForBundle=(key,bundle)=>legacyTrainerKeysByBundle.get(bundle)?.get(trainerRecordKey(key))??key;
 const namesakeTrainerKeys={
  'carmine-other-trainers':'artist-carmine',
  'kieran-other-trainers':'swimmer-m-kieran',
@@ -318,6 +331,7 @@ export function trainerRecordKey(key){
 }
 
 export function trainerNameFitsBundle(key,bundle){
+ if(legacyTrainerKeyForBundle(key,bundle)!==key)return false;
  const name=trainerRecordKey(key);
  return !Object.hasOwn(namedTrainerGames,name)||namedTrainerGames[name].includes(bundle)===(key===name);
 }

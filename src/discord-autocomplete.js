@@ -13,7 +13,7 @@ import {archiveNames,archiveTrainerTitle} from './trainer-archive.js';
 import {modernArchiveNames,modernArchiveTitle} from './modern-trainer-archive.js';
 import {referenceTrainerNames,referenceTrainerTitle} from './trainer-references.js';
 import {facilityTrainerNames,facilityTrainerTitle} from './trainer-facilities.js';
-import {curatedRole,curatedTrainerKey,preferredTrainerKey,preferredTrainerTitle,titledTrainer,trainerBattlesInEdition,trainerChoiceKey,trainerNameFitsBundle,trainerRecordKey} from './trainer-roles.js';
+import {curatedRole,curatedTrainerKey,legacyTrainerKeyForBundle,preferredTrainerKey,preferredTrainerTitle,titledTrainer,trainerBattlesInEdition,trainerChoiceKey,trainerNameFitsBundle,trainerRecordKey} from './trainer-roles.js';
 import {modernEncounterAreaKeys,modernEncounterAreaName,modernEncounterGames,modernEncounterPokemon} from './modern-encounters.js';
 import {cleanTrainerQuery,trainerDirectoryChoices,trainerDirectoryFromRows} from './discord-trainer-directory.js';
 const geography=['place','map','encounters','trainer'];
@@ -70,8 +70,9 @@ function trainersFor(game){
    out.push(...(trainer.alternateTrainers?.length>1?trainer.alternateTrainers:[curatedTrainerKey(trainer)]));
   }
  }
- return unique([...out,...archiveNames(game).filter(n=>n.length<=79),...modernArchiveNames(game),...referenceTrainerNames(game),...facilityTrainerNames(game)].map(preferredTrainerKey))
-  .filter(name=>trainerBattlesInEdition(name,game));
+ const bundle=bundleByEdition.get(game);
+ return unique([...out,...archiveNames(game).filter(n=>n.length<=79),...modernArchiveNames(game),...referenceTrainerNames(game),...facilityTrainerNames(game)]
+  .map(name=>legacyTrainerKeyForBundle(preferredTrainerKey(name),bundle))).filter(name=>trainerBattlesInEdition(name,game));
 }
 function curatedTrainerLabels(versions){
  const labels=new Map();

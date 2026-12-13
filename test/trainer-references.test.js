@@ -259,6 +259,32 @@ test('Alola story profiles preserve edition, stage, and starter-dependent moves'
  assert.match(rematch.embeds[0].description,/Hala/);
 });
 
+test('verified Galar trainer aliases show one class-specific lookup and keep older selections',()=>{
+ const aliases=[
+  ['lauren','lass-lauren','galar-route-2'],
+  ['peter','schoolboy-peter','galar-route-3'],
+  ['charles','musician-charles','galar-route-8'],
+  ['reece','black-belt-reece','galar-route-9'],
+  ['kent','gym-challenger-kent','wyndon-stadium'],
+ ];
+ for(const game of ['sword','shield']){
+  const names=namesFor('trainer',game);
+  for(const [legacy,canonical,venue] of aliases){
+   assert.ok(names.includes(canonical),canonical);
+   assert.ok(!names.includes(legacy),legacy);
+   const verified=trainerRecords(canonical,game);
+   assert.ok(verified.length&&verified.some(row=>row.key===venue),canonical);
+   assert.deepEqual(trainerRecords(legacy,game),verified);
+  }
+ }
+ const charles=trainerPickerResult('charles','bundle-swsh',origin,{});
+ assert.equal(charles.embeds[0].title,'Musician Charles');
+ assert.deepEqual(charles.trainerSelection.games,['bundle-swsh']);
+ assert.ok(trainerRecords('charles','black').length);
+ const lookups=nativeChoices('trainer',[{name:'game',value:'bundle-swsh'},{name:'name',value:'Schoolboy Peter',focused:true}]);
+ assert.deepEqual(lookups,[{name:'Schoolboy Peter',value:'schoolboy-peter'}]);
+});
+
 test('Galar story and expansion cards retain edition, battle order, starter and form',()=>{
  for(const [game,legend] of [['sword','Zamazenta (Crowned)'],['shield','Zacian (Crowned)']]){
   const hop=trainerRecords('hop',game).filter(row=>row.t.sourcedRival);
