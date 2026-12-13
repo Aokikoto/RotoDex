@@ -161,6 +161,30 @@ test('Ruby and Sapphire Tower modes preserve their level-specific sets and oppon
  assert.ok(trainerRecords('brady','emerald').some(row=>row.t.roster&&row.t.team.every(mon=>mon.level===null)));
 });
 
+test('Hoenn facility trainers named Emma have separate lookups and preserve legacy roster selections',()=>{
+ const suggestions=nativeChoices('trainer',[{name:'name',value:'Emma',focused:true}]);
+ for(const value of ['emma','beauty-emma','expert-emma'])assert.ok(suggestions.some(choice=>choice.value===value),value);
+ const detective=trainerPickerResult('emma',null,origin,{});
+ assert.deepEqual(detective.trainerSelection.games,['bundle-xy','bundle-za']);
+ const groups=[
+  ['beauty-emma','bundle-rs',['ruby','sapphire'],[['pool:8fad4fdc84d5b239',20],['pool:eaefc5cef9b71017',22]]],
+  ['expert-emma','bundle-emerald',['emerald'],[['pool:92d299a2d52c73aa',100]]],
+ ];
+ for(const [key,bundle,editions,rosters] of groups){
+  const picker=trainerPickerResult(key,null,origin,{});
+  assert.deepEqual(picker.trainerSelection.games,[bundle]);
+  assert.equal(picker.trainerSelection.rosterOnly,true);
+  for(const game of editions){
+   const records=trainerRecords(key,game);
+   assert.deepEqual(records,trainerRecords('emma',game));
+   assert.deepEqual([...Map.groupBy(records,row=>row.battle)].map(([id,pages])=>[id,pages.flatMap(row=>row.t.team).length]),rosters);
+  }
+  const previous=trainerPickerResult('emma',bundle,origin,{trainerBundles:['bundle-xy','bundle-za'],trainerEncounterKey:rosters[0][0]});
+  assert.deepEqual(previous.trainerSelection.games,[bundle]);
+  assert.equal(previous.trainerSelection.encounterKey,rosters[0][0]);
+ }
+});
+
 test('the original Sinnoh Tower and later Frontier have distinct rosters',()=>{
  assert.ok(trainerRecords('lloyd','diamond').some(row=>row.t.roster&&row.key==='battle-tower'));
  assert.ok(!trainerRecords('lloyd','platinum').some(row=>row.t.roster));

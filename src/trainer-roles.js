@@ -125,12 +125,14 @@ const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],lar
  'black-belt-nob':['bundle-gsc','bundle-hgss'],'black-belt-lao':['bundle-gsc','bundle-hgss'],
  'cooltrainer-paul':['bundle-gsc','bundle-hgss'],
  santiago:['bundle-gsc'],gisela:['bundle-xy'],
- carmine:['bundle-sv'],kieran:['bundle-sv'],
+ carmine:['bundle-sv'],kieran:['bundle-sv'],emma:['bundle-xy','bundle-za'],
  penny:['bundle-sv'],eri:['bundle-sv'],rika:['bundle-sv'],poppy:['bundle-sv'],giacomo:['bundle-sv'],
  ...Object.fromEntries(blueberryNamesakes.map(name=>[name,['bundle-sv']])),
 };
 const sharedNameSuffix='-other-trainers';
 export const trainerNamesakeKey=name=>name+sharedNameSuffix;
+const legacyEmmaKeys={'bundle-rs':'beauty-emma','bundle-emerald':'expert-emma'};
+export const legacyTrainerKeyForBundle=(key,bundle)=>key==='emma'&&Object.hasOwn(legacyEmmaKeys,bundle)?legacyEmmaKeys[bundle]:key;
 const namesakeTrainerKeys={
  'carmine-other-trainers':'artist-carmine',
  'kieran-other-trainers':'swimmer-m-kieran',

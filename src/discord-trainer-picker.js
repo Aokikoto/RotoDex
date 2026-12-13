@@ -1,7 +1,7 @@
 import {renderTrainerRecords,trainerRecords} from './discord-guides.js';
 import {mapBundleFor,mapGameBundles,releaseName} from './map-game-bundles.js';
 import {LookupError,normalize} from './pokeapi.js';
-import {trainerLookupKey,trainerNameFitsBundle,trainerRecordKey} from './trainer-roles.js';
+import {legacyTrainerKeyForBundle,trainerLookupKey,trainerNameFitsBundle,trainerRecordKey} from './trainer-roles.js';
 import {trainerDayCard,trainerDays,trainerEditions,trainerModeCard,trainerRecordsForEdition,trainerSeasons,unovaTrainerModes} from './discord-trainer-conditions.js';
 import {label as itemName} from '../public/catalog.js';
 
@@ -86,7 +86,7 @@ function starterTeams(records){
 }
 
 export function trainerPickerResult(name,game,origin,filters){
- const key=trainerLookupKey(name);
+ const key=legacyTrainerKeyForBundle(trainerLookupKey(name),game);
  const recordKey=trainerRecordKey(key);
  const games=new Map();
  for(const {id} of mapGameBundles){

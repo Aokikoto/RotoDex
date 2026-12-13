@@ -72,12 +72,16 @@ function entryFor(game){
   if(!games.includes(game))continue;
   const tower=venue==='Trainer Tower'&&!course.startsWith('Japanese default');
   const titleKey=slug(titledTrainer(name,role));
+  // The Hoenn facility trainers have their own identities apart from the Lumiose detective.
+  const hoennEmma=name==='Emma'&&(venue==='Battle Tower'&&role==='Beauty'?'beauty-emma':
+   venue==='Battle Frontier'&&role==='Expert♀'?'expert-emma':null);
   // Diamond and Pearl have a Pokémon Ranger called Cyrus in the Tower roster.
-  const key=options?.lookup??(tower||name==='Cyrus'&&role==='Pokémon Ranger♂'?titleKey:slug(name));
+  const key=options?.lookup||hoennEmma||(tower||name==='Cyrus'&&role==='Pokémon Ranger♂'?titleKey:slug(name));
   entry.names.add(key);
   if(fixed)entry.battles++;
   else entry.rosters++;
   const aliases=new Set([key,...(options?.lookupAliases??[])]);
+  if(hoennEmma)aliases.add('emma');
   if(!options?.royalRoster)aliases.add(titleKey);
   if(fixed&&!options?.lookup&&(!tower||name.includes(' & ')))for(const member of name.split(' & '))aliases.add(slug(member));
   for(const alias of aliases){
