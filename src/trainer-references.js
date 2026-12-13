@@ -140,7 +140,7 @@ function trainerReferenceIndex(){
    rowsByEdition.get(edition).push(row);
    if(!choicesByEdition.has(edition))choicesByEdition.set(edition,new Map());
    const names=choicesByEdition.get(edition);
-   const publishedIdentity=kantoTrainerVenue(edition,'reference:'+entry[0])?.lookup??sinnohTrainerIdentity(edition,'reference:'+entry[0])??hoennPlace?.lookup??
+   const publishedIdentity=paldeaTrainerReview(edition,entry[0])?.lookup??kantoTrainerVenue(edition,'reference:'+entry[0])?.lookup??sinnohTrainerIdentity(edition,'reference:'+entry[0])??hoennPlace?.lookup??
     johtoGymTrainerKey(edition,titledTrainer(name,role),area)??johtoGymTrainerKey(edition,name,area)??
     sinnohVictoryRoadTrainerKey(edition,area,titledTrainer(name,role))??sinnohGymTrainerKey(edition,area,titledTrainer(name,role))??
     hoennNamedTrainerKey(edition,hoennPlace?.area??area,hoennPlace?.alias??titledTrainer(name,role));
@@ -179,7 +179,7 @@ function trainerReferenceIndex(){
 export function referenceTrainerNames(game){
  return [...new Set((trainerReferenceIndex().rowsByEdition.get(game)??[]).map(([id,,name,role,area])=>{
   const hoenn=hoennTrainerReview(game,'reference:'+id);
-  return kalosReferenceLookup(game,id)??kantoTrainerVenue(game,'reference:'+id)?.lookup??sinnohTrainerIdentity(game,'reference:'+id)??hoenn?.lookup??
+  return paldeaTrainerReview(game,id)?.lookup??kalosReferenceLookup(game,id)??kantoTrainerVenue(game,'reference:'+id)?.lookup??sinnohTrainerIdentity(game,'reference:'+id)??hoenn?.lookup??
    johtoGymTrainerKey(game,titledTrainer(name,role),area)??johtoGymTrainerKey(game,name,area)??
    sinnohVictoryRoadTrainerKey(game,area,titledTrainer(name,role))??sinnohGymTrainerKey(game,area,titledTrainer(name,role))??
    hoennNamedTrainerKey(game,hoenn?.area??area,hoenn?.alias??titledTrainer(name,role))??referenceLookupKey(hoenn?.alias??name,role);

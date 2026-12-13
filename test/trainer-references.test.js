@@ -456,6 +456,26 @@ test('Paldea Gym Test opponents use their published names, venues and order',()=
  assert.match(penny.t.condition,/after dark/);
 });
 
+test('Medali students stay separate from their namesakes in the global trainer search',()=>{
+ for(const [name,oldTitle,studentTitle] of [
+  ['santiago','Psychic Santiago','Student Santiago'],
+  ['gisela','Maid Gisela','Student Gisela'],
+ ]){
+  const choices=nativeChoices('trainer',[{name:'name',value:name,focused:true}]);
+  const student='student-'+name;
+  assert.equal(choices.find(choice=>choice.value===name)?.name,oldTitle);
+  assert.equal(choices.find(choice=>choice.value===student)?.name,studentTitle);
+  const active=trainerPickerResult(student,'bundle-sv',origin,{});
+  assert.deepEqual(active.trainerSelection.games,['bundle-sv']);
+  assert.equal(active.embeds[0].title,studentTitle);
+  assert.match(active.embeds[0].description,/secret menu item/);
+  assert.throws(()=>trainerPickerResult(name,'bundle-sv',origin,{}),/No recorded battles/);
+ }
+ const swimmer=trainerPickerResult('swimmer-m-santiago','bundle-emerald',origin,{});
+ assert.equal(swimmer.embeds[0].title,'Swimmer Santiago');
+ assert.deepEqual(swimmer.trainerSelection.games,['bundle-emerald']);
+});
+
 test('Paldea DLC trainer slots use their documented names, venues and edition badges',()=>{
  const options=name=>[{name:'game',value:'bundle-sv'},{name:'name',value:name,focused:true}];
  const placeholders=/\bdlc[12]\b|challenge-\d|side-villager/;

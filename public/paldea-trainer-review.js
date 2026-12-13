@@ -90,14 +90,14 @@ const testedGyms=[
   ['d178be59283c3b1e','414','Optional Gym Test Battle','Defeat Antonio during the Olive Roll to open his shortcut.'],
  ]],
  ['Medali_Gym','medali','Medali',[
-  ['8f0d19593c3628e0','418','Optional Gym Test Battle','Defeat Santiago for a clue to the secret menu item at the Treasure Eatery.'],
-  ['a73b7e8b5abb55d0','419','Optional Gym Test Battle','Defeat Gisela for a clue to the secret menu item at the Treasure Eatery.'],
+  ['8f0d19593c3628e0','418','Optional Gym Test Battle','Defeat Santiago for a clue to the secret menu item at the Treasure Eatery.','student-santiago'],
+  ['a73b7e8b5abb55d0','419','Optional Gym Test Battle','Defeat Gisela for a clue to the secret menu item at the Treasure Eatery.','student-gisela'],
   ['51a3e4cb72d0855a','420','Optional Gym Test Battle','Defeat Adara for a clue to the secret menu item at the Treasure Eatery.'],
  ]],
 ];
 const gymTestByReference=new Map(testedGyms.flatMap(([page,location,area,opponents])=>
- opponents.map(([reference,slot,kind,condition])=>[reference,{
-  slot,kind,condition,key:location,area,alternateLocations:[area.split(',')[0]],
+ opponents.map(([reference,slot,kind,condition,lookup])=>[reference,{
+  slot,kind,condition,lookup,key:location,area,alternateLocations:[area.split(',')[0]],
   source:'https://bulbapedia.bulbagarden.net/wiki/'+page+'#Gym_Test',
  }])));
 

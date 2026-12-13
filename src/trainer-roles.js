@@ -108,12 +108,13 @@ const primaryTitles={
  volo:'Pokémon Wielder Volo',
  nemona:'Rival Nemona',sada:'AI Sada',turo:'AI Turo',clavell:'Director Clavell',
 };
-// These story characters share a name with unrelated route or facility trainers.
+// These lookup keys distinguish namesakes by their game bundles.
 const hoennAdminGames=['bundle-rs','bundle-emerald','bundle-oras'];
 const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],larry:['bundle-sv'],trace:['bundle-lgpe'],
  ariana:['bundle-gsc','bundle-hgss'],shelly:hoennAdminGames,matt:hoennAdminGames,tate:['bundle-b2w2'],
  'black-belt-nob':['bundle-gsc','bundle-hgss'],'black-belt-lao':['bundle-gsc','bundle-hgss'],
- 'cooltrainer-paul':['bundle-gsc','bundle-hgss']};
+ 'cooltrainer-paul':['bundle-gsc','bundle-hgss'],
+ santiago:['bundle-gsc'],gisela:['bundle-xy']};
 const sharedNameSuffix='-other-trainers';
 const primaryAliases={
  'the-royal':'kukui','masked-royal':'kukui','professor-kukui':'kukui','pro-wrestler-the-royal':'kukui',
