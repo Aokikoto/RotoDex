@@ -113,7 +113,7 @@ export async function handleDiscord(request,env,ctx,api) {
     else if(control?.evolutionId)payload=await evolutionResult(env.ASSETS,control.evolutionId,origin,owner,{...control,emojiIds});
     else if(control?.eggGroup)payload=await breedingResult(env.ASSETS,control.eggGroup,origin,owner,{...control,emojiIds});
     else if(control?.formId)payload=await formResult(api,env.ASSETS,control.formId,origin,owner,{...control,emojiIds});
-    else if(control?.view)payload=await pokemonResult(api,control.id,origin,owner,{...control,emojiIds});
+    else if(control?.view)payload=await pokemonResult(api,control.id,origin,owner,{...control,emojiIds,assets:env.ASSETS});
     else if(control?.cmd){if(control.action==='menu')payload=await filteredGuidePicker(api,control.cmd,control.name,owner,origin,emojiIds);else {const result=control.cmd==='game'?await gameResult(api,control.game,origin,filters.edition,emojiIds):await guideResult(api,control.cmd,control.name,control.game,origin,control.page,filters);payload=withGuideControls(result,control.cmd,control.name,control.game,owner,origin,filters);}}
     else if(control){const p=await locationsForSelection(api,control.id,control.action==='menu'?null:control.game);payload=control.action==='menu'?locationPicker(p,control.eventOnly,owner,emojiIds):{content:null,...locationMessage(p,origin,control.eventOnly,control.page,owner,emojiIds)};}
     else if(cmd==='pokemon')payload=await pokemonResult(api,name,origin,owner,{emojiIds});

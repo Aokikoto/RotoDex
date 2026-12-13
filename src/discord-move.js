@@ -91,6 +91,10 @@ export function machineRows(groups,records,emojiIds){
 function levelText(method,level,enhancement,group,codes){
  if(method===4)return codes.map(([code])=>code).join(' / ')||methods[method];
  if(method!==1)return methods[method];
+ return moveLevelText(level,enhancement,group);
+}
+
+export function moveLevelText(level,enhancement,group){
  const learned=level===0?'On evolution':'Lv. '+level;
  return enhancement&&enhancements[group]?learned+' ('+enhancements[group]+' '+enhancement+')':learned;
 }

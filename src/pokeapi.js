@@ -20,6 +20,12 @@ export function conditionText(d) {
 export function evolutionLines(node, depth=0) {
   return [ '  '.repeat(depth)+pretty(node.name)+(node.conditions.length?' ('+node.conditions.map(conditionText).join(' OR ')+')':''), ...node.children.flatMap(child=>evolutionLines(child,depth+1)) ];
 }
+function levelUpMoves(pokemon) {
+  return (pokemon.moves??[]).flatMap(({move,version_group_details:details})=>
+    (details??[]).filter(row=>row.move_learn_method?.name==='level-up'&&row.version_group?.name&&
+      Number.isInteger(row.level_learned_at)&&row.level_learned_at>=0&&row.level_learned_at<=100)
+      .map(row=>({move:move.name,group:row.version_group.name,level:row.level_learned_at,enhancement:row.enhancement_level})));
+}
 function resourceUrl(path) {
   const url = new URL(path,BASE);
   if (url.origin!=='https://pokeapi.co' || !url.pathname.startsWith('/api/v2/')) throw new LookupError('Unexpected data source.');
@@ -49,14 +55,15 @@ export function createPokeAPI(fetcher=globalThis.fetch) {
       locations.push(...supplemental.filter(row=>!documented.has(encounterKey(row))));
       return {id:p.id,name:p.name,displayName:pretty(p.name),artwork:p.sprites?.other?.['official-artwork']?.front_default??p.sprites?.front_default??null,homeArtwork:p.sprites?.other?.home?.front_default??null,game:version,locations,events:eventsFor(p.name,version),coverage:'Partial encounter and event coverage.',source:'PokéAPI, Serebii Pokéarth and cited references'};
     },
-    async pokemon(query,{includeEvolution=true}={}) {
+    async pokemon(query,{includeEvolution=true,includeLevelUpMoves=false}={}) {
       const p=await get('pokemon/'+normalize(query)+'/');
       const s=await get(p.species.url);
       const chain=includeEvolution&&s.evolution_chain?.url ? await get(s.evolution_chain.url) : null;
       const stats=p.stats.map(x=>({name:x.stat.name,value:x.base_stat}));
       const entries=(s.flavor_text_entries??[]).filter(e=>e.language.name==='en');
       const entry=entries.at(-1);
-      return {id:p.id,speciesId:s.id,name:p.name,displayName:pretty(p.name),genus:s.genera?.find(g=>g.language.name==='en')?.genus??'',types:p.types.map(x=>x.type.name),abilities:p.abilities.map(x=>({name:x.ability.name,hidden:x.is_hidden})),heightM:p.height/10,weightKg:p.weight/10,stats,baseStatTotal:stats.reduce((sum,x)=>sum+x.value,0),description:entry?.flavor_text.replace(/\s+/g,' ').trim()??'',descriptionVersion:entry?.version?.name??null,artwork:p.sprites?.other?.['official-artwork']?.front_default??p.sprites?.front_default??null,homeArtwork:p.sprites?.other?.home?.front_default??null,shiny:p.sprites?.other?.['official-artwork']?.front_shiny??p.sprites?.front_shiny??null,evolution:chain?evolutionTree(chain.chain):null,source:'PokéAPI',gameScope:'Main series; values may vary by game'};
+      return {id:p.id,speciesId:s.id,name:p.name,displayName:pretty(p.name),genus:s.genera?.find(g=>g.language.name==='en')?.genus??'',types:p.types.map(x=>x.type.name),abilities:p.abilities.map(x=>({name:x.ability.name,hidden:x.is_hidden})),heightM:p.height/10,weightKg:p.weight/10,stats,baseStatTotal:stats.reduce((sum,x)=>sum+x.value,0),description:entry?.flavor_text.replace(/\s+/g,' ').trim()??'',descriptionVersion:entry?.version?.name??null,artwork:p.sprites?.other?.['official-artwork']?.front_default??p.sprites?.front_default??null,homeArtwork:p.sprites?.other?.home?.front_default??null,shiny:p.sprites?.other?.['official-artwork']?.front_shiny??p.sprites?.front_shiny??null,evolution:chain?evolutionTree(chain.chain):null,source:'PokéAPI',gameScope:'Main series; values may vary by game',
+       ...(includeLevelUpMoves?{levelUpMoves:levelUpMoves(p)}:{})};
     }
   };
 }
