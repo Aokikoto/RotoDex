@@ -358,6 +358,10 @@ const editions=games.map(game=>{
   if((game==='scarlet'||game==='violet')&&locationId==='southprovinceareaone'&&trainer==='Pokémon Trainer Nemona'){
    return matchingParties('Poco Path',trainer,party,details);
   }
+  if((game==='scarlet'||game==='violet')&&['naranjaacademy','uvaacademy'].includes(locationId)&&identity(trainer)==='penny'&&
+   party.some(([name,level])=>name==='Sylveon'&&level===63)){
+   return matchingParties('Academy Schoolyard','Penny',party,details);
+  }
   if((game==='legends-za'||game==='mega-dimension')&&details?.royaleStage){
    const candidates=/^Team MZ Taunie\s*\/\s*Urbain$/i.test(trainer)?
     ['taunie','urbain'].flatMap(name=>visibleByTrainer.get(name)??[]):visibleByTrainer.get(identity(trainer))??[];

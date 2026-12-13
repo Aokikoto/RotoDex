@@ -23,7 +23,7 @@ import {retiredKalosMaisonReference} from '../public/battle-maison-challenges.js
 import {retiredAlolaReference} from '../public/alola-trainer-review.js';
 import {retiredGalarReference} from '../public/galar-trainer-review.js';
 import {retiredHisuiBanditReference} from '../public/hisui-bandit-battles.js';
-import {paldeaTrainerReview,paldeanTaurosBreed} from '../public/paldea-trainer-review.js';
+import {paldeaBattleAliases,paldeaTrainerReview,paldeanTaurosBreed,retiredPaldeaReference} from '../public/paldea-trainer-review.js';
 import {kantoMasterTrainerBattles} from '../public/kanto-master-trainer-battles.js';
 
 const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
@@ -85,7 +85,8 @@ const lumioseMissionBattles={
 };
 const duplicateLumioseMissions=new Set(Object.values(lumioseMissionBattles).map(([,id])=>id));
 const redundantRegionalReferences=[retiredJohtoReference,retiredHoennReference,retiredHoennFrontierReference,retiredSinnohReference,
- retiredUnovaReference,retiredKalosReference,retiredKalosMaisonReference,retiredAlolaReference,retiredGalarReference,retiredHisuiBanditReference];
+ retiredUnovaReference,retiredKalosReference,retiredKalosMaisonReference,retiredAlolaReference,retiredGalarReference,
+ retiredHisuiBanditReference,retiredPaldeaReference];
 
 let referenceIndex;
 function trainerReferenceIndex(){
@@ -229,17 +230,18 @@ function trainerRecord(row,game){
  const mission=lumioseMissionBattles[id];
  const kantoKind=kanto?.kind;
  const area=battleMaster?'Indigo Plateau, outside the Pokémon League':mission?.[0]??stage?.area??kanto?.area??sinnoh?.area??hoenn?.area??paldea?.area??rawArea;
- const kind=battleMaster?'Battle Master Battle':league?.[0]??ingo?.[1]??stage?.kind??kantoKind??sinnoh?.kind??hoenn?.kind??rawKind;
+ const kind=battleMaster?'Battle Master Battle':league?.[0]??ingo?.[1]??stage?.kind??kantoKind??sinnoh?.kind??hoenn?.kind??paldea?.kind??rawKind;
  const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion and bring six Pokémon. Bag items are disabled. Red Mega Evolves Venusaur. Winning earns the Battle Master title. Red returns after you defeat the Elite Four again.':
-  league?.[1]??ingo?.[2]??stage?.note??[...new Set([condition,kanto?.condition,sinnoh?.condition,hoenn?.condition].filter(Boolean))].join(' • ');
+  league?.[1]??ingo?.[2]??stage?.note??[...new Set([condition,kanto?.condition,sinnoh?.condition,hoenn?.condition,paldea?.condition].filter(Boolean))].join(' • ');
  const nighttime=game==='legends-za'&&/^(?:(?:Infinite )?Z-A Royale|Rank [A-Z]) Battle$/.test(rawKind);
  const availability=nighttime?'Available in the nighttime battle zones.':'';
  const battleLabel=(towerTeam?'Rank 9 Singles':league?kind:trainerBattleKind(kind,note))+' — '+area;
  const gruntRoster=nighttime&&name==='Rust Syndicate Grunt'&&note.startsWith('Streak ');
- const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league||ingo||kantoKind||battleMaster?battleLabel:
+ const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league||ingo||kantoKind||paldea?.kind||battleMaster?battleLabel:
   gruntRoster?note+' — '+team.map(mon=>mon.name).join(' / '):
   mission?.[2]?battleLabel+' · '+mission[2]:note?battleLabel+' · '+note:battleLabel;
  const hoennName=hoenn?.alias&&name.replace(/s$/,'')!==hoenn.alias?hoenn.alias:null;
+ const battleAliases=mission?['reference:'+mission[1]]:paldeaBattleAliases(game,id);
  return {key:battleMaster?'indigo-plateau':stage?.key??kanto?.key??sinnoh?.key??hoenn?.key??paldea?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
   t:{name:hoennName??name,role:stage?.role??(hoennName?null:role),team,condition:[note,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward:kanto?.reward??hoenn?.reward??reward,source:sourceUrl,encounterLocation:area,
    ...(battleMaster?{extraSources:[trainerSources[source],'https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:
@@ -248,7 +250,7 @@ function trainerRecord(row,game){
     kanto?{extraSources:kanto.sources}:sinnoh?{extraSources:sinnoh.sources}:hoenn?{extraSources:hoenn.sources}:
     paldea?{extraSources:[paldea.source],alternateLocations:paldea.alternateLocations}:{})},
   battle:'reference:'+id,battleLabel,choiceLabel,verified:true,...(correction?{reviewedParty:true}:{}),
-  ...(mission?{battleAliases:['reference:'+mission[1]]}:{}),
+  ...(battleAliases.length?{battleAliases}:{}),
   ...(leagueStage||towerTeam?{battleOrder:leagueStage??Number(towerTeam)+3}:
    ingo||solitude?{battleOrder:ingo?.[0]??5}:(sinnoh?.order??hoenn?.order)?{battleOrder:sinnoh?.order??hoenn.order}:{})};
 }

@@ -13,7 +13,7 @@ import {hoennNamedTrainerKey} from './hoenn-trainer-identities.js';
 import {excludedKalosArchive,kalosArchiveLookup,kalosTrainerReview} from '../public/kalos-trainer-review.js';
 import {alolaTrainerReview,excludedAlolaArchive} from '../public/alola-trainer-review.js';
 import {excludedGalarArchive,galarTrainerReview} from '../public/galar-trainer-review.js';
-import {paldeanTaurosBreed} from '../public/paldea-trainer-review.js';
+import {excludedPaldeaArchive,paldeanTaurosBreed} from '../public/paldea-trainer-review.js';
 import {battlePokemonName} from './pokemon-battle-typing.js';
 import data0 from './modern-archive/x.js';
 import data1 from './modern-archive/y.js';
@@ -44,7 +44,7 @@ function indexTrainers(edition){
  const rows=datasets[game];
  for(const row of rows){
   if(isHoennGruntAlias(game,row[0])||excludedHoennArchive(game,row[7])||excludedKalosArchive(game,row[7])||
-   excludedAlolaArchive(game,row[7])||excludedGalarArchive(game,row[7]))continue;
+   excludedAlolaArchive(game,row[7])||excludedGalarArchive(game,row[7])||excludedPaldeaArchive(game,row[7]))continue;
   // Both ROMs retain opponent slots for the opposite version's exclusive gyms.
   if(game==='sword'&&['allister','melony'].includes(row[0]))continue;
   if(game==='shield'&&['bea','gordie'].includes(row[0]))continue;

@@ -37,6 +37,7 @@ GAMES = {
     'sword and shield': 'sword shield', 'sword': 'sword', 'shield': 'shield',
     'brilliant diamond and shining pearl': 'brilliant-diamond shining-pearl',
     'legends: arceus': 'legends-arceus', 'scarlet and violet': 'scarlet violet', 'legends: z-a': 'legends-za',
+    'scarlet': 'scarlet', 'violet': 'violet',
     'the isle of armor': 'the-isle-of-armor-sword the-isle-of-armor-shield',
     'the crown tundra': 'the-crown-tundra-sword the-crown-tundra-shield',
     'the teal mask': 'the-teal-mask-scarlet the-teal-mask-violet',

@@ -421,6 +421,41 @@ test('Paldea mountain trainers retain the passage venue and published Pokémon f
  }
 });
 
+test('Paldea Gym Test opponents use their published names, venues and order',()=>{
+ const game='bundle-sv';
+ const cases=[
+  ['gym-trainer-marti','391','First Gym Test Battle — Levincia',/first round/],
+  ['gym-trainer-michael','392','Second Gym Test Battle — Levincia',/second round/],
+  ['gym-trainer-emily','397','First Gym Test Battle — Alfornada, practice field',/first round/],
+  ['gym-trainer-rafael','398','Second Gym Test Battle — Alfornada, practice field',/second round/],
+  ['gym-trainer-tas','401','First Gym Test Double Battle — Montenevera, concert stage',/first of three/],
+  ['gym-trainer-lani','402','Second Gym Test Double Battle — Montenevera, concert stage',/Defeat Tas/],
+  ['gym-trainer-mc-sledge','403','Third Gym Test Double Battle — Montenevera, concert stage',/Defeat Lani/],
+  ['gym-trainer-hugo','410','Gym Test Battle — Porto Marinada, market',/wallet/],
+  ['gym-trainer-esmeralda','413','Optional Gym Test Battle — Cortondo, Olive Roll field',/shortcut/],
+  ['gym-trainer-antonio','414','Optional Gym Test Battle — Cortondo, Olive Roll field',/shortcut/],
+  ['student-santiago','418','Optional Gym Test Battle — Medali',/secret menu item/],
+  ['student-gisela','419','Optional Gym Test Battle — Medali',/secret menu item/],
+  ['student-adara','420','Optional Gym Test Battle — Medali',/secret menu item/],
+ ];
+ for(const [name,id,label,condition] of cases){
+  const rows=trainerRecords(name,game);
+  const [test]=rows.filter(row=>row.choiceLabel===label);
+  assert.ok(test?.verified&&test.t.team.every(mon=>mon.moves.length),name);
+  assert.match(test.t.condition,condition);
+  assert.deepEqual(test.editions,['scarlet','violet']);
+  for(const edition of test.editions)assert.deepEqual(selectedTrainerRecords(name,game,'modern:'+edition+':'+id),[test]);
+ }
+ const names=namesFor('trainer',game);
+ for(const name of ['gym-denki-01','gym-esper-01','yuutan','gym-trainer-alonso','gym-trainer-diego'])assert.ok(!names.includes(name),name);
+ const [iker]=trainerRecords('courier-iker',game);
+ assert.ok(iker?.verified);
+ assert.deepEqual(iker.battleAliases,['modern:scarlet:2','modern:violet:2']);
+ const [penny]=trainerRecords('penny',game);
+ assert.equal(penny.t.encounterLocation,'Academy Schoolyard');
+ assert.match(penny.t.condition,/after dark/);
+});
+
 test('Paldea DLC trainer slots use their documented names, venues and edition badges',()=>{
  const options=name=>[{name:'game',value:'bundle-sv'},{name:'name',value:name,focused:true}];
  const placeholders=/\bdlc[12]\b|challenge-\d|side-villager/;

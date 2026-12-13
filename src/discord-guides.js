@@ -83,8 +83,9 @@ export function trainerRecords(name,game){
    const prior=records.get(identity);
    if(!prior){records.set(identity,{...record,editions:[edition]});continue;}
    if(!prior.editions.includes(edition))prior.editions.push(edition);
-   if(prior.battle!==record.battle){
-    prior.battleAliases=[...new Set([...(prior.battleAliases??[]),record.battle,...(record.battleAliases??[])])];
+   if(prior.battle!==record.battle||record.battleAliases?.length){
+    const alternateBattle=prior.battle===record.battle?[]:[record.battle];
+    prior.battleAliases=[...new Set([...(prior.battleAliases??[]),...alternateBattle,...(record.battleAliases??[])])];
    }
    if(prior.battle!==record.battle||sharedKantoBattle){
     prior.t={...prior.t,extraSources:[...new Set([...(prior.t.extraSources??[]),source,...(extraSources??[])])].filter(url=>url&&url!==prior.t.source)};
