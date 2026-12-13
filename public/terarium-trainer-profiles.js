@@ -148,6 +148,18 @@ const studentParties=new Set([
 ]);
 export const terariumStudent=(game,id)=>indigoEditions.includes(game)&&(studentParties.has(id)||Object.hasOwn(trialEncounters,id));
 
+// Paldea has three separate opponents with the same English names.
+const namesakesWithinBundle=[
+ ['59434f2168a7f5b7','635','terarium-student-leo'],
+ ['285401dd5943b250','643','terarium-student-max'],
+ ['e80f440e949e7269','667','terarium-student-alex'],
+];
+const lookupByReference=new Map(namesakesWithinBundle.map(([reference,,lookup])=>[reference,lookup]));
+const lookupByLegacyBattle=new Map(namesakesWithinBundle.flatMap(([reference,slot,lookup])=>[
+ ['reference:'+reference,lookup],['modern:scarlet:'+slot,lookup],['modern:violet:'+slot,lookup],
+]));
+export const terariumTrainerLookup=(game,id)=>indigoEditions.includes(game)?lookupByReference.get(id):undefined;
+export const terariumTrainerFromLegacyBattle=id=>lookupByLegacyBattle.get(id);
 export function terariumReferenceTrial(game,id){
  if(!indigoEditions.includes(game)||!Object.hasOwn(trialEncounters,id))return null;
  const sandwich=trialEncounters[id]!==6800;

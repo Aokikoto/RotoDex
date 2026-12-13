@@ -701,6 +701,34 @@ test('Blueberry instructors share one club card and retain their separate tourna
  }
 });
 
+test('Blueberry namesakes have separate global and Scarlet/Violet lookups',()=>{
+ const search=name=>nativeChoices('trainer',[{name:'name',value:name,focused:true}]);
+ for(const [name,title,legacyGame] of [
+  ['imani','Student Imani','bundle-emerald'],['miriam','Instructor Miriam','bundle-rs'],
+  ['riley','Student Riley','bundle-dp'],['roux','Student Roux','bundle-xy'],
+ ]){
+  assert.equal(search(name).find(choice=>choice.value===name)?.name,title);
+  assert.deepEqual(trainerPickerResult(name,'bundle-sv',origin,{}).trainerSelection.games,['bundle-sv']);
+  const older=trainerPickerResult(name+'-other-trainers',legacyGame,origin,{}).trainerSelection.games;
+  assert.ok(older.includes(legacyGame)&&!older.includes('bundle-sv'));
+ }
+ assert.deepEqual(trainerRecords('miriam','bundle-sv').map(row=>row.key),['mesagoza','mesagoza','blueberry-academy']);
+ for(const [name,slot,base,terarium] of [
+  ['leo','635','west-province-area-one','coastal-biome'],
+  ['max','643','dalizapa-passage','coastal-biome'],
+  ['alex','667','south-province-area-two','polar-biome'],
+ ]){
+  const key='terarium-student-'+name;
+  assert.equal(trainerRecords(name,'bundle-sv').length,1);
+  assert.equal(trainerRecords(name,'bundle-sv')[0].key,base);
+  assert.equal(trainerRecords(key,'bundle-sv')[0].key,terarium);
+  assert.match(search(name).find(choice=>choice.value===key)?.name,/^Student .+ \(Terarium\)$/);
+  const url=origin+'/?rdcmd=trainer&rdname='+name+'&rdgame=bundle-sv&rdtrainer=1&rdencounter=modern:scarlet:'+slot;
+  const menu={custom_id:'rdguide:trainer:'+owner+':trainer-battle:1',values:['1']};
+  assert.equal(readGuideControl(menu,owner,{embeds:[{url}]},origin).name,key);
+ }
+});
+
 test('Blueberry teams display the types of their recorded Pokémon forms',()=>{
  const game='the-indigo-disk-violet';
  for(const [trainer,position,expected] of [

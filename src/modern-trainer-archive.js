@@ -14,7 +14,7 @@ import {excludedKalosArchive,kalosArchiveLookup,kalosTrainerReview} from '../pub
 import {alolaTrainerReview,excludedAlolaArchive} from '../public/alola-trainer-review.js';
 import {excludedGalarArchive,galarTrainerReview} from '../public/galar-trainer-review.js';
 import {excludedPaldeaArchive,paldeanTaurosBreed} from '../public/paldea-trainer-review.js';
-import {terariumReferenceTrial,terariumStudent} from '../public/terarium-trainer-profiles.js';
+import {terariumReferenceTrial,terariumStudent,terariumTrainerLookup} from '../public/terarium-trainer-profiles.js';
 import {battlePokemonName} from './pokemon-battle-typing.js';
 import data0 from './modern-archive/x.js';
 import data1 from './modern-archive/y.js';
@@ -63,7 +63,8 @@ function indexTrainers(edition){
   const review=hoenn??kalosTrainerReview(game,row[7])??alolaTrainerReview(game,row[7])??galarTrainerReview(game,row[7]);
   const hoennLookup=hoenn?.lookup??hoennNamedTrainerKey(game,hoenn?.area,hoenn?.alias??titledTrainer(row[1],row[3]));
   const original=row[4]?row[0]:slug(row[2]);
-  const key=identity?slug(identity[0]):hoennLookup??review?.lookup??kalosArchiveLookup(game,row[7],row[4])??original;
+  const terariumLookup=terariumTrainerLookup(edition,identity?.[8]);
+  const key=identity?(terariumLookup??slug(identity[0])):hoennLookup??review?.lookup??kalosArchiveLookup(game,row[7],row[4])??original;
   if(!identity&&paldeaTrainerIdentities[game]&&internalPaldea(row)){
    if(!unlisted.has(edition))unlisted.set(edition,new Set());
    unlisted.get(edition).add(key);
@@ -72,7 +73,7 @@ function indexTrainers(edition){
   const aliases=new Set(hoennLookup?[key]:[key,original,row[0],...(review?.aliases??[])]);
   if(identity){
    aliases.add(slug(titledTrainer(identity[0],identity[1])));
-   if(terariumStudent(edition,identity[8]))aliases.add(slug(titledTrainer(identity[0],'Student')));
+   if(!terariumLookup&&terariumStudent(edition,identity[8]))aliases.add(slug(titledTrainer(identity[0],'Student')));
   }
   if(review?.alias&&!hoennLookup)aliases.add(slug(review.alias));
   for(const alias of aliases){if(!alias||alias.length>79)continue;const list=map.get(alias)||[];list.push(row);map.set(alias,list);}
@@ -91,7 +92,8 @@ export function modernArchiveTitle(name,game){
  const identity=paldeaTrainerIdentities[archiveGame(game)]?.[r[7]];
  if(identity){
   const role=terariumStudent(game,identity[8])?'Student':identity[1];
-  if([identity[0],titledTrainer(identity[0],identity[1]),titledTrainer(identity[0],role)].some(name=>query===slug(name))){
+  if(query===terariumTrainerLookup(game,identity[8])||
+   [identity[0],titledTrainer(identity[0],identity[1]),titledTrainer(identity[0],role)].some(name=>query===slug(name))){
    return titledTrainer(identity[0],role);
   }
  }

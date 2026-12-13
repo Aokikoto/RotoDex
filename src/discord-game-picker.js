@@ -18,6 +18,7 @@ import {pageMenuRows,pageSpanLabel,selectedPage} from './discord-page-menu.js';
 import {gameOptionEmoji} from './discord-game-tags.js';
 import {trainerPickerResult} from './discord-trainer-picker.js';
 import {trainerChoiceKey,trainerLookupKey} from './trainer-roles.js';
+import {terariumTrainerFromLegacyBattle} from '../public/terarium-trainer-profiles.js';
 export const guideCommands=['map','place','encounters','trainer','game'];
 const regions=[
  ['kanto','red blue yellow red-japan green-japan blue-japan firered leafgreen lets-go-pikachu lets-go-eevee'],
@@ -165,7 +166,11 @@ export function readGuideControl(data,owner,message,origin){
  const pickingGame=action.startsWith('pick')||action==='trainer-game';
  const game=mapGameSelection(pickingGame?data.values?.[0]:url.searchParams.get('rdgame'));
  // Cards published before these identity splits still carry the bare name.
- if(cmd==='trainer'&&['tate','carmine','kieran'].includes(name)&&mapBundleFor(game))name=trainerChoiceKey(name,game);
+ if(cmd==='trainer'&&mapBundleFor(game)){
+  const previousBattle=url.searchParams.get('rdencounter')??url.searchParams.get('rdbattle');
+  const terariumTrainer=game==='bundle-sv'?terariumTrainerFromLegacyBattle(previousBattle):undefined;
+  name=terariumTrainer??trainerChoiceKey(name,game);
+ }
  if(pickingGame&&!data.values?.[0])return null;
  const filters={};
  if(cmd==='trainer'){

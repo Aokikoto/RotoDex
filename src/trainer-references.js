@@ -24,7 +24,7 @@ import {retiredAlolaReference} from '../public/alola-trainer-review.js';
 import {retiredGalarReference} from '../public/galar-trainer-review.js';
 import {retiredHisuiBanditReference} from '../public/hisui-bandit-battles.js';
 import {paldeaBattleAliases,paldeaTrainerReview,paldeanTaurosBreed,retiredPaldeaReference} from '../public/paldea-trainer-review.js';
-import {retiredTerariumReference,terariumReferenceTrial,terariumStudent} from '../public/terarium-trainer-profiles.js';
+import {retiredTerariumReference,terariumReferenceTrial,terariumStudent,terariumTrainerLookup} from '../public/terarium-trainer-profiles.js';
 import {lumioseSideMission,lumioseSideMissionSource,retiredLumioseSideMission} from '../public/lumiose-side-mission-review.js';
 import {kantoMasterTrainerBattles} from '../public/kanto-master-trainer-battles.js';
 
@@ -148,7 +148,8 @@ function trainerReferenceIndex(){
    rowsByEdition.get(edition).push(row);
    if(!choicesByEdition.has(edition))choicesByEdition.set(edition,new Map());
    const names=choicesByEdition.get(edition);
-   const publishedIdentity=paldeaTrainerReview(edition,entry[0])?.lookup??kantoTrainerVenue(edition,'reference:'+entry[0])?.lookup??sinnohTrainerIdentity(edition,'reference:'+entry[0])??hoennPlace?.lookup??
+   const terariumLookup=terariumTrainerLookup(edition,entry[0]);
+   const publishedIdentity=terariumLookup??paldeaTrainerReview(edition,entry[0])?.lookup??kantoTrainerVenue(edition,'reference:'+entry[0])?.lookup??sinnohTrainerIdentity(edition,'reference:'+entry[0])??hoennPlace?.lookup??
     johtoGymTrainerKey(edition,titledTrainer(name,role),area)??johtoGymTrainerKey(edition,name,area)??
     sinnohVictoryRoadTrainerKey(edition,area,titledTrainer(name,role))??sinnohGymTrainerKey(edition,area,titledTrainer(name,role))??
     hoennNamedTrainerKey(edition,hoennPlace?.area??area,hoennPlace?.alias??titledTrainer(name,role));
@@ -162,7 +163,7 @@ function trainerReferenceIndex(){
    if(wrongHoennFaction&&!publishedIdentity)aliases.clear();
    if(hoennAlias&&!publishedIdentity)aliases.add(lookupKey(hoennAlias));
    if(['diamond','pearl','platinum'].includes(edition)&&name==='Galactic Grunt')aliases.add('team-galactic-grunt');
-   if(/(?:^|-)\b(?:scarlet|violet)$/.test(edition)){
+   if(!terariumLookup&&/(?:^|-)\b(?:scarlet|violet)$/.test(edition)){
     aliases.add(trainerLookupKey(name));
     aliases.add(trainerLookupKey(titledTrainer(name,role)));
    }
@@ -190,7 +191,7 @@ function trainerReferenceIndex(){
 export function referenceTrainerNames(game){
  return [...new Set((trainerReferenceIndex().rowsByEdition.get(game)??[]).map(([id,,name,role,area])=>{
   const hoenn=hoennTrainerReview(game,'reference:'+id);
-  return paldeaTrainerReview(game,id)?.lookup??kalosReferenceLookup(game,id)??kantoTrainerVenue(game,'reference:'+id)?.lookup??sinnohTrainerIdentity(game,'reference:'+id)??hoenn?.lookup??
+  return terariumTrainerLookup(game,id)??paldeaTrainerReview(game,id)?.lookup??kalosReferenceLookup(game,id)??kantoTrainerVenue(game,'reference:'+id)?.lookup??sinnohTrainerIdentity(game,'reference:'+id)??hoenn?.lookup??
    johtoGymTrainerKey(game,titledTrainer(name,role),area)??johtoGymTrainerKey(game,name,area)??
    sinnohVictoryRoadTrainerKey(game,area,titledTrainer(name,role))??sinnohGymTrainerKey(game,area,titledTrainer(name,role))??
    hoennNamedTrainerKey(game,hoenn?.area??area,hoenn?.alias??titledTrainer(name,role))??referenceLookupKey(hoenn?.alias??name,role);

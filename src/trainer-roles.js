@@ -106,16 +106,27 @@ const primaryTitles={
  adaman:'Diamond Clan Adaman',irida:'Pearl Clan Irida',
  arezu:'Warden Arezu',gaeric:'Warden Gaeric',lian:'Warden Lian',melli:'Warden Melli',
  volo:'Pokémon Wielder Volo',
+ miriam:'Instructor Miriam',
+ 'terarium-student-alex':'Student Alex (Terarium)',
+ 'terarium-student-leo':'Student Leo (Terarium)',
+ 'terarium-student-max':'Student Max (Terarium)',
  nemona:'Rival Nemona',sada:'AI Sada',turo:'AI Turo',clavell:'Director Clavell',
 };
 // These lookup keys distinguish namesakes by their game bundles.
 const hoennAdminGames=['bundle-rs','bundle-emerald','bundle-oras'];
+const blueberryNamesakes=[
+ 'alex','alyssa','anne','annie','anthony','cathy','chloe','cindy','craig','dana','darius','eve','felicia','fiona','fleur',
+ 'hank','harry','ian','imani','john','joseph','leo','lila','mana','max','michael','miriam','peter','ray','riley','roux','sam',
+ 'sarah','seth','sophie','theo','tony','vanessa','wayne','winter',
+];
 const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],larry:['bundle-sv'],trace:['bundle-lgpe'],
  ariana:['bundle-gsc','bundle-hgss'],shelly:hoennAdminGames,matt:hoennAdminGames,tate:['bundle-b2w2'],
  'black-belt-nob':['bundle-gsc','bundle-hgss'],'black-belt-lao':['bundle-gsc','bundle-hgss'],
  'cooltrainer-paul':['bundle-gsc','bundle-hgss'],
  santiago:['bundle-gsc'],gisela:['bundle-xy'],
- carmine:['bundle-sv'],kieran:['bundle-sv']};
+ carmine:['bundle-sv'],kieran:['bundle-sv'],
+ ...Object.fromEntries(blueberryNamesakes.map(name=>[name,['bundle-sv']])),
+};
 const sharedNameSuffix='-other-trainers';
 const namesakeTrainerKeys={
  'carmine-other-trainers':'artist-carmine',
@@ -303,7 +314,8 @@ export function trainerNameFitsBundle(key,bundle){
  return !Object.hasOwn(namedTrainerGames,name)||namedTrainerGames[name].includes(bundle)===(key===name);
 }
 
-export const trainerChoiceKey=(name,bundle)=>trainerNameFitsBundle(name,bundle)?name:name+sharedNameSuffix;
+export const trainerChoiceKey=(name,bundle)=>
+ Object.hasOwn(namedTrainerGames,name)&&!trainerNameFitsBundle(name,bundle)?name+sharedNameSuffix:name;
 
 export function preferredTrainerTitle(key,byGame){
  if(Object.hasOwn(primaryTitles,key))return primaryTitles[key];
