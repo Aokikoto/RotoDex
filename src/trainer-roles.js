@@ -144,6 +144,8 @@ const primaryAliases={
  'pokemon-trainer-brendan':'brendan','pokemon-trainer-may':'may','pokemon-trainer-wally':'wally','pokémon-trainer-brendan':'brendan',
  'pokémon-trainer-may':'may','pokémon-trainer-wally':'wally',
  'rival-blue':'blue','champion-blue':'blue','gym-leader-blue':'blue','pokemon-trainer-blue':'blue','pokémon-trainer-blue':'blue',
+ 'pokemon-trainer-red':'red','pokemon-trainer-lance':'lance','pokemon-trainer-wallace':'wallace',
+ 'pokemon-trainer-cynthia':'cynthia','pokemon-trainer-alder':'alder',
  'rival-gary':'blue','champion-gary':'blue',dianthe:'diantha','grand-duchess-diantha':'diantha','tate-liza':'tate-and-liza','liza-and-tate':'tate-and-liza','liza-tate':'tate-and-liza',
  'leaders-liza-tate':'tate-and-liza','gym-leaders-liza-tate':'tate-and-liza','gym-leader-tate-liza':'tate-and-liza',
  'gym-leader-tate':'tate','pokemon-trainer-tate':'tate','gym-leader-liza':'liza','pokemon-trainer-liza':'liza',

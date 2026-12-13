@@ -46,11 +46,13 @@ test('Steven in Emerald has six Pokémon, and real held items survive import',()
  assert.match(r.embeds[0].description,/Meteor Falls/);
  const rox=archivedBattles('roxanne','emerald');assert.ok(rox.some(r=>r.t.team.some(p=>p.heldItem==='Oran Berry')));
 });
-test('PWT and archive version limitations remain visible; navigation uses archive IDs',()=>{
- const p=trainerRecords('red','black-2').find(r=>r.battle.includes('_pwt:'));
- assert.ok(p);assert.match(p.t.condition,/provisional/);
- const raw=trainerMessage('red','black-2',origin,1,{battle:p.battle});
- assert.match(raw.embeds[0].description,/Pool, not a fixed party/);
+test('the verified PWT battle resolves a legacy ID and archive pagination remains available',()=>{
+ const legacy='archive:black2_white2_pwt:54';
+ const p=trainerRecords('red','black-2').find(r=>r.battleAliases?.includes(legacy));
+ assert.equal(p?.battle,'facility:pwt-red-champions');
+ const champion=trainerMessage('red','black-2',origin,1,{battle:legacy});
+ assert.match(champion.embeds[0].description,/Champions Tournament.*opening Pokémon varies/s);
+ assert.equal(champion.embeds.length,7);
  const r=trainerMessage('n','black',origin),payload=withGuideControls(r,'trainer','n','black',owner,origin);
  const [menu]=payload.components[0].components.at(-1).components;
  assert.equal(readGuideControl({custom_id:menu.custom_id,values:['2']},owner,payload,origin).page,2);

@@ -1,3 +1,4 @@
+import {pwtChampions} from './champions-pwt-rosters.js';
 import {hoennPwtLeaders} from './hoenn-pwt-rosters.js';
 import {johtoPwtLeaders} from './johto-pwt-rosters.js';
 import {kantoPwtLeaders} from './kanto-pwt-rosters.js';
@@ -13,6 +14,7 @@ const germanRules='https://www.pokewiki.de/Pok%C3%A9mon_World_Tournament';
 const frenchRules='https://www.pokepedia.fr/Pok%C3%A9mon_World_Tournament#Tournoi_Expert_par_type';
 const japaneseRules='https://wiki.xn--rckteqa2e.com/wiki/PWT';
 const wiki='https://bulbapedia.bulbagarden.net/wiki/';
+const archivePrefix='archive:black2_white2_pwt:';
 const mixMasterLeaders=new Set(['cheren','roxie','burgh','elesa','clay','skyla','drayden','marlon']);
 const guideBattleOrders={giovanni:{kanto:1,world:2},cheren:{unova:9,world:10}};
 
@@ -25,6 +27,15 @@ function party(team){
  });
 }
 
+function opponent({key,name,portrait,cup,course,source,condition,team,extraSources,battleAliases,rentalParty}){
+ return ['pwt-'+key+'-'+cup,editions,name,'Pokémon Trainer',venue,course,50,null,source,condition,true,team,{
+  lookup:key,locationKey:'driftveil-city',extraSources,variableParty:true,
+  portrait:'https://archives.bulbagarden.net/media/upload/'+portrait,
+  ...(battleAliases.length?{battleAliases}:{}),
+  ...(rentalParty?{rentalParty:true}:{}),
+ }];
+}
+
 const rosterGroups=[['Kanto',kantoPwtLeaders],['Johto',johtoPwtLeaders],['Hoenn',hoennPwtLeaders],['Sinnoh',sinnohPwtLeaders],['Unova',unovaPwtLeaders]];
 function leaderOpponents(region,[key,name,type,archiveId,portrait,[regional,world],profilePage=name.replaceAll(' ','_'),sectionSuffix='']){
  const unova=region==='Unova';
@@ -35,7 +46,7 @@ function leaderOpponents(region,[key,name,type,archiveId,portrait,[regional,worl
  const worldSource=profile+'#'+worldHeading+sectionSuffix;
  const regionalUnlock=unova?'Defeat the Elite Four and Champion, then speak to the right-hand attendant.':'Win the Unova Leaders Tournament.';
  const regionalRules=germanRules+'#'+(unova?'Einall':region)+'-Arenaleiterturnier';
- const archivedBattle='archive:black2_white2_pwt:'+archiveId;
+ const archivedBattle=archivePrefix+archiveId;
  const worldParty=party(world);
  const cups=[
   [regionalCup,region+' Leaders Tournament',regionalUnlock,
@@ -68,21 +79,37 @@ function leaderOpponents(region,[key,name,type,archiveId,portrait,[regional,worl
   const battleAliases=cup==='world'?[archivedBattle]:[];
   const guideOrder=guideBattleOrders[key]?.[cup];
   if(guideOrder)battleAliases.push('driftveil-city:'+guideOrder+':pok-mon-world-tournament');
-  return ['pwt-'+key+'-'+cup,editions,name,'Pokémon Trainer',venue,title,50,null,source,unlock+' '+format,true,team,{
-   lookup:key,locationKey:'driftveil-city',extraSources,variableParty:true,
-   portrait:'https://archives.bulbagarden.net/media/upload/'+portrait,
-   ...(battleAliases.length?{battleAliases}:{}),
-   ...(rental?{rentalParty:true}:{}),
-  }];
+  return opponent({key,name,portrait,cup,course:title,source,condition:unlock+' '+format,team,extraSources,battleAliases,rentalParty:rental});
  });
 }
 
 export const pwtLeaderOpponents=rosterGroups.flatMap(([region,leaders])=>leaders.flatMap(leader=>leaderOpponents(region,leader)));
-const replacedArchiveIds=new Set(rosterGroups.flatMap(([,leaders])=>leaders.map(row=>'black2_white2_pwt:'+row[3])));
-export const replacedPwtLeaderArchive=(game,id)=>editions.includes(game)&&replacedArchiveIds.has(id);
+const championOpenings={
+ Red:{note:'Red’s opening Pokémon varies.',sources:['https://wiki.pokemonwiki.com/wiki/レッド#ブラック2・ホワイト2']},
+ Blue:{note:'Japanese Pokémon Wiki identifies Aerodactyl as Blue’s lead. Poképédia describes a randomized order.',
+  sources:['https://wiki.pokemonwiki.com/wiki/グリーン#ブラック2・ホワイト2','https://www.pokepedia.fr/Blue']},
+};
+const championsSource=wiki+'Champions_Tournament';
+const championsUnlock='Win the World Leaders Tournament ten times, then speak to the right-hand attendant.';
+const championOpponents=pwtChampions.map(([name,archiveId,portrait,roster])=>{
+ const team=party(roster);
+ const opening=championOpenings[name];
+ const note=opening?.note??'Leads with '+team[0].name+'.';
+ return opponent({key:name.toLowerCase(),name,portrait,cup:'champions',course:'Champions Tournament',
+  source:championsSource+'#'+name,condition:championsUnlock+' '+note+' '+bringOwn,team,
+  extraSources:['https://www.serebii.net/black2white2/pwt/champion.shtml',germanRules+'#Champturnier',...(opening?.sources??[])],
+  battleAliases:[archivePrefix+archiveId],
+ });
+});
 
-export const pwtLeaderLocationBattles=pwtLeaderOpponents.filter(row=>row[11].length)
- .map(([,games,name,role,area,course,,,source,condition,,team,options])=>({
-  games,name,role,area,source,team,location:options.locationKey,facilityBattle:true,
-  menuLabel:name+' · '+course,condition:course+'. '+condition,
- }));
+export const pwtOpponents=[...pwtLeaderOpponents,...championOpponents];
+const replacedArchiveIds=new Set(pwtOpponents.flatMap(row=>row[12].battleAliases??[])
+ .filter(alias=>alias.startsWith(archivePrefix)).map(alias=>alias.slice('archive:'.length)));
+export const replacedPwtArchive=(game,id)=>editions.includes(game)&&replacedArchiveIds.has(id);
+
+const locationBattle=([,games,name,role,area,course,,,source,condition,,team,options])=>({
+ games,name,role,area,source,team,location:options.locationKey,facilityBattle:true,
+ menuLabel:name+' · '+course,condition:course+'. '+condition,
+});
+export const pwtLeaderLocationBattles=pwtLeaderOpponents.filter(row=>row[11].length).map(locationBattle);
+export const pwtLocationBattles=[...pwtLeaderLocationBattles,...championOpponents.map(locationBattle)];

@@ -796,6 +796,41 @@ test('the Unova PWT leader cards distinguish eligible tournaments and source dis
  assert.ok(unovaTrainerModes(cheren,'cheren').records.filter(row=>row.battle.startsWith('facility:pwt-')).every(row=>row.mode==='all'));
 });
 
+test('the seven PWT Champions retain their published rosters, old links, and opening notes',async()=>{
+ const champions=[['red',54],['blue',15],['lance',16,'Dragonite'],['steven',17,'Metagross'],
+  ['wallace',18,'Milotic'],['cynthia',19,'Garchomp'],['alder',20,'Volcarona']];
+ for(const [key,archive,lead] of champions){
+  const records=trainerRecords(key,'bundle-b2w2');
+  const pwt=records.filter(row=>row.battle.includes('pwt'));
+  assert.equal(pwt.length,1,key);
+  const [row]=pwt;
+  assert.equal(row.battle,'facility:pwt-'+key+'-champions');
+  assert.equal(row.t.role,'Pokémon Trainer');
+  assert.equal(row.key,'driftveil-city');
+  assert.deepEqual(row.editions,['black-2','white-2']);
+  assert.equal(row.verified,true);
+  assert.match(row.t.condition,/Win the World Leaders Tournament ten times.*right-hand attendant.*3 Pokémon in Singles.*6 in Triples/);
+  assert.equal(row.t.team.length,6);
+  assert.ok(row.t.team.every(mon=>mon.level===50&&mon.moves.length===4&&mon.heldItem&&battlePokemonTypes(mon,'black-2').length));
+  if(lead){
+   assert.equal(row.t.team[0].name,lead);
+   assert.ok(row.t.condition.includes('Leads with '+lead+'.'));
+  }
+  assert.equal(selectedTrainerRecords(key,'bundle-b2w2','archive:black2_white2_pwt:'+archive)[0].battle,row.battle);
+  assert.equal(choices([],'name','Pokémon Trainer '+key)[0].value,key);
+ }
+ const red=await chooseTrainerOption(await browseTrainer('red'),'Choose a game','bundle-b2w2');
+ assert.match(headline(red),/Pokémon Trainer Red.*Champions Tournament.*opening Pokémon varies/is);
+ assert.doesNotMatch(headline(red),/Leads with Venusaur/);
+ assert.equal(trainerMenu(red,'Choose a battle'),undefined);
+ const blue=await chooseTrainerOption(await browseTrainer('blue'),'Choose a game','bundle-b2w2');
+ assert.match(headline(blue),/Pokémon Trainer Blue.*Aerodactyl.*randomized order/is);
+ assert.equal(trainerMenu(blue,'Choose a mode'),undefined);
+ const driftveil=guideFor('driftveil-city').versions.find(version=>version.key==='white-2');
+ const venue=driftveil.areas.flatMap(area=>area.trainers).filter(row=>row.menuLabel?.endsWith(' · Champions Tournament'));
+ assert.deepEqual(venue.map(row=>row.name.toLowerCase()),champions.map(([key])=>key));
+});
+
 test('all published rival parties resolve with their complete moves in each documented edition',()=>{
  const versions=new Map();
  for(const source of sourcedRivalBattles)for(const game of source.games){
@@ -2168,8 +2203,8 @@ test('Hoenn League cards preserve edition lineups and the Delta Episode rematche
  const [wallace]=trainerRecords('wallace','emerald');
  assert.equal(wallace.t.role,'Champion');
  assert.deepEqual(trainerRecords('wallace','omega-ruby').map(row=>row.t.role),['Gym Leader','Sootopolitan']);
- assert.ok(trainerRecords('steven','black-2').some(row=>row.t.role==='PWT Trainer'));
- assert.ok(trainerRecords('wallace','white-2').some(row=>row.t.role==='PWT Trainer'));
+ assert.equal(selectedTrainerRecords('steven','black-2','archive:black2_white2_pwt:17')[0].battle,'facility:pwt-steven-champions');
+ assert.equal(selectedTrainerRecords('wallace','white-2','archive:black2_white2_pwt:18')[0].battle,'facility:pwt-wallace-champions');
 });
 
 test('ORAS merges alternate titles and shows Aarune’s stages and both Delta Episode opponents’ teams',async()=>{

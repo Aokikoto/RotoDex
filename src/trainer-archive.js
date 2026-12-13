@@ -36,7 +36,7 @@ import {isHoennGruntAlias} from '../public/sourced-hoenn-grunts.js';
 import {hoennNamedTrainerKey} from './hoenn-trainer-identities.js';
 import {excludedSinnohArchive,sinnohTrainerIdentity,sinnohTrainerReview} from '../public/sinnoh-trainer-review.js';
 import {excludedUnovaArchive,unovaTrainerReview} from '../public/unova-trainer-review.js';
-import {replacedPwtLeaderArchive} from '../public/pwt-leader-trainers.js';
+import {replacedPwtArchive} from '../public/pwt-leader-trainers.js';
 import {trainerWeekdayLocations} from './discord-trainer-conditions.js';
 const sinnohParties=new Map([['diamond_pearl',new Map(diamond_pearl.map(row=>[row[7],row[6]]))],
  ['platinum',new Map(platinum.map(row=>[row[7],row[6]]))]]);
@@ -54,7 +54,7 @@ function archiveNamesFor(game){
   const locations=kantoByFile.get(file);
   for(const row of rows){
    if(isHoennGruntAlias(game,row[0])||retiredKantoArchive(file+':'+row[7])||retiredJohtoArchive(game,file+':'+row[7])||
-    excludedSinnohArchive(game,row[7])||excludedUnovaArchive(game,file+':'+row[7])||replacedPwtLeaderArchive(game,file+':'+row[7]))continue;
+    excludedSinnohArchive(game,row[7])||excludedUnovaArchive(game,file+':'+row[7])||replacedPwtArchive(game,file+':'+row[7]))continue;
    const kanto=locations?.get(row[7]);
    const frlgBlue=file==='firered_leafgreen'?frlgBlueArchiveBattle(row[7]):null;
    // Emerald's protagonist and Frontier Brain placeholders are unused.
