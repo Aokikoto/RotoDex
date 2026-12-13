@@ -1,3 +1,5 @@
+import {gymVenuePlaces} from './battle-venue-index.js';
+
 // Source-listed places unavailable as individual PokéAPI location records.
 const bulbapedia = 'https://bulbapedia.bulbagarden.net/wiki/';
 const wildZones = Array.from({length: 20}, (_, index) => {
@@ -6,6 +8,7 @@ const wildZones = Array.from({length: 20}, (_, index) => {
 });
 
 const places = [
+  ...gymVenuePlaces,
   ['silph-co', 'Silph Co.', 'kanto', [1, 3], 'Silph_Co.'],
   ['rocket-hideout', 'Team Rocket Hideout', 'kanto', [1,3,7], 'Team_Rocket_Hideout'],
   ['rocket-warehouse', 'Rocket Warehouse', 'sevii-islands', 3, 'Rocket_Warehouse'],

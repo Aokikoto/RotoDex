@@ -1,3 +1,5 @@
+import {venueMapRows} from './venue-map-rows.js';
+
 // Contextual game references reviewed against the named locations and releases.
 const rows = [
   // Kanto
@@ -302,22 +304,35 @@ const rows = [
 
 const releases = {
   RBY: ['Red / Blue / Yellow', 'rby', ['red','blue','yellow']],
+  RBJ: ['Red / Blue / Yellow / Blue (Japan)', 'rby', ['red','blue','yellow','blue-japan']],
+  R1L: ['Red / Blue / Yellow / Red, Blue and Green (Japan)', 'rby', ['red','blue','yellow','red-japan','blue-japan','green-japan']],
+  GSC: ['Gold / Silver / Crystal', 'gsc', ['gold','silver','crystal']],
+  GS: ['Gold / Silver', 'gsc', ['gold','silver']],
+  C: ['Crystal', 'gsc', ['crystal']],
+  HGSS: ['HeartGold / SoulSilver', 'hgss', ['heartgold','soulsilver']],
   FRLG: ['FireRed / LeafGreen', 'frlg', ['firered','leafgreen']],
   LGPE: ['Let’s Go, Pikachu! / Let’s Go, Eevee!', 'lgpe', ['lets-go-pikachu','lets-go-eevee']],
   DP: ['Diamond / Pearl', 'dp', ['diamond','pearl']],
   Pt: ['Platinum', 'platinum', ['platinum']],
   DPPt: ['Diamond / Pearl / Platinum', 'dppt', ['diamond','pearl','platinum']],
   RS: ['Ruby / Sapphire', 'rse', ['ruby','sapphire']],
+  RSE: ['Ruby / Sapphire / Emerald', 'rse', ['ruby','sapphire','emerald']],
   E: ['Emerald', 'rse', ['emerald']],
   ORAS: ['Omega Ruby / Alpha Sapphire', 'oras', ['omega-ruby','alpha-sapphire']],
   BW: ['Black / White', 'bw', ['black','white']],
   B2W2: ['Black 2 / White 2', 'b2w2', ['black-2','white-2']],
+  UB: ['Black', 'bw', ['black']],
+  UW: ['White', 'bw', ['white']],
+  UB2: ['Black 2', 'b2w2', ['black-2']],
+  UW2: ['White 2', 'b2w2', ['white-2']],
   BWB2W2: ['Black / White / Black 2 / White 2', 'gen5', ['black','white','black-2','white-2']],
   XY: ['X / Y', 'xy', ['x','y']],
   SM: ['Sun / Moon', 'sm', ['sun','moon']],
   USUM: ['Ultra Sun / Ultra Moon', 'usum', ['ultra-sun','ultra-moon']],
   SMUSUM: ['Sun / Moon / Ultra Sun / Ultra Moon', 'alola', ['sun','moon','ultra-sun','ultra-moon']],
   SWSH: ['Sword / Shield', 'swsh', ['sword','shield']],
+  SW: ['Sword', 'swsh', ['sword']],
+  SH: ['Shield', 'swsh', ['shield']],
   IOA: ['Sword / Shield · The Isle of Armor', 'the-isle-of-armor', ['the-isle-of-armor-sword','the-isle-of-armor-shield']],
   BDSP: ['Brilliant Diamond / Shining Pearl', 'bdsp', ['brilliant-diamond','shining-pearl']],
   LA: ['Legends Arceus', 'legends-arceus', ['legends-arceus']],
@@ -337,7 +352,9 @@ const notes = {
   artwork: 'Official area artwork. A complete layout is pending.',
 };
 
-export const reviewedMapAssets = rows.map(([location, title, path, release, view, width]) => {
+const japaneseBlueLayouts = 'https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Blue_Version_(Japanese)#Changes_from_Red_and_Green';
+
+export const reviewedMapAssets = [...rows,...venueMapRows].map(([location, title, path, release, view, width]) => {
   const [game, version, versions] = releases[release];
   const file = path.split('/').at(-1);
   return {
@@ -345,6 +362,7 @@ export const reviewedMapAssets = rows.map(([location, title, path, release, view
     location, game, version, versions, title, file,
     src: 'https://archives.bulbagarden.net/media/upload/' + encodeURI(width?'thumb/'+path+'/'+width+'px-'+file:path),
     source: 'https://archives.bulbagarden.net/wiki/File:' + encodeURIComponent(file),
+    ...(release==='R1L'||release==='RBJ'?{versionSource:japaneseBlueLayouts}:{}),
     ...(view ? {kind:view==='locator'?'locator':'view'} : {}),
     note: notes[view] ?? 'Layout for the listed games.',
     contributor: 'See source file history',

@@ -255,6 +255,41 @@ test('3D-era galleries distinguish full layouts from reference views and keep DL
  assert.ok(mapsFor('nature-sanctuary','white-2').some(asset=>asset.file==='Nature_Preserve_Summer_B2W2.png'));
 });
 
+test('Gym and League galleries resolve individual venues, rooms and release variants',()=>{
+ const named=mapsFor('violet-gym','crystal');
+ assert.equal(named.length,1);
+ assert.ok(mapsFor('violet-city','crystal').includes(named[0]));
+ assert.equal(mapsFor('pewter-gym','red')[0].file,'Pewter_Gym_RBY.png');
+ assert.equal(mapsFor('pewter-gym','red-japan').length,0);
+ assert.ok(mapsFor('indigo-plateau','red-japan').some(asset=>asset.title==='Hall of Fame'));
+ assert.deepEqual(mapsFor('canalave-gym','pearl').map(asset=>asset.title),
+  [1,2,3,4].map(floor=>'Canalave Gym '+floor+'F'));
+ assert.ok(mapsFor('hoenn-pokemon-league','ruby').some(asset=>asset.title==='Champion’s room · Steven'));
+ assert.ok(mapsFor('hoenn-pokemon-league','emerald').some(asset=>asset.title==='Champion’s room · Wallace'));
+ assert.ok(mapsFor('alola-pokemon-league','sun').some(asset=>asset.title==='Hala’s chamber view'));
+ assert.ok(mapsFor('alola-pokemon-league','ultra-sun').some(asset=>asset.title==='Molayne’s chamber view'));
+ assert.ok(!mapsFor('alola-pokemon-league','ultra-sun').some(asset=>asset.title==='Hala’s chamber view'));
+ assert.ok(mapsFor('stow-on-side-gym','shield').some(asset=>asset.file==='Stow-on-Side_Stadium_Sh.png'));
+ assert.ok(!mapsFor('stow-on-side-gym','shield').some(asset=>asset.file==='Stow-on-Side_Stadium_Sw.png'));
+ assert.ok(mapsFor('cortondo-gym','violet').some(asset=>asset.title.includes('battle court')&&asset.kind==='view'));
+ assert.ok(!mapsFor('cortondo-gym','sword').length);
+ assert.ok(mapsFor('savanna-plaza','the-indigo-disk-violet').some(asset=>asset.file==='Savanna_Plaza_SV.png'));
+ assert.ok(!mapsFor('savanna-plaza','violet').length);
+});
+
+test('venue audit distinguishes a room layout, a partial view and a source gap',()=>{
+ const script=fileURLToPath(new URL('../scripts/audit-battle-venue-maps.mjs',import.meta.url));
+ const rows=JSON.parse(execFileSync(process.execPath,[script,'--json'],{encoding:'utf8'}));
+ const status=(game,venue,section)=>rows.find(row=>row.game===game&&row.venue===venue&&row.section===section)?.status;
+ assert.equal(status('red','indigo-plateau','Lorelei chamber'),'layout');
+ assert.equal(status('pearl','canalave-gym','4F'),'layout');
+ assert.equal(status('white-2','unova-pokemon-league','Lobby'),'layout');
+ assert.equal(status('lets-go-pikachu','indigo-plateau','Hall of Fame'),'view');
+ assert.equal(status('violet','cortondo-gym','Battle court'),'view');
+ assert.equal(status('violet','cortondo-gym','Gym reception'),'missing');
+ assert.equal(status('sword','wyndon-stadium','Stadium lobby'),'missing');
+});
+
 test('regional audit counts each documented pair and keeps outstanding regions visible',()=>{
  const script=fileURLToPath(new URL('../scripts/audit-map-coverage.mjs',import.meta.url));
  const read=(args)=>JSON.parse(execFileSync(process.execPath,[script,'--json',...args],{encoding:'utf8'}));

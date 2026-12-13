@@ -84,6 +84,19 @@ test('documented map floors resolve directly and preserve the selected release',
  assert.match(letsGo.embeds[0].image.url,/Silph_Co\._1F_LGPE\.png$/);
 });
 
+test('Gym autocomplete opens its floor picker without loading the parent city',async()=>{
+ const game='bundle-dp',name='canalave-gym',owner='123456789012345678';
+ const options=[{name:'game',value:game},{name:'name',value:'Canalave Gym',focused:true}];
+ assert.deepEqual(nativeChoices('map',options),[{name:'Canalave Gym',value:name}]);
+ const api={dex:{lookup:async()=>assert.fail('The Gym is in the local gallery')}};
+ const message=withGuideControls(await guideResult(api,'map',name,game,origin),'map',name,game,owner,origin);
+ const [picker]=message.components[0].components;
+ assert.deepEqual(picker.options.map(option=>option.label),[1,2,3,4].map(floor=>'Canalave Gym '+floor+'F'));
+ const control=readGuideControl({custom_id:picker.custom_id,values:[picker.options[2].value]},owner,message,origin);
+ const selected=await guideResult(api,'map',control.name,control.game,origin,control.page,control.filters);
+ assert.match(selected.embeds[0].image.url,/Canalave_Gym_3F_DPPt\.png$/);
+});
+
 test('each FireRed and LeafGreen Silph Co. floor opens from the named location',async()=>{
  const name='Silph Co.',key='silph-co',owner='123456789012345678';
  const dex=createEncyclopedia(async()=>assert.fail('Silph Co. should resolve as a source-backed location'));

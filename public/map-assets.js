@@ -7,6 +7,7 @@ import {classicMapAssets} from './classic-map-assets.js';
 import {sinnohMapAssets} from './sinnoh-map-assets.js';
 import {expandedMapAssets} from './expanded-map-assets.js';
 import {reviewedMapAssets} from './reviewed-map-assets.js';
+import {gymVenueForFile} from './battle-venue-index.js';
 // Individually selected game illustrations for contextual, noncommercial reference.
 // The source archive labels these fair-use game screenshots, not freely licensed images.
 // RotoDex's proposed fair-use basis is separate from the archive's own claim.
@@ -20,7 +21,11 @@ export const mapAssets=[
  asset('route110-e','Hoenn_Route_110_E.png','4/42','Hoenn Route 110 — route layout','Emerald','Route layout between Slateport and Mauville.','Pokeant','hoenn-route-110','rse'),
  asset('pallet-frlg','Pallet_Town_FRLG.png','7/77','Pallet Town — town layout','FireRed / LeafGreen','Town layout showing the houses and laboratory.','Amiosi','pallet-town','frlg')
  ,...expandedMapAssets,...classicMapAssets,...sinnohMapAssets,...hgssMapAssets,...unovaMapAssets,...regionalMapAssets,...gameBoyMapAssets,...reviewedMapAssets,...locationMapAssets
-];
+].map(asset=>{
+ const gym=gymVenueForFile(asset.file);
+ if(!gym||gym===asset.location)return asset;
+ return {...asset,alternateLocations:[...(asset.alternateLocations??[]),gym]};
+});
 export const mapGameIds=a=>a.versions||a.game.split(' / ').map(g=>g.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''));
 const locationAliases={
  'kanto-victory-road-1':'kanto-victory-road-2',
