@@ -1545,3 +1545,22 @@ test('Galar Battle Tower Leon keeps all five published tiers and their encounter
   assert.deepEqual(rillaboom.moves.map(move=>move.name),['grass-pledge','earth-power','focus-blast','snarl']);
  }
 });
+
+
+test('Hisui Rei and the Battle Maison Battle Girl have different game pickers',()=>{
+ const hisui=trainerPickerResult('rei',undefined,origin,{});
+ assert.deepEqual(hisui.trainerSelection.games,['bundle-pla']);
+ assert.equal(hisui.trainerSelection.battles.length,6);
+ assert.match(hisui.embeds[0].title,/Survey Corps.*Rei/);
+ assert.match(hisui.embeds[0].description,/play as Akari/);
+ for(const game of ['bundle-xy','bundle-oras']){
+  const legacy=trainerPickerResult('rei',game,origin,{});
+  assert.deepEqual(legacy.trainerSelection.games,['bundle-xy','bundle-oras']);
+  assert.equal(legacy.embeds[0].title,'Battle Girl Rei');
+  assert.equal(legacy.trainerSelection.rosterOnly,true);
+  assert.equal(trainerRecords('battle-girl-rei',game).flatMap(row=>row.t.team).length,51);
+ }
+ const suggestions=nativeChoices('trainer',[{name:'name',value:'rei',focused:true}]);
+ assert.equal(suggestions.find(({value})=>value==='rei').name,'Survey Corps’ Rei');
+ assert.equal(suggestions.find(({value})=>value==='battle-girl-rei').name,'Battle Girl Rei');
+});

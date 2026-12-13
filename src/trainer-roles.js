@@ -57,7 +57,7 @@ export function titledTrainer(name,role){
 }
 
 const primaryTitles={
- 'ace-trainer-warren':'Ace Trainer Warren','battle-tower-rei':'Rei (Battle Tower)',
+ 'ace-trainer-warren':'Ace Trainer Warren','battle-tower-rei':'Rei (Battle Tower)','battle-girl-rei':'Battle Girl Rei',rei:'Survey Corps’ Rei',
  'biker-ruben':'Biker Ruben','fisherman-kyle':'Fisherman Kyle','school-kid-billy':'School Kid Billy',
  'battle-girl-sadie':'Battle Girl Sadie (Ruby/Sapphire/Emerald)',
  'battle-girl-sadie-oras':'Battle Girl Sadie (Omega Ruby/Alpha Sapphire)',
@@ -128,7 +128,7 @@ const hughNamesakeBundles={
  'policeman-hugh':['bundle-platinum','bundle-hgss'],
  'hiker-hugh':['bundle-bw'],
 };
-const namedTrainerGames={hugh:['bundle-b2w2'],barry:['bundle-dp','bundle-platinum','bundle-bdsp'],larry:['bundle-sv'],trace:['bundle-lgpe'],
+const namedTrainerGames={rei:['bundle-pla'],hugh:['bundle-b2w2'],barry:['bundle-dp','bundle-platinum','bundle-bdsp'],larry:['bundle-sv'],trace:['bundle-lgpe'],
  ariana:['bundle-gsc','bundle-hgss'],shelly:hoennAdminGames,matt:hoennAdminGames,tate:['bundle-b2w2'],
  'black-belt-nob':['bundle-gsc','bundle-hgss'],'black-belt-lao':['bundle-gsc','bundle-hgss'],
  'cooltrainer-paul':['bundle-gsc','bundle-hgss'],
@@ -165,6 +165,8 @@ const legacyTrainerKeysByBundle=new Map([
   ['eoin','hiker-tim'],['hiker-eoin','hiker-tim'],['darcy','medium-doris'],['medium-darcy','medium-doris'],
   ...kantoRemakeTrainerLookups.map(key=>[key.split('-').at(-1),key]),
  ])],
+ ['bundle-xy',new Map([['rei','battle-girl-rei']])],
+ ['bundle-oras',new Map([['rei','battle-girl-rei']])],
  ['bundle-rs',new Map([['emma','beauty-emma']])],
  ['bundle-emerald',new Map([['emma','expert-emma']])],
  ['bundle-bw',new Map([['serena','school-kid-serena']])],
@@ -209,6 +211,7 @@ const primaryAliases={
  'camper-ruben':'biker-ruben','fisher-kyle':'fisherman-kyle','schoolboy-billy':'school-kid-billy',
  'fisher-walter':'fisherman-walter','fisher-erick':'fisherman-erick','fisher-travis':'fisherman-travis',
  'wake':'crasher-wake','leader-wake':'crasher-wake','gym-leader-wake':'crasher-wake',
+ 'survey-corps-rei':'rei','survey-corps-s-rei':'rei',
  'rival-hugh':'hugh','pokemon-trainer-hugh':'hugh','pokémon-trainer-hugh':'hugh',
  'rival-barry':'barry','gym-leader-larry':'larry','elite-four-larry':'larry','rival-trace':'trace','rival-silver':'silver',
  'pokemon-trainer-lucas':'lucas','pokemon-trainer-dawn':'dawn','pokémon-trainer-lucas':'lucas','pokémon-trainer-dawn':'dawn',
