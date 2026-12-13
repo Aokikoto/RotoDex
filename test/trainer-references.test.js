@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {gameVersions} from '../src/game-versions.js';
 import {namesFor,nativeChoices} from '../src/discord-autocomplete.js';
 import {trainerRecords,trainerMessage,selectedTrainerRecords} from '../src/discord-guides.js';
-import {withGuideControls} from '../src/discord-game-picker.js';
+import {readGuideControl,withGuideControls} from '../src/discord-game-picker.js';
 import {trainerBattles,trainerPickerResult} from '../src/discord-trainer-picker.js';
 import {getTrainerEncounters,trainerPartyData,trainerSources} from '../src/trainer-reference-data.js';
 import {referenceTrainerBattles,referenceTrainerCount} from '../src/trainer-references.js';
@@ -584,6 +584,37 @@ test('Kitakami story stages, clan battles and Mochi Mayhem pairings retain the p
  assert.ok(trainerRecords('aya','sword').length>0);
  assert.equal(trainerRecords('aya','the-teal-mask-scarlet')[0].t.name,'Shige & Aya');
  assert.match(trainerRecords('kotetsu','the-teal-mask-violet')[0].t.condition,/Crystal Pool/);
+});
+
+test('Kitakami rivals are distinct from the Swimmer and Artist with the same names',()=>{
+ const searches=[
+  ['carmine','artist-carmine','Artist♀ Carmine',['bundle-xy','bundle-oras']],
+  ['kieran','swimmer-m-kieran','Swimmer ♂ Kieran',['bundle-xy']],
+ ];
+ for(const [name,namesake,title,bundles] of searches){
+  const choices=nativeChoices('trainer',[{name:'name',value:name,focused:true}]);
+  assert.equal(choices.find(choice=>choice.value===name)?.name,'Pokémon Trainer '+name[0].toUpperCase()+name.slice(1));
+  assert.equal(choices.find(choice=>choice.value===namesake)?.name,title);
+  assert.deepEqual(trainerPickerResult(name,'bundle-sv',origin,{}).trainerSelection.games,['bundle-sv']);
+  assert.deepEqual(trainerPickerResult(namesake,'bundle-xy',origin,{}).trainerSelection.games,bundles);
+  const url=origin+'/?rdcmd=trainer&rdname='+name+'&rdgame=bundle-xy&rdtrainer=1';
+  const menu={custom_id:'rdguide:trainer:'+owner+':trainer-battle:1',values:['1']};
+  const oldCard=readGuideControl(menu,owner,{embeds:[{url}]},origin);
+  assert.equal(trainerPickerResult(oldCard.name,oldCard.game,origin,{}).embeds[0].title,title);
+ }
+ const records=trainerRecords('swimmer-m-kieran','bundle-xy');
+ assert.equal(records.length,1);
+ const [record]=records;
+ assert.equal(record.key,'azure-bay');
+ assert.equal(record.t.reward,432);
+ assert.deepEqual(record.editions,['x','y']);
+ assert.deepEqual(record.t.team.map(mon=>[mon.name,mon.level,mon.ability,mon.moves.map(move=>move.name)]),[
+  ['Remoraid',27,'Sniper',['Aurora Beam','Bubble Beam','Focus Energy','Water Pulse']],
+  ['Skrelp',27,'Poison Point',['Acid','Camouflage','Poison Tail','Water Pulse']],
+  ['Wailmer',27,'Oblivious',['Astonish','Water Pulse','Mist','Rest']],
+ ]);
+ assert.deepEqual(selectedTrainerRecords('swimmer-m-kieran','bundle-xy','reference:240c7351ca2e5e61'),[record]);
+ assert.ok(trainerRecords('artist-carmine','omega-ruby').every(row=>row.t.roster&&row.key==='battle-maison'));
 });
 
 test('Blueberry battles preserve the trial venues, daily rematches and secret director battle',()=>{

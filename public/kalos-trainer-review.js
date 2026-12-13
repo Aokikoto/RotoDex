@@ -427,6 +427,15 @@ function kalosPublishedDetails(id,details,source,corroboration){
  }
 }
 
+kalosPublishedDetails(482,{
+ key:'azure-bay',area:'Azure Bay',encounterLocation:'Azure Bay',kind:'Battle',
+ alias:'Swimmer ♂ Kieran',lookup:'swimmer-m-kieran',sharedBattle:'kalos:482',reward:432,
+ abilities:['Sniper','Poison Point','Oblivious'],
+ moves:[['Aurora Beam','Bubble Beam','Focus Energy','Water Pulse'],['Acid','Camouflage','Poison Tail','Water Pulse'],
+  ['Astonish','Water Pulse','Mist','Rest']],
+},'Azure_Bay#Trainers',['https://www.serebii.net/pokearth/kalos/azurebay.shtml',
+ 'https://wiki.52poke.com/wiki/蔚藍灣#训练家','https://www.pokepedia.fr/Baie_Azur#Dresseurs']);
+
 const skyRequirement='An optional Sky Battle. Bring a Pokémon eligible for Sky Battles.';
 for(const [id,route,reward,abilities] of [
  [380,16,3900,['Levitate','Levitate','Flame Body']],
@@ -549,6 +558,7 @@ for(const [id,earlierId,name,reward,moves] of [
 
 // These references share their venue and party with a class-qualified Kalos lookup.
 const namedReferenceLookups=new Map([
+ ["240c7351ca2e5e61","swimmer-m-kieran"],
  ["10bc041ec53158de","youngster-aidan"],
  ["eea4b28abe42812a","ace-trainer-emil"],
  ["255d14c77947fd57","youngster-anthony"],

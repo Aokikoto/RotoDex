@@ -114,8 +114,13 @@ const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],lar
  ariana:['bundle-gsc','bundle-hgss'],shelly:hoennAdminGames,matt:hoennAdminGames,tate:['bundle-b2w2'],
  'black-belt-nob':['bundle-gsc','bundle-hgss'],'black-belt-lao':['bundle-gsc','bundle-hgss'],
  'cooltrainer-paul':['bundle-gsc','bundle-hgss'],
- santiago:['bundle-gsc'],gisela:['bundle-xy']};
+ santiago:['bundle-gsc'],gisela:['bundle-xy'],
+ carmine:['bundle-sv'],kieran:['bundle-sv']};
 const sharedNameSuffix='-other-trainers';
+const namesakeTrainerKeys={
+ 'carmine-other-trainers':'artist-carmine',
+ 'kieran-other-trainers':'swimmer-m-kieran',
+};
 const primaryAliases={
  'instructor-dendra':'dendra','dendra-the-instructor':'dendra',
  'instructor-hassel':'hassel','hassel-the-instructor':'hassel',
@@ -287,6 +292,7 @@ export const trainerBattlesInEdition=(name,game)=>!(Object.hasOwn(nonBattleEditi
  !(originalJohto.has(game)&&johtoExecutiveSlots.has(name));
 
 export function trainerRecordKey(key){
+ if(Object.hasOwn(namesakeTrainerKeys,key))return namesakeTrainerKeys[key];
  if(!key.endsWith(sharedNameSuffix))return key;
  const name=key.slice(0,-sharedNameSuffix.length);
  return Object.hasOwn(namedTrainerGames,name)?name:key;

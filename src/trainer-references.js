@@ -147,6 +147,8 @@ function trainerReferenceIndex(){
     sinnohVictoryRoadTrainerKey(edition,area,titledTrainer(name,role))??sinnohGymTrainerKey(edition,area,titledTrainer(name,role))??
     hoennNamedTrainerKey(edition,hoennPlace?.area??area,hoennPlace?.alias??titledTrainer(name,role));
    const aliases=new Set(publishedIdentity?[publishedIdentity]:[referenceLookupKey(name,role),lookupKey(titledTrainer(name,role))]);
+   const kalosLookup=kalosReferenceLookup(edition,entry[0]);
+   if(kalosLookup)aliases.add(kalosLookup);
    if(student)aliases.add(lookupKey(titledTrainer(rawName,rawRole)));
    if(name==='GAME FREAK Morimoto')aliases.add('morimoto');
    const hoennAlias=hoennPlace?.alias;

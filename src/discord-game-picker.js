@@ -164,8 +164,8 @@ export function readGuideControl(data,owner,message,origin){
  let name=cmd==='trainer'?trainerLookupKey(url.searchParams.get('rdname')):normalize(url.searchParams.get('rdname'));
  const pickingGame=action.startsWith('pick')||action==='trainer-game';
  const game=mapGameSelection(pickingGame?data.values?.[0]:url.searchParams.get('rdgame'));
- // Cards published before the Tate split shared a lookup with the Sinnoh Pokéfan.
- if(cmd==='trainer'&&name==='tate'&&mapBundleFor(game))name=trainerChoiceKey(name,game);
+ // Cards published before these identity splits still carry the bare name.
+ if(cmd==='trainer'&&['tate','carmine','kieran'].includes(name)&&mapBundleFor(game))name=trainerChoiceKey(name,game);
  if(pickingGame&&!data.values?.[0])return null;
  const filters={};
  if(cmd==='trainer'){
