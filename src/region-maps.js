@@ -11,6 +11,16 @@ const galarMaps={
  sword:map('9/9b/Galar_Sw_DLC.png','Galar Town Map with the Expansion Pass'),
  shield:map('b/be/Galar_Sh.png','Galar Town Map'),
 };
+const seviiMaps=[
+ ['all-islands','All seven islands','3/3f/Sevii_Islands_map.png'],
+ ['one-to-three','One, Two and Three Island','6/62/Sevii_Islands_1_2_and_3_Town_Map.png'],
+ ['four-and-five','Four and Five Island','b/bb/Sevii_Islands_4_and_5_Town_Map.png'],
+ ['six-and-seven','Six and Seven Island','1/19/Sevii_Islands_6_and_7_Town_Map.png'],
+ ['navel-rock','Navel Rock','c/cb/Sevii_Islands_Navel_Rock_Map.png','MysticTicket event'],
+ ['birth-island','Birth Island','a/ad/Sevii_Islands_Birth_Island_Map.png','AuroraTicket event'],
+].map(([id,label,path,description])=>({
+ ...map(path,'Sevii Islands Town Map · '+label),id,label,description,
+}));
 
 export const regionMaps={
  kanto:{
@@ -47,7 +57,7 @@ export const regionMaps={
  galar:galarMaps,
  hisui:{pla:map('5/5b/Hisui.png','Hisui Arc Phone map')},
  paldea:{sv:map('2/2a/Paldea.png','Paldea map')},
- 'sevii-islands':{frlg:map('3/32/Sevii_Islands.png','Sevii Islands guide map')},
+ 'sevii-islands':{frlg:seviiMaps},
  'ultra-space':{usum:map('d/d2/Ultra_Sun_Ultra_Moon_Ultra_Megalopolis_artwork.png','Ultra Megalopolis artwork')},
  'isle-of-armor':{swsh:map('f/f9/Galar_Isle_of_Armor_SwSh.png','Isle of Armor map')},
  'crown-tundra':{swsh:map('6/61/Galar_Crown_Tundra_SwSh.png','Crown Tundra map')},

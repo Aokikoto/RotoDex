@@ -98,6 +98,46 @@ test('HeartGold and SoulSilver show the selected region’s in-game Pokégear ma
  }
 });
 
+test('Sevii Islands Town Maps preserve the selected release and island group',()=>{
+ const key='sevii-islands';
+ const [game]=menus(regionResult(key,owner));
+ const fireRed=regionResult(key,owner,readRegionControl(choice(game,'bundle-frlg'),owner));
+ const [, , map]=menus(fireRed);
+ assert.equal(map.placeholder,'Choose a Town Map');
+ assert.deepEqual(map.options.map(option=>option.label),[
+  'All seven islands','One, Two and Three Island','Four and Five Island','Six and Seven Island','Navel Rock','Birth Island',
+ ]);
+ assert.match(fireRed.embeds[0].image.url,/\/Sevii_Islands_map\.png$/);
+ for(const [id,path] of [
+  ['one-to-three','6/62/Sevii_Islands_1_2_and_3_Town_Map.png'],
+  ['four-and-five','b/bb/Sevii_Islands_4_and_5_Town_Map.png'],
+  ['six-and-seven','1/19/Sevii_Islands_6_and_7_Town_Map.png'],
+  ['navel-rock','c/cb/Sevii_Islands_Navel_Rock_Map.png'],
+  ['birth-island','a/ad/Sevii_Islands_Birth_Island_Map.png'],
+ ]){
+  const selected=readRegionControl(choice(map,id),owner);
+  assert.deepEqual(selected,{regionKey:key,regionBundle:'bundle-frlg',regionRelease:'firered',regionMap:id});
+  const page=regionResult(key,owner,selected);
+  const [embed]=page.embeds;
+  assert.equal(embed.image.url,'https://archives.bulbagarden.net/media/upload/'+path);
+  assert.ok(field(embed,'Sources').includes('https://archives.bulbagarden.net/wiki/File:'+path.split('/').at(-1)+')'));
+  const [,release,selectedMap]=menus(page);
+  assert.equal(selectedMap.options.find(option=>option.default).value,id);
+  const leafGreen=regionResult(key,owner,readRegionControl(choice(release,'leafgreen'),owner));
+  assert.match(leafGreen.embeds[0].description,/LeafGreen/);
+  assert.equal(leafGreen.embeds[0].image.url,embed.image.url);
+  const leafGreenMap=menus(leafGreen)[2];
+  const allIslands=readRegionControl(choice(leafGreenMap,'all-islands'),owner);
+  assert.equal(allIslands.regionRelease,'leafgreen');
+  assert.match(regionResult(key,owner,allIslands).embeds[0].image.url,/\/Sevii_Islands_map\.png$/);
+ }
+ assert.deepEqual(readRegionControl(choice(map,'all-islands'),'555'),{forbidden:true});
+ assert.equal(readRegionControl(choice(map,'unknown-island'),owner),null);
+ assert.equal(readRegionControl(choice({...map,custom_id:map.custom_id.replace('sevii-islands','kanto')},'all-islands'),owner),null);
+ const legacyRelease=readRegionControl({custom_id:'rdregion:sevii-islands:'+owner+':release:bundle-frlg',values:['leafgreen']},owner);
+ assert.match(regionResult(key,owner,legacyRelease).embeds[0].image.url,/\/Sevii_Islands_map\.png$/);
+});
+
 test('expansion controls validate ownership, area and release and support returning to the overview',()=>{
  const [game]=menus(regionResult('kitakami',owner));
  assert.deepEqual(game.options.map(option=>option.value),['overview','bundle-sv']);

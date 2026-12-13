@@ -16,6 +16,10 @@ const dateFormat=new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeZone:'U
 const renderDateRange=range=>range.split('/').map(date=>dateFormat.format(new Date(date))).join(' – ');
 const playableIn=(region,bundle)=>region.games[bundle.key]?.releases??bundle.editions;
 const bundlesFor=region=>mapGameBundles.filter(bundle=>Object.hasOwn(region.games,bundle.key));
+function mapViews(key,bundle,release){
+ const images=regionMaps[key]?.[release]??regionMaps[key]?.[bundle.key];
+ return Array.isArray(images)?images:(images?[images]:[]);
+}
 const unique=values=>[...new Set(values.filter(Boolean))];
 const field=(name,value,inline=false)=>({name,value,inline});
 
@@ -34,21 +38,30 @@ export function regionChoices(query){
 }
 
 export function readRegionControl(data,owner){
- const match=/^rdregion:([a-z-]+):(\d{1,22}):(game|release)(?::(bundle-[a-z0-9-]+))?$/.exec(data?.custom_id??'');
+ const match=/^rdregion:([a-z-]+):(\d{1,22}):(game|release|map)(?::(bundle-[a-z0-9-]+))?(?::([a-z0-9-]+))?$/.exec(data?.custom_id??'');
  if(!match)return null;
- const [,key,expectedOwner,action,bundleId]=match;
+ const [,key,expectedOwner,action,bundleId,state]=match;
  if(owner!==expectedOwner)return {forbidden:true};
  if(!Object.hasOwn(regions,key)||data.values?.length!==1)return null;
  const region=regions[key];
  const selected=data.values[0];
- if(action==='game'&&!bundleId){
-  if(selected==='overview'||bundlesFor(region).some(bundle=>bundle.id===selected))return {regionKey:key,regionBundle:selected};
- }
- if(action==='release'){
-  const bundle=mapBundleFor(bundleId);
-  if(bundle&&Object.hasOwn(region.games,bundle.key)&&playableIn(region,bundle).includes(selected)){
-   return {regionKey:key,regionBundle:bundle.id,regionRelease:selected};
+ if(typeof selected!=='string')return null;
+ if(action==='game'){
+  if(!bundleId&&!state&&(selected==='overview'||bundlesFor(region).some(bundle=>bundle.id===selected))){
+   return {regionKey:key,regionBundle:selected};
   }
+  return null;
+ }
+ const bundle=mapBundleFor(bundleId);
+ if(!bundle||!Object.hasOwn(region.games,bundle.key))return null;
+ const editions=playableIn(region,bundle);
+ if(action==='release'){
+  if(!editions.includes(selected))return null;
+  if(state&&!mapViews(key,bundle,selected).some(map=>map.id===state))return null;
+  return {regionKey:key,regionBundle:bundle.id,regionRelease:selected,...(state?{regionMap:state}:{})};
+ }
+ if(editions.includes(state)&&mapViews(key,bundle,state).some(map=>map.id===selected)){
+  return {regionKey:key,regionBundle:bundle.id,regionRelease:state,regionMap:selected};
  }
  return null;
 }
@@ -91,7 +104,7 @@ function releaseFields(profile,release,map){
  ];
 }
 
-export function regionResult(query,owner,{regionBundle='overview',regionRelease,emojiIds}={}){
+export function regionResult(query,owner,{regionBundle='overview',regionRelease,regionMap,emojiIds}={}){
  const key=regionKey(query);
  if(!key)throw new LookupError('Choose a main-series region or expansion area.',404);
  const region=regions[key];
@@ -101,7 +114,8 @@ export function regionResult(query,owner,{regionBundle='overview',regionRelease,
  const release=editions.includes(regionRelease)?regionRelease:editions[0];
  const profile=bundle?region.games[bundle.key]:null;
  const details=release?regionReleases[release]:null;
- const map=release?(regionMaps[key]?.[release]??regionMaps[key]?.[bundle.key]):null;
+ const maps=release?mapViews(key,bundle,release):[];
+ const map=(regionMap&&maps.find(image=>image.id===regionMap))||maps[0];
  const embed={
   title:region.name,
   url:region.source,
@@ -119,9 +133,12 @@ export function regionResult(query,owner,{regionBundle='overview',regionRelease,
    {value:'overview',label:'Region overview'},
    ...bundles.map(entry=>({value:entry.id,label:entry.name,...gameOptionEmoji(entry.id,emojiIds)})),
   ],bundle?.id??'overview'));
-  if(editions.length>1)components.push(menu(id+':release:'+bundle.id,'Choose a release',editions.map(value=>({
+  if(editions.length>1)components.push(menu(id+':release:'+bundle.id+(map?.id?':'+map.id:''),'Choose a release',editions.map(value=>({
    value,label:releaseName(value),...gameOptionEmoji(value,emojiIds),
   })),release));
+  if(maps.length>1)components.push(menu(id+':map:'+bundle.id+':'+release,'Choose a Town Map',maps.map(({id:value,label,description})=>({
+   value,label,...(description?{description}:{}),
+  })),map.id));
  }
  return {content:null,embeds:[embed],components,allowed_mentions:{parse:[]}};
 }
