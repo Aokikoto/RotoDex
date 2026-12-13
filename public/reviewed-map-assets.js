@@ -314,6 +314,8 @@ const releases = {
   FRLG: ['FireRed / LeafGreen', 'frlg', ['firered','leafgreen']],
   LGPE: ['Let’s Go, Pikachu! / Let’s Go, Eevee!', 'lgpe', ['lets-go-pikachu','lets-go-eevee']],
   DP: ['Diamond / Pearl', 'dp', ['diamond','pearl']],
+  D: ['Diamond', 'dp', ['diamond']],
+  P: ['Pearl', 'dp', ['pearl']],
   Pt: ['Platinum', 'platinum', ['platinum']],
   DPPt: ['Diamond / Pearl / Platinum', 'dppt', ['diamond','pearl','platinum']],
   RS: ['Ruby / Sapphire', 'rse', ['ruby','sapphire']],

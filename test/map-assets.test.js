@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import test from 'node:test';import assert from 'node:assert/strict';import {mapsFor,mapAssets} from '../public/map-assets.js';test('maps respect game labels and preserve provenance',()=>{assert.ok(mapsFor('mauville-city','emerald').some(x=>x.id==='mauville-emerald'));assert.ok(!mapsFor('mauville-city','ruby').some(x=>x.id==='mauville-emerald'));assert.ok(mapsFor('mauville-city','oras').some(a=>a.id==='mauville-oras-inside'));assert.equal(mapsFor('other','oras').length,0);assert.ok(mapAssets.every(x=>x.source&&x.contributor&&x.basis));});
-test('registry works across regions',()=>{assert.equal(mapsFor('pallet-town','frlg').length,1);assert.ok(mapsFor('goldenrod-city','hgss').some(a=>a.id==='goldenrod-hgss'));assert.equal(mapsFor('hoenn-route-110','rse').length,2);assert.equal(mapsFor('pallet-town','oras').length,0);});
+test('registry works across regions',()=>{assert.equal(mapsFor('pallet-town','frlg').length,1);assert.ok(mapsFor('goldenrod-city','hgss').some(a=>a.id==='goldenrod-hgss'));assert.equal(mapsFor('hoenn-route-110','rse').filter(a=>!a.kind).length,2);assert.equal(mapsFor('pallet-town','oras').length,0);});
 import {mapSupportsGame,mapMessage} from '../src/discord-guides.js';
 import {namesFor} from '../src/discord-autocomplete.js';
 import {worldDirectory} from '../public/world-directory.js';
@@ -16,7 +16,7 @@ test('numbered Kanto and Hoenn routes have version-correct maps',()=>{
   const key='kanto-'+([19,20,21].includes(n)?'sea-':'')+'route-'+n;
   assert.ok(namesFor('map',game).includes(key),game+' '+key);
  }
- const route19=mapsFor('kanto-sea-route-19');
+ const route19=mapsFor('kanto-sea-route-19').filter(a=>!a.kind);
  assert.equal(route19.filter(a=>mapSupportsGame(a,'yellow')).length,1);
  assert.equal(route19.filter(a=>mapSupportsGame(a,'red')).length,1);
  assert.notEqual(route19.find(a=>mapSupportsGame(a,'yellow')).src,route19.find(a=>mapSupportsGame(a,'red')).src);
@@ -26,6 +26,13 @@ test('expanded maps retain canonical location keys, unique IDs and correct file 
  assert.equal(new Set(mapAssets.map(a=>a.id)).size,mapAssets.length);
  for(const a of mapAssets.filter(a=>a.versions)){
   assert.ok(worldDirectory[a.location],a.location);
+  if(a.archive==='Serebii.net Pokéarth'){
+   assert.match(a.src,/^https:\/\/www\.serebii\.net\/pokearth\/maps\/[a-z0-9-]+\/\d+(?:-gym)?\.(?:png|jpg)$/);
+   assert.match(a.source,/^https:\/\/www\.serebii\.net\/pokearth\/[^?#]+\.shtml$/);
+   assert.equal(new URL(a.src).pathname.split('/').at(-1),a.file);
+   assert.equal(a.areaView,true);
+   continue;
+  }
   const hash=createHash('md5').update(a.file).digest('hex').slice(0,2);
   const name=encodeURIComponent(a.file);
   const path=hash[0]+'/'+hash+'/'+name;
@@ -34,7 +41,8 @@ test('expanded maps retain canonical location keys, unique IDs and correct file 
  }
  const e={name:'Hoenn Route 101',key:'hoenn-route-101',data:{name:'hoenn-route-101'}};
  assert.match(mapMessage(e,'ruby','https://example.com').embeds[0].image.url,/_RS\.png$/);
- assert.match(mapMessage(e,'emerald','https://example.com').embeds[0].image.url,/_E\.png$/);
+ assert.match(mapMessage(e,'emerald','https://example.com').embeds[0].image.url,/hoenn-th\/1\.png$/);
+ assert.ok(mapsFor(e.key,'emerald').some(asset=>asset.file.endsWith('_E.png')));
 });
 
 test('classic map expansion preserves exact version membership and distinct floors',()=>{
@@ -46,11 +54,13 @@ test('classic map expansion preserves exact version membership and distinct floo
   const key='kanto-'+([19,20,21].includes(n)?'sea-':'')+'route-'+n;
   assert.ok(namesFor('map',game).includes(key),game+' '+key);
  }
- assert.equal(mapsFor('ice-path','crystal').length,4);
- assert.equal(mapsFor('ice-path','gold').length,4);
- assert.notEqual(mapsFor('ice-path','crystal')[0].src,mapsFor('ice-path','gold')[0].src);
+ const crystalFloors=mapsFor('ice-path','crystal').filter(a=>!a.kind);
+ const goldFloors=mapsFor('ice-path','gold').filter(a=>!a.kind);
+ assert.equal(crystalFloors.length,4);
+ assert.equal(goldFloors.length,4);
+ assert.notEqual(crystalFloors[0].src,goldFloors[0].src);
  assert.equal(mapsFor('saffron-city','firered').filter(a=>a.file.startsWith('Silph_Co_')).length,11);
- assert.equal(mapsFor('cerulean-cave','leafgreen').length,3);
+ assert.equal(mapsFor('cerulean-cave','leafgreen').filter(a=>!a.kind).length,3);
  assert.ok(!namesFor('map','gold').includes('navel-rock'));
  assert.ok(namesFor('map','firered').includes('navel-rock'));
 });
@@ -62,7 +72,7 @@ test('Sinnoh maps preserve release variants, interiors and special area floors',
   assert.ok(namesFor('map',game).includes(key),game+' '+key);
  }
  assert.match(mapsFor('sinnoh-route-202','diamond')[0].file,/_DP\.png$/);
- assert.match(mapsFor('sinnoh-route-202','platinum')[0].file,/_Pt\.png$/);
+ assert.match(mapsFor('sinnoh-route-202','platinum').find(a=>!a.kind).file,/_Pt\.png$/);
  assert.equal(mapsFor('canalave-city','pearl').filter(a=>a.title.startsWith('Canalave Gym')).length,4);
  assert.equal(mapsFor('distortion-world','diamond').length,0);
  assert.ok(mapsFor('distortion-world','platinum').some(a=>a.title==='Distortion World B4F lower'));
@@ -72,10 +82,10 @@ test('Sinnoh maps preserve release variants, interiors and special area floors',
 
 test('Sinnoh landmark maps distinguish Spear Pillar releases and tunnel progression',()=>{
  for(const [game,code] of [['diamond','D'],['pearl','P'],['platinum','Pt']]){
-  assert.deepEqual(mapsFor('spear-pillar',game).filter(a=>a.kind!=='locator').map(a=>a.file),['Spear_Pillar_'+code+'.png']);
-  assert.equal(mapsFor('snowpoint-temple',game).length,6);
-  assert.deepEqual(mapsFor('maniac-tunnel',game).filter(a=>a.kind!=='locator').map(a=>a.title),['Maniac Tunnel 26-28']);
-  assert.deepEqual(mapsFor('ruin-maniac-cave',game).map(a=>a.title),['Maniac Tunnel 0-9','Maniac Tunnel 10-25']);
+  assert.deepEqual(mapsFor('spear-pillar',game).filter(a=>!a.kind).map(a=>a.file),['Spear_Pillar_'+code+'.png']);
+  assert.equal(mapsFor('snowpoint-temple',game).filter(a=>!a.kind).length,6);
+  assert.deepEqual(mapsFor('maniac-tunnel',game).filter(a=>!a.kind).map(a=>a.title),['Maniac Tunnel 26-28']);
+  assert.deepEqual(mapsFor('ruin-maniac-cave',game).filter(a=>!a.kind).map(a=>a.title),['Maniac Tunnel 0-9','Maniac Tunnel 10-25']);
  }
 });
 
@@ -90,14 +100,14 @@ test('HeartGold and SoulSilver map filters preserve numbered routes and conditio
    const key='kanto-'+([19,20,21].includes(n)?'sea-':'')+'route-'+n;
    assert.ok(namesFor('map',game).includes(key),game+' '+key);
   }
-  assert.equal(mapsFor('johto-safari-zone',game).filter(a=>a.kind!=='locator').length,12);
-  assert.equal(mapsFor('lake-of-rage',game).filter(a=>a.kind!=='locator').length,2);
+  assert.equal(mapsFor('johto-safari-zone',game).filter(a=>!a.kind).length,12);
+  assert.equal(mapsFor('lake-of-rage',game).filter(a=>!a.kind).length,2);
   assert.equal(mapsFor('slowpoke-well',game).filter(a=>a.title.includes('B')).length,2);
  }
- assert.deepEqual(mapsFor('embedded-tower','heartgold').map(a=>a.title),[
+ assert.deepEqual(mapsFor('embedded-tower','heartgold').filter(a=>!a.kind).map(a=>a.title),[
   'Embedded Tower Kyogre','Embedded Tower Rayquaza',
  ]);
- assert.deepEqual(mapsFor('embedded-tower','soulsilver').map(a=>a.title),[
+ assert.deepEqual(mapsFor('embedded-tower','soulsilver').filter(a=>!a.kind).map(a=>a.title),[
   'Embedded Tower Groudon','Embedded Tower Rayquaza',
  ]);
  assert.ok(!mapsFor('embedded-tower','crystal').length);
@@ -209,8 +219,8 @@ test('shared layouts resolve under both the location and the documented subarea'
 });
 
 test('Johto floors and Platinum event layouts retain their release filters',()=>{
- assert.equal(mapsFor('whirl-islands','crystal').length,9);
- assert.equal(mapsFor('kanto-victory-road-1','gold').length,3);
+ assert.equal(mapsFor('whirl-islands','crystal').filter(a=>!a.kind).length,9);
+ assert.equal(mapsFor('kanto-victory-road-1','gold').filter(a=>!a.kind).length,3);
  assert.deepEqual(mapsFor('violet-city','gold').filter(a=>a.title==='Violet City').map(a=>a.file),['Violet_City_GS.png']);
  assert.deepEqual(mapsFor('violet-city','crystal').filter(a=>a.title==='Violet City').map(a=>a.file),['Violet_City_C.png']);
  assert.ok(mapsFor('newmoon-island','platinum').every(a=>a.note.includes('Member Card')));
@@ -218,7 +228,7 @@ test('Johto floors and Platinum event layouts retain their release filters',()=>
 });
 
 test('reviewed maps keep distinct hideouts, headquarters layouts and League rooms in their own games',()=>{
- assert.equal(mapsFor('rocket-hideout','red').length,4);
+ assert.equal(mapsFor('rocket-hideout','red').filter(a=>!a.kind).length,4);
  assert.equal(mapsFor('rocket-hideout','leafgreen').length,4);
  assert.equal(mapsFor('rocket-hideout','heartgold').length,0);
  assert.equal(mapsFor('team-rocket-hq','heartgold').length,3);
@@ -235,7 +245,7 @@ test('reviewed maps keep distinct hideouts, headquarters layouts and League room
 });
 
 test('3D-era galleries distinguish full layouts from reference views and keep DLC membership',()=>{
- assert.deepEqual(mapsFor('lysandre-labs','x').map(asset=>asset.file),
+ assert.deepEqual(mapsFor('lysandre-labs','x').filter(asset=>!asset.kind).map(asset=>asset.file),
   [1,2,3].map(floor=>'XY_Lysandre_Labs_B'+floor+'F.png'));
  assert.deepEqual(mapsFor('lysandre-labs','legends-za').map(asset=>asset.file),
   [1,2,3].map(floor=>'ZA_Lysandre_Labs_B'+floor+'F.png'));
@@ -276,6 +286,24 @@ test('locators keep provenance, release membership and broader area labels',()=>
  assert.equal(mapsFor('mesagoza','violet')[0].file,'NM_SV_Mesagoza.jpg');
  assert.ok(mapsFor('mesagoza','violet').some(asset=>asset.file==='Uva_Academy.png'));
  assert.ok(!mapsFor('mesagoza','violet').some(asset=>asset.file==='Naranja_Academy.png'));
+});
+
+test('older gameplay screenshots open first in their documented versions',()=>{
+ for(const [location,edition,image] of [
+  ['pallet-town','red','kanto-rby/29.png'],
+  ['pallet-town','crystal','kanto2nd/29.png'],
+  ['new-bark-town','heartgold','johto-hgss/19.png'],
+  ['twinleaf-town','platinum','sinnoh-pt/31.png'],
+  ['aspertia-city','black-2','unova/72.png'],
+  ['vaniville-town','x','kalos/23.jpg'],
+ ]){
+  const [cover]=mapsFor(location,edition);
+  assert.equal(cover?.areaView,true);
+  assert.ok(cover.src.endsWith(image),location);
+ }
+ assert.ok(mapsFor('twinleaf-town','diamond').every(a=>!a.src.includes('/sinnoh-pt/')));
+ assert.ok(mapsFor('unova-victory-road','black').some(a=>a.src.endsWith('/unova/47.png')));
+ assert.ok(mapsFor('unova-victory-road-2','black-2').some(a=>a.src.endsWith('/unova/92.png')));
 });
 
 test('Gym and League galleries resolve individual venues, rooms and release variants',()=>{

@@ -7,7 +7,17 @@ import {mapAssets} from '../public/map-assets.js';
 import {nativeChoices,placesFor} from '../src/discord-autocomplete.js';
 import {createEncyclopedia} from '../src/encyclopedia.js';
 const origin='https://example.com',entry={name:'Mauville City',category:'location',key:'mauville-city',data:{name:'mauville-city'}};
-test('shared maps and trainer moves in Discord',()=>{assert.match(mapMessage(entry,'emerald',origin).embeds[0].image.url,/Mauville/);assert.match(mapMessage(entry,'ruby',origin).embeds[0].image.url,/Mauville_City_RS\.png$/);const rendered=Array.from({length:15},(_,i)=>guideMessage(entry,'oras',origin,i+1)).flatMap(x=>x.placeRows);assert.ok(rendered.some(e=>e.title.includes('TM58')));const t=trainerMessage('wattson','oras',origin).embeds;assert.equal(t.length,4);assert.match(t[1].description,/Volt Switch/);assert.match(t[0].url,/mauville-city/);assert.ok(t.slice(1).every(e=>e.thumbnail?.url));});
+test('shared maps and trainer moves in Discord',()=>{
+ assert.match(mapMessage(entry,'emerald',origin).embeds[0].image.url,/hoenn-th\/41\.png$/);
+ assert.ok(mapsForGame(entry.key,'ruby').some(asset=>asset.file==='Mauville_City_RS.png'));
+ const rendered=Array.from({length:15},(_,i)=>guideMessage(entry,'oras',origin,i+1)).flatMap(x=>x.placeRows);
+ assert.ok(rendered.some(e=>e.title.includes('TM58')));
+ const t=trainerMessage('wattson','oras',origin).embeds;
+ assert.equal(t.length,4);
+ assert.match(t[1].description,/Volt Switch/);
+ assert.match(t[0].url,/mauville-city/);
+ assert.ok(t.slice(1).every(e=>e.thumbnail?.url));
+});
 test('commands and encounter rows',()=>{for(const n of ['map','place','encounters','trainer','team'])assert.ok(commands.some(c=>c.name===n));const e={name:'Route',key:'route',data:{pokemon_encounters:[{pokemon:{name:'pikachu'},version_details:[{version:{name:'emerald'},encounter_details:[{method:{name:'walk'},min_level:5,max_level:6,chance:20}]}]}]}};assert.match(encounterMessage(e,'emerald',origin).encounterRows[0].details,/20%/);});
 test('no third-party source navigation',()=>{const r=resourceMessage({name:'Potion',category:'item',key:'potion',data:{},source:'https://other.example'},origin);assert.doesNotMatch(r.embeds[0].description,/other\.example/);const e=locationMessage({displayName:'Mew',name:'mew',events:[{games:['scarlet'],title:'Gift',status:'Ended',location:'Menu',details:'Gift',source:'https://other.example'}]},origin,true);assert.doesNotMatch(e.embeds[0].description,/other\.example/);});
 
@@ -68,6 +78,29 @@ test('a single map keeps its existing embed with no navigation rows',()=>{
  const map=withGuideControls(mapMessage(location,'firered',origin),'map',location.key,'firered','1',origin);
  assert.deepEqual(map.components,[]);
  assert.match(map.embeds[0].image.url,/Pallet_Town_FRLG\.png$/);
+});
+
+test('Lavaridge Town opens on the town and still links to each applicable Gym floor',async()=>{
+ const name='lavaridge-town',owner='123456789012345678';
+ const api={dex:{lookup:async()=>assert.fail('Lavaridge resolves from the local gallery')}};
+ for(const [game,url] of [
+  ['bundle-rs',/Lavaridge_Town_RS\.png$/],
+  ['bundle-emerald',/hoenn-th\/44\.png$/],
+  ['bundle-oras',/hoenn-oras\/44\.jpg$/],
+ ]){
+  const options=query=>[{name:'game',value:game},{name:'name',value:query,focused:true}];
+  assert.deepEqual(nativeChoices('map',options('Lavaridge')),[{name:'Lavaridge Town',value:name}]);
+  assert.deepEqual(nativeChoices('map',options('Lavaridge Gym')),[{name:'Lavaridge Gym',value:'lavaridge-gym'}]);
+  const town=withGuideControls(await guideResult(api,'map',name,game,origin),'map',name,game,owner,origin);
+  assert.match(town.embeds[0].image.url,url);
+  const [picker]=town.components[0].components;
+  for(const floor of ['Lavaridge Gym 1F','Lavaridge Gym B1F']){
+   assert.equal(picker.options.filter(option=>option.label===floor).length,1);
+  }
+  const gym=await guideResult(api,'map','lavaridge-gym',game,origin);
+  assert.match(gym.embeds[0].title,/^Lavaridge Gym\b/);
+  if(game!=='bundle-rs')assert.match(town.embeds[0].footer.text,/Serebii\.net Pokéarth/);
+ }
 });
 
 test('documented map floors resolve directly and preserve the selected release',async()=>{

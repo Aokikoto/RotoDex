@@ -1,5 +1,14 @@
 // Verified location views and layouts from Bulbagarden Archives.
 export const areaScreenshotRows = [
+  // Older handheld releases
+  ["kanto-route-1", "Kanto Route 1 · Poké Mart assistant", "3/3c/Poké_Mart_assistant_Route_1_FRLG.png", "FRLG", "area"],
+  ["cerulean-city", "Cerulean City · Slowbro", "7/7d/Cerulean_City_Slowbro_SonicBoom_FRLG.png", "FRLG", "area"],
+  ["cerulean-cave", "Cerulean Cave · Mewtwo’s chamber", "6/6e/Mewtwo_Cerulean_Cave_FRLG.png", "FRLG", "area"],
+  ["ss-anne", "Vermilion Harbor · Truck at the dock", "e/eb/S_S_Anne_truck_FRLG.png", "FRLG", "view"],
+  ["fuchsia-city", "Move Deleter’s house", "6/65/Move_Deleter_FRLG.png", "FRLG", "view"],
+  ["spear-pillar", "Spear Pillar · Dialga", "7/75/Spear_Pillar_Dialga_DP.png", "D", "area"],
+  ["spear-pillar", "Spear Pillar · Palkia", "d/dc/Spear_Pillar_Palkia_P.png", "P", "area"],
+  ["lavaridge-gym", "Lavaridge Gym exterior", "d/d8/Lavaridge_Gym_Exterior_ORAS.png", "ORAS", "area"],
   // Paldea
   ["cabo-poco", "Cabo Poco · In-game view", "7/7c/Cabo_Poco_SV.png", "SV", "area"],
   ["los-platos", "Los Platos · In-game view", "8/83/Los_Platos_SV.png", "SV", "area"],

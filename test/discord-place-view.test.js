@@ -31,7 +31,9 @@ test('location renderer has actual separate visual pages instead of mixed field 
  assert.ok(sections(deliver(typed)).some(row=>row.type===9&&row.components[0].content.endsWith('**Move type:** <:rd_t_bug_left:12345>\u2060<:rd_t_bug_right:12346>')));
  const maps=all.filter(p=>p.embeds[0].description.includes('Map:'));
  assert.ok(maps.length>0);
- assert.ok(maps.every(p=>p.embeds.length===1&&p.embeds[0].image?.url.endsWith('_BW.png')));
+ assert.ok(maps.every(p=>p.embeds.length===1&&p.embeds[0].image?.url));
+ assert.match(maps[0].embeds[0].image.url,/serebii\.net\/pokearth\/maps\/unova\//);
+ assert.ok(maps.some(p=>p.embeds[0].image.url.endsWith('_BW.png')));
  assert.ok(!item.embeds[0].image);
  assert.ok(!battle.embeds[0].image);
 });

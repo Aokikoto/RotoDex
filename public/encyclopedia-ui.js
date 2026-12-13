@@ -1,7 +1,7 @@
 import {entryView} from './entry-view.js?v=3.0.8';
 import {iconSpec,colors} from './item-art.js?v=3.0.5';
-import {mapsFor,mapGameIds} from './map-assets.js?v=3.0.11';
-import {mapDisplayTitle,mapPickerTitle} from './map-gallery.js';
+import {mapsFor,mapGameIds} from './map-assets.js?v=3.0.12';
+import {mapDisplayTitle,mapImageCredit,mapPickerTitle} from './map-gallery.js';
 import {areaRows,filterRows,distinct} from './encounter-view.js';
 import {combineEncounterRows,encounterConditionText} from './encounter-slots.js';
 export function installEncyclopedia({form,input,status,result,button,el,pokemonSearch,categories,label,resourceRef}){
@@ -64,7 +64,7 @@ export function installEncyclopedia({form,input,status,result,button,el,pokemonS
     controls.hidden=true;
     fig.append(el('p','This image could not load.'));
    });
-   const credit=el('figcaption','Game imagery © Pokémon rights holders. Archive: Bulbagarden Archives / '+asset.contributor+'.');
+   const credit=el('figcaption','Game imagery © Pokémon rights holders. Source: '+mapImageCredit(asset)+'.');
    fig.append(controls,viewport,credit);
    body.replaceChildren(fig);
   }

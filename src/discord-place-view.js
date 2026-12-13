@@ -8,7 +8,7 @@ import {gameTag} from './discord-game-tags.js';
 import {clipTypeText,typeTag,typeTags} from './discord-type-tags.js';
 import {pageSpanLabel} from './discord-page-menu.js';
 import {mapOptionTitle} from './map-game-bundles.js';
-import {mapDisplayTitle} from '../public/map-gallery.js';
+import {mapDisplayTitle,mapImageCredit} from '../public/map-gallery.js';
 import {battlePokemonId,battlePokemonTypes} from './pokemon-battle-typing.js';
 import {trainerMoves} from './trainer-team-moves.js';
 export const ROTOM_ORANGE=0xF08030;
@@ -92,7 +92,7 @@ export function buildPlacePages(entry,game,guide,version,maps=[],emojiIds){
   const menuLabel=shop.name+' · '+pageSpanLabel(group[0].name,group.at(-1).name);
   pages.push(page('Shop: '+shop.name,'**'+shop.area+'**',{fields:group.map(i=>field(i.name,i.detail||'Listed for sale',true)),menuLabel}));
  }
- for(const a of maps)pages.push(page('Map: '+mapDisplayTitle(a),a.note+'\n\nGame imagery: Pokémon / respective rights holders · Bulbagarden Archives / '+a.contributor,{image:a.src,menuLabel:mapOptionTitle(a)}));
+ for(const a of maps)pages.push(page('Map: '+mapDisplayTitle(a),a.note+'\n\nGame imagery: Pokémon / respective rights holders · '+mapImageCredit(a),{image:a.src,menuLabel:mapOptionTitle(a)}));
  return pages;
 }
 export function renderPlace(entry,game,origin,pageNumber,guide,version,maps,emojiIds){

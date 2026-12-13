@@ -1,6 +1,6 @@
 import {guideFor,guides} from '../public/guide-registry.js';
 import {mapsFor} from '../public/map-assets.js';
-import {mapDisplayTitle} from '../public/map-gallery.js';
+import {mapDisplayTitle,mapImageCredit} from '../public/map-gallery.js';
 export {encounterMessage} from './discord-area-encounters.js';
 import {label} from '../public/catalog.js';
 import {renderPlace,ROTOM_ORANGE,trainerTeamEmbeds} from './discord-place-view.js';
@@ -50,7 +50,7 @@ export function mapMessage(entry,game,origin,page=1,mapId,emojiIds){
  const editions=mapAssetEditions(a,game);
  const editionLabel=[editions.map(mapEditionName).join(' / '),gameTags(editions,emojiIds)].filter(Boolean).join(' ');
  const caption=bundle?[bundle.name,editionLabel,...new Set(expansions)].filter(Boolean).join(' • '):a.game;
- return response(mapDisplayTitle(a),caption+' • '+a.note+'\nMap '+(i+1)+' of '+maps.length+'.',[],{image:{url:a.src},url:href(origin,'location',key),footer:{text:'Game imagery © respective rights holders • Bulbagarden Archives / '+a.contributor}});
+ return response(mapDisplayTitle(a),caption+' • '+a.note+'\nMap '+(i+1)+' of '+maps.length+'.',[],{image:{url:a.src},url:href(origin,'location',key),footer:{text:'Game imagery © respective rights holders • '+mapImageCredit(a)}});
 }
 export function guideMessage(entry,game,origin,page=1,emojiIds){const key=entry.data.name||entry.key,g=guideFor(key),v=g?.versions.find(v=>v.key===game)||g?.versions.find(v=>v.key===group(game?normalize(game):''))||(!game?g?.versions[0]:null);const maps=mapsFor(key).filter(a=>!game||mapSupportsGame(a,game));return renderPlace(entry,game,origin,page,g,v,maps,emojiIds);}
 let curatedTrainerIndex;

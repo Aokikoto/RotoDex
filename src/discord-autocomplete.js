@@ -134,6 +134,16 @@ export function namesFor(command,game){
  if(command==='trainer')return unique(versions.flatMap(trainersFor));
  return [];
 }
+function mapNameChoices(game,query,label){
+ const matches=matchingChoices(namesFor('map',game),query,label);
+ const keys=new Set(matches.map(choice=>choice.value));
+ const nestedGyms=new Set();
+ for(const asset of mapAssets){
+  if(!keys.has(asset.location)||!asset.location.endsWith('-gym')||!mapMatchesSelection(asset,game))continue;
+  if(mapLocationKeys(asset).some(key=>key!==asset.location&&keys.has(key)))nestedGyms.add(asset.location);
+ }
+ return matches.filter(choice=>!nestedGyms.has(choice.value)).slice(0,25);
+}
 export function gamesForPokemon(name,events=false){
  let q;try{q=normalize(name);}catch{return [];}
  const supplemental=new Set(events?[]:modernEncounterGames(q));
@@ -189,6 +199,7 @@ export function nativeChoices(command,options=[],directory){
    const edition=mapLocationEditionLabel(key,game);
    return placeName(key)+(edition?' ('+edition+')':'');
   }:command==='encounters'?key=>modernEncounterAreaName(key)??placeName(key):placeName;
+  if(game&&command==='map')return mapNameChoices(game,focused.value,locationLabel);
   return game?choices(namesFor(command,game).filter(key=>command!=='place'||!category||placeCategory(key)===category),focused.value,locationLabel):[];
  }
  return [];

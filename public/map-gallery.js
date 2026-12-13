@@ -60,6 +60,10 @@ export function mapImageKind(asset,location) {
   return '';
 }
 
+export function mapImageCredit(asset) {
+  return asset.archive ?? 'Bulbagarden Archives / ' + asset.contributor;
+}
+
 export function orderMapGallery(assets,location) {
   // Index stable IDs in display order, so rebuilding a picker keeps its selection.
   const rank = asset => {
