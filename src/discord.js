@@ -22,6 +22,7 @@ import {pokegearKey} from './pokegear-data.js';
 import {gameTag} from './discord-game-tags.js';
 import {clipTypeText,typeBadge,typeReferences,typeTag,typeTags} from './discord-type-tags.js';
 import {readEditionEmojiIds} from './discord-edition-emojis.js';
+import {readTrainerDirectory,trainerBundlesFor} from './discord-trainer-directory.js';
 export {locationMessage};
 export {pokemonMessage} from './discord-pokemon.js';
 export const commands=[{name:'pokemon',description:'Look up a main-series Pokémon by name or National Dex ID',type:1,options:[{name:'name',description:'Pokémon name or ID',type:3,required:true}]},...['location','events'].map(name=>({name,description:name==='location'?'Find Pokémon encounters by game':'Find historical Pokémon events by game',type:1,options:[{name:'pokemon',description:'Pokémon name or ID',type:3,required:true}]}))];
@@ -65,7 +66,9 @@ export async function handleDiscord(request,env,ctx,api) {
   if(i.type===1) return Response.json({type:1});
   if(i.type===4){
     const command=i.data?.name,options=i.data?.options;
-    const choices=nativeCommands.includes(command)?nativeChoices(command,options):await lookupChoices(command,options,env.ASSETS,new URL(request.url).origin);
+    const usesTrainerDirectory=command==='trainer'&&options?.some(option=>option.focused&&option.name==='name')&&!options.some(option=>option.name==='game');
+    const directory=usesTrainerDirectory?await readTrainerDirectory(env.ASSETS):undefined;
+    const choices=nativeCommands.includes(command)?nativeChoices(command,options,directory):await lookupChoices(command,options,env.ASSETS,new URL(request.url).origin);
     return Response.json({type:8,data:{choices}});
   }
   const owner=i.member?.user?.id??i.user?.id;
@@ -81,8 +84,14 @@ export async function handleDiscord(request,env,ctx,api) {
   ctx.waitUntil((async()=>{
     let payload;
     try { const origin=new URL(request.url).origin; const cmd=i.data.name;
-    const emojiIds=control||guideCommands.includes(cmd)||['pokemon','item','move','ability','tm','berry','nature','type','evolution','breeding','form','location','events','lookup'].includes(cmd)?await readEditionEmojiIds(env,i.application_id):undefined;
-    const filters={battle:i.data.options?.find(o=>o.name==='battle')?.value,starter:i.data.options?.find(o=>o.name==='starter')?.value,...control?.filters,emojiIds};
+    const needsEmojis=control||guideCommands.includes(cmd)||['pokemon','item','move','ability','tm','berry','nature','type','evolution','breeding','form','location','events','lookup'].includes(cmd);
+    const trainerName=control?.cmd==='trainer'?control.name:cmd==='trainer'?name:null;
+    const [emojiIds,directory]=await Promise.all([
+     needsEmojis?readEditionEmojiIds(env,i.application_id):undefined,
+     trainerName?readTrainerDirectory(env.ASSETS):undefined,
+    ]);
+    const filters={battle:i.data.options?.find(o=>o.name==='battle')?.value,starter:i.data.options?.find(o=>o.name==='starter')?.value,...control?.filters,emojiIds,
+     trainerBundles:trainerBundlesFor(directory,trainerName)};
     const itemLookup=cmd==='item'||cmd==='lookup'&&i.data.options?.find(o=>o.name==='category')?.value==='item';
     if(control?.pokegear||itemLookup&&pokegearKey(name))payload=pokegearMessage(origin,owner,{...control,emojiIds});
     else if(control?.itemId)payload=await itemResult(api,control.itemId,origin,owner,{...control,emojiIds});

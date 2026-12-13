@@ -4,6 +4,9 @@
   "compatibility_date": "2026-12-04",
   "keep_vars": true,
   "minify": true,
+  "build": {
+    "command": "node scripts/build-discord-trainer-index.mjs"
+  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

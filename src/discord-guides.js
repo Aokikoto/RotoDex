@@ -51,6 +51,21 @@ export function mapMessage(entry,game,origin,page=1,mapId,emojiIds){
  return response(a.title,caption+' • '+a.note+'\nMap '+(i+1)+' of '+maps.length+'.',[],{image:{url:a.src},url:href(origin,'location',key),footer:{text:'Game imagery © respective rights holders • Bulbagarden Archives / '+a.contributor}});
 }
 export function guideMessage(entry,game,origin,page=1,emojiIds){const key=entry.data.name||entry.key,g=guideFor(key),v=g?.versions.find(v=>v.key===game)||g?.versions.find(v=>v.key===group(game?normalize(game):''))||(!game?g?.versions[0]:null);const maps=mapsFor(key).filter(a=>!game||mapSupportsGame(a,game));return renderPlace(entry,game,origin,page,g,v,maps,emojiIds);}
+let curatedTrainerIndex;
+function curatedTrainerEntries(name){
+ if(!curatedTrainerIndex){
+  const index=new Map();
+  for(const [key,guide] of Object.entries(guides))for(const version of guide.versions)for(const area of version.areas)for(const trainer of area.trainers??[]){
+   if(trainer.location&&trainer.location!==key)continue;
+   for(const alias of new Set([curatedTrainerKey(trainer),...(trainer.alternateTrainers??[])])){
+    if(!index.has(alias))index.set(alias,[]);
+    index.get(alias).push([key,version,area,trainer]);
+   }
+  }
+  curatedTrainerIndex=index;
+ }
+ return curatedTrainerIndex.get(name)??[];
+}
 // Keep battle identity separate from team alternatives and pagination.
 export function trainerRecords(name,game){
  const bundle=mapBundleFor(game);
@@ -78,8 +93,8 @@ export function trainerRecords(name,game){
  }
  const q=johtoGymTrainerKey(game,name)??trainerLookupKey(name),g=game?group(normalize(game)):'',matches=[];
  if(!trainerBattlesInEdition(q,game))return [];
- for(const [key,guide] of Object.entries(guides))for(const v of guide.versions)if(!g||g===v.key||game===v.key)for(const a of v.areas)for(const t of a.trainers??[]){
-  if((curatedTrainerKey(t)!==q&&!t.alternateTrainers?.includes(q))||(t.location&&t.location!==key))continue;
+ for(const [key,v,a,t] of curatedTrainerEntries(q)){
+  if(g&&g!==v.key&&game!==v.key)continue;
   const areaSlug=String(a.name).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
   const battle=[key,String(t.order??0),areaSlug].join(':');
   const battleLabel=(t.order!=null?'Battle '+t.order+' — ':'')+a.name+(areaSlug.startsWith(normalize(key))||areaSlug===normalize(label(key).replace(/^(Hoenn|Sinnoh|Unova|Kanto|Johto|Alola|Kalos|Galar|Paldea) /i,''))?'':' · '+label(key));

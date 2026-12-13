@@ -12,13 +12,14 @@ import {archiveNames,archiveTrainerTitle} from './trainer-archive.js';
 import {modernArchiveNames,modernArchiveTitle} from './modern-trainer-archive.js';
 import {referenceTrainerNames,referenceTrainerTitle} from './trainer-references.js';
 import {facilityTrainerNames,facilityTrainerTitle} from './trainer-facilities.js';
-import {curatedRole,curatedTrainerKey,preferredTrainerKey,preferredTrainerTitle,titledTrainer,trainerBattlesInEdition,trainerChoiceKey,trainerLookupKey,trainerRecordKey} from './trainer-roles.js';
+import {curatedRole,curatedTrainerKey,preferredTrainerKey,preferredTrainerTitle,titledTrainer,trainerBattlesInEdition,trainerChoiceKey,trainerNameFitsBundle,trainerRecordKey} from './trainer-roles.js';
 import {modernEncounterAreaKeys,modernEncounterAreaName,modernEncounterGames,modernEncounterPokemon} from './modern-encounters.js';
+import {cleanTrainerQuery,trainerDirectoryChoices,trainerDirectoryFromRows} from './discord-trainer-directory.js';
 const geography=['place','map','encounters','trainer'];
 export const nativeCommands=[...geography,'game','location','events'];
 const index=(game,kind)=>encounterIndex[game]?.[kind]||[];
 const unique=values=>[...new Set(values)];
-const clean=value=>String(value??'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+const clean=cleanTrainerQuery;
 const placeName=key=>{const record=worldDirectory[key],english=record?.names.en;if(!english)return pretty(key);return /(?:^|-)route-\d+/.test(key)&&record.region?pretty(record.region)+' '+english:english;};
 function matchingChoices(values,query,label=pretty,alternateLabels){
  const q=clean(query);
@@ -91,8 +92,7 @@ function trainerTitle(key,versions,entry,primary=false){
 }
 const bundleByEdition=new Map(mapGameBundles.flatMap(bundle=>bundle.versions.map(game=>[game,bundle.id])));
 let trainerDirectory;
-function allTrainerChoices(query){
- if(!trainerDirectory){
+export function buildTrainerDirectoryRows({includeBundles=false}={}){
   const editions=new Map();
   for(const game of gameVersions)for(const name of trainersFor(game)){
    const key=trainerChoiceKey(preferredTrainerKey(name),bundleByEdition.get(game));
@@ -100,7 +100,7 @@ function allTrainerChoices(query){
    if(!editions.get(key).includes(game))editions.get(key).push(game);
   }
   const labels=new Map(gameVersions.map(game=>[game,curatedTrainerLabels([game])]));
-  const titles=new Map([...editions].map(([key,games])=>{
+  const rows=[...editions].map(([key,games])=>{
    const votes=new Map();
    const recordKey=trainerRecordKey(key);
    for(const game of games){
@@ -110,22 +110,13 @@ function allTrainerChoices(query){
     const [name,roles]=title.split(' — ');
     votes.get(bundle).push(...(roles?roles.split(' / ').map(role=>titledTrainer(name,role)):[title]));
    }
-   return [key,{title:preferredTrainerTitle(key,votes.values()),editionTitles:[...new Set([...votes.values()].flat())]}];
-  }));
-  trainerDirectory=titles;
- }
- let lookup=query;
- try{lookup=trainerLookupKey(query);}catch{ /* Partial trainer names can include punctuation. */ }
- const exact=clean(lookup);
- const keys=exact!==clean(query)&&trainerDirectory.has(lookup)?[lookup]:[...trainerDirectory.keys()];
- const matches=matchingChoices(keys,lookup,key=>trainerDirectory.get(key).title,key=>trainerDirectory.get(key).editionTitles);
- matches.sort((a,b)=>Number(clean(b.value)===exact)-Number(clean(a.value)===exact));
- const names=new Set();
- return matches.filter(choice=>{
-  if(names.has(choice.name))return false;
-  names.add(choice.name);
-  return true;
- }).slice(0,25);
+   const title=preferredTrainerTitle(key,votes.values()).slice(0,100);
+   const search=unique([key,title,...[...votes.values()].flat(),...Object.values(worldDirectory[key]?.names??{})].map(clean)).join('|');
+   const bundles=includeBundles?mapGameBundles.filter(({id})=>trainerNameFitsBundle(key,id)&&trainerRecords(recordKey,id).length)
+    .map(({id})=>id):undefined;
+   return [key,title,clean(key),clean(title),search,bundles];
+  });
+  return rows.filter(([key])=>key.length<=100).sort((a,b)=>a[1].localeCompare(b[1],undefined,{numeric:true}));
 }
 export function namesFor(command,game){
  if(command==='map')return unique(mapAssets.filter(a=>mapMatchesSelection(a,game)).flatMap(mapLocationKeys));
@@ -150,7 +141,7 @@ export function nativeOptions(command){
  if(command==='game')return [game];
  return [{name:'pokemon',description:'Choose a Pokémon',type:3,required:true,autocomplete:true},game];
 }
-export function nativeChoices(command,options=[]){
+export function nativeChoices(command,options=[],directory){
  const focused=options.find(o=>o.focused);if(!focused)return [];
  const value=name=>options.find(o=>o.name===name)?.value;
  const pokemon=value('pokemon');
@@ -181,7 +172,7 @@ export function nativeChoices(command,options=[]){
   let game;try{game=mapGameSelection(value('game'));}catch{return [];}
   const category=value('category');
   if(command==='trainer'){
-   if(!game)return allTrainerChoices(focused.value);
+   if(!game)return trainerDirectoryChoices(directory??(trainerDirectory??=trainerDirectoryFromRows(buildTrainerDirectoryRows())),focused.value);
    const versions=selectionVersions(game);
    const labels=curatedTrainerLabels(versions);
    return trainerChoices(namesFor(command,game),focused.value,key=>trainerTitle(key,versions,labels.get(key)),game);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {handleDiscord} from '../src/discord.js';
 import {createEncyclopedia} from '../src/encyclopedia.js';
+import {trainerDirectoryAsset} from '../src/discord-trainer-directory.js';
 
 const origin='https://example.com';
 const applicationId='123456789012345678';
@@ -23,10 +24,10 @@ const editionEmojis={
 const catalogs=new Map(await Promise.all(['move-data/1.json','move-data/5.json','move-data/9.json','discord-catalog.json','discord-abilities.json','discord-berries.json','discord-types.json','discord-evolutions.json','discord-breeding.json','discord-forms.json'].map(async path=>[
  '/'+path,await readFile(new URL('../public/'+path,import.meta.url),'utf8'),
 ])));
-const assets={fetch:request=>{
- const data=catalogs.get(new URL(request.url).pathname);
- return new Response(data,{status:data?200:404});
-}};
+const trainerDirectory=[
+ ['iono','Gym Leader Iono','iono','gymleaderiono','iono|gymleaderiono',['bundle-sv']],
+ ['may','Rival May','may','rivalmay','may|rivalmay',['bundle-rs','bundle-emerald','bundle-oras']],
+];
 const contexts=[
  {name:'guild installation in a guild',context:0,guild_id:guild,authorizing_integration_owners:{0:guild}},
  {name:'user installation in a guild',context:0,guild_id:guild,authorizing_integration_owners:{1:owner}},
@@ -35,6 +36,16 @@ const contexts=[
 ];
 
 for(const {name,...context} of contexts)test('Discord commands and controls work in '+name,async t=>{
+ let directoryReads=0;
+ const assets={fetch:request=>{
+  const path=new URL(request.url).pathname;
+  if(path==='/'+trainerDirectoryAsset){
+   directoryReads++;
+   return Response.json(trainerDirectory);
+  }
+  const data=catalogs.get(path);
+  return new Response(data,{status:data?200:404});
+ }};
  const keys=await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
  const hex=value=>Buffer.from(value).toString('hex');
  const publicKey=hex(await crypto.subtle.exportKey('raw',keys.publicKey));
@@ -226,6 +237,7 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.deepEqual(await interact(3,trainerClick('Choose your starter','torchic'),{message:responseMessage}),{type:6});
  assert.equal(responseMessage.components[0].type,17);
  assert.ok(responseMessage.components[0].components.some(component=>component.components?.[0].content?.includes('Marshtomp')));
+ assert.equal(directoryReads,1);
 
  const pokemon=await interact(2,{name:'pokemon',options:[{name:'name',value:'pikachu'}]});
  assert.deepEqual(pokemon,{type:5});

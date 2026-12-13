@@ -90,6 +90,7 @@ export function trainerPickerResult(name,game,origin,filters){
  const recordKey=trainerRecordKey(key);
  const games=new Map();
  for(const {id} of mapGameBundles){
+  if(filters.trainerBundles&&id!==game&&!filters.trainerBundles.includes(id))continue;
   if(!trainerNameFitsBundle(key,id))continue;
   const records=trainerRecords(recordKey,id);
   if(records.length)games.set(id,records);

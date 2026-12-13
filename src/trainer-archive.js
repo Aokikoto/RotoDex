@@ -42,12 +42,14 @@ const sinnohParties=new Map([['diamond_pearl',new Map(diamond_pearl.map(row=>[ro
 const slug=s=>String(s??'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const kantoByFile=new Map(Object.entries(kantoTrainerInventory).map(([file,[,rows]])=>
  [file,new Map(rows.map(row=>[row[0],row]))]));
-let archiveIndex;
-function legacyTrainerIndex(){
- if(archiveIndex)return archiveIndex;
- const index=new Map();
- for(const [file,games,rows] of datasets)for(const game of games){
-  const names=index.get(game)||new Map();index.set(game,names);
+const archiveNameIndexes=new Map();
+const archiveSourceIndexes=new Map();
+function archiveNamesFor(game){
+ if(Object.hasOwn(japaneseKantoSources,game))return archiveNamesFor('red');
+ if(archiveNameIndexes.has(game))return archiveNameIndexes.get(game);
+ const names=new Map();
+ for(const [file,games,rows] of datasets){
+  if(!games.includes(game))continue;
   const locations=kantoByFile.get(file);
   for(const row of rows){
    if(isHoennGruntAlias(game,row[0])||retiredKantoArchive(file+':'+row[7])||retiredJohtoArchive(game,file+':'+row[7])||
@@ -83,47 +85,54 @@ function legacyTrainerIndex(){
    }
   }
  }
- for(const game of Object.keys(japaneseKantoSources))index.set(game,index.get('red'));
- const legacySources = new Map();
- const exclusiveEncounters = new Map();
- for (const [file, games, rows] of datasets) {
-  const sinnoh = ['diamond_pearl','platinum'].includes(file);
-  const unova = ['black_white','black2_white2'].includes(file);
-  if (!sinnoh && !unova) continue;
-  const candidates = rows.map(([key,name,,trainerClass,,,party,id,format]) => {
-   const label=String(trainerClass??'').replace(/[♀♂]/g,'').trim();
-   const title=!label||name.startsWith(label+' ') ? name : label+' '+name;
-   return {trainer:unova ? title : key,party,id,format};
-  });
-  for (const game of games) {
-   const result = reconcileInventory(unova ? unovaTrainerInventory : sinnohTrainerInventory, game, candidates);
-   legacySources.set(game, {file, ...result});
-   for (const [id, encounter] of result.matches) {
-    if (!encounter.exclusive) continue;
-    const key = file+':'+id;
-    const versions = exclusiveEncounters.get(key) ?? new Set();
-    versions.add(game);
-    exclusiveEncounters.set(key, versions);
-   }
-  }
- }
- archiveIndex={index,legacySources,exclusiveEncounters};
- return archiveIndex;
+ archiveNameIndexes.set(game,names);
+ return names;
 }
 
+const inventoryFiles=new Map(datasets.filter(([file])=>['diamond_pearl','platinum','black_white','black2_white2'].includes(file))
+ .map(([file,games,rows])=>[file,{games,rows}]));
+const inventoryByEdition=new Map([...inventoryFiles].flatMap(([file,{games}])=>games.map(game=>[game,file])));
+function archiveSourcesFor(file){
+ const data=inventoryFiles.get(file);
+ if(!data)return undefined;
+ if(archiveSourceIndexes.has(file))return archiveSourceIndexes.get(file);
+ const unova=file==='black_white'||file==='black2_white2';
+ const sources=new Map();
+ const exclusive=new Map();
+ const candidates=data.rows.map(([key,name,,trainerClass,,,party,id,format])=>{
+  const label=String(trainerClass??'').replace(/[♀♂]/g,'').trim();
+  const title=!label||name.startsWith(label+' ')?name:label+' '+name;
+  return {trainer:unova?title:key,party,id,format};
+ });
+ // The two editions share base slots. Reconcile the pair before filtering exclusive encounters.
+ for(const game of data.games){
+  const result=reconcileInventory(unova?unovaTrainerInventory:sinnohTrainerInventory,game,candidates);
+  sources.set(game,{file,...result});
+  for(const [id,encounter] of result.matches){
+   if(!encounter.exclusive)continue;
+   if(!exclusive.has(id))exclusive.set(id,new Set());
+   exclusive.get(id).add(game);
+  }
+ }
+ const reviewed={sources,exclusive};
+ archiveSourceIndexes.set(file,reviewed);
+ return reviewed;
+}
+const legacyInventoryFor=game=>archiveSourcesFor(inventoryByEdition.get(game))?.sources.get(game);
+
 export const legacySourceCoverage = game => {
- const result = legacyTrainerIndex().legacySources.get(game);
+ const result = legacyInventoryFor(game);
  const kantoFile=game==='yellow'?'yellow':['red','blue'].includes(game)||Object.hasOwn(japaneseKantoSources,game)?'red_blue':null;
  const scriptRecords=kantoByFile.get(kantoFile)?.size??0;
  const unusedArchiveRecords=kantoFile?(kantoFile==='yellow'?yellow:red_blue).length-scriptRecords:0;
  return {matched:(result?.matches.size??0)+scriptRecords,issues:result?.issues??[],scriptRecords,unusedArchiveRecords};
 };
 function supportsVersion({file,row},game) {
- const exclusive=legacyTrainerIndex().exclusiveEncounters.get(file+':'+row[7]);
+ const exclusive=archiveSourcesFor(file)?.exclusive.get(row[7]);
  return !exclusive||exclusive.has(game);
 }
 export function archiveNames(game){
- const records=legacyTrainerIndex().index.get(game);
+ const records=archiveNamesFor(game);
  if(!records)return [];
  return [...records.keys()].filter(name=>records.get(name).some(record=>{
   const rawKey=trainerClassKey(record.row[0]);
@@ -148,7 +157,7 @@ export function archiveTrainerTitle(name,game){
  return first?titledTrainer(first.row[1],archiveRole(first.file,first.row)):null;
 }
 function archiveLookup(name,game){
- const query=trainerClassKey(slug(name)),names=legacyTrainerIndex().index.get(game);
+ const query=trainerClassKey(slug(name)),names=archiveNamesFor(game);
  const exact=names?.get(query);
  if(exact)return exact;
  if(!['heartgold','soulsilver'].includes(game)||!query.startsWith('gym-leader-'))return [];
@@ -225,7 +234,7 @@ export function archiveEncounterLabel(file,row,ordinal,count,game){
  const hoenn=hoennTrainerReview(game,'archive:'+id);
  if(hoenn)return hoenn;
  const pwt=file.endsWith('_pwt'),challenge=file.endsWith('_challenge');
- const inventory=legacyTrainerIndex().legacySources.get(game);
+ const inventory=legacyInventoryFor(game);
  const sourceMatch=inventory?.file===file?inventory.matches.get(String(id)):null;
  const regionalUnova=unovaTrainerReview(game,file+':'+id);
  if(regionalUnova){
