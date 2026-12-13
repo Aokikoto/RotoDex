@@ -1524,6 +1524,86 @@ for(const game of ['black-2','white-2']){
  });
 }
 
+// Black and White's Gym rosters use the published parties, monetary awards and Gym access rules.
+const originalGymLeadersSource='https://www.serebii.net/blackwhite/gyms.shtml';
+const originalGymVenues=[
+ ['striaton-city','Striaton Gym','striatoncity',null,[
+  [9,'Waiter Maxwell',440],[10,'Waitress Tia',400],
+  [11,null,1680,'Battle Chili if you chose Snivy.'],
+  [13,null,1680,'Battle Cress if you chose Tepig.'],
+  [12,null,1680,'Battle Cilan if you chose Oshawott.'],
+ ]],
+ ['nacrene-city','Nacrene Gym','nacrenecity',null,[
+  [86,'School Kid Carter',340],[88,'Scientist Satomi',816],[87,'School Kid Lydia',300],
+  [21,null,2400,'Solve the bookshelf clues in the museum library to reach Lenora.'],
+ ]],
+ ['castelia-city','Castelia Gym','casteliacity','Recover Bianca’s Munna from Team Plasma first.',[
+  [196,'Harlequin Jack',640],[199,'Harlequin Kerry',640],[200,'Harlequin Rick',672],
+  [198,'Harlequin Louis',640],[22,null,2760],
+ ]],
+ ['nimbasa-city','Nimbasa Gym','nimbasacity',null,[
+  [68,'Lady Magnolia',3840],[66,'Rich Boy Cody',4000],[67,'Rich Boy Rolan',3840],
+  [69,'Lady Colette',4000],[23,null,3240],
+ ]],
+ ['driftveil-city','Driftveil Gym','driftveilcity','Defeat Team Plasma at the Cold Storage before entering the Gym.',[
+  [201,'Worker Felix',1120],[202,'Worker Sterling',1120],[203,'Worker Don',1160],
+  [168,'Clerk Isaac',1080],[95,'Clerk Katie',1160],[24,null,3720],
+ ]],
+ ['mistralton-city','Mistralton Gym','mistraltoncity','Meet Skyla at the top of Celestial Tower and ring the bell before entering the Gym.',[
+  [125,'Worker Cliff',1280],[127,'Worker Brady',1280],[70,'Pilot Ted',1920],
+  [71,'Pilot Chase',1980],[128,'Worker Arnold',1320],[25,null,4200],
+ ]],
+ ['icirrus-city','Icirrus Gym','icirruscity',null,[
+  [215,'Black Belt Grant',1120],[212,'Battle Girl Miriam',1184],[216,'Black Belt Kendrew',1184],
+  [213,'Battle Girl Mikiko',1152],[214,'Battle Girl Chandra',1152],[217,'Black Belt Thomas',1152],[131,null,4680],
+ ]],
+ ['opelucid-city','Opelucid Gym','opelucidcity',null,[
+  [270,'Ace Trainer Webster',2460],[265,'Ace Trainer Olwen',2460],[271,'Ace Trainer Jose',2400],
+  [266,'Ace Trainer Clara',2460],[274,'Veteran Hugo',3360],[272,'Ace Trainer Tom',2340],
+  [267,'Ace Trainer Dara',2400],[275,'Veteran Kim',3280],[133,null,5160,null,'black'],[132,null,5160,null,'white'],
+ ]],
+];
+const originalGymAbilityCorrections={
+ 9:['Vital Spirit'],
+ 10:['Run Away','Limber'],
+ 24:['Intimidate','Swift Swim','Sand Rush'],
+ 25:['Unaware','Big Pecks','Keen Eye'],
+ 66:['Lightning Rod'],
+ 67:['Lightning Rod','Lightning Rod'],
+ 70:['Keen Eye','Wonder Skin'],
+ 71:['Big Pecks'],
+ 86:['Run Away'],
+ 87:['Vital Spirit','Vital Spirit','Vital Spirit'],
+ 88:['Intimidate'],
+ 127:['Keen Eye','Unaware'],
+ 196:['Swarm','Poison Point'],
+ 198:['Poison Point','Swarm'],
+ 200:['Swarm'],
+ 201:['Swift Swim','Sand Rush'],
+ 203:['Intimidate'],
+};
+const originalGymMoveCorrections={
+ 87:Array.from({length:3},()=>['Tackle','Bite','Leer','Take Down']),
+ 88:[['Tackle','Bite','Leer','Take Down']],
+ 199:[null,['Fury Cutter','Rock Blast','Feint Attack','Rock Polish']],
+};
+for(const [key,area,town,access,opponents] of originalGymVenues){
+ const publishedSource='https://bulbapedia.bulbagarden.net/wiki/'+area.replaceAll(' ','_')+'#Trainers';
+ const pokearth='https://www.serebii.net/pokearth/unova/'+town+'.shtml';
+ for(const [id,alias,reward,unlock,editions='black white'] of opponents){
+  for(const game of editions.split(' ')){
+   const encounter=game+'|black_white:'+id;
+   review.set(encounter,{
+    ...review.get(encounter),key,area,encounterLocation:area,referenceArea:key,alias,reward,
+    kind:alias?'Gym Trainer Battle':'Gym Battle',condition:[access,unlock].filter(Boolean).join(' '),order:1,
+    verified:true,publishedSource,sources:[alias?pokearth:originalGymLeadersSource],
+    ...(originalGymAbilityCorrections[id]?{abilities:originalGymAbilityCorrections[id]}:{}),
+    ...(originalGymMoveCorrections[id]?{moves:originalGymMoveCorrections[id]}:{}),
+   });
+  }
+ }
+}
+
 export const unovaTrainerReview=(game,id)=>review.get(game+'|'+id);
 export const retiredUnovaReference=(game,id)=>references.has(game+'|'+id);
 export const excludedUnovaArchive=(game,id)=>excluded.has(game+'|'+id);

@@ -211,6 +211,36 @@ test('the Route 209 twins have one lookup and the correct Double Battle in every
  assert.deepEqual(picker.trainerSelection.starters,[]);
 });
 
+test('Black and White Gym battles show all leaders, access rules and verified moves',()=>{
+ for(const game of ['black','white']){
+  const leaders=[
+   ['chili','Striaton Gym',1680,/Snivy/],['cress','Striaton Gym',1680,/Tepig/],
+   ['cilan','Striaton Gym',1680,/Oshawott/],['lenora','Nacrene Gym',2400,/bookshelf/],
+   ['burgh','Castelia Gym',2760,/Munna/],['elesa','Nimbasa Gym',3240,null],
+   ['clay','Driftveil Gym',3720,/Cold Storage/],['skyla','Mistralton Gym',4200,/Celestial Tower.*bell/],
+   ['brycen','Icirrus Gym',4680,null],[game==='black'?'drayden':'iris','Opelucid Gym',5160,null],
+  ];
+  for(const [name,venue,reward,condition] of leaders){
+   const [battle,...duplicates]=trainerRecords(name,game);
+   assert.equal(duplicates.length,0,name);
+   assert.equal(battle.t.encounterLocation,venue,name);
+   assert.equal(battle.t.reward,reward,name);
+   assert.ok(battle.t.team.every(mon=>mon.moves.length),name);
+   if(condition)assert.match(battle.t.condition,condition);
+  }
+  assert.equal(trainerRecords(game==='black'?'iris':'drayden',game).length,0);
+  assert.deepEqual(trainerRecords('clay',game)[0].t.team.map(mon=>mon.ability),['Intimidate','Swift Swim','Sand Rush']);
+  assert.deepEqual(trainerRecords('skyla',game)[0].t.team.map(mon=>mon.ability),['Unaware','Big Pecks','Keen Eye']);
+  const [kerry]=selectedTrainerRecords('kerry',game,'archive:black_white:199');
+  assert.deepEqual(kerry.t.team.map(mon=>[mon.name,mon.moves.at(-1).name]),[['Sewaddle','Tackle'],['Dwebble','Rock Polish']]);
+  for(const [key,id] of [['satomi',88],['lydia',87]]){
+   const [battle]=selectedTrainerRecords(key,game,'archive:black_white:'+id);
+   assert.ok(battle.t.team.every(mon=>mon.moves.some(entry=>entry.name==='Take Down')),key);
+  }
+  assert.equal(selectedTrainerRecords('burgh',game,'archive:black_white:22').length,1);
+ }
+});
+
 test('Kanto trainers retain their names by edition and separate their Frontier namesakes',()=>{
  const originalNames=namesFor('trainer','bundle-gsc');
  const remakeNames=namesFor('trainer','bundle-hgss');
