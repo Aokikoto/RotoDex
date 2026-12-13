@@ -171,7 +171,7 @@ const legacyTrainerKeysByBundle=new Map([
  ['bundle-b2w2',new Map([['serena','lass-serena'],['rival','hugh']])],
  ['bundle-sm',new Map([['emily','teacher-emily']])],
  ['bundle-usum',new Map([['emily','teacher-emily']])],
- ['bundle-swsh',new Map(galarTrainerLookups.map(key=>[key.split('-').at(-1),key]))],
+ ['bundle-swsh',new Map([['rei','lass-rei'],...galarTrainerLookups.map(key=>[key.split('-').at(-1),key])])],
 ]);
 for(const [lookup,bundles] of Object.entries(hughNamesakeBundles))for(const bundle of bundles){
  if(!legacyTrainerKeysByBundle.has(bundle))legacyTrainerKeysByBundle.set(bundle,new Map());

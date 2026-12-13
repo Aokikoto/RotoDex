@@ -1460,6 +1460,8 @@ test('the BDSP Battle Tower exposes alternate teams and both partners in paired 
 
 test('Galar’s Route 3 Lass Rei and Battle Tower Rei keep separate published encounters',()=>{
  const game='bundle-swsh';
+ assert.ok(!namesFor('trainer',game).includes('rei'));
+ assert.ok(!trainerPickerResult('rei',undefined,origin,{}).trainerSelection.games.includes(game));
  const [lass,...extra]=trainerRecords('lass-rei',game);
  assert.deepEqual(extra,[]);
  assert.deepEqual(lass.editions,['sword','shield']);
