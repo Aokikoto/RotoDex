@@ -322,10 +322,41 @@ const kukuiBattles=[
  ])).map((battle,i)=>({...battle,battleAliases:[...battle.games.map(game=>'modern:'+game+':'+archiveIds[i]),'reference:'+references[i]]}));
 });
 
+const ryukiPage='https://bulbapedia.bulbagarden.net/wiki/Ryuki';
+const ryukiGym='https://bulbapedia.bulbagarden.net/wiki/Kantonian_Gym#Trainers';
+const ryukiGymGuide='https://www.serebii.net/pokearth/alola/maliecity.shtml#trainersusumgym';
+const ryukiGymAccess='Clear the Kantonian Gym once, then speak to Ryuki when he appears on a later visit. The first win against him earns a Dragon Scale.';
+const ryukiLeagueAccess='After becoming Champion, clear the Elite Four again. Ryuki can appear as a title challenger.';
+const ryukiFullTeam=level=>[
+ ['Garchomp',level,'Sand Veil',null,'Dragon Claw|Crunch|Earthquake|Poison Jab'],
+ ['Drampa',level,'Berserk',null,'Dragon Pulse|Hyper Voice|Blizzard|Thunder'],
+ ['Turtonator',level,'Shell Armor',null,'Overheat|Dragon Pulse|Fire Blast|Focus Blast'],
+ ['Dragonite',level,'Inner Focus',null,'Hurricane|Dragon Rush|Fire Punch|Thunder Punch'],
+ ['Kommo-o',level,'Bulletproof',null,'Clanging Scales|Focus Blast|Flash Cannon|Flamethrower'],
+];
+const ryukiProfiles=[
+ ['ultra-sun ultra-moon',1,'kantonian-gym','Kantonian Gym, Malie City','Special Battle (Before becoming Champion)',
+  ryukiGymAccess,3480,[
+   ['Turtonator',29,'Shell Armor',null,'Flamethrower|Dragon Tail|Iron Defense'],
+   ['Drampa',29,'Berserk',null,'Glare|Echoed Voice|Dragon Breath'],
+   ['Gabite',29,'Sand Veil',null,'Dual Chop|Take Down|Sand Tomb'],
+  ],ryukiPage+'#Kantonian_Gym',[ryukiGym,ryukiGymGuide],630,null],
+ ['ultra-sun ultra-moon',2,'kantonian-gym','Kantonian Gym, Malie City','Special Battle (After becoming Champion)',
+  ryukiGymAccess,6960,ryukiFullTeam(58),ryukiPage+'#Kantonian_Gym',[ryukiGym,ryukiGymGuide],583,null],
+ ['sun moon',3,'alola-pokemon-league','Pokémon League, Mount Lanakila','Title Defense',
+  ryukiLeagueAccess,7320,ryukiFullTeam(61),ryukiPage+'#Title_Defense_battle',['https://www.serebii.net/sunmoon/elitefour.shtml'],409,'43230a546c5030a0'],
+ ['ultra-sun ultra-moon',3,'alola-pokemon-league','Pokémon League, Mount Lanakila','Title Defense',
+  ryukiLeagueAccess,8040,ryukiFullTeam(67),ryukiPage+'#Title_Defense_battle',['https://www.serebii.net/ultrasunultramoon/elitefour.shtml'],409,'6fc8019a92e24228'],
+];
+const ryukiBattles=ryukiProfiles.flatMap(([games,order,location,area,kind,condition,reward,party,source,extraSources,id,reference])=>
+ publishedTrainerBattles([['ryuki',games,order,location,area,'Ryuki','Pokémon Trainer',kind,condition,reward,party,source,extraSources]])
+  .map(battle=>({...battle,battleAliases:[...battle.games.map(game=>'modern:'+game+':'+id),...(reference?['reference:'+reference]:[])]})));
+
 const alolaVenueAliases={
  'ultra-deep-sea':['Ultra Space'],'royal-avenue':['thrifty-megamart'],'thrifty-megamart':['royal-avenue'],
+ 'kantonian-gym':['malie-city'],
 };
 export const sourcedAlolaBattles=[
  ...publishedTrainerBattles([...fabaBattles,...storyBattles,...ghetsisBattles,...kartenvoyBattles]),
- ...royalIntroBattles,...emilyBattles,...kukuiBattles,...publishedTrainerBattles(venueBattles),
+ ...royalIntroBattles,...emilyBattles,...kukuiBattles,...ryukiBattles,...publishedTrainerBattles(venueBattles),
 ].map(battle=>Object.hasOwn(alolaVenueAliases,battle.location)?{...battle,alternateLocations:alolaVenueAliases[battle.location]}:battle);

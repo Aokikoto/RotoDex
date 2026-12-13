@@ -211,6 +211,39 @@ test('the Route 209 twins have one lookup and the correct Double Battle in every
  assert.deepEqual(picker.trainerSelection.starters,[]);
 });
 
+test('Malie City shows all Kantonian Gym opponents and Ryuki’s edition-specific title defenses',()=>{
+ const trainers=[
+  ['adrian','Smoochum','Jynx'],['blair','Cutiefly','Ribombee'],['lee','Minccino','Cinccino'],
+  ['dallas','Fomantis','Lurantis'],['leader','Machoke','Machamp'],
+ ];
+ for(const game of ['ultra-sun','ultra-moon']){
+  for(const [key,first,later] of trainers){
+   const records=trainerRecords('kantonian-gym-'+key,game);
+   assert.equal(records.length,2,key);
+   assert.deepEqual(records.map(row=>row.t.team[0].name),[first,later]);
+   assert.deepEqual(records.map(row=>row.t.team[0].level),[29,key==='leader'?56:55]);
+   assert.deepEqual(records.map(row=>row.t.reward),[928,key==='leader'?1792:1760]);
+   assert.ok(records.every(row=>row.t.condition.includes('once per day')&&row.t.team[0].moves.length===4),key);
+   assert.match(records[0].choiceLabel,/Before becoming Champion/);
+   assert.match(records[1].choiceLabel,/After becoming Champion/);
+   if(key==='leader')assert.match(records[0].t.condition,/four Gym Trainers.*Surge Badge/);
+  }
+  const rows=trainerRecords('ryuki',game).filter(row=>!row.t.roster);
+  assert.deepEqual(rows.map(row=>[row.key,row.t.team[0].level,row.t.reward]),[
+   ['kantonian-gym',29,3480],['kantonian-gym',58,6960],['alola-pokemon-league',67,8040],
+  ]);
+  assert.match(rows[0].t.condition,/Clear the Kantonian Gym.*Dragon Scale/);
+  assert.ok(rows[0].battleAliases.includes('modern:'+game+':630'));
+  assert.ok(rows[1].battleAliases.includes('modern:'+game+':583'));
+  assert.ok(rows[2].battleAliases.includes('reference:6fc8019a92e24228'));
+ }
+ for(const game of ['sun','moon']){
+  assert.equal(trainerRecords('kantonian-gym-leader',game).length,0);
+  const rows=trainerRecords('ryuki',game).filter(row=>!row.t.roster);
+  assert.deepEqual(rows.map(row=>[row.key,row.t.team[0].level,row.t.reward]),[['alola-pokemon-league',61,7320]]);
+ }
+});
+
 test('Alola story profiles preserve edition, stage, and starter-dependent moves',()=>{
  const places=['Seaward Cave','Paniola Ranch','Aether Paradise','Vast Poni Canyon'];
  for(const [game,opponent,other] of [['ultra-sun','dulse','soliera'],['ultra-moon','soliera','dulse']]){

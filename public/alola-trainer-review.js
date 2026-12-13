@@ -509,6 +509,30 @@ for(const [id,alias,area] of verifiedTitles)for(const game of alolaEditions){
  const article=area.replaceAll(' ','_');
  reviewed.set(game+'|'+id,{...existing,alias,sources:[`https://bulbapedia.bulbagarden.net/wiki/${article}#Trainers`]});
 }
+const kantonianGymSource='https://bulbapedia.bulbagarden.net/wiki/Kantonian_Gym#Trainers';
+const kantonianGymMoves='https://www.serebii.net/pokearth/alola/maliecity.shtml#trainersusumgym';
+const kantonianGymOpponents=[
+ ['547','551','adrian','Adrian','Sing|Heart Stamp|Mean Look|Fake Tears','Avalanche|Body Slam|Wring Out|Perish Song'],
+ ['548','552','blair','Blair','Silver Wind|Draining Kiss|Sweet Scent|Bug Buzz','Bug Buzz|Dazzling Gleam|Aromatherapy|Quiver Dance'],
+ ['549','553','lee','Lee','Swift|Sing|Tail Slap|Charm','Helping Hand|Tickle|Sing|Tail Slap'],
+ ['550','554','dallas','Dallas','Growth|Ingrain|Leaf Blade|Synthesis','Slash|Sweet Scent|Solar Blade|Sunny Day'],
+ ['555','556','leader','Leader','Revenge|Knock Off|Vital Throw|Wake-Up Slap','Submission|Bulk Up|Cross Chop|Scary Face'],
+];
+for(const game of ['ultra-sun','ultra-moon'])for(const [first,later,key,name,firstMoves,laterMoves] of kantonianGymOpponents){
+ const leader=key==='leader';
+ const access='Pay ₽1,000 to enter the Gym in Malie City. The Gym can be challenged once per day.';
+ const leadersRule=leader?' Defeat the four Gym Trainers first. The first win earns the Surge Badge.':'';
+ for(const [id,order,moves,reward] of [[first,1,firstMoves,928],[later,2,laterMoves,leader?1792:1760]]){
+  const stage=order===1?'Before becoming Champion':'After becoming Champion';
+  reviewed.set(game+'|'+id,{
+   lookup:'kantonian-gym-'+key,key:'kantonian-gym',area:'Kantonian Gym, Malie City',
+   alias:leader?'Kantonian Gym Leader':'Kantonian Gym '+name,
+   kind:(leader?'Gym Leader Battle':'Gym Trainer Battle')+' ('+stage+')',order,reward,
+   condition:access+leadersRule,publishedSource:kantonianGymMoves,sources:[kantonianGymSource],verified:true,
+   moves:[moves.split('|')],alternateLocations:['malie-city'],
+  });
+ }
+}
 const redundant=new Set(redundantReferences.flatMap(([editions,...ids])=>editions.split(' ').flatMap(game=>ids.map(id=>game+'|'+id))));
 export const alolaTrainerReview=(game,id)=>buffetBattleReviews.get(game+'|'+id)??reviewed.get(game+'|'+id);
 const replacedReferences=new Set([
