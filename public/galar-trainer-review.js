@@ -249,6 +249,65 @@ for(const game of baseGames){
    sources:[areaSource(area.split(',')[0])],verified:true});
  }
 }
+// Public Max Raid ally tables identify these recorded names, Pokémon and fixed moves.
+const raidSource='https://bulbapedia.bulbagarden.net/wiki/Max_Raid_Battle';
+const randomRaidCondition='This ally can fill an empty slot in a Max Raid Battle. Its Pokémon’s level is 70% of the host’s Pokémon’s level, rounded down, with a minimum of Lv. 1 and a maximum of Lv. 70. NPC allies do not Dynamax.';
+const randomRaidNPCs=[
+ ["165","max-raid-youngster-noah","Youngster Noah","Qwilfish","Intimidate","Focus Sash","Brine|Waterfall|Poison Jab|Pin Missile"],
+ ["166","max-raid-office-worker-dean","Office Worker Dean","Throh","Inner Focus",null,"Mega Punch|Revenge|Bind|Brick Break"],
+ ["167","max-raid-gentleman-martin","Gentleman Martin","Solrock","Levitate",null,"Cosmic Power|Rock Throw|Psychic|Rock Polish"],
+ ["168","max-raid-pokemon-breeder-kit","Pokémon Breeder Kit","Dhelmise","Steelworker",null,"Gyro Ball|Slam|Shadow Ball|Giga Drain"],
+ ["169","max-raid-office-worker-portia","Office Worker Portia","Heatmor","Gluttony",null,"Fire Lash|Bind|Thunder Punch|Slash"],
+ ["170","max-raid-madame-sophie","Madame Sophie","Maractus","Water Absorb",null,"Sucker Punch|Giga Drain|Solar Beam|Pin Missile"],
+ ["171","max-raid-beauty-catherine","Beauty Catherine","Togepi","Serene Grace","Focus Sash","Life Dew|Ancient Power|Draining Kiss|Swift"],
+ ["172","max-raid-doctor-janet","Doctor Janet","Snorlax","Immunity",null,"Giga Impact|Body Slam|Crunch|Stomping Tantrum"],
+ ["173","max-raid-police-officer-sean","Police Officer Sean","Torkoal","Drought",null,"Rapid Spin|Flame Wheel|Flamethrower|Clear Smog"],
+ ["174","max-raid-dancer-patricia","Dancer Patricia","Wishiwashi","Schooling",null,"Liquidation|Aqua Tail|Whirlpool|Brine"],
+ ["294","max-raid-schoolboy-william","Schoolboy William","Mudbray","Own Tempo","Focus Sash","Strength|Rock Tomb|High Horsepower|Superpower"],
+ ["295","max-raid-schoolgirl-isabella","Schoolgirl Isabella","Magikarp","Swift Swim","Focus Sash","Flail|Tackle|Hydro Pump"],
+ ["296","max-raid-model-nicki","Model Nicki","Jolteon","Volt Absorb",null,"Double Kick|Quick Attack|Electro Ball|Swift"],
+ ["297","max-raid-cabbie-alfie","Cabbie Alfie","Wobbuffet","Shadow Tag",null,"Counter|Mirror Coat|Safeguard|Amnesia"],
+ ["298","max-raid-black-belt-oscar","Black Belt Oscar","Hawlucha","Limber",null,"Wing Attack|Feather Dance|Flying Press|Thunder Punch"],
+ ["299","max-raid-backpacker-amelia","Backpacker Amelia","Clefairy","Magic Guard","Focus Sash","Life Dew|Follow Me|Dazzling Gleam|Disarming Voice"],
+ ["300","max-raid-pokemon-breeder-poppy","Pokémon Breeder Poppy","Pikachu","Static","Focus Sash","Thunderbolt|Quick Attack|Iron Tail|Electroweb"],
+ ["301","max-raid-lass-ivy","Lass Ivy","Weavile","Pressure",null,"Metal Claw|Slash|Assurance|Ice Shard"],
+ ["302","max-raid-poke-kid-freya","Poké Kid Freya","Eevee","Adaptability","Focus Sash","Helping Hand|Round|Quick Attack|Bite"],
+ ["303","max-raid-musician-arthur","Musician Arthur","Salazzle","Corrosion",null,"Flamethrower|Fire Lash|Sludge Bomb"],
+ ["366","max-raid-master-dojo-student","Master Dojo Student","Poliwhirl","Swift Swim",null,"Waterfall|Body Slam|Ice Punch|Brick Break"],
+ ["367","max-raid-master-dojo-student","Master Dojo Student","Krokorok","Anger Point",null,"Stomping Tantrum|Crunch|Thunder Fang|Fire Fang"],
+ ["370","peonia","Pokémon Trainer Peonia","Tyrantrum","Strong Jaw",null,"Stone Edge|Crunch|Dragon Claw|High Horsepower"],
+];
+for(const game of baseGames)for(const [id,lookup,alias,name,ability,item,moves] of randomRaidNPCs){
+ const isle=id==='366'||id==='367';
+ const tundra=id==='370';
+ const expansion=isle?'the-isle-of-armor':tundra?'the-crown-tundra':null;
+ const source=raidSource+(isle?'#Isle_of_Armor_only':tundra?'#Crown_Tundra_only':'#Trainers');
+ reviewed.set(game+'|'+id,{
+  key:expansion??'wild-area',area:isle?'Isle of Armor Pokémon Dens':tundra?'Crown Tundra Pokémon Dens':'Galar Pokémon Dens',
+  ...(expansion?{edition:expansion+'-'+game}:{}),kind:'Max Raid Battle Ally',lookup,alias,
+  condition:randomRaidCondition,publishedSource:source,sources:[source],verified:true,variableLevels:true,
+  partyNames:[name],moves:[moves.split('|')],abilities:[ability],heldItems:[item],showTeamInChoice:isle,
+ });
+}
+
+const storyRaidLeaders=[
+ ['218','sword','turffield','Turffield Stadium','Gym Leader Milo','Flapple','Ripen','Grav Apple|Dragon Pulse|Dragon Dance|Seed Bomb'],
+ ['288','shield','turffield','Turffield Stadium','Gym Leader Milo','Appletun','Ripen','Apple Acid|Dragon Pulse|Round|Iron Defense'],
+ ['219',null,'hulbury','Hulbury Stadium','Gym Leader Nessa','Drednaw','Shell Armor','Liquidation|Jaw Lock|Body Slam|Rock Tomb'],
+ ['220',null,'motostoke','Motostoke Stadium','Gym Leader Kabu','Centiskorch','Flash Fire','Fire Spin|Crunch|X-Scissor'],
+];
+const unavailableRaids=new Set();
+for(const [id,exclusive,key,area,alias,name,ability,moves] of storyRaidLeaders)for(const game of baseGames){
+ if(exclusive&&exclusive!==game){
+  unavailableRaids.add(game+'|'+id);
+  continue;
+ }
+ const condition='After becoming Champion, follow the postgame story to the Dynamax incident in '+area+'. Hop, Piers and the Gym Leader join you.';
+ const source=raidSource+'#Ally_Trainers';
+ reviewed.set(game+'|'+id,{key,area,kind:'Max Raid Battle Ally',alias,condition,
+  publishedSource:source,sources:[source],verified:true,partyNames:[name],abilities:[ability],moves:[moves.split('|')]});
+}
+
 const redundant=new Set(redundantReferences.flatMap(([editions,...ids])=>editions.split(' ').flatMap(game=>ids.map(id=>game+'|'+id))));
 const supersededBaseReferences=new Set([
  '752cc18279d869b8','b5ae3175e532361a','744ee8f3cb47fc92','f6643914634aa577',
@@ -266,4 +325,4 @@ const supersededBaseReferences=new Set([
 export const galarTrainerReview=(game,id)=>reviewed.get(game+'|'+id);
 export const retiredGalarReference=(game,id)=>redundant.has(game+'|'+id)||(baseGames.includes(game)&&supersededBaseReferences.has(id));
 export const excludedGalarArchive=(game,id)=>baseGames.includes(game)&&
- (pairedSlots.has(id)||excludedBaseSlots.has(id)||unavailableGymTrainers.has(game+'|'+id));
+ (pairedSlots.has(id)||excludedBaseSlots.has(id)||unavailableGymTrainers.has(game+'|'+id)||unavailableRaids.has(game+'|'+id));

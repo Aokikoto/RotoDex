@@ -27,6 +27,7 @@ import {sourcedJohtoBattles} from './sourced-johto-battles.js';
 import {sourcedJohtoGymBattles} from './sourced-johto-gyms.js';
 import {sourcedKalosBattles} from './sourced-kalos-battles.js';
 import {sourcedGalarBattles} from './sourced-galar-battles.js';
+import {sourcedGalarRaidBattles} from './sourced-galar-raid-battles.js';
 import {sourcedStarTournamentBattles} from './sourced-star-tournament-battles.js';
 import {pwtLocationBattles} from './pwt-leader-trainers.js';
 const mauville={
@@ -46,7 +47,7 @@ const trainerGuides=[rivalBattles,baseModernBattles,hisuiTrainerProfiles,hisuiBa
  additionalModernBattles,
  sourcedRocketBattles,sourcedHoennAdminBattles,sourcedHoennBattles,sourcedHoennGruntBattles,sourcedHoennLeagueBattles,earlyHoennGymLeaders,sourcedKalosBattles,
  sourcedGalacticBattles,sourcedSinnohBattles,sourcedSinnohGymBattles,sourcedSinnohVictoryRoadBattles,sourcedSinnohWaterwayBattles,
- sourcedUnovaBattles,sourcedAlolaBattles,sourcedGalarBattles,
+ sourcedUnovaBattles,sourcedAlolaBattles,sourcedGalarBattles,sourcedGalarRaidBattles,
  sourcedStarTournamentBattles,kantoMasterTrainerBattles,sourcedKantoBattles,sourcedJohtoBattles,sourcedJohtoGymBattles,pwtLocationBattles];
 for(const records of trainerGuides)for(const record of records){
  for(const location of [record.location,...(record.alternateLocations??[])]){

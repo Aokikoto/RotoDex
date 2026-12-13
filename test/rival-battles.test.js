@@ -60,7 +60,7 @@ test('Isle of Armor rival battles preserve scaling, rematches and form sprites',
  assert.equal(rematches[1].team.at(-1).id,10172);
  assert.match(rematches[1].condition,/Galarian Star Tournament/);
  for(const [edition,trainer] of [[sword,'klara'],[shield,'avery']]){
-  const battles=trainerRecords(trainer,edition);
+  const battles=trainerRecords(trainer,edition).filter(row=>!row.t.variableLevels);
   assert.equal(battles.length,8);
   assert.equal(new Set(battles.map(row=>row.battle)).size,8);
   assert.deepEqual(battles.slice(0,2).map(row=>row.choiceLabel),[

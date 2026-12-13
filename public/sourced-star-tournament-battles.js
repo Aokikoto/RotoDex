@@ -147,5 +147,6 @@ export const sourcedStarTournamentBattles=publishedTrainerBattles([
  const wins=partnerWins[battle.trainerKey];
  const partnership=wins===0?'Available as a partner when the tournament opens.':
   'Unlock as a partner after '+wins+' tournament '+(wins===1?'win.':'wins.');
- return {...battle,condition:[tournamentAccess,partnership,battle.condition].join(' ')};
+ const battleAliases=battle.trainerKey==='piers'?['modern:sword:346','modern:shield:346']:undefined;
+ return {...battle,condition:[tournamentAccess,partnership,battle.condition].join(' '),...(battleAliases?{battleAliases}:{})};
 });

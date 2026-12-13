@@ -55,12 +55,13 @@ function indexTrainers(edition){
   if(Object.hasOwn(paldeaTrainerIdentities,game)&&
    (/^raid-partner-\d{2}$/.test(row[0])||kitakamiLegacySlots.has(row[7])||blueberryCoachSlots.has(row[7])))continue;
   const identity=paldeaTrainerIdentities[game]?.[row[7]];
-  const edition=identity?.[6]??game;
+  const galar=galarTrainerReview(game,row[7]);
+  const edition=identity?.[6]??galar?.edition??game;
   if(!index.has(edition))index.set(edition,new Map());
   if(!canonical.has(edition))canonical.set(edition,new Set());
   const map=index.get(edition);
   const hoenn=hoennTrainerReview(game,'modern:'+row[7]);
-  const review=hoenn??kalosTrainerReview(game,row[7])??alolaTrainerReview(game,row[7])??galarTrainerReview(game,row[7]);
+  const review=hoenn??kalosTrainerReview(game,row[7])??alolaTrainerReview(game,row[7])??galar;
   const hoennLookup=hoenn?.lookup??hoennNamedTrainerKey(game,hoenn?.area,hoenn?.alias??titledTrainer(row[1],row[3]));
   const original=row[4]?row[0]:slug(row[2]);
   const terariumLookup=terariumTrainerLookup(edition,identity?.[8]);
@@ -99,7 +100,7 @@ export function modernArchiveTitle(name,game){
  }
  const hoenn=hoennTrainerReview(game,'modern:'+r[7]);
  if(hoenn)return hoenn.alias;
- const regional=kalosTrainerReview(game,r[7])??alolaTrainerReview(game,r[7])??galarTrainerReview(game,r[7]);
+ const regional=kalosTrainerReview(game,r[7])??alolaTrainerReview(game,r[7])??galarTrainerReview(archiveGame(game),r[7]);
  if(regional?.alias)return regional.alias;
  return roles.length>1?r[1]+' — '+roles.join(' / '):titledTrainer(r[4]?r[1]:r[2],r[4]);
 }
@@ -218,7 +219,7 @@ export function modernArchivedBattles(name,game){
    kalos?.label||eye?.label||knownEncounter(game,id,named,knownRole);
   const kalosReview=kalosTrainerReview(game,id);
   const alolaReview=alolaTrainerReview(game,id);
-  const galarReview=galarTrainerReview(game,id);
+  const galarReview=galarTrainerReview(parent,id);
   const regional=kalosReview??alolaReview??galarReview;
   const useRegional=!existing||kalosReview||alolaReview||galarReview;
   const reviewed=hoenn??(trial?{...trial,publishedSource:trial.source,sources:[trial.source,identity[5]]}:
@@ -233,7 +234,8 @@ export function modernArchivedBattles(name,game){
     const pokemonId=review?.pokemonIds?.[index]??breedId??id;
     const publishedMoves=review?.moves?.[index];
     return {
-     name:review?.partyNames?.[index]??paldeanTaurosBreed[breedId]??battlePokemonName(name),level:review?.levels?.[index]??level,
+     name:review?.partyNames?.[index]??paldeanTaurosBreed[breedId]??battlePokemonName(name),
+     level:review?.variableLevels?null:review?.levels?.[index]??level,
      ability:review?.abilities?.[index]??ability,heldItem:review?.heldItems?review.heldItems[index]:heldItem,
      moves:(publishedMoves??moves).map(name=>({name})),
      ...(review?.partyDisputedMoves?.[index]?{disputedMoves:review.partyDisputedMoves[index]}:{}),
@@ -260,6 +262,7 @@ export function modernArchivedBattles(name,game){
   const publishedSource=reviewed?.publishedSource??(gymInspection?gymInspectionSource:null);
   const t={name:reviewed?.alias||identity||role?name:display,role,team,source:publishedSource??source,archive:!publishedSource,condition:[...conditions,verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(identity?.[7]?{starter:identity[7]}:{}),...(reviewed?{encounterLocation:area}:{}),...(verified?{extraSources:sources}: {}),...(reviewed?.alternateLocations?{alternateLocations:reviewed.alternateLocations}:{})};
   if(reviewed?.reward!=null)t.reward=reviewed.reward;
+  if(reviewed?.variableLevels)t.variableLevels=true;
   const lineup=reviewed?.showTeamInChoice?team.map(mon=>mon.name).join(' / '):null;
   const choiceLabel=verified?[label,identity?.[6]?identity[4]:null,lineup].filter(Boolean).join(' · '):kind+' ('+range+') — '+area;
   results.push({key:reviewed?.key??slug(area),v:{key:game,name:game},t,battle:'modern:'+parent+':'+id,battleLabel:label,choiceLabel,verified:!!verified,

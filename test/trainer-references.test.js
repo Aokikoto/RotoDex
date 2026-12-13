@@ -317,8 +317,48 @@ test('Galar story and expansion cards retain edition, battle order, starter and 
   const peony=trainerRecords('peony','the-crown-tundra-'+game);
   assert.equal(peony[0].choiceLabel,'First Battle — Slippery Slope');
   assert.match(peony[1].choiceLabel,/Daily Rematch.*legendary expeditions.*Max Lair/);
-  assert.match(peony[2].choiceLabel,/Galarian Star Tournament/);
-  assert.match(peony[2].t.condition,/opponent or partner/);
+  const tournament=peony.find(row=>row.choiceLabel.startsWith('Galarian Star Tournament'));
+  assert.match(tournament.t.condition,/opponent or partner/);
+ }
+});
+
+test('Galar Max Raid allies have verified venues, edition teams and accurate scaling',()=>{
+ const base=['sword','shield'];
+ for(const edition of base){
+  const [noah]=trainerRecords('max-raid-youngster-noah',edition);
+  assert.equal(noah.choiceLabel,'Max Raid Battle Ally — Galar Pokémon Dens');
+  assert.equal(noah.t.variableLevels,true);
+  assert.match(noah.t.condition,/70% of the host’s Pokémon’s level.*Lv. 70/);
+  assert.deepEqual(noah.t.team.map(mon=>[mon.name,mon.level,mon.ability,mon.heldItem]),[
+   ['Qwilfish',null,'Intimidate','Focus Sash'],
+  ]);
+  assert.deepEqual(noah.t.team[0].moves.map(move=>move.name),['Brine','Waterfall','Poison Jab','Pin Missile']);
+  assert.equal(noah.battle,'modern:'+edition+':165');
+  for(const slug of ['max-raid-master-dojo-student','peonia'])assert.equal(trainerRecords(slug,edition).length,0);
+  const dojo=trainerRecords('max-raid-master-dojo-student','the-isle-of-armor-'+edition);
+  assert.deepEqual(dojo.map(row=>row.t.team[0].name),['Poliwhirl','Krokorok']);
+  assert.ok(dojo.every(row=>row.t.variableLevels&&row.t.team[0].level==null));
+  const [peonia]=trainerRecords('peonia','the-crown-tundra-'+edition);
+  assert.equal(peonia.t.team[0].name,'Tyrantrum');
+  const [peony]=trainerRecords('peony','the-crown-tundra-'+edition).filter(row=>row.t.variableLevels);
+  assert.equal(peony.t.team[0].name,'Aggron');
+  const [dojoRival]=trainerRecords(edition==='sword'?'klara':'avery','the-isle-of-armor-'+edition).filter(row=>row.t.variableLevels);
+  assert.equal(dojoRival.t.team[0].name,'Galarian Slowbro');
+  const milo=trainerRecords('milo',edition).filter(row=>row.choiceLabel.startsWith('Max Raid Battle Ally'));
+  assert.deepEqual(milo.map(row=>row.t.team[0].name),[edition==='sword'?'Flapple':'Appletun']);
+  for(const [name,area,species] of [['nessa','Hulbury Stadium','Drednaw'],['kabu','Motostoke Stadium','Centiskorch']]){
+   const [ally]=trainerRecords(name,edition).filter(row=>row.choiceLabel.startsWith('Max Raid Battle Ally'));
+   assert.equal(ally.t.encounterLocation,area);
+   assert.equal(ally.t.team[0].name,species);
+  }
+  const raids=name=>trainerRecords(name,edition).filter(row=>row.choiceLabel.startsWith('Max Raid Battle Ally'));
+  assert.deepEqual(raids('piers').map(row=>row.t.encounterLocation),['Turffield Stadium','Hulbury Stadium','Motostoke Stadium']);
+  assert.deepEqual(raids('hop').map(row=>row.t.starter),Array(3).fill(['Grookey','Scorbunny','Sobble']).flat());
+  const [gym]=trainerRecords('piers',edition);
+  assert.equal(gym.t.role,'Gym Leader');
+  assert.equal(gym.t.reward,7360);
+  const cup=trainerRecords('piers',edition).filter(row=>row.choiceLabel.startsWith('Champion Cup Rematch'));
+  assert.deepEqual(cup.map(row=>[row.t.reward,row.t.team[0].level]),[[9920,60],[11840,72]]);
  }
 });
 
