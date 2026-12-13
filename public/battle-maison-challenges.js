@@ -64,16 +64,18 @@ const role='Battle Chatelaine';
 const wiki='https://bulbapedia.bulbagarden.net/wiki/';
 export const maisonTrainerCatalog=wiki+'List_of_Battle_Maison_Trainers';
 export const kalosMaisonAccess='After entering the Hall of Fame, take the train from Lumiose Station to Kiloude City.';
+export const hoennMaisonAccess='Finish the Delta Episode and receive the S.S. Ticket from Norman in Littleroot Town. Take the S.S. Tidal from Slateport City or Lilycove City to the Battle Resort.';
+export const hoennMaisonVenue='Battle Maison, Battle Resort';
+export const hoennMaisonSource=wiki+'Battle_Resort#Battle_Maison_Replica';
 const localizedMaison='https://wiki.52poke.com/wiki/对战屋';
 const portraits='https://archives.bulbagarden.net/media/upload/';
 const kalosEditions=['x','y'];
 const releases=[
  {editions:kalosEditions,venue:'Battle Maison',prefix:'kalos-maison',access:kalosMaisonAccess,ivs:[15,31],
   guide:'https://www.serebii.net/xy/battlemaison.shtml',venueSources:[],hasLegacyReferences:true},
- {editions:['omega-ruby','alpha-sapphire'],venue:'Battle Maison, Battle Resort',prefix:'hoenn-maison',
-  access:'Finish the Delta Episode and receive the S.S. Ticket from Norman in Littleroot Town. Take the S.S. Tidal from Slateport City or Lilycove City to the Battle Resort.',
+ {editions:['omega-ruby','alpha-sapphire'],venue:hoennMaisonVenue,prefix:'hoenn-maison',access:hoennMaisonAccess,ivs:[15,31],
   guide:'https://www.serebii.net/omegarubyalphasapphire/battlemaison.shtml',
-  venueSources:[wiki+'Battle_Resort#Battle_Maison_Replica','https://www.pokepedia.fr/Atoll_de_Combat#Maison_de_Combat']},
+  venueSources:[hoennMaisonSource,'https://www.pokepedia.fr/Atoll_de_Combat#Maison_de_Combat']},
 ];
 const evLabels=['HP','Atk','Def','Sp. Atk','Sp. Def','Spe'];
 const lookup=name=>'battle-chatelaine-'+name.toLowerCase();

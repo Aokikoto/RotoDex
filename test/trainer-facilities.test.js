@@ -98,8 +98,7 @@ test('the Battle Maison uses edition-specific trainer names for the same roster'
  const tancred=trainerRecords('tancred','omega-ruby').find(row=>row.t.roster);
  assert.ok(owen&&tancred);
  assert.match(tancred.battleLabel,/Normal Course/);
- assert.deepEqual(owen.t.team.map(({name,level,heldItem,moves,nature,effortValues})=>({name,level,heldItem,moves,nature,effortValues})),
-  tancred.t.team.map(({name,level,heldItem,moves,nature,effortValues})=>({name,level,heldItem,moves,nature,effortValues})));
+ assert.deepEqual(owen.t.team,tancred.t.team);
  assert.ok(!trainerRecords('tancred','x').some(row=>row.t.roster));
  assert.ok(trainerRecords('amarnath','alpha-sapphire').some(row=>row.t.roster&&row.battleLabel.endsWith('Super Course')));
 });
@@ -118,7 +117,6 @@ test('X/Y Maison rosters show the published streaks, IVs and ability choices',()
  const nita=trainerRecords('battle-chatelaine-nita','y');
  assert.match(nita[0].t.condition,/15 IVs in each stat/);
  assert.match(nita[1].t.condition,/31 IVs in each stat/);
- assert.doesNotMatch(trainerRecords('tancred','omega-ruby')[0].t.condition,/IVs in each stat/);
  const message=trainerPickerResult('owen','bundle-xy',origin,{});
  const card=withGuideControls(message,'trainer','owen','bundle-xy',owner,origin);
  const menus=card.components[0].components.filter(component=>component.type===1).map(row=>row.components[0]);
@@ -127,6 +125,29 @@ test('X/Y Maison rosters show the published streaks, IVs and ability choices',()
  assert.deepEqual(sets.options.slice(0,2).map(option=>option.label),['Normal Course · Rattata – Geodude','Normal Course · Oddish – Solosis']);
  const next=readGuideControl({custom_id:sets.custom_id,values:['2']},owner,card,origin);
  assert.match(trainerPickerResult('owen','bundle-xy',origin,next.filters).embeds[1].title,/Oddish/);
+});
+
+test('Hoenn Maison rosters identify the Resort and preserve same-name route fights',()=>{
+ const tancred=trainerRecords('tancred','bundle-oras').find(row=>row.t.roster);
+ assert.deepEqual(tancred.editions,['omega-ruby','alpha-sapphire']);
+ assert.equal(tancred.t.encounterLocation,'Battle Maison, Battle Resort');
+ assert.match(tancred.t.condition,/Battle numbers 1–5.*3 IVs in each stat.*Delta Episode.*S\.S\. Tidal/);
+ assert.deepEqual(tancred.t.team[0].possibleAbilities,['Run Away','Guts','Hustle']);
+ for(const [name,count] of [['carol',1],['gwen',1],['ivan',1],['lola',5],['rose',5]]){
+  const route=trainerRecords(name,'bundle-oras');
+  const resort=trainerRecords('battle-maison-'+name,'bundle-oras');
+  assert.equal(route.length,count);
+  assert.ok(route.every(row=>!row.t.roster&&row.t.encounterLocation.startsWith('Hoenn Route ')));
+  assert.ok(resort.length&&resort.every(row=>row.t.roster&&row.t.encounterLocation==='Battle Maison, Battle Resort'));
+ }
+ const isolated=trainerRecords('battle-maison-victoria','bundle-oras');
+ assert.ok(isolated.length&&isolated.every(row=>row.verified&&row.t.roster));
+ assert.ok(trainerRecords('victoria','bundle-oras').every(row=>!row.verified&&!row.t.roster));
+ for(const game of ['omega-ruby','alpha-sapphire']){
+  const nita=trainerRecords('battle-chatelaine-nita',game);
+  assert.match(nita[0].t.condition,/15 IVs in each stat/);
+  assert.match(nita[1].t.condition,/31 IVs in each stat/);
+ }
 });
 
 test('international Crystal keeps shared level pools and revision-specific opponents',()=>{

@@ -3,8 +3,8 @@ import {titledTrainer} from './trainer-roles.js';
 import {internationalTowerDetails,trainerTowerCardOpponents} from './sevii-trainer-tower.js';
 import {hoennFrontierOpponents} from '../public/hoenn-frontier-brains.js';
 import {frontierBrainOpponents} from '../public/frontier-brain-challenges.js';
-import {battleMaisonOpponents,kalosMaisonAccess,maisonTrainerCatalog,unlockMaisonSuperCourse} from '../public/battle-maison-challenges.js';
-import {kalosMaisonRosterStats,maisonAbilityChoices} from '../public/battle-maison-rosters.js';
+import {battleMaisonOpponents,hoennMaisonAccess,hoennMaisonSource,hoennMaisonVenue,kalosMaisonAccess,maisonTrainerCatalog,unlockMaisonSuperCourse} from '../public/battle-maison-challenges.js';
+import {maisonRosterStats,maisonAbilityChoices} from '../public/battle-maison-rosters.js';
 import {pageSpanLabel} from './discord-page-menu.js';
 
 const slug=value=>String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
@@ -13,23 +13,25 @@ const evLabels=['HP','Atk','Def','Sp. Atk','Sp. Def','Spe'];
 const facilityIndex=new Map();
 const reviewedFacilityOpponents=[...frontierBrainOpponents,...battleMaisonOpponents];
 const reviewedOpponents=Map.groupBy(reviewedFacilityOpponents,([id])=>id);
-function reviewKalosMaisonRoster(row){
+function reviewMaisonRoster(row){
  const [id,games,name,role,venue,course,level,roster,source,condition]=row;
- const stats=kalosMaisonRosterStats.get(id);
+ const stats=maisonRosterStats.get(id);
  if(!stats)return row;
- const [ivs,appearance]=stats;
+ const [ivs,appearance,lookup]=stats;
  const normal=course==='Normal Course';
+ const hoenn=games.includes('omega-ruby');
  const catalog=maisonTrainerCatalog+(normal?'#Normal_Course_Trainers':'#Super_Course_Trainers');
  const localized='https://wiki.52poke.com/wiki/对战屋宝可梦列表（'+(normal?'普通':'超级')+'模式）';
  const note=[condition,ivs+' IVs in each stat',appearance,
-  'Each battle draws a team from this roster.',kalosMaisonAccess,normal?null:unlockMaisonSuperCourse].filter(Boolean).join(' · ');
- return [id,games,name,role.replace(/\*$/,''),venue,course,level,roster,source,note,false,null,{
-  maisonRoster:true,extraSources:[catalog,localized,'https://www.smogon.com/ingame/bc/maison_part1'],
+  'Each battle draws a team from this roster.',hoenn?hoennMaisonAccess:kalosMaisonAccess,normal?null:unlockMaisonSuperCourse].filter(Boolean).join(' · ');
+ return [id,games,name,role.replace(/\*$/,''),hoenn?hoennMaisonVenue:venue,course,level,roster,source,note,false,null,{
+  maisonRoster:true,locationKey:'battle-maison',lookup,
+  extraSources:[catalog,localized,'https://www.smogon.com/ingame/bc/maison_part1',...(hoenn?[hoennMaisonSource]:[])],
  }];
 }
 const importedOpponents=facilityOpponents.flatMap(row=>{
  const reviewed=reviewedOpponents.get(row[0]);
- if(!reviewed)return [reviewKalosMaisonRoster(row)];
+ if(!reviewed)return [reviewMaisonRoster(row)];
  const otherEditions=row[1].filter(game=>!reviewed.some(([,editions])=>editions.includes(game)));
  return otherEditions.length?[[row[0],otherEditions,...row.slice(2)]]:[];
 });
