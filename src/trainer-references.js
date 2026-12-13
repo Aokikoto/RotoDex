@@ -25,6 +25,7 @@ import {retiredGalarReference} from '../public/galar-trainer-review.js';
 import {retiredHisuiBanditReference} from '../public/hisui-bandit-battles.js';
 import {paldeaBattleAliases,paldeaTrainerReview,paldeanTaurosBreed,retiredPaldeaReference} from '../public/paldea-trainer-review.js';
 import {retiredTerariumReference,terariumReferenceTrial,terariumStudent} from '../public/terarium-trainer-profiles.js';
+import {lumioseSideMission,lumioseSideMissionSource,retiredLumioseSideMission} from '../public/lumiose-side-mission-review.js';
 import {kantoMasterTrainerBattles} from '../public/kanto-master-trainer-battles.js';
 
 const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
@@ -94,7 +95,7 @@ function trainerReferenceIndex(){
  if(referenceIndex)return referenceIndex;
  const choicesByEdition=new Map();
  const rowsByEdition=new Map();
- const hoennComparisons=new Map();
+ const comparisonRows=new Map();
  const editionByTrainer=new Map();
  for(const record of unovaTrainerInventory.filter(record=>record.exclusive)){
   const matching=editionKey(record.trainer,record.locationKey,record.format?record.kind:'Battle',record.party);
@@ -112,6 +113,11 @@ function trainerReferenceIndex(){
   const correctedHoennEdition=hoennReferenceEdition(entry[0]);
   for(const edition of correctedHoennEdition?[correctedHoennEdition]:editions){
    if(duplicateLumioseMissions.has(entry[0]))continue;
+   if(retiredLumioseSideMission(edition,entry[0])){
+    if(!comparisonRows.has(edition))comparisonRows.set(edition,[]);
+    comparisonRows.get(edition).push(entry);
+    continue;
+   }
    if((edition==='legends-za'||edition==='mega-dimension')&&/^Taunie\s*\/\s*Urbain(?: of Team MZ)?$/.test(rawName))continue;
    const reviewed=reviewedTrainerParties.get(entry[0])?.games.includes(edition);
    if(retiredSeviiReference(edition,entry[0],trainerSources[entry[10]]))continue;
@@ -134,8 +140,8 @@ function trainerReferenceIndex(){
    const hoennPlace=hoennTrainerReview(edition,'reference:'+entry[0]);
    const [, ,name,role]=row;
    if(isHoennGruntAlias(edition,key(titledTrainer(name,role)))||supersededHoennReference(edition,entry[0])){
-    if(!hoennComparisons.has(edition))hoennComparisons.set(edition,[]);
-    hoennComparisons.get(edition).push(row);
+    if(!comparisonRows.has(edition))comparisonRows.set(edition,[]);
+    comparisonRows.get(edition).push(row);
     continue;
    }
    if(!rowsByEdition.has(edition))rowsByEdition.set(edition,[]);
@@ -177,7 +183,7 @@ function trainerReferenceIndex(){
    }
   }
  }
- referenceIndex={choicesByEdition,rowsByEdition,hoennComparisons};
+ referenceIndex={choicesByEdition,rowsByEdition,comparisonRows};
  return referenceIndex;
 }
 
@@ -233,8 +239,9 @@ function trainerRecord(row,game){
  const ingo=hisuiIngoStages[id];
  const solitude=game==='legends-arceus'&&rawKind==='Path of Solitude';
  const mission=lumioseMissionBattles[id];
+ const sideMission=lumioseSideMission(game,id);
  const kantoKind=kanto?.kind;
- const area=battleMaster?'Indigo Plateau, outside the Pokémon League':mission?.[0]??stage?.area??kanto?.area??sinnoh?.area??hoenn?.area??paldea?.area??rawArea;
+ const area=battleMaster?'Indigo Plateau, outside the Pokémon League':mission?.[0]??sideMission?.area??stage?.area??kanto?.area??sinnoh?.area??hoenn?.area??paldea?.area??rawArea;
  const kind=battleMaster?'Battle Master Battle':league?.[0]??ingo?.[1]??stage?.kind??kantoKind??sinnoh?.kind??hoenn?.kind??paldea?.kind??rawKind;
  const note=battleMaster?'Defeat at least six Master Trainers after becoming Champion and bring six Pokémon. Bag items are disabled. Red Mega Evolves Venusaur. Winning earns the Battle Master title. Red returns after you defeat the Elite Four again.':
   league?.[1]??ingo?.[2]??stage?.note??[...new Set([condition,kanto?.condition,sinnoh?.condition,hoenn?.condition,paldea?.condition].filter(Boolean))].join(' • ');
@@ -242,16 +249,18 @@ function trainerRecord(row,game){
  const availability=nighttime?'Available in the nighttime battle zones.':'';
  const battleLabel=(towerTeam?'Rank 9 Singles':league?kind:trainerBattleKind(kind,note))+' — '+area;
  const gruntRoster=nighttime&&name==='Rust Syndicate Grunt'&&note.startsWith('Streak ');
- const choiceLabel=towerTeam?battleLabel+' · Team '+towerTeam:league||ingo||kantoKind||paldea?.kind||battleMaster?battleLabel:
+ const choiceLabel=sideMission?battleLabel+(sideMission.label?' · '+sideMission.label:''):
+  towerTeam?battleLabel+' · Team '+towerTeam:league||ingo||kantoKind||paldea?.kind||battleMaster?battleLabel:
   gruntRoster?note+' — '+team.map(mon=>mon.name).join(' / '):
   mission?.[2]?battleLabel+' · '+mission[2]:note?battleLabel+' · '+note:battleLabel;
  const hoennName=hoenn?.alias&&name.replace(/s$/,'')!==hoenn.alias?hoenn.alias:null;
- const battleAliases=mission?['reference:'+mission[1]]:paldeaBattleAliases(game,id);
- return {key:battleMaster?'indigo-plateau':stage?.key??kanto?.key??sinnoh?.key??hoenn?.key??paldea?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
-  t:{name:hoennName??name,role:stage?.role??(hoennName?null:role),team,condition:[note,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward:kanto?.reward??hoenn?.reward??paldea?.reward??reward,source:sourceUrl,encounterLocation:area,
+ const battleAliases=sideMission?[sideMission.battleAlias]:mission?['reference:'+mission[1]]:paldeaBattleAliases(game,id);
+ return {key:battleMaster?'indigo-plateau':sideMission?.key??stage?.key??kanto?.key??sinnoh?.key??hoenn?.key??paldea?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
+  t:{name:hoennName??name,role:stage?.role??(hoennName?null:role),team,condition:[note,sideMission?.condition,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward:kanto?.reward??hoenn?.reward??paldea?.reward??reward,source:sourceUrl,encounterLocation:area,
    ...(battleMaster?{extraSources:[trainerSources[source],'https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:
     ingo?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Ingo#Pokémon_Legends:_Arceus_2']}:
     solitude?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Path_of_Solitude']}:
+    sideMission?{extraSources:[lumioseSideMissionSource],alternateLocations:sideMission.alternateLocations}:
     kanto?{extraSources:kanto.sources}:sinnoh?{extraSources:sinnoh.sources}:hoenn?{extraSources:hoenn.sources}:
     paldea?{extraSources:[paldea.source],alternateLocations:paldea.alternateLocations}:{})},
   battle:'reference:'+id,battleLabel,choiceLabel,verified:true,...(correction?{reviewedParty:true}:{}),
@@ -264,7 +273,7 @@ export const referenceTrainerBattles=(name,game)=>
  (trainerReferenceIndex().choicesByEdition.get(game)?.get(lookupKey(name))??[]).map(row=>trainerRecord(row,game))
   .sort((a,b)=>(a.battleOrder??0)-(b.battleOrder??0));
 export const referenceTrainerCount=game=>trainerReferenceIndex().rowsByEdition.get(game)?.length??0;
-export const hoennComparisonBattles=game=>(trainerReferenceIndex().hoennComparisons.get(game)??[]).map(row=>trainerRecord(row,game));
+export const trainerComparisonBattles=game=>(trainerReferenceIndex().comparisonRows.get(game)??[]).map(row=>trainerRecord(row,game));
 
 const teamKey=team=>team.map(mon=>key(mon.name)).sort().join('|');
 function compatibleLevels(existing,reference){

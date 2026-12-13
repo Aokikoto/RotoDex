@@ -1,0 +1,58 @@
+// These mission and area records describe the same party, levels and moves.
+// Area headings are preserved for comparison with the Pokéarth inventory.
+const matches=[
+ ['c3d24bf3d31b4312','36fe25e84333924a','Rouge Sector 1','rouge-district','Rouge District',
+  'Complete Main Mission 5, then speak to Sommi by the Holovator.'],
+ ['3ee8003854933170','6934b7ec07f8fec8','Rouge Sector 1','rouge-district','Rouge District',
+  'Complete Main Mission 6, then speak to Hea about her Audino.'],
+ ['794f49be00f7db03','7706789d1ccb5047','Vert Sector 3','vert-district','Vert District',
+  'Defeat Lida during Main Mission 8. Venin and Lyse each have a separate battle.'],
+ ['8a68ad37310920b5','e65b37253418d5d6','Vert Sector 3','vert-district','Vert District',
+  'Defeat Lida during Main Mission 8. Venin and Lyse each have a separate battle.'],
+ ['33d9e08f17c9047b','5c04d091e8f03231','Autumnal Avenue','autumnal-avenue',null,
+  'Defeat Urbain or Taunie during Main Mission 10, then speak to Armie.'],
+ ['f67b8bfc4ce5de28','6bafae2bb7877b0b','Bleu Sector 7','bleu-district','Bleu District',
+  'Attend the strategy meeting during Main Mission 10.'],
+ ['04ec64954cd4757d','4f103790893e0672','Wild Zone 6','wild-zone-6',null,
+  'Attend the strategy meeting during Main Mission 15, then speak to Faye.'],
+ ['feaf8f3745e7ccf2','432d52b3f032718b','Hibernal Avenue','hibernal-avenue',null,
+  'Defeat Josée during Main Mission 19.'],
+ ['67d280ff241613f5','aa5cc94be5f94280','Magenta Street','magenta-district','Magenta District',
+  'Defeat Josée during Main Mission 19, then meet the Goomy on Magenta Street at night.'],
+ ['e0dfcf501d0fe56b','4fd0abf18149cfc1','Quasartico Inc.','quasartico-inc',null,
+  'Defeat Gwynn during Main Mission 19.'],
+ ['9eae9269bfd5bf76','f937425bfbf2ce7a','The Sewers, Main Access','the-sewers-main-access','The Sewers - Main Access',
+  'Complete Main Mission 19. Start in Bleu Sector 3 and meet Hérup in the sewers.'],
+ ['d37d5eaef9be0d7a','ed76eee85b18e8ed','Bleu Sector 3','bleu-district','Bleu District',
+  'Return to Hotel Z after visiting the Rust Syndicate in Main Mission 20, then challenge the grunt at the Holovator.'],
+ ['b57b20279dc5dc35','10c6c8cb3946e627','Vert Sector 6','vert-district','Vert District',
+  'Defeat the three Rogue Mega Evolved Pokémon in Main Mission 20 and return to Hotel Z.'],
+ ['52774eead365e3a9','4eade037b819dec7','Estival Avenue','estival-avenue',null,
+  'Complete Main Mission 20. Bring only one Pokémon to challenge the grunts.', 'Arbok'],
+ ['2a59c14a8faa5d7b','e3401397b4acfe76','Estival Avenue','estival-avenue',null,
+  'Complete Main Mission 20. Bring only one Pokémon to challenge the grunts.', 'Glalie'],
+ ['7b4dd731e87bfcef','590bebcbbed1524c','South Boulevard','south-boulevard',null,
+  'Attend the strategy meeting during Main Mission 26, then speak to Andi and face Doléan.'],
+ ['46dff6767a7195b3','c52cd3ecc4e7f954','Rouge Street','rouge-district','North Boulevard',
+  'Attend the strategy meeting during Main Mission 26. Bring only one Pokémon, a Pupitar, to battle Acier.'],
+ ['9b3197481759885d','d6f35db09ab29e55','Quasartico Inc.','quasartico-inc',null,
+  'Attend the strategy meeting during Main Mission 26, then speak to Flynn.'],
+ ['35e3e112a95506e9','06d6f515a201e5a9','Rouge Sector 1','rouge-district','Rouge District',
+  'Complete Main Mission 31, “A Summons from Vinnie”.'],
+ ['216ef3cc72f683a7','fc9b7fd52478ecc4','Bleu Sector 6','bleu-district','Bleu District',
+  'Speak to Mable during Main Mission 35, “Reaching Rank A”.'],
+ ['24b9d0a896800453','7bd1968e0f3aa733','Wild Zone 12','wild-zone-12',null,
+  'Return to Hotel Z after exploring Lysandre Labs in Main Mission 35.'],
+ ['bf8dc91ef6732754','c29e4fe9370838f8','Rouge Sector 1','rouge-district','Rouge District',
+  'Complete Main Mission 37, “Operation Protect Lumiose”. Bring only one Pokémon, a Pikachu, to challenge Pikami.'],
+ ['e5209042cf62bd20','d324cce2b4e0568b','Rouge Sector 8','rouge-district','North Boulevard',
+  'Complete Main Mission 37, “Operation Protect Lumiose”.'],
+ ['65cff7d49193f678','ca1e08735a94cd5e','Vert Sector 4','vert-district','Vert District',
+  'Complete Main Mission 37, “Operation Protect Lumiose”.'],
+];
+const byMission=new Map(matches.map(([id,alias,area,key,comparisonArea,condition,label])=>
+ [id,{area,key,condition,label,battleAlias:'reference:'+alias,alternateLocations:comparisonArea?[comparisonArea]:[]}]));
+const superseded=new Set(matches.map(([,alias])=>alias));
+export const lumioseSideMission=(game,id)=>game==='legends-za'?byMission.get(id):undefined;
+export const retiredLumioseSideMission=(game,id)=>game==='legends-za'&&superseded.has(id);
+export const lumioseSideMissionSource='https://bulbapedia.bulbagarden.net/wiki/Mission_(Legends:_Z-A)#Side_missions';

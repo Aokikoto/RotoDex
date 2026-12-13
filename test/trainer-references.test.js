@@ -717,6 +717,27 @@ test('Blueberry teams display the types of their recorded Pokémon forms',()=>{
  assert.match(ryme.t.condition,/Double Battle/);
 });
 
+test('Lumiose side mission cards replace area copies and keep separate opponents',()=>{
+ const game='legends-za';
+ const [herup]=trainerRecords('herup',game);
+ assert.deepEqual(trainerRecords('herup',game),[herup]);
+ assert.equal(herup.key,'the-sewers-main-access');
+ assert.equal(herup.choiceLabel,'Side Mission 57 — The Sewers, Main Access');
+ assert.match(herup.t.condition,/Main Mission 19.*Bleu Sector 3/);
+ assert.equal(herup.t.reward,2208);
+ assert.deepEqual(herup.t.team[0].moves.map(move=>move.name),['earthquake','lava-plume','earth-power','flamethrower']);
+ assert.deepEqual(selectedTrainerRecords('herup',game,'reference:f937425bfbf2ce7a'),[herup]);
+
+ const [acier]=trainerRecords('acier',game);
+ assert.match(acier.t.condition,/only one Pokémon, a Pupitar/);
+ const strongest=trainerRecords('rust-syndicate-grunt',game).filter(row=>row.choiceLabel.startsWith('Side Mission 70'));
+ assert.equal(strongest.length,2);
+ assert.deepEqual(strongest.map(row=>row.choiceLabel).sort(),[
+  'Side Mission 70 — Estival Avenue · Arbok','Side Mission 70 — Estival Avenue · Glalie',
+ ]);
+ assert.ok(strongest.every(row=>row.t.condition.includes('Bring only one Pokémon')));
+});
+
 test('Lumiose uses published Hotel Z battles and correct Tarragon reward stages',()=>{
  const game='legends-za';
  const lebanne=trainerRecords('lebanne',game);
