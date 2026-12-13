@@ -1,3 +1,4 @@
+import {johtoPwtLeaders} from './johto-pwt-rosters.js';
 import {kantoPwtLeaders} from './kanto-pwt-rosters.js';
 import {sinnohPwtLeaders} from './sinnoh-pwt-rosters.js';
 
@@ -19,7 +20,7 @@ function party(team){
  });
 }
 
-const rosterGroups=[['Kanto',kantoPwtLeaders],['Sinnoh',sinnohPwtLeaders]];
+const rosterGroups=[['Kanto',kantoPwtLeaders],['Johto',johtoPwtLeaders],['Sinnoh',sinnohPwtLeaders]];
 function leaderOpponents(region,[key,name,type,archiveId,portrait,[regional,world]]){
  const regionalCup=region.toLowerCase();
  const regionalPage=region+'_Leaders_Tournament';
@@ -41,7 +42,8 @@ function leaderOpponents(region,[key,name,type,archiveId,portrait,[regional,worl
  ];
  return cups.map(([cup,title,unlock,team,source,extraSources])=>{
   const rental=cup==='rental';
-  const format=rental?'The opponent draws from the [shared Lv. 50 rental pool](<'+rentalPool+'>). They use 3 Pokémon in Singles, 4 in Doubles or Rotation, and 6 in Triples.':bringOwn;
+  const format=rental?'The opponent draws from the [shared Lv. 50 rental pool](<'+rentalPool+'>). They use 3 Pokémon in Singles, 4 in Doubles or Rotation, and 6 in Triples.':
+   'Leads with '+team[0].name+'. '+bringOwn;
   const battleAliases=cup==='world'?[archivedBattle]:[];
   // The two guide entries previously combined World Leaders and Type Expert.
   if(key==='giovanni'&&cup===regionalCup)battleAliases.push('driftveil-city:1:pok-mon-world-tournament');

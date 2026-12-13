@@ -649,6 +649,47 @@ test('Kanto’s PWT visitors keep their published parties and one lookup per tra
  assert.deepEqual(locationRows.map(t=>t.team),trainerRecords('giovanni','black-2').slice(0,3).map(({t})=>t.team));
 });
 
+test('Johto’s PWT visitors preserve their published leads, rosters, and location',async()=>{
+ const leaders=[
+  ['falkner','flying','Pidgeot'],['bugsy','bug','Scizor'],['whitney','normal','Miltank'],['morty','ghost','Gengar'],
+  ['chuck','fighting','Poliwrath'],['jasmine','steel','Steelix'],['pryce','ice','Mamoswine'],['clair','dragon','Kingdra'],
+ ];
+ for(const [index,[key,type,lead]] of leaders.entries()){
+  const rows=trainerRecords(key,'bundle-b2w2');
+  assert.deepEqual(rows.map(row=>row.battle),['johto','world','type','rental'].map(cup=>'facility:pwt-'+key+'-'+cup));
+  for(const row of rows){
+   assert.deepEqual(row.editions,['black-2','white-2']);
+   assert.equal(row.key,'driftveil-city');
+   assert.equal(row.verified,true);
+  }
+  assert.ok(rows.slice(0,3).every(({t})=>t.team.length===6&&t.team[0].name===lead&&
+   t.condition.includes('Leads with '+lead+'.')&&t.team.every(mon=>mon.level===50&&mon.moves.length===4&&mon.heldItem)));
+  assert.ok(rows[2].t.team.every(mon=>battlePokemonTypes(mon,'black-2').includes(type)));
+  assert.deepEqual(rows[3].t.team,[]);
+  assert.equal(rows[3].t.rentalParty,true);
+  assert.doesNotMatch(rows[3].t.condition,/Leads with/);
+  assert.deepEqual(unovaTrainerModes(rows,key).modes,[]);
+  assert.equal(selectedTrainerRecords(key,'bundle-b2w2','archive:black2_white2_pwt:'+(28+index))[0].battle,rows[1].battle);
+ }
+ const chuck=trainerRecords('chuck','white-2');
+ assert.deepEqual(chuck[0].t.team.map(mon=>mon.name),['Poliwrath','Machamp','Hitmontop','Hitmonchan','Hitmonlee','Primeape']);
+ assert.equal(chuck[1].t.team.at(-1).name,'Conkeldurr');
+
+ let card=await chooseTrainerOption(await browseTrainer('clair'),'Choose a game','bundle-b2w2');
+ const menu=trainerMenu(card,'Choose a battle');
+ assert.deepEqual(menu.options.map(option=>option.label.split(' — ')[0]),
+  ['Johto Leaders Tournament','World Leaders Tournament','Type Expert Tournament (Dragon)','Rental Master Tournament']);
+ assert.match(headline(card),/Pokémon Trainer Clair.*Win the Unova Leaders Tournament.*Leads with Kingdra/is);
+ assert.match(JSON.stringify(card.components),/Kingdra • Lv\. 50.*Hydro Pump.*Dragonite • Lv\. 50/);
+ card=await chooseTrainerOption(card,'Choose a battle',menu.options[1].value);
+ assert.match(JSON.stringify(card.components),/Kingdra • Lv\. 50.*Waterfall.*Dragonite • Lv\. 50/);
+ assert.deepEqual(trainerMenus(card).map(menu=>menu.placeholder),['Choose a game','Choose a battle']);
+ const zone=guideFor('driftveil-city').versions.find(version=>version.key==='black-2');
+ const clair=zone.areas.flatMap(area=>area.trainers).filter(t=>t.name==='Clair');
+ assert.equal(clair.length,3);
+ assert.ok(clair.every(row=>row.team[0].name==='Kingdra'));
+});
+
 test('all published rival parties resolve with their complete moves in each documented edition',()=>{
  const versions=new Map();
  for(const source of sourcedRivalBattles)for(const game of source.games){
