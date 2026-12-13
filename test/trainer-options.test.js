@@ -524,6 +524,45 @@ test('Barry and Cheren menus show story order and one option per battle',async()
  assert.match(JSON.stringify(tepig.components),/Oshawott.*\*\*Moves\*\*\\n• /);
 });
 
+test('Memory Link battles use the linked starter and documented teams in all three modes',async()=>{
+ const starters=['Snivy','Tepig','Oshawott'];
+ const profiles=[
+  {name:'cheren',route:5,monkeys:['Simipour','Simisage','Simisear'],aces:['Emboar','Samurott','Serperior'],
+   moves:['Surf','Energy Ball','Flamethrower'],levels:[65,63,67],prizes:[8040,7800,8280]},
+  {name:'bianca',route:1,monkeys:['Simisear','Simipour','Simisage'],aces:['Samurott','Serperior','Emboar'],
+   moves:['Flamethrower','Surf','Energy Ball'],levels:[63,58,68],prizes:[7800,7200,8400]},
+ ];
+ for(const game of ['black-2','white-2'])for(const profile of profiles){
+  const {name,route,monkeys,aces,moves,levels,prizes}=profile;
+  const records=trainerRecords(name,game);
+  const link=row=>row.key==='unova-route-'+route;
+  assert.equal(records.filter(link).length,3);
+  const variants=unovaTrainerModes(records,name).records.filter(link);
+  for(const [index,mode] of ['regular','easy','challenge'].entries()){
+   const rows=variants.filter(row=>row.mode===mode);
+   assert.deepEqual(rows.map(row=>row.t.starter),starters);
+   for(const [branch,{t}] of rows.entries()){
+    assert.equal(t.role,'Pokémon Trainer');
+    assert.ok(t.condition.includes('Starter in the linked Black or White save · '+starters[branch]));
+    assert.match(t.condition,/One-time battle.*N and Ghetsis.*Full Restore/);
+    assert.equal(t.reward,prizes[index]);
+    assert.deepEqual(t.team.map(mon=>mon.level),[...Array(5).fill(levels[index]),levels[index]+2]);
+    assert.deepEqual([t.team[1].name,t.team.at(-1).name],[monkeys[branch],aces[branch]]);
+    assert.ok(t.team[1].moves.some(move=>move.name===moves[branch]));
+   }
+  }
+ }
+ let card=await chooseTrainerOption(await browseTrainer('cheren'),'Choose a game','bundle-b2w2');
+ const link=trainerMenu(card,'Choose a battle').options.filter(option=>option.label==='Memory Link Battle — Route 5');
+ assert.equal(link.length,1);
+ card=await chooseTrainerOption(card,'Choose a battle',link[0].value);
+ card=await chooseTrainerOption(card,'Choose your starter','oshawott');
+ card=await chooseTrainerOption(card,'Choose a mode','easy');
+ assert.match(headline(card),/Pokémon Trainer Cheren.*Easy Mode.*linked Black or White save · Oshawott/is);
+ assert.match(JSON.stringify(card.components),/Simisear • Lv\. 63/);
+ assert.match(JSON.stringify(card.components),/Serperior • Lv\. 65/);
+});
+
 test('all published rival parties resolve with their complete moves in each documented edition',()=>{
  const versions=new Map();
  for(const source of sourcedRivalBattles)for(const game of source.games){
