@@ -79,7 +79,7 @@ function archiveNamesFor(game){
    if(unova?.alias)keys.push(slug(unova.alias.normalize('NFKD').replace(/\p{M}/gu,'')));
    const hoennLookup=hoenn?.lookup??hoennNamedTrainerKey(game,hoenn?.area,hoenn?.alias??row[1]);
    const sinnohLookup=sinnohTrainerIdentity(game,'archive:'+row[7]);
-   const publishedIdentity=kantoTrainerVenue(game,'archive:'+file+':'+row[7])?.lookup??sinnohLookup??hoennLookup??
+   const publishedIdentity=kantoTrainerVenue(game,'archive:'+file+':'+row[7])?.lookup??sinnohLookup??hoennLookup??unova?.lookup??
     johtoGymTrainerKey(game,row[1],row[4]);
    for(const key of publishedIdentity?[publishedIdentity]:new Set(keys.map(trainerClassKey))){
     const list=names.get(key)||[];list.push({file,row,kanto,frlgBlue,hoennLookup,sinnohLookup});names.set(key,list);
@@ -139,9 +139,10 @@ export function archiveNames(game){
   const rawKey=trainerClassKey(record.row[0]);
   const battle='archive:'+record.row[7];
   const hoenn=hoennTrainerReview(game,battle);
+  const unova=unovaTrainerReview(game,record.file+':'+record.row[7]);
   return supportsVersion(record,game)&&(!record.frlgBlue||name==='blue')&&
    (!record.kanto?.[3]||name===record.row[0]||name===slug(record.kanto[3]))&&
-   (!unovaTrainerReview(game,record.file+':'+record.row[7])?.alias||name===rawKey)&&
+   (!unova?.alias||name===(unova.lookup??rawKey))&&
    (!(hoenn||sinnohTrainerReview(game,battle))||name===(record.sinnohLookup??record.hoennLookup??rawKey));
  }));
 }
@@ -278,7 +279,7 @@ export function archivedBattles(name,game){
    pwt?'Pool, not a fixed party; trainer attribution provisional':null,
    !pwt&&!encounter.verified&&['red_blue','gold_silver','firered_leafgreen','diamond_pearl','heartgold_soulsilver','black_white','black2_white2','black2_white2_challenge'].includes(file)?'Combined-version data; individual version availability not confirmed':null,
    !pwt&&!location&&!encounter.verified?'Exact encounter location / availability not confirmed':null].filter(Boolean).join(' • ');
-  const mapMember=([name,level,ability,heldItem,moves,id],index)=>({name,level,ability:encounter.abilities?.[index]??ability,heldItem,
+  const mapMember=([name,level,ability,heldItem,moves,id],index)=>({name:encounter.partyNames?.[index]??name,level,ability:encounter.abilities?.[index]??ability,heldItem,
    moves:(encounter.moves?.[index]??moves).map(name=>({name})),...(id?{id}:{})});
   const team=encounter.team??(encounter.partyOrder?.map(index=>party[index])??party).slice(0,6).map(mapMember);
   if(encounter.partner){

@@ -108,7 +108,8 @@ export function trainerPickerResult(name,game,origin,filters){
  if(selected==='bundle-b2w2'){
   const variants=unovaTrainerModes(records,recordKey);
   modes=variants.modes;
-  mode=modes.find(option=>option.value===filters.trainerMode)?.value??modes[0]?.value;
+  const storedMode=filters.trainerEncounterKey&&variants.records.find(row=>row.battleAliases?.includes(filters.trainerEncounterKey))?.mode;
+  mode=modes.find(option=>option.value===filters.trainerMode)?.value??modes.find(option=>option.value===storedMode)?.value??modes[0]?.value;
   if(mode)records=variants.records.filter(row=>row.mode===mode||row.mode==='all').map(row=>trainerModeCard(row,mode))
    .sort((a,b)=>Number(Boolean(a.season))-Number(Boolean(b.season)));
  }

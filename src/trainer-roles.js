@@ -159,6 +159,8 @@ const legacyTrainerKeysByBundle=new Map([
  ])],
  ['bundle-rs',new Map([['emma','beauty-emma']])],
  ['bundle-emerald',new Map([['emma','expert-emma']])],
+ ['bundle-bw',new Map([['serena','school-kid-serena']])],
+ ['bundle-b2w2',new Map([['serena','lass-serena']])],
  ['bundle-sm',new Map([['emily','teacher-emily']])],
  ['bundle-usum',new Map([['emily','teacher-emily']])],
  ['bundle-swsh',new Map(galarTrainerLookups.map(key=>[key.split('-').at(-1),key]))],

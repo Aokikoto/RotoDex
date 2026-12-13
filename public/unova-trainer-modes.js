@@ -488,3 +488,19 @@ export const unovaModeLevels=(game,id)=>byBattle.get(game+'|'+id);
 
 export const unovaModeBosses=new Map(bossParties.map(([key,games,rows])=>
  [key,{games:games.split(' '),rows}]));
+export const unovaGymBossSlots=new Map([
+ ['cheren',[156,764]],['roxie',[157,765]],['burgh',[154,766]],['elesa',[153,767]],
+ ['clay',[158,768]],['skyla',[155,769]],['drayden',[159,770]],['marlon',[160,771]],
+]);
+const publishedCherenKeys={
+ regular:'aspertia-city:2:aspertia-gym',easy:'aspertia-city:1:aspertia-gym',challenge:'aspertia-city:3:aspertia-gym',
+};
+export function unovaGymBattleAliases(name,mode){
+ const slots=unovaGymBossSlots.get(name);
+ if(!slots)return [];
+ const [regular,challenge]=slots;
+ const aliases=mode==='regular'?['archive:black2_white2:'+regular]:
+  mode==='challenge'?['archive:black2_white2_challenge:'+challenge,'archive:black2_white2:'+challenge]:[];
+ if(name==='cheren'&&publishedCherenKeys[mode])aliases.push(publishedCherenKeys[mode]);
+ return aliases;
+}

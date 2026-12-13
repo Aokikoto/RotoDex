@@ -1,4 +1,5 @@
-import {unovaModeBosses,unovaModeLevels} from '../public/unova-trainer-modes.js';
+import {unovaGymBattleAliases,unovaModeBosses,unovaModeLevels} from '../public/unova-trainer-modes.js';
+import {unovaGymModeLevels} from '../public/unova-trainer-review.js';
 import {mapExpansions,releaseName} from './map-game-bundles.js';
 import {normalize} from './pokeapi.js';
 
@@ -49,6 +50,7 @@ function bossParties(records,name){
  const matches=profile.rows.map(([mode,order,key,area,kind,role,source,reward,party])=>({
   key,v:{key:editions[0],name:editions[0]},editions,
   battle:'unova-mode:'+name+':'+order,battleLabel:kind+' — '+area,mode,verified:true,
+  battleAliases:unovaGymBattleAliases(name,mode),
   t:{name:normalName,role,encounterLocation:area,source,reward,
    condition:order>1?'After entering the Hall of Fame':null,
    team:party.map(([name,level,ability,heldItem,moves])=>({name,level,ability,heldItem,moves:moves.map(name=>({name}))}))},
@@ -59,7 +61,7 @@ function bossParties(records,name){
 function documentedLevels(row){
  const distinct=new Map();
  for(const game of editionsFor(row)){
-  let known=unovaModeLevels(game,row.battle);
+  let known=unovaGymModeLevels(game,row.battle)??unovaModeLevels(game,row.battle);
   if(row.key==='ns-castle'&&row.t.name==='N'&&row.t.team.length===1&&['Zekrom','Reshiram'].includes(row.t.team[0].name)){
    known={easy:[65],challenge:[75],easyReward:13000,challengeReward:15000};
   }

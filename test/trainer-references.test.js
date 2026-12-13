@@ -5,6 +5,7 @@ import {namesFor,nativeChoices} from '../src/discord-autocomplete.js';
 import {trainerRecords,trainerMessage,selectedTrainerRecords} from '../src/discord-guides.js';
 import {readGuideControl,withGuideControls} from '../src/discord-game-picker.js';
 import {trainerBattles,trainerPickerResult} from '../src/discord-trainer-picker.js';
+import {unovaTrainerModes} from '../src/discord-trainer-conditions.js';
 import {getTrainerEncounters,trainerPartyData,trainerSources} from '../src/trainer-reference-data.js';
 import {referenceTrainerBattles,referenceTrainerCount} from '../src/trainer-references.js';
 import {reviewedTrainerParties} from '../src/reviewed-trainer-parties.js';
@@ -209,6 +210,49 @@ test('the Route 209 twins have one lookup and the correct Double Battle in every
  assert.deepEqual(picker.trainerSelection.games,['bundle-dp','bundle-platinum','bundle-bdsp']);
  assert.deepEqual(picker.trainerSelection.battles,['Double Battle — Sinnoh Route 209']);
  assert.deepEqual(picker.trainerSelection.starters,[]);
+});
+
+test('Black 2 and White 2 Gym trainers retain each mode, venue and saved Gym battle link',()=>{
+ const gymLeaders=[
+  ['cheren',764,'Aspertia Gym'],['roxie',765,'Virbank Gym'],['burgh',766,'Castelia Gym'],
+  ['elesa',767,'Nimbasa Gym'],['clay',768,'Driftveil Gym'],['skyla',769,'Mistralton Gym'],
+  ['drayden',770,'Opelucid Gym'],['marlon',771,'Humilau Gym'],
+ ];
+ for(const [name,slot,venue] of gymLeaders){
+  for(const game of ['black-2','white-2']){
+   const matching=trainerRecords(name,game).filter(row=>row.t.encounterLocation===venue);
+   assert.ok(matching.every(row=>row.verified),name);
+   const challengeKey=name==='cheren'?'aspertia-city:3:aspertia-gym':'archive:black2_white2_challenge:'+slot;
+   assert.ok(matching.some(row=>row.battle===challengeKey),name);
+   assert.equal(trainerRecords(name,game).some(row=>row.battle==='archive:black2_white2:'+slot),false,name);
+  }
+  const oldChallenge=trainerPickerResult(name,'bundle-b2w2',origin,{trainerEncounterKey:'archive:black2_white2:'+slot});
+  assert.equal(oldChallenge.trainerSelection.mode,'challenge',name);
+  assert.equal(oldChallenge.trainerSelection.battles[oldChallenge.trainerSelection.battle-1],'Gym Battle — '+venue,name);
+ }
+ const savedCheren=trainerPickerResult('cheren','bundle-b2w2',origin,{trainerEncounterKey:'aspertia-city:1:aspertia-gym'});
+ assert.equal(savedCheren.trainerSelection.mode,'easy');
+ for(const [name,venue,regular,easy,challenge] of [
+  ['lass-serena','Aspertia Gym',144,128,160],
+  ['rolan','Nimbasa Gym, former roller coaster',3840,3520,4160],
+  ['elron','Mistralton Gym',2160,1980,2340],
+  ['enzio','Humilau Gym',2760,2520,3000],
+ ]){
+  assert.deepEqual(trainerRecords(name,'black-2').map(row=>[row.t.encounterLocation,row.t.reward]),[[venue,regular]],name);
+  const variants=unovaTrainerModes(trainerRecords(name,'bundle-b2w2'),name);
+  for(const [mode,reward] of [['regular',regular],['easy',easy],['challenge',challenge]]){
+   const card=trainerPickerResult(name,'bundle-b2w2',origin,{trainerMode:mode});
+   assert.equal(card.trainerSelection.mode,mode,name);
+   assert.deepEqual(card.trainerSelection.modes.map(row=>row.value),['regular','challenge','easy'],name);
+   assert.equal(variants.records.find(row=>row.mode===mode)?.t.reward,reward,name);
+  }
+ }
+ assert.deepEqual(trainerRecords('enzio','white-2')[0].t.team.map(mon=>mon.name),
+  ['Basculin (Red-Striped)','Basculin (Blue-Striped)','Azumarill']);
+ assert.deepEqual(trainerRecords('enzio','white-2')[0].t.team.map(mon=>mon.ability),['Reckless','Reckless','Thick Fat']);
+ assert.equal(trainerRecords('school-kid-serena','white')[0].t.encounterLocation,'Village Bridge');
+ assert.equal(trainerRecords('serena','black-2').length,0);
+ assert.ok(trainerRecords('serena','x').length);
 });
 
 test('Black and White Gym battles show all leaders, access rules and verified moves',()=>{

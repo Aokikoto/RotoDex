@@ -1,3 +1,5 @@
+import {unovaGymBattleAliases,unovaGymBossSlots,unovaModeBosses} from './unova-trainer-modes.js';
+
 // Independent location and party matches for Unova in both release bundles.
 const venues=[
  ["abundant-shrine","Abundant Shrine","https://bulbapedia.bulbagarden.net/wiki/Abundant_Shrine#Trainers",""],
@@ -1604,6 +1606,120 @@ for(const [key,area,town,access,opponents] of originalGymVenues){
  }
 }
 
+// Easy and Challenge levels and prizes are printed alongside these regular Gym Trainer parties.
+const sequelGymTrainers=[
+ ['aspertia-city','Aspertia Gym','aspertiacity',[
+  [171,'Youngster Pedro',144,[8,8],[10,10],128,160],
+  [172,'Lass Serena',144,[8,8],[10,10],128,160],
+ ]],
+ ['virbank-city','Virbank Gym','virbankcity',[
+  [178,'Roughneck Nicky',336,[13,13],[15,15],312,360],
+  [179,'Guitarist Billy Jo',448,[13,13],[15,15],416,480],
+ ]],
+ ['castelia-city','Castelia Gym','casteliacity',[
+  [734,'Harlequin Clarence',640,[18,18],[22,22],576,704],
+  [735,'Harlequin Jack',640,[18,18],[22,22],576,704],
+  [736,'Harlequin Gary',608,[17,17,17],[21,21,21],544,672],
+  [737,'Harlequin Anders',640,[18,18],[22,22],576,704],
+ ]],
+ ['nimbasa-city','Nimbasa Gym','nimbasacity',[
+  [621,'Rich Boy Rolan',3840,[22],[26],3520,4160,'Nimbasa Gym, former roller coaster'],
+  [148,'Lady Colette',3840,[22],[26],3520,4160,'Nimbasa Gym, former roller coaster'],
+  [207,'Beauty Nikola',1512,[25,25],[29,29],1400,1624],
+  [208,'Beauty Fleming',1512,[25,25],[29,29],1400,1624],
+  [209,'Beauty Ampère',1512,[25,25],[29,29],1400,1624],
+ ]],
+ ['driftveil-city','Driftveil Gym','driftveilcity',[
+  [324,'Worker Noel',1240,[28],[34],1120,1360],
+  [323,'Worker Tavarius',1160,[26,26,26],[32,32,32],1040,1280],
+  [322,'Worker Niel',1200,[27,27],[33,33],1080,1320],
+  [325,'Worker Friedrich',1240,[28],[34],1120,1360],
+  [320,'Worker Pasqual',1200,[27,27],[33,33],1080,1320],
+  [321,'Worker Tibor',1200,[27,27],[33,33],1080,1320],
+  [319,'Worker Maynard',1240,[28],[34],1120,1360],
+ ]],
+ ['mistralton-city','Mistralton Gym','mistraltoncity',[
+  [149,'Pilot Flynn',2220,[34],[40],2040,2400],
+  [150,'Pilot Winslow',2220,[34],[40],2040,2400],
+  [332,'Pilot Elron',2160,[33,33],[39,39],1980,2340],
+  [151,'Pilot Ewing',2220,[34],[40],2040,2400],
+  [152,'Pilot Chase',2160,[33,33],[39,39],1980,2340],
+ ]],
+ ['opelucid-city','Opelucid Gym','opelucidcity',[
+  [381,'Veteran Lucius',3680,[42],[50],3360,4000],
+  [383,'Veteran Rhona',3600,[41,41],[49,49],3280,3920],
+  [382,'Veteran Jerry',3600,[41,41],[49,49],3280,3920],
+  [385,'Veteran Denae',3520,[40,40,40],[48,48,48],3200,3840],
+  [384,'Veteran Ron',3520,[40,40,40],[48,48,48],3200,3840],
+ ]],
+ ['humilau-city','Humilau Gym','humilaucity',[
+  [350,'Ace Trainer Doyle',2820,[43,43],[51,51],2580,3060],
+  [351,'Ace Trainer Melina',2880,[44],[52],2640,3120],
+  [354,'Ace Trainer Santino',2880,[44],[52],2640,3120],
+  [353,'Ace Trainer Jeanne',2820,[43,43],[51,51],2580,3060],
+  [355,'Ace Trainer Sable',2820,[43,43],[51,51],2580,3060],
+  [352,'Ace Trainer Enzio',2760,[42,42,42],[50,50,50],2520,3000],
+ ]],
+];
+const basculinForms=['Basculin (Red-Striped)','Basculin (Blue-Striped)','Azumarill'];
+const sequelGymAbilities={
+ 151:['Big Pecks'],
+ 172:['Vital Spirit','Run Away'],
+ 179:['Poison Point','Levitate'],
+ 319:['Sand Rush'],
+ 320:['Sand Rush','Levitate'],
+ 321:['Intimidate','Sand Rush'],
+ 323:['Sand Rush','Intimidate','Levitate'],
+ 351:['Healer'],
+ 352:['Reckless','Reckless','Thick Fat'],
+ 354:['Thick Fat'],
+ 355:['Damp','Illuminate'],
+ 381:['Rivalry'],
+ 735:['Honey Gather','Leaf Guard'],
+ 736:['Swarm','Honey Gather','Sturdy'],
+};
+for(const [key,gym,town,opponents] of sequelGymTrainers){
+ const publishedSource='https://bulbapedia.bulbagarden.net/wiki/'+gym.replaceAll(' ','_')+'#Trainers';
+ const pokearth='https://www.serebii.net/pokearth/unova/'+town+'.shtml';
+ for(const [id,alias,reward,easy,challenge,easyReward,challengeReward,area=gym] of opponents){
+  for(const game of ['black-2','white-2']){
+   const encounter=game+'|black2_white2:'+id;
+   review.set(encounter,{
+    ...review.get(encounter),key,area,encounterLocation:area,referenceArea:key,alias,reward,kind:'Gym Trainer Battle',order:1,
+    verified:true,publishedSource,sources:[pokearth],modeLevels:{easy,challenge,easyReward,challengeReward},
+    ...(id===172?{lookup:'lass-serena'}:{}),
+    ...(id===352?{partyNames:basculinForms}:{}),
+    ...(sequelGymAbilities[id]?{abilities:sequelGymAbilities[id]}:{}),
+   });
+  }
+ }
+}
+for(const game of ['black','white']){
+ const key=game+'|black_white:579';
+ review.set(key,{...review.get(key),lookup:'school-kid-serena'});
+}
+const sequelGymLeaderSource='https://www.serebii.net/black2white2/gyms.shtml';
+for(const [name,[regularId,challengeId]] of unovaGymBossSlots){
+ const {games,rows}=unovaModeBosses.get(name);
+ for(const [mode,order,key,area,kind,role,publishedSource,reward,party] of rows){
+  if(mode==='easy')continue;
+  const challenge=mode==='challenge';
+  const id=challenge?'black2_white2_challenge:'+challengeId:'black2_white2:'+regularId;
+  const aliases=unovaGymBattleAliases(name,mode).filter(battle=>battle!=='archive:'+id);
+  for(const game of games){
+   review.set(game+'|'+id,{
+    key,area,encounterLocation:area,referenceArea:key,kind:challenge?kind+' (Challenge Mode)':kind,role,order,reward,
+    publishedSource,sources:[sequelGymLeaderSource],verified:true,battleAliases:aliases,
+    team:party.map(([name,level,ability,heldItem,moves])=>({
+     name,level,ability,heldItem,moves:moves.map(name=>({name})),
+    })),
+   });
+   if(challenge)excluded.add(game+'|black2_white2:'+challengeId);
+  }
+ }
+}
+
 export const unovaTrainerReview=(game,id)=>review.get(game+'|'+id);
+export const unovaGymModeLevels=(game,battle)=>review.get(game+'|'+battle?.replace(/^archive:/,''))?.modeLevels;
 export const retiredUnovaReference=(game,id)=>references.has(game+'|'+id);
 export const excludedUnovaArchive=(game,id)=>excluded.has(game+'|'+id);

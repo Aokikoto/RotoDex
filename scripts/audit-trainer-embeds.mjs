@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {namesFor,nativeChoices} from '../src/discord-autocomplete.js';
 import {renderTrainerRecords,trainerRecords} from '../src/discord-guides.js';
 import {trainerBattles} from '../src/discord-trainer-picker.js';
+import {trainerModeCard,unovaTrainerModes} from '../src/discord-trainer-conditions.js';
 import {gameVersions} from '../src/discord-locations.js';
 import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
 import {normalize} from '../src/pokeapi.js';
@@ -54,6 +55,7 @@ const areaKey=value=>nameKey(String(value??'')
  .replace(/^rocket game corner$/i,'Celadon Game Corner')
  .replace(/^saffron city — fighting dojo$/i,'Fighting Dojo')
  .replace(/^cinnabar gym, seafoam islands$/i,'Cinnabar Gym')
+ .replace(/^nimbasa gym, former roller coaster$/i,'Nimbasa Gym')
  .replace(/^Pok[eé]mon League, Mount Lanakila$/i,'Pokémon League')
  .replace(/^goldenrod tunnel$/i,'Goldenrod Underground')
  .replace(/^mount mortar$/i,'Mt. Mortar')
@@ -153,19 +155,26 @@ function inspectBattle(row,game){
 
 const editions=games.map(game=>{
  const lookups=namesFor('trainer',game);
+ const sequel=game==='black-2'||game==='white-2';
  const cards=new Map();
  const lookupsByEncounter=new Map();
  const emptyLookups=[];
  const repeatedBattleLabels=[];
  for(const lookup of lookups){
-  const records=trainerRecords(lookup,game);
+  const stored=trainerRecords(lookup,game);
+  const variants=sequel?unovaTrainerModes(stored,lookup):null;
+  const records=variants?.records.map(row=>trainerModeCard(row,row.mode))??stored;
   if(!records.length)emptyLookups.push(lookup);
-  const options=trainerBattles(records).map(battle=>battle.label.slice(0,100));
-  const counts=Map.groupBy(options,label=>label);
-  const repeats=[...counts].filter(([,labels])=>labels.length>1).map(([label,labels])=>[label,labels.length]);
-  if(repeats.length)repeatedBattleLabels.push({lookup,repeats});
+  const modes=variants?.modes.length?variants.modes.map(option=>option.value):[null];
+  for(const mode of modes){
+   const pageRecords=mode?records.filter(row=>row.mode===mode||row.mode==='all'):records;
+   const options=trainerBattles(pageRecords).map(battle=>battle.label.slice(0,100));
+   const counts=Map.groupBy(options,label=>label);
+   const repeats=[...counts].filter(([,labels])=>labels.length>1).map(([label,labels])=>[label,labels.length]);
+   if(repeats.length)repeatedBattleLabels.push({lookup,...(mode?{mode}:{}),repeats});
+  }
   for(const row of records){
-   const k=JSON.stringify([row.t.name,row.battle,row.t.starter,row.t.team]);
+   const k=JSON.stringify([row.t.name,row.battle,row.mode,row.t.starter,row.t.team]);
    if(!cards.has(k))cards.set(k,inspectBattle(row,game));
    const card=cards.get(k);
    if(!row.t.roster&&!row.t.alternateTrainers?.length&&!/\s(?:&|and|\/)\s/i.test(row.t.name)&&

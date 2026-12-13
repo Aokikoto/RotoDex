@@ -286,6 +286,10 @@ def encounter_rows(table, issues, region):
                 sea = re.search(r'\b(West|East) Sea\b', slot_text)
                 if sea:
                     name_with_form += f' ({sea[1]} Sea)'
+            if region == 'unova' and name_with_form == 'Basculin':
+                stripe = re.search(r'\b(Red|Blue)-Striped Form\b', slot_text)
+                if stripe:
+                    name_with_form += f' ({stripe[1]}-Striped)'
             if region == 'paldea':
                 if name_with_form == 'Tauros' and 'Combat Breed' in slot_text:
                     name_with_form += ' (Paldean Combat Breed)'
