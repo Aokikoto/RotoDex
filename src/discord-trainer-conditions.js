@@ -38,7 +38,7 @@ function recordMode(row){
  return 'regular';
 }
 
-const fixedModes=row=>row.t.roster||/Pokémon World Tournament|Battle Subway/i.test(row.battleLabel);
+const fixedModes=row=>row.t.roster||row.t.modeIndependent||/Pokémon World Tournament|Battle Subway/i.test(row.battleLabel);
 function bossParties(records,name){
  const profile=unovaModeBosses.get(name);
  if(!profile)return records;
@@ -92,6 +92,7 @@ export function unovaTrainerModes(records,name){
   if(row.mode||mode!=='regular')return [existing];
   return [existing,...documentedLevels(row).flatMap(known=>['easy','challenge'].map(mode=>({
    ...row,mode,editions:known.editions,
+   ...(row.t.modeBattleAliases?.[mode]?{battleAliases:[...(row.battleAliases??[]),...row.t.modeBattleAliases[mode]]}:{}),
    t:{...row.t,reward:known[mode+'Reward'],extraSources:[...new Set([...(row.t.extraSources??[]),row.t.name==='N'?nSource:keysSource])],
     team:row.t.team.map((mon,index)=>({...mon,level:known[mode][index]}))},
   })))];

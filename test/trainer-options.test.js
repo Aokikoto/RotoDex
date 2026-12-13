@@ -7,7 +7,7 @@ import {pokegearMessage} from '../src/discord-pokegear.js';
 import {guideMessage,trainerMessage,trainerRecords,selectedTrainerRecords,renderTrainerRecords} from '../src/discord-guides.js';
 import {trainerSprite} from '../src/trainer-sprites.js';
 import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
-import {trainerBattles} from '../src/discord-trainer-picker.js';
+import {trainerBattles,trainerPickerResult} from '../src/discord-trainer-picker.js';
 import {unovaTrainerModes} from '../src/discord-trainer-conditions.js';
 import {sourcedRivalBattles} from '../public/sourced-rival-battles.js';
 import {sourcedRocketBattles} from '../public/sourced-rocket-battles.js';
@@ -3420,4 +3420,49 @@ test('held items appear only when recorded, including in the unified trainer car
  assert.match(rows[2].components[0].content,/\*\*Held item:\*\* Oran Berry/);
  const unknown=trainerMessage('brendan','emerald',origin);
  assert.ok(unknown.embeds.slice(1).every(e=>!e.description?.includes('Held item')));
+});
+
+
+test('Hugh’s Black 2 and White 2 fights retain their stages, mode, starter and lookup identity',()=>{
+ const bundle='bundle-b2w2';
+ const records=trainerRecords('hugh',bundle);
+ assert.equal(records.length,36);
+ assert.deepEqual(trainerRecords('rival',bundle),[]);
+ assert.ok(records.every(row=>row.verified&&row.editions.join(',')==='black-2,white-2'&&
+  row.t.team.every(mon=>mon.moves.length>0)));
+ const {records:variants,modes}=unovaTrainerModes(records,'hugh');
+ assert.deepEqual(modes.map(({value})=>value),['regular','challenge','easy']);
+ assert.ok(variants.filter(row=>row.choiceLabel.includes('Multi Battle Partner')).every(row=>row.mode==='all'));
+ for(const mode of modes.map(({value})=>value)){
+  const encounters=trainerBattles(variants.filter(row=>row.mode===mode||row.mode==='all'));
+  assert.equal(encounters.length,12);
+  assert.ok(encounters.every(({records})=>records.length===3));
+  assert.deepEqual(encounters.slice(7,9).map(({label})=>label),[
+   'Multi Battle Partner vs. Grunts — Plasma Frigate, Route 21',
+   'Multi Battle Partner vs. Zinzolin — Plasma Frigate, Route 21, Kyurem’s Room',
+  ]);
+  assert.equal(encounters.at(-1).label,'Daily Rematch — Driftveil City');
+ }
+ const opener=trainerPickerResult('rival',bundle,origin,{trainerEncounterKey:'archive:black2_white2:163'});
+ assert.deepEqual(opener.trainerSelection.games,[bundle]);
+ assert.equal(opener.trainerSelection.starter,'oshawott');
+ assert.equal(opener.embeds[0].title,'Pokémon Trainer Hugh');
+ assert.equal(opener.embeds[1].title,'Snivy • Lv. 5');
+ const undella=trainerPickerResult('rival',bundle,origin,{trainerEncounterKey:'archive:black2_white2_challenge:379'});
+ assert.equal(undella.trainerSelection.mode,'challenge');
+ assert.equal(undella.trainerSelection.starter,'tepig');
+ assert.match(undella.embeds[0].description,/Story Rival Battle.*Undella Town[\s\S]*4,500/);
+ assert.equal(undella.embeds.at(-1).title,'Samurott • Lv. 45');
+ const postgame=trainerPickerResult('Rival Hugh',bundle,origin,{trainerEncounterKey:'archive:black2_white2_challenge:693'});
+ assert.match(postgame.embeds[0].description,/Postgame Battle.*Undella Town[\s\S]*Hall of Fame/);
+ assert.match(postgame.embeds.find(e=>e.title.startsWith('Bouffalant')).description,/Reckless/);
+ for(const [lookup,game,title] of [
+  ['bird-keeper-hugh','bundle-oras','Bird Keeper Hugh'],['hiker-hugh','bundle-bw','Hiker Hugh'],
+  ['sailor-hugh','bundle-bdsp','Sailor Hugh'],['policeman-hugh','bundle-hgss','Policeman Hugh'],
+ ]){
+  const card=trainerPickerResult(lookup,game,origin,{});
+  assert.equal(card.embeds[0].title,title);
+  assert.ok(!card.trainerSelection.games.includes(bundle));
+ }
+ assert.deepEqual(choices([],'name','hugh')[0],{name:'Rival Hugh',value:'hugh'});
 });

@@ -1,5 +1,6 @@
 // Battle tables from the linked Bulbapedia articles, with corroborating guides where available.
 // Each row stores order, location, venue, kind, condition, starter, prize, party, and sources.
+import {reviewedHughBattles} from './unova-hugh-battle-review.js';
 import {frlgLeagueInitial,frlgLeagueUpgrade,frlgLeagueGuide,letsGoLeagueRematch,letsGoLeagueGuide} from './kanto-league-access.js';
 
 const yellowVaporeon='Lose to Blue at Professor Oak’s Laboratory.';
@@ -813,7 +814,7 @@ const catalog=[
 
 export const sourcedRivalBattles=catalog.flatMap(([name,versions,rows])=>{
  const games=versions.split(' ');
- return rows.map(([order,location,area,battleKind,note,starter,reward,party,source,corroboration,documentedRole,battleAliases])=>({
+ const battles=rows.map(([order,location,area,battleKind,note,starter,reward,party,source,corroboration,documentedRole,battleAliases])=>({
   name,games,order,location,area,encounterLocation:area,battleKind,starter,reward,source,sourcedRival:true,
   role:documentedRole??(battleKind.startsWith('Gym Battle')?'Gym Leader':'Rival'),
   condition:[starter?(battleKind==='Memory Link Battle'?'Starter in the linked Black or White save · ':'Player chose ')+starter:null,note].filter(Boolean).join(' • '),
@@ -827,4 +828,5 @@ export const sourcedRivalBattles=catalog.flatMap(([name,versions,rows])=>{
    level,ability,heldItem,moves:moves.split('|').map(name=>({name})),...(trainer?{trainer}:{}),
   })),
  }));
+ return name==='Hugh'?battles.flatMap(reviewedHughBattles):battles;
 });

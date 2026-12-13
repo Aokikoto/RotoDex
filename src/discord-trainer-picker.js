@@ -123,7 +123,11 @@ export function trainerPickerResult(name,game,origin,filters){
  const season=seasons.find(option=>option.value===filters.trainerSeason)?.value??seasons[0]?.value;
  const seasonal=season?encounter.records.filter(row=>row.season?.toLowerCase()===season):encounter.records;
  const starters=starterTeams(seasonal);
- const starter=starters.find(option=>option.value===filters.starter)?.value??starters[0]?.value;
+ const previous=filters.trainerEncounterKey&&seasonal.find(row=>row.battle===filters.trainerEncounterKey||
+  row.battleAliases?.includes(filters.trainerEncounterKey));
+ const storedStarter=previous?.t?.starter&&normalize(previous.t.starter);
+ const starter=starters.find(option=>option.value===filters.starter)?.value??
+  starters.find(option=>option.value===storedStarter)?.value??starters[0]?.value;
  const row=starter?seasonal.find(row=>row.t.starter&&normalize(row.t.starter)===starter):seasonal[0];
  const days=trainerDays(row);
  const day=days.find(option=>option.value===filters.trainerDay)?.value??days[0]?.value;

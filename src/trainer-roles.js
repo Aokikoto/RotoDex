@@ -62,6 +62,8 @@ const primaryTitles={
  'battle-girl-sadie':'Battle Girl Sadie (Ruby/Sapphire/Emerald)',
  'battle-girl-sadie-oras':'Battle Girl Sadie (Omega Ruby/Alpha Sapphire)',
  barry:'Rival Barry',blue:'Pokémon Trainer Blue',koga:'Gym Leader Koga',larry:'Gym Leader Larry',
+ hugh:'Rival Hugh','bird-keeper-hugh':'Bird Keeper Hugh','sailor-hugh':'Sailor Hugh',
+ 'policeman-hugh':'Policeman Hugh','hiker-hugh':'Hiker Hugh',
  steven:'Champion Steven',trace:'Rival Trace',brendan:'Rival Brendan',may:'Rival May',wally:'Rival Wally',silver:'Rival Silver',
  giovanni:'Team Rocket Boss Giovanni',tate:'Gym Leader Tate',liza:'Gym Leader Liza',
  flint:'Elite Four Flint',olivia:'Island Kahuna Olivia',milo:'Gym Leader Milo',sidney:'Elite Four Sidney',
@@ -120,7 +122,13 @@ const blueberryNamesakes=[
  'hank','harry','ian','imani','john','joseph','leo','lila','mana','max','michael','miriam','peter','ray','riley','roux','sam',
  'sarah','seth','sophie','theo','tony','vanessa','wayne','winter',
 ];
-const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],larry:['bundle-sv'],trace:['bundle-lgpe'],
+const hughNamesakeBundles={
+ 'bird-keeper-hugh':['bundle-rs','bundle-emerald','bundle-oras'],
+ 'sailor-hugh':['bundle-dp','bundle-bdsp'],
+ 'policeman-hugh':['bundle-platinum','bundle-hgss'],
+ 'hiker-hugh':['bundle-bw'],
+};
+const namedTrainerGames={hugh:['bundle-b2w2'],barry:['bundle-dp','bundle-platinum','bundle-bdsp'],larry:['bundle-sv'],trace:['bundle-lgpe'],
  ariana:['bundle-gsc','bundle-hgss'],shelly:hoennAdminGames,matt:hoennAdminGames,tate:['bundle-b2w2'],
  'black-belt-nob':['bundle-gsc','bundle-hgss'],'black-belt-lao':['bundle-gsc','bundle-hgss'],
  'cooltrainer-paul':['bundle-gsc','bundle-hgss'],
@@ -160,11 +168,15 @@ const legacyTrainerKeysByBundle=new Map([
  ['bundle-rs',new Map([['emma','beauty-emma']])],
  ['bundle-emerald',new Map([['emma','expert-emma']])],
  ['bundle-bw',new Map([['serena','school-kid-serena']])],
- ['bundle-b2w2',new Map([['serena','lass-serena']])],
+ ['bundle-b2w2',new Map([['serena','lass-serena'],['rival','hugh']])],
  ['bundle-sm',new Map([['emily','teacher-emily']])],
  ['bundle-usum',new Map([['emily','teacher-emily']])],
  ['bundle-swsh',new Map(galarTrainerLookups.map(key=>[key.split('-').at(-1),key]))],
 ]);
+for(const [lookup,bundles] of Object.entries(hughNamesakeBundles))for(const bundle of bundles){
+ if(!legacyTrainerKeysByBundle.has(bundle))legacyTrainerKeysByBundle.set(bundle,new Map());
+ legacyTrainerKeysByBundle.get(bundle).set('hugh',lookup);
+}
 export const legacyTrainerKeyForBundle=(key,bundle)=>legacyTrainerKeysByBundle.get(bundle)?.get(trainerRecordKey(key))??key;
 const namesakeTrainerKeys={
  'carmine-other-trainers':'artist-carmine',
@@ -196,6 +208,7 @@ const primaryAliases={
  'camper-ruben':'biker-ruben','fisher-kyle':'fisherman-kyle','schoolboy-billy':'school-kid-billy',
  'fisher-walter':'fisherman-walter','fisher-erick':'fisherman-erick','fisher-travis':'fisherman-travis',
  'wake':'crasher-wake','leader-wake':'crasher-wake','gym-leader-wake':'crasher-wake',
+ 'rival-hugh':'hugh','pokemon-trainer-hugh':'hugh','pokémon-trainer-hugh':'hugh',
  'rival-barry':'barry','gym-leader-larry':'larry','elite-four-larry':'larry','rival-trace':'trace','rival-silver':'silver',
  'pokemon-trainer-lucas':'lucas','pokemon-trainer-dawn':'dawn','pokémon-trainer-lucas':'lucas','pokémon-trainer-dawn':'dawn',
  'mysticalman-eusine':'eusine','mystical-man-eusine':'eusine','mystery-man-eusine':'eusine',
@@ -344,6 +357,7 @@ export const trainerBattlesInEdition=(name,game)=>!(Object.hasOwn(nonBattleEditi
  !(originalJohto.has(game)&&johtoExecutiveSlots.has(name));
 
 export function trainerRecordKey(key){
+ if(Object.hasOwn(hughNamesakeBundles,key))return 'hugh';
  if(Object.hasOwn(namesakeTrainerKeys,key))return namesakeTrainerKeys[key];
  if(!key.endsWith(sharedNameSuffix))return key;
  const name=key.slice(0,-sharedNameSuffix.length);
@@ -352,6 +366,7 @@ export function trainerRecordKey(key){
 
 export function trainerNameFitsBundle(key,bundle){
  if(legacyTrainerKeyForBundle(key,bundle)!==key)return false;
+ if(Object.hasOwn(hughNamesakeBundles,key))return hughNamesakeBundles[key].includes(bundle);
  const name=trainerRecordKey(key);
  return !Object.hasOwn(namedTrainerGames,name)||namedTrainerGames[name].includes(bundle)===(key===name);
 }

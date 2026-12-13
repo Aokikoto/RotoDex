@@ -1,3 +1,4 @@
+import {hughArchiveSlots,hughReferenceSlots} from './unova-hugh-battle-review.js';
 import {unovaGymBattleAliases,unovaGymBossSlots,unovaModeBosses} from './unova-trainer-modes.js';
 
 // Independent location and party matches for Unova in both release bundles.
@@ -1717,6 +1718,11 @@ for(const [name,[regularId,challengeId]] of unovaGymBossSlots){
    if(challenge)excluded.add(game+'|black2_white2:'+challengeId);
   }
  }
+}
+
+for(const game of ['black-2','white-2']){
+ for(const id of hughArchiveSlots)excluded.add(game+'|'+id);
+ for(const id of hughReferenceSlots)references.add(game+'|'+id);
 }
 
 export const unovaTrainerReview=(game,id)=>review.get(game+'|'+id);
