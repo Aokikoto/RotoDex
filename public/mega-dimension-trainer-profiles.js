@@ -84,7 +84,7 @@ const profiles=[
   [5,"quasartico-inc","Quasartico Inc.","Infinite Z-A Royale Reward Rematch","Team MZ","Complete Mega Dimension. Random reward opponent after the 20th match.",null,null,"https://bulbapedia.bulbagarden.net/wiki/Lida#Fourth_battle_and_later_reward_matches_(after_Mega_Dimension)",[["Clawitzer",90,null,"Dark Pulse|Aura Sphere|Water Pulse|Mud Shot",null],["Vanilluxe",90,null,"Ice Beam|Icy Wind|Flash Cannon|Icicle Crash",null],["Emolga",92,null,"Volt Switch|Air Slash|U-turn|Iron Tail",null],["Vaporeon",92,null,"Aqua Ring|Blizzard|Surf|Shadow Ball",null],["Tatsugiri",92,null,"Nasty Plot|Scald|Dragon Pulse|Mimic",null],["Starmie (Mega)",93,"Starminite","Zen Headbutt|Liquidation|Bulk Up|Blizzard",null]]],
  ]],
  ["Emma",[
-  [1,"hyperspace-lumiose","Hyperspace Lumiose","First Multi Battle Partner","Detective","",null,null,"https://bulbapedia.bulbagarden.net/wiki/Emma#First_Multi_Battle_partner",[["Lucario",74,null,"Bullet Punch|Extreme Speed|Power-Up Punch",null],["Crobat",75,null,"Leech Life|Poison Fang",null],["Malamar (Mega)",75,"Malamarite","Psycho Cut|Night Slash|Topsy-Turvy",null]]],
+  [1,"hyperspace-lumiose","Hyperspace Lumiose","Side Mission 155 Multi Battle Partner","Detective","",null,null,"https://bulbapedia.bulbagarden.net/wiki/Emma#First_Multi_Battle_partner",[["Lucario",74,null,"Bullet Punch|Extreme Speed|Power-Up Punch",null],["Crobat",75,null,"Leech Life|Poison Fang",null],["Malamar (Mega)",75,"Malamarite","Psycho Cut|Night Slash|Topsy-Turvy",null]]],
   [2,"hyperspace-lumiose","Hyperspace Lumiose","Second Multi Battle Partner","Detective","",null,null,"https://bulbapedia.bulbagarden.net/wiki/Emma#Second_Multi_Battle_partner",[["Lopunny",85,null,"Mach Punch|Comet Punch|Double Team",null],["Lucario",89,null,"Bullet Punch|Extreme Speed|Power-Up Punch",null],["Malamar (Mega)",90,"Malamarite","Psycho Cut|Night Slash|Facade",null]]],
   [3,"quasartico-inc","Quasartico Inc.","Infinite Z-A Royale Reward Rematch","Detective","Complete Mega Dimension. Random reward opponent after the 20th match.",null,null,"https://bulbapedia.bulbagarden.net/wiki/Emma#Reward_matches_(after_Mega_Dimension)",[["Ampharos",95,null,"Thunder|Power Gem|Dragon Pulse|Light Screen",null],["Mawile",95,null,"Play Rough|Dynamic Punch|Crunch|Iron Head",null],["Lopunny",96,null,"Fire Punch|Ice Punch|Thunder Punch|Power-Up Punch",null],["Abomasnow",97,null,"Ice Punch|Leech Seed|Leaf Storm|Earthquake",null],["Lucario (Mega)",98,"Lucarionite","Bullet Punch|Extreme Speed|Power-Up Punch|Stone Edge",null],["Malamar (Mega)",99,"Malamarite","Poison Jab|Night Slash|Psycho Cut|Slash",null]]],
  ]],
@@ -190,13 +190,39 @@ function orderForBattle(kind,order){
  return 3000+order;
 }
 
+const hyperspaceChallenges={
+ 151:['inside Racine Construction','Naveen','Canari and Tarragon','Talk to Corbeau after starting Hyperspace Mission 8, “Hyperspace Lumiose Survey No. 4”.'],
+ 152:['near the Justice Dojo','Korrina','Ivor and Gwynn'],
+ 153:['inside the Rust Syndicate Office','Urbain or Taunie','Corbeau and Philippe'],
+ 154:['next to Hotel Richissime','Lida','Jacinthe and Lebanne'],
+ 155:['next to Nouveau Café','Emma','Grisham and Griselle'],
+ 181:['inside Wild Zone 14','Gwynn','Canari and Tarragon'],
+ 182:['inside Lumiose Sewers','Lebanne','Ivor and Gwynn'],
+ 183:['near Rouge Street','Vinnie','Corbeau and Philippe'],
+ 184:['near Hotel Z','Jacinthe','Jacinthe and Lebanne'],
+ 185:['inside Lysandre Café','Philippe','Grisham and Griselle'],
+};
+const hyperspaceMissionSource='https://bulbapedia.bulbagarden.net/wiki/Mission_(Legends:_Z-A)#Side_missions';
+
 export const megaDimensionTrainerProfiles=profiles.flatMap(([name,rows])=>rows.map(
- ([order,location,area,battleKind,role,note,starter,reward,source,party])=>({
-  name,...(name.includes(' & ')?{alternateTrainers:name.toLowerCase().split(' & ')}:{}),games:["mega-dimension"],
-  order:orderForBattle(battleKind,order),location,area,encounterLocation:area,battleKind,role,starter,reward,source,sourcedRival:true,
-  ...(name==='Corbeau'&&battleKind==='Hyperspace Mission 9 Multi Battle Partner'?{alternateLocations:['Rust Syndicate Office']}:{}),
-  condition:[starter?'Player chose '+starter:null,note,party.some(([,level])=>level>100)?'Levels include Hyper Levels.':null]
-   .filter(Boolean).join(' • '),
-  team:party.map(([name,level,heldItem,moves,trainer])=>({name,level,heldItem,moves:moves.split('|').map(name=>({name})),...(trainer?{trainer}:{})})),
- })
+ ([order,location,area,battleKind,role,note,starter,reward,source,party])=>{
+  const mission=Number(battleKind.match(/^Side Mission (\d+)/)?.[1]);
+  const challenge=hyperspaceChallenges[mission];
+  const venue=challenge?area+', '+challenge[0]:area;
+  const oldEmmaCard=name==='Emma'&&mission===155;
+  const previousKind=oldEmmaCard?'First Multi Battle Partner':battleKind;
+  const opponentPair=challenge&&(battleKind.endsWith('Partner')?'Partner with the player against '+challenge[2]+'.':
+   challenge[1]+' partners with the player in this Multi Battle.');
+  return {
+   name,...(name.includes(' & ')?{alternateTrainers:name.toLowerCase().split(' & ')}:{}),games:["mega-dimension"],
+   order:orderForBattle(battleKind,order),location,area:venue,encounterLocation:venue,battleKind,role,starter,reward,source,sourcedRival:true,
+   ...(challenge?{alternateLocations:[area],extraSources:[hyperspaceMissionSource],
+    battleAliases:[[location,orderForBattle(previousKind,order),location].join(':'),
+     ...(oldEmmaCard?['reference:3745d9e724c6c6f4']:[])]}:
+    name==='Corbeau'&&battleKind==='Hyperspace Mission 9 Multi Battle Partner'?{alternateLocations:['Rust Syndicate Office']}:{}),
+   condition:[starter?'Player chose '+starter:null,note,challenge?.[3],opponentPair,
+    party.some(([,level])=>level>100)?'Levels include Hyper Levels.':null].filter(Boolean).join(' • '),
+   team:party.map(([name,level,heldItem,moves,trainer])=>({name,level,heldItem,moves:moves.split('|').map(name=>({name})),...(trainer?{trainer}:{})})),
+  };
+ }
 ));

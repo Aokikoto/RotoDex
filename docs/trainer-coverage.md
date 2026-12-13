@@ -503,6 +503,9 @@ The separate expansion build matched all 163 parsed parties and their detailed m
 
 Tarragon’s Side Mission 140 battles now appear at Racine Construction, with his separate post-expansion Royale rematch at Quasartico Inc. Gwynn likewise has separate Justice Dojo and Royale cards. The cards identify Corbeau as an ally at the Rust Syndicate Office, add Naveen’s Side Mission 199 unlock and give Korrina’s Mega Evolution and solo-Lucario requirements. [Tarragon](https://bulbapedia.bulbagarden.net/wiki/Tarragon) · [Gwynn](https://bulbapedia.bulbagarden.net/wiki/Gwynn) · [Rust Syndicate Office](https://bulbapedia.bulbagarden.net/wiki/Rust_Syndicate_Office#Trainers) · [Hotel Z](https://bulbapedia.bulbagarden.net/wiki/Hotel_Z#Trainers)
 
+
+The five Hyperspatial Scuffles and five later Slugfests now show their individual locations inside Hyperspace Lumiose and the player’s ally. Their 20 opposing parties match Pokéarth on species and moves when each opponent is compared separately. The levels differ consistently. For missions 151–155, Pokéarth lists numbers 110 lower than the character tables. For missions 181–185, it lists level 60 for the three Pokémon on each opposing team, while the character tables give level 200. RotoDex displays the character-table levels and records the comparison as a source difference. [Side mission locations and partners](https://bulbapedia.bulbagarden.net/wiki/Mission_(Legends:_Z-A)#Side_missions) · [Canari’s parties](https://bulbapedia.bulbagarden.net/wiki/Canari#Side_Mission_151) · [Pokéarth Hyperspace Lumiose](https://www.serebii.net/pokearth/lumiosecity/hyperspacelumiose.shtml)
+
 ## Refresh and audit
 
 Run from the repository root in a Python environment with `lxml` installed. Use a fresh cache for new source snapshots.

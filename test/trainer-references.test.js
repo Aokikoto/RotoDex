@@ -905,6 +905,36 @@ test('Mega Dimension preserves Hyperspace phases, opponent pairings and Hyper Le
  assert.ok(arden.every(row=>row.t.encounterLocation==='Vernal Avenue'));
 });
 
+test('Mega Dimension faction battles and allies show their specific Hyperspace venues',()=>{
+ const game='mega-dimension';
+ for(const [mission,opponent,site,ally] of [
+  [151,'canari','inside Racine Construction','Naveen'],
+  [152,'ivor','near the Justice Dojo','Korrina'],
+  [153,'corbeau','inside the Rust Syndicate Office','Urbain or Taunie'],
+  [154,'jacinthe','next to Hotel Richissime','Lida'],
+  [155,'grisham','next to Nouveau Café','Emma'],
+  [181,'tarragon','inside Wild Zone 14','Gwynn'],
+  [182,'gwynn','inside Lumiose Sewers','Lebanne'],
+  [183,'philippe','near Rouge Street','Vinnie'],
+  [184,'lebanne','near Hotel Z','Jacinthe'],
+  [185,'griselle','inside Lysandre Café','Philippe'],
+ ]){
+  const row=trainerRecords(opponent,game).find(row=>row.choiceLabel.startsWith('Side Mission '+mission+' — '));
+  assert.equal(row.t.encounterLocation,'Hyperspace Lumiose, '+site);
+  assert.equal(row.key,'hyperspace-lumiose');
+  assert.match(row.t.condition,new RegExp(ally+' partners with the player'));
+  assert.ok(row.t.alternateLocations.includes('Hyperspace Lumiose'));
+ }
+ const [partner]=trainerRecords('naveen',game).filter(row=>row.choiceLabel.startsWith('Side Mission 151'));
+ assert.match(partner.t.condition,/Talk to Corbeau after starting Hyperspace Mission 8/);
+ assert.match(partner.t.condition,/against Canari and Tarragon/);
+ const [emma]=selectedTrainerRecords('emma',game,'reference:3745d9e724c6c6f4');
+ assert.match(emma.choiceLabel,/^Side Mission 155 Multi Battle Partner/);
+ assert.match(emma.t.condition,/against Grisham and Griselle/);
+ assert.ok(emma.battleAliases.some(id=>id.startsWith('hyperspace-lumiose:')));
+ assert.deepEqual(selectedTrainerRecords('emma',game,emma.battleAliases[0]),[emma]);
+});
+
 test('scaling battles retain their condition and omit a made-up level',()=>{
  const diana=trainerRecords('diana','black-2').find(row=>row.t.condition.startsWith('Uses the Excadrill you traded her'));
  assert.ok(diana);
