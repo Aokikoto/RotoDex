@@ -7,7 +7,7 @@ import {facilityOpponents,facilityRosters,facilitySetData} from '../src/trainer-
 import {facilityTrainerBattles,facilityTrainerNames} from '../src/trainer-facilities.js';
 import {battlePokemonId,battlePokemonTypes} from '../src/pokemon-battle-typing.js';
 import {gameVersions} from '../src/game-versions.js';
-import {trainerPickerResult} from '../src/discord-trainer-picker.js';
+import {trainerBattles,trainerPickerResult} from '../src/discord-trainer-picker.js';
 
 const origin='https://example.com';
 const owner='123456789012345678';
@@ -111,6 +111,29 @@ test('Galar rank rosters retain moves, items, natures and documented EVs',()=>{
  assert.deepEqual(charizard.effortValues,['HP 252','Sp. Atk 252']);
  assert.equal(charizard.heldItem,'charti-berry');
  assert.ok(charizard.moves.some(move=>move.name==='dragon-pulse'));
+});
+
+test('Galar Tower assigns the published Rotom appliances and Galarian Darmanitan sets',()=>{
+ const formIds=[479,10008,10009,10010,10011,10012];
+ for(const game of ['sword','shield']){
+  for(const name of ['civaro','desmond','townsend','walker']){
+   const rows=facilityTrainerBattles(name,game);
+   const team=rows.flatMap(row=>row.t.team);
+   const rotom=team.filter(mon=>mon.name.endsWith('Rotom'));
+   assert.deepEqual(rotom.map(mon=>mon.id).sort((a,b)=>a-b),formIds.flatMap(id=>[id,id]));
+   const mower=rotom.filter(mon=>mon.name==='Mow Rotom');
+   assert.deepEqual(mower.map(mon=>mon.heldItem),['leftovers','white-herb']);
+   assert.ok(mower.every(mon=>mon.moves.some(move=>move.name==='leaf-storm')&&
+    battlePokemonId(mon.name,mon.id)===10012&&battlePokemonTypes(mon,game).join(',')==='electric,grass'));
+   const choices=trainerBattles(rows).map(row=>row.label);
+   assert.equal(new Set(choices).size,choices.length);
+  }
+  const albie=facilityTrainerBattles('albie',game).flatMap(row=>row.t.team).filter(mon=>mon.name==='Galarian Darmanitan');
+  const brodo=facilityTrainerBattles('brodo',game).flatMap(row=>row.t.team).filter(mon=>mon.name==='Galarian Darmanitan');
+  assert.equal(albie.length,2);
+  assert.deepEqual(brodo.map(mon=>mon.heldItem),['eject-button','charti-berry','kings-rock','expert-belt']);
+  assert.ok(brodo.every(mon=>mon.id===10177&&battlePokemonTypes(mon,game).join(',')==='ice'));
+ }
 });
 
 test('facility archive references only supported editions and valid sets',()=>{

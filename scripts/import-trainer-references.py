@@ -154,8 +154,10 @@ def mon_id(base, suffix, name):
             return IDS.get('tauros-paldea-'+{'p':'combat','pa':'aqua','pb':'blaze'}[suffix]+'-breed',base)
         if base == 678 and suffix == 'm':
             return base
+        if base == 555 and suffix == 'g':
+            return IDS.get('darmanitan-galar-standard',base)
         if base == 479:
-            form = {'h':'heat','w':'wash','f':'frost','s':'fan','c':'mow'}.get(suffix,form)
+            form = {'h':'heat','w':'wash','f':'frost','s':'fan','c':'mow','m':'mow'}.get(suffix,form)
         found = IDS.get(family+'-'+form)
         if found:
             return found

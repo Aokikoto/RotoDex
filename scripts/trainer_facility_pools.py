@@ -19,6 +19,8 @@ FACILITIES = {
     'swsh':('Battle Tower',('sword','shield')),
 }
 TYPE_NAMES = set('normal fire water electric grass ice fighting poison ground flying psychic bug rock ghost dragon dark steel fairy'.split())
+FORM_NAMES = {10008:'Heat Rotom',10009:'Wash Rotom',10010:'Frost Rotom',10011:'Fan Rotom',10012:'Mow Rotom',
+              10177:'Galarian Darmanitan'}
 EV_STATS = ('HP', 'Atk', 'Def', 'Sp. Atk', 'Sp. Def', 'Spe')
 EV_INDEX = {name.lower().replace('.','').replace(' ',''):index for index,name in enumerate(EV_STATS)}
 EV_INDEX.update({'spd':5,'satk':3,'sdef':4})
@@ -64,6 +66,7 @@ def document_sets(table, mon_id, field, issues):
         if not dex_id:
             issues['unmapped Pokémon sprite'] += 1
             continue
+        name = FORM_NAMES.get(dex_id,name)
         types = [type_name for path in card.xpath('.//img[contains(@src,"/type/")]/@src')
                  if (type_name:=path.rsplit('/',1)[-1].split('.')[0]) in TYPE_NAMES]
         ability = field(first_text(card,'.//a[contains(@href,"/abilitydex/")]'))
