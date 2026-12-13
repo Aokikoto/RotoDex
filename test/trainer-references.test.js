@@ -737,6 +737,29 @@ test('Blueberry instructors share one club card and retain their separate tourna
  }
 });
 
+test('Blueberry coach and director lookups retain their original club battle links',()=>{
+ const edition='the-indigo-disk-scarlet';
+ const names=namesFor('trainer',edition);
+ for(const [name,oldKey,id,condition] of [
+  ['rika','rika-of-the-elite-four','d1822fed8c422492',/5 League Club trades/],
+  ['poppy','poppy-of-the-elite-four','a73d649352e94d44',/5 League Club trades/],
+  ['geeta','top-champion-geeta','1858d1741efbba16',/8 League Club trades/],
+  ['cyrano','blueberry-academy-director-cyrano','0a9b0359b0953ed6',/secret boss request/],
+ ]){
+  const [club,...copies]=trainerRecords(name,edition);
+  assert.equal(copies.length,0);
+  assert.equal(club.t.encounterLocation,'League Club Room');
+  assert.match(club.t.condition,condition);
+  assert.ok(names.includes(name)&&!names.includes(oldKey));
+  assert.deepEqual(trainerRecords(oldKey,edition),[club]);
+  const bundled=trainerRecords(name,'bundle-sv').filter(row=>row.t.encounterLocation==='League Club Room');
+  assert.equal(bundled.length,1);
+  assert.deepEqual(bundled[0].editions,['the-indigo-disk-scarlet','the-indigo-disk-violet']);
+  assert.deepEqual(selectedTrainerRecords(name,'bundle-sv','reference:'+id),bundled);
+  if(name!=='cyrano')assert.ok(trainerRecords(name,'scarlet').some(row=>row.t.encounterLocation!=='League Club Room'));
+ }
+});
+
 test('Blueberry namesakes have separate global and Scarlet/Violet lookups',()=>{
  const search=name=>nativeChoices('trainer',[{name:'name',value:name,focused:true}]);
  for(const [name,title,legacyGame] of [

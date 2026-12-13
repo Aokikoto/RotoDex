@@ -239,6 +239,7 @@ const primaryAliases={
  'galaxy-team-s-beni':'beni','galaxy-teams-beni':'beni','galaxy-team-s-kamado':'kamado','galaxy-teams-kamado':'kamado',
  'rival-nemona':'nemona','champion-nemona':'nemona','pokemon-trainer-nemona':'nemona','pokémon-trainer-nemona':'nemona',
  'director-clavell':'clavell','top-champion-geeta':'geeta',
+ 'rika-of-the-elite-four':'rika','poppy-of-the-elite-four':'poppy',
  'professor-sada':'sada','ai-sada':'sada','ai-ai-sada':'sada','professor-turo':'turo','ai-turo':'turo','ai-ai-turo':'turo',
  'team-star-mela':'mela','team-star-boss-mela':'mela','team-star-atticus':'atticus','team-star-boss-atticus':'atticus',
  'team-star-giacomo':'giacomo','team-star-boss-giacomo':'giacomo','team-star-ortega':'ortega','team-star-boss-ortega':'ortega',

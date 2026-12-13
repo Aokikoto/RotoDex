@@ -117,9 +117,15 @@ const instructorReferences={
  Salvatore:['207ea403fdaedf58','685e4fb10d90b260'],
  Tyme:['51008fdfbdebd54d','6ebcebddd42ddf2c'],
 };
-const retiredInstructorReferences=new Set(Object.values(instructorReferences).map(([id])=>id));
+const coachReferences={
+ Rika:['d1822fed8c422492'],
+ Poppy:['a73d649352e94d44'],
+ Geeta:['1858d1741efbba16'],
+ Cyrano:['0a9b0359b0953ed6'],
+};
+const retiredClubReferences=new Set(Object.values({...instructorReferences,...coachReferences}).map(([id])=>id));
 const indigoEditions=['the-indigo-disk-scarlet','the-indigo-disk-violet'];
-export const retiredTerariumReference=(game,id)=>indigoEditions.includes(game)&&retiredInstructorReferences.has(id);
+export const retiredTerariumReference=(game,id)=>indigoEditions.includes(game)&&retiredClubReferences.has(id);
 const trialEncounters={
  '81fd2b34d7609ae3':6600, // Carmela
  'df8ad2033c0df9ea':6600, // Julienne
@@ -178,6 +184,7 @@ const plazaBiomes={
 };
 const clubAliases={
  ...instructorReferences,
+ ...coachReferences,
  Carmine:['2f87a23d5e734b4c','7b6b5f54737eca9f'],
 };
 const centralPlazaAliases=['bbdfba305abbe8a3','c943d98f40dc2116'];
