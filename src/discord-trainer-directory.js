@@ -33,10 +33,11 @@ export function trainerDirectoryChoices(directory,query){
  const q=cleanTrainerQuery(lookup);
  const named=directory.byKey.get(lookup);
  if(named&&q!==cleanTrainerQuery(query))return [{value:named[0],name:named[1]}];
- const ranks=[new Map(),new Map(),new Map()];
+ const ranks=[new Map(),new Map(),new Map(),new Map()];
  for(const [value,name,key,label,search] of directory.rows){
   if(!search.includes(q))continue;
-  const rank=ranks[key===q?0:label.startsWith(q)?1:2];
+  const fullName=q&&value.endsWith('-'+lookup);
+  const rank=ranks[key===q?0:label.startsWith(q)?1:fullName?2:3];
   if(rank.size<25&&!rank.has(name))rank.set(name,value);
   if(!q&&ranks[1].size===25)break;
  }
