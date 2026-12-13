@@ -18,12 +18,12 @@ export const regionMaps={
   'rbg-jp':map('0/05/Kanto_Town_Map_RGBY.png','Kanto Town Map · Japanese releases'),
   gsc:map('2/27/Town_Map_Gen_II_Kanto_boy.png','Kanto Town Map'),
   frlg:map('7/7c/KantoTownMap.png','Kanto Town Map'),
-  hgss:map('4/43/HGSS_Kanto.png','Kanto regional artwork'),
+  hgss:map('7/78/Kanto.png','Kanto Pokégear Town Map'),
   lgpe:map('d/d5/Kanto_Town_Map_PE.png','Kanto Town Map'),
  },
  johto:{
   gsc:map('1/1e/Town_Map_Gen_II_Johto_boy.png','Johto Town Map'),
-  hgss:map('6/64/JohtoMap.png','Johto regional artwork'),
+  hgss:map('0/04/Johto.png','Johto Pokégear Town Map'),
  },
  hoenn:{
   rs:map('3/3f/Hoenn_RS.png','Hoenn regional artwork'),

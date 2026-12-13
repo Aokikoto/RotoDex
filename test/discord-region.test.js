@@ -82,6 +82,22 @@ test('region picks distinguish remakes, editions and game-specific league and gy
  assert.match(embedFor('kalos','za').image.url,/ZA_Lumiose_City_map/);
 });
 
+test('HeartGold and SoulSilver show the selected region’s in-game Pokégear map',()=>{
+ for(const [region,name,path] of [['johto','Johto','0/04/Johto.png'],['kanto','Kanto','7/78/Kanto.png']]){
+  const [game]=menus(regionResult(region,owner));
+  const bundle=regionResult(region,owner,readRegionControl(choice(game,'bundle-hgss'),owner));
+  assert.match(bundle.embeds[0].description,/HeartGold/);
+  const [,release]=menus(bundle);
+  for(const edition of ['heartgold','soulsilver']){
+   const selection=readRegionControl(choice(release,edition),owner);
+   assert.equal(selection.regionRelease,edition);
+   const [embed]=regionResult(region,owner,selection).embeds;
+   assert.equal(embed.image.url,'https://archives.bulbagarden.net/media/upload/'+path);
+   assert.ok(field(embed,'Sources').includes('['+name+' Pokégear Town Map](https://archives.bulbagarden.net/wiki/File:'+name+'.png)'));
+  }
+ }
+});
+
 test('expansion controls validate ownership, area and release and support returning to the overview',()=>{
  const [game]=menus(regionResult('kitakami',owner));
  assert.deepEqual(game.options.map(option=>option.value),['overview','bundle-sv']);
