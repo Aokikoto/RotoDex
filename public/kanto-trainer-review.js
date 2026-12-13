@@ -654,4 +654,42 @@ for(const [key,building,article,sources,floors] of frlgInteriorFloors){
  }
 }
 
+const route27='https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_27#Trainers';
+const johtoEraKantoIdentities=[
+ ['heartgold soulsilver','hiker-tim','kanto-route-9','Kanto Route 9',
+  'https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_9#Trainers',['archive:heartgold_soulsilver:234','reference:4c228d72c2998a0f']],
+ ['heartgold soulsilver','medium-doris','saffron-city','Saffron Gym',
+  'https://bulbapedia.bulbagarden.net/wiki/Saffron_Gym#Trainers',['archive:heartgold_soulsilver:369','reference:519cd1aa9f86b6ea']],
+ ['gold silver','ace-trainer-brian','kanto-route-27','Kanto Route 27',route27,
+  ['archive:gold_silver:CoolTrainerM 12','reference:94e846688fca87d7'],'Cooltrainer Brian'],
+ ['crystal','ace-trainer-brian','kanto-route-27','Kanto Route 27',route27,
+  ['archive:crystal:CoolTrainerM 12','reference:df700f645c4986fc'],'Cooltrainer Brian'],
+ ['gold silver','ace-trainer-megan','kanto-route-27','Kanto Route 27',route27,
+  ['archive:gold_silver:CoolTrainerF 11','reference:fc18dd6f6de92250'],'Cooltrainer Megan'],
+ ['crystal','ace-trainer-megan','kanto-route-27','Kanto Route 27',route27,
+  ['archive:crystal:CoolTrainerF 11','reference:6772d0f46004a462'],'Cooltrainer Megan'],
+ ['heartgold soulsilver','lass-alice','fuchsia-city','Fuchsia Gym',
+  'https://bulbapedia.bulbagarden.net/wiki/Fuchsia_Gym#Trainers',['reference:6e62152426fbe02d']],
+ ['heartgold soulsilver','guitarist-vincent','vermilion-city','Vermilion Gym',
+  'https://bulbapedia.bulbagarden.net/wiki/Vermilion_Gym#Trainers',['reference:d33ae1afeb90116f']],
+ ['heartgold soulsilver','black-belt-manford','kanto-route-3','Kanto Route 3',
+  'https://bulbapedia.bulbagarden.net/wiki/Kanto_Route_3#Trainers',['reference:5a96320580033468']],
+];
+for(const [games,lookup,key,area,source,battles,alias] of johtoEraKantoIdentities){
+ for(const game of games.split(' '))for(const battle of battles){
+  const id=game+'|'+battle;
+  const venue=venuesByBattle.get(id)??{key,area,encounterLocation:area,sources:[source],verified:true};
+  venuesByBattle.set(id,{...venue,lookup,...(alias?{alias,role:''}:{})});
+ }
+}
+const frontierNamesakesByBattle=new Map([
+ ['reference:6e62152426fbe02d',['alice','lass-alice']],
+ ['reference:d33ae1afeb90116f',['vincent','guitarist-vincent']],
+ ['reference:5a96320580033468',['manford','black-belt-manford']],
+]);
+export function kantoTrainerKeyForBattle(name,bundle,battle){
+ const [short,full]=frontierNamesakesByBattle.get(battle)??[];
+ return bundle==='bundle-hgss'&&name===short?full:name;
+}
+
 export const kantoTrainerVenue=(game,battle)=>frlgRouteTrainerReview(game,battle)??kantoCoastalTrainerReview(game,battle)??venuesByBattle.get(game+'|'+battle);

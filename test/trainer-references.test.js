@@ -211,6 +211,45 @@ test('the Route 209 twins have one lookup and the correct Double Battle in every
  assert.deepEqual(picker.trainerSelection.starters,[]);
 });
 
+test('Kanto trainers retain their names by edition and separate their Frontier namesakes',()=>{
+ const originalNames=namesFor('trainer','bundle-gsc');
+ const remakeNames=namesFor('trainer','bundle-hgss');
+ for(const [lookup,former,name,remake,originalLevel,remakeLevel] of [
+  ['hiker-tim','hiker-eoin','Hiker Tim','Hiker Eoin',31,42],
+  ['medium-doris','medium-darcy','Medium Doris','Medium Darcy',34,44],
+  ['ace-trainer-brian','cooltrainer-brian','Cooltrainer Brian','Ace Trainer Brian',35,35],
+  ['ace-trainer-megan','cooltrainer-megan','Cooltrainer Megan','Ace Trainer Megan',32,32],
+ ]){
+  assert.ok(originalNames.includes(lookup)&&remakeNames.includes(lookup),lookup);
+  assert.ok(!originalNames.includes(former)&&!remakeNames.includes(former),former);
+  const [crystal,...crystalDuplicates]=trainerRecords(lookup,'crystal');
+  const [heartgold,...heartgoldDuplicates]=trainerRecords(lookup,'heartgold');
+  assert.deepEqual([crystalDuplicates.length,heartgoldDuplicates.length],[0,0]);
+  assert.equal(titledTrainer(crystal.t.name,crystal.t.role),name);
+  assert.equal(titledTrainer(heartgold.t.name,heartgold.t.role),remake);
+  assert.deepEqual([crystal.t.team[0].level,heartgold.t.team[0].level],[originalLevel,remakeLevel]);
+ }
+ for(const [short,key,reference,venue,facilityRole] of [
+  ['alice','lass-alice','6e62152426fbe02d','Fuchsia Gym','Poké Kid'],
+  ['vincent','guitarist-vincent','d33ae1afeb90116f','Vermilion Gym','Ninja Boy'],
+  ['manford','black-belt-manford','5a96320580033468','Kanto Route 3','Tuber♂'],
+ ]){
+  for(const game of ['heartgold','soulsilver']){
+   const [battle,...duplicates]=trainerRecords(key,game);
+   assert.equal(duplicates.length,0,key);
+   assert.equal(battle.t.encounterLocation,venue);
+   assert.equal(selectedTrainerRecords(key,game,'reference:'+reference).length,1);
+   const roster=trainerRecords(short,game);
+   assert.ok(roster.length&&roster.every(row=>row.t.encounterLocation==='Battle Frontier'&&row.t.role===facilityRole),key);
+  }
+  const legacy=trainerPickerResult(short,'bundle-hgss',origin,{trainerEncounterKey:'reference:'+reference});
+  assert.ok(legacy.trainerSelection.battles.every(label=>label.includes(venue)),key);
+ }
+ assert.ok(!originalNames.includes('richard')&&originalNames.includes('psychic-richard'));
+ assert.ok(!remakeNames.includes('cindy')&&remakeNames.includes('picnicker-cindy'));
+ assert.ok(!remakeNames.includes('barry')&&remakeNames.includes('camper-barry'));
+});
+
 test('Johto names resolve to one battle lookup with the published venue and retained links',()=>{
  for(const [game,reference] of [
   ['gold','13941c3650310df0'],['silver','13941c3650310df0'],['crystal','15a17752cc3aef6c'],

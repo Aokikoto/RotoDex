@@ -140,11 +140,22 @@ const galarTrainerLookups=[
  'black-belt-carter','swimmer-logan','swimmer-jacob','swimmer-layla','gentleman-caden','fisher-marina',
  'black-belt-brian','pokemon-breeder-elena','gym-challenger-kent','gym-challenger-terry',
 ];
+const kantoRemakeTrainerLookups=[
+ 'picnicker-cindy','camper-barry','ace-trainer-brian','ace-trainer-megan','swimmer-diana','swimmer-briana',
+ 'school-kid-dudley','ace-trainer-kevin','super-nerd-tyrone','youngster-jason','juggler-horton','hiker-bruce','hiker-dwight',
+ 'gentleman-milton','picnicker-selina','sailor-eddie','swimmer-joy','ace-trainer-salma','hiker-edwin',
+ 'boarder-bryce','boarder-shaun','scientist-daniel','bug-catcher-ellis',
+];
 const legacyTrainerKeysByBundle=new Map([
- ['bundle-gsc',new Map([['nathan','psychic-nathan']])],
+ ['bundle-gsc',new Map([
+  ['nathan','psychic-nathan'],['tim','hiker-tim'],['richard','psychic-richard'],['doris','medium-doris'],
+  ['cooltrainer-brian','ace-trainer-brian'],['cooltrainer-megan','ace-trainer-megan'],
+ ])],
  ['bundle-hgss',new Map([
   ['phillip','hiker-phillip'],['garett','scientist-garett'],['trenton','scientist-trenton'],['devin','hiker-devin'],
   ['roberto','sailor-roberto'],
+  ['eoin','hiker-tim'],['hiker-eoin','hiker-tim'],['darcy','medium-doris'],['medium-darcy','medium-doris'],
+  ...kantoRemakeTrainerLookups.map(key=>[key.split('-').at(-1),key]),
  ])],
  ['bundle-rs',new Map([['emma','beauty-emma']])],
  ['bundle-emerald',new Map([['emma','expert-emma']])],

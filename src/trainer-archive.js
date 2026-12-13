@@ -218,7 +218,7 @@ export function archiveEncounterLabel(file,row,ordinal,count,game){
  const gym=file==='heartgold_soulsilver'?hgssGymBattles.get(id):null;
  const publishedVenue=kantoTrainerVenue(game,'archive:'+file+':'+id);
  if(publishedVenue){
-  const role=archiveRole(file,row);
+  const role=publishedVenue.role??archiveRole(file,row);
   const alias=publishedVenue.alias??(display.toLowerCase()==='lt. surge'?'Lt. Surge':null);
   return {...gym,...publishedVenue,alias,role,kind:publishedVenue.kind??(role==='Gym Leader'?'Gym Battle':battleType==='double'?'Double Battle':'Battle')};
  }
