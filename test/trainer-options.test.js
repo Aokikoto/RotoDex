@@ -564,11 +564,12 @@ test('Memory Link battles use the linked starter and documented teams in all thr
  assert.match(JSON.stringify(card.components),/Serperior • Lv\. 65/);
 });
 
+const regularTournamentRows=rows=>rows.filter(row=>!row.battle.includes('-download-'));
 test('the eight Sinnoh Gym Leaders have distinct Black 2 and White 2 PWT battles',async()=>{
  const leaders=[['roark','Rock'],['gardenia','Grass'],['fantina','Ghost'],['maylene','Fighting'],
   ['crasher-wake','Water'],['byron','Steel'],['candice','Ice'],['volkner','Electric']];
  for(const [name,type] of leaders){
-  const rows=trainerRecords(name,'bundle-b2w2');
+  const rows=regularTournamentRows(trainerRecords(name,'bundle-b2w2'));
   assert.equal(rows.length,4,name);
   assert.deepEqual(rows.map(row=>row.battle),['sinnoh','world','type','rental'].map(cup=>'facility:pwt-'+name+'-'+cup));
   for(const row of rows){
@@ -612,7 +613,7 @@ test('Kanto’s PWT visitors keep their published parties and one lookup per tra
   ['janine','Poison',36],['sabrina','Psychic',25],['blaine','Fire',26],['giovanni','Ground',27],
  ];
  for(const [key,type,id] of leaders){
-  const rows=trainerRecords(key,'bundle-b2w2');
+  const rows=regularTournamentRows(trainerRecords(key,'bundle-b2w2'));
   assert.deepEqual(rows.map(row=>row.battle),['kanto','world','type','rental'].map(cup=>'facility:pwt-'+key+'-'+cup));
   assert.ok(rows.every(row=>row.verified&&row.editions.join(' ')==='black-2 white-2'&&row.key==='driftveil-city'));
   assert.ok(rows.slice(0,3).every(({t})=>t.team.length===6&&t.team.every(mon=>mon.moves.length===4&&mon.level===50&&mon.heldItem)));
@@ -655,7 +656,7 @@ test('Johto’s PWT visitors preserve their published leads, rosters, and locati
   ['chuck','fighting','Poliwrath'],['jasmine','steel','Steelix'],['pryce','ice','Mamoswine'],['clair','dragon','Kingdra'],
  ];
  for(const [index,[key,type,lead]] of leaders.entries()){
-  const rows=trainerRecords(key,'bundle-b2w2');
+  const rows=regularTournamentRows(trainerRecords(key,'bundle-b2w2'));
   assert.deepEqual(rows.map(row=>row.battle),['johto','world','type','rental'].map(cup=>'facility:pwt-'+key+'-'+cup));
   for(const row of rows){
    assert.deepEqual(row.editions,['black-2','white-2']);
@@ -697,7 +698,7 @@ test('Hoenn’s PWT visitors have their own published rosters and tournament cho
   ['tate','psychic','Solrock'],['liza','psychic','Lunatone'],['juan','water','Kingdra'],
  ];
  for(const [index,[key,type,lead]] of leaders.entries()){
-  const rows=trainerRecords(key,'bundle-b2w2');
+  const rows=regularTournamentRows(trainerRecords(key,'bundle-b2w2'));
   assert.deepEqual(rows.map(row=>row.battle),['hoenn','world','type','rental'].map(cup=>'facility:pwt-'+key+'-'+cup));
   assert.ok(rows.every(row=>row.verified&&row.editions.join(' ')==='black-2 white-2'&&row.key==='driftveil-city'));
   assert.ok(rows.slice(0,3).every(({t})=>t.team.length===6&&t.team[0].name===lead&&
@@ -801,7 +802,7 @@ test('the seven PWT Champions retain their published rosters, old links, and ope
   ['wallace',18,'Milotic'],['cynthia',19,'Garchomp'],['alder',20,'Volcarona']];
  for(const [key,archive,lead] of champions){
   const records=trainerRecords(key,'bundle-b2w2');
-  const pwt=records.filter(row=>row.battle.includes('pwt'));
+  const pwt=regularTournamentRows(records).filter(row=>row.battle.includes('pwt'));
   assert.equal(pwt.length,1,key);
   const [row]=pwt;
   assert.equal(row.battle,'facility:pwt-'+key+'-champions');
@@ -829,6 +830,59 @@ test('the seven PWT Champions retain their published rosters, old links, and ope
  const driftveil=guideFor('driftveil-city').versions.find(version=>version.key==='white-2');
  const venue=driftveil.areas.flatMap(area=>area.trainers).filter(row=>row.menuLabel?.endsWith(' · Champions Tournament'));
  assert.deepEqual(venue.map(row=>row.name.toLowerCase()),champions.map(([key])=>key));
+});
+
+test('the nine downloadable PWT tournaments resolve all documented parties in both sequels',()=>{
+ const expected={japan:[3,6],gathered:[4,4],lance:[4,3],rotation:[2,4],legendary:[4,3],
+  junior:[5,6],senior:[4,6],masters:[5,6],league:[4,3]};
+ for(const game of ['black-2','white-2']){
+  const driftveil=guideFor('driftveil-city').versions.find(version=>version.key===game);
+  const downloaded=driftveil.areas.flatMap(area=>area.trainers)
+   .filter(row=>row.facilityBattle&&row.condition.includes('Official downloads ended'));
+  assert.equal(downloaded.length,35);
+  assert.equal(new Set(downloaded.map(row=>row.trainerKey)).size,33);
+  const rows=[...new Set(downloaded.map(row=>row.trainerKey))].flatMap(key=>trainerRecords(key,game))
+   .filter(row=>row.battle.includes('-download-'));
+  assert.equal(rows.length,35);
+  for(const [cup,[opponents,size]] of Object.entries(expected)){
+   const battles=rows.filter(row=>row.battle.includes('-download-'+cup));
+   assert.equal(battles.length,opponents,cup);
+   assert.ok(battles.every(row=>row.verified&&row.key==='driftveil-city'&&row.t.team.length===size));
+   for(const {t} of battles){
+    assert.ok(t.extraSources.includes('https://www.serebii.net/black2white2/pwtdownload.shtml'));
+    assert.match(t.condition,/Download Tournament attendant.*Official downloads ended/);
+    assert.ok(t.team.every(mon=>mon.level===50&&mon.ability&&mon.heldItem&&mon.moves.length===4&&battlePokemonTypes(mon,game).length));
+   }
+  }
+  assert.deepEqual(rows.filter(row=>row.t.condition.includes('always the finalist')).map(row=>row.t.name),['Misty','Lance']);
+  assert.equal(rows.find(row=>row.t.name==='En').t.team.at(-1).name,'Dragonite');
+  assert.equal(rows.find(row=>row.t.name==='Madoka').t.team.at(-1).name,'Tyranitar');
+  assert.ok(trainerRecords('cameron',game).every(row=>row.t.role==='Depot Agent'));
+  assert.equal(trainerRecords('pokemon-trainer-cameron',game)[0].t.team.find(mon=>mon.id===448).moves[3].name,'Copycat');
+  assert.equal(trainerRecords('world-champion-ray',game)[0].t.team.find(mon=>mon.id===445).heldItem,'Haban Berry');
+ }
+ assert.equal(trainerRecords('world-finalist-brendan','bundle-rs').length,0);
+ assert.ok(trainerRecords('brendan','bundle-rs').every(row=>row.t.role==='Rival'));
+ assert.ok(choices([],'name','brendan').some(choice=>choice.value==='world-finalist-brendan'&&choice.name==='World Finalist Brendan'));
+ assert.ok(choices([],'name','cameron').some(choice=>choice.value==='pokemon-trainer-cameron'));
+});
+
+test('the downloaded tournament release corrections share a lookup and keep separate battle choices',async()=>{
+ const [original,corrected]=trainerRecords('world-finalist-brendan','bundle-b2w2');
+ assert.deepEqual([original,corrected].map(row=>row.t.team[0].name),['Politoed','Garchomp']);
+ assert.ok([original,corrected].every(row=>row.editions.join(' ')==='black-2 white-2'));
+ const initial=await browseTrainer('world-finalist-abel');
+ const menu=trainerMenu(initial,'Choose a battle');
+ assert.deepEqual(menu.options.map(option=>option.label.split(' — ')[0]),
+  ['2012: Masters Division Challenge (original)','2012 Masters Division Challenge (corrected)']);
+ assert.deepEqual(trainerMenus(initial).map(option=>option.placeholder),['Choose a game','Choose a battle']);
+ const metagross=payload=>payload.components[0].components.flatMap(row=>row.components??[])
+  .find(row=>row.content?.startsWith('**Metagross •')).content;
+ assert.match(metagross(initial),/\*\*Moves\*\*\n• Meteor Mash\n• Earthquake\n• Ice Beam\n• Bullet Punch/);
+ const updated=await chooseTrainerOption(initial,'Choose a battle',menu.options[1].value);
+ assert.match(headline(updated),/World Finalist Abel.*Masters Division Challenge \(corrected\)/s);
+ assert.match(metagross(updated),/\*\*Moves\*\*\n• Meteor Mash\n• Earthquake\n• Ice Punch\n• Bullet Punch/);
+ assert.doesNotMatch(metagross(updated),/Ice Beam/);
 });
 
 test('all published rival parties resolve with their complete moves in each documented edition',()=>{
