@@ -6,6 +6,7 @@ import {typeTag} from './discord-type-tags.js';
 import {fieldPage,pageMenuRows,selectedPage} from './discord-page-menu.js';
 import {mapBundleFor,mapGameBundles,releaseName} from './map-game-bundles.js';
 import {moveDamageClass,moveStats} from './move-mechanics.js';
+import {moveAnimations} from './move-animation-data.js';
 
 const views={details:'Details',learners:'Who Can Learn It',machines:'TM Locations'};
 const methods={1:'Level up',2:'Egg move',3:'Move tutor',4:'TM, HM or TR',6:'Light Ball Egg',10:'Form change',11:'Zygarde Cube',13:'Move reminder'};
@@ -125,8 +126,11 @@ export function moveMessage(entry,origin,owner,catalog,{view='details',game=null
  const records=catalog?.moves?.[id]??{};
  const flavor=new Map(describes(data));
  const known=new Set([...flavor.keys(),...Object.keys(records)]);
+ const previews=moveAnimations[id]??[];
+ const previewGames=new Set(previews.flatMap(([,games])=>games));
  const bundles=mapGameBundles.map(bundle=>({
-  ...bundle,groups:releaseOrder.filter(group=>known.has(group)&&gameFor(group).some(edition=>bundle.versions.includes(edition))),
+  ...bundle,groups:releaseOrder.filter(group=>gameFor(group).some(edition=>
+   bundle.versions.includes(edition)&&(known.has(group)||previewGames.has(edition)))),
  })).filter(bundle=>bundle.groups.length);
  const bundle=bundles.find(bundle=>bundle.id===game)??bundles.at(-1);
  const groups=bundle?.groups??[];
@@ -163,6 +167,17 @@ export function moveMessage(entry,origin,owner,catalog,{view='details',game=null
   embed.fields=machineRows(groups,records,emojiIds);
  }else{
   Object.assign(embed,describeMove(entry,bundle,groups,flavor,records,emojiIds));
+  if(bundle){
+   const preview=previews.find(([,games])=>games.some(game=>bundle.editions.includes(game)));
+   if(preview){
+    const [file,games,source,original]=preview;
+    const editions=bundle.editions.filter(game=>games.includes(game));
+    if(file)embed.image={url:new URL('/move-animations/'+file,origin).href};
+    embed.footer.text+=' · Bulbagarden Archives';
+    const credit=file?'[Battle animation source]('+source+')':'[Open battle animation]('+original+')';
+    embed.description+='\n\n'+(editions.length<bundle.editions.length?editions.map(releaseName).join(' / ')+' · ':'')+credit;
+   }
+  }
  }
  return {content:null,embeds:[embed],components,allowed_mentions:{parse:[]}};
 }
