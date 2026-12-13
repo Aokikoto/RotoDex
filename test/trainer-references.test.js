@@ -191,9 +191,28 @@ test('Alola story profiles preserve edition, stage, and starter-dependent moves'
   assert.deepEqual(trainerRecords(opponent,game).map(row=>row.t.encounterLocation),places);
   assert.deepEqual(trainerRecords(other,game),[]);
   const grunts=trainerRecords('team-rainbow-rocket-grunt',game).filter(row=>row.t.sourcedRival);
-  assert.equal(grunts.length,35);
+  assert.equal(grunts.length,36);
+  const [takeover]=grunts;
+  assert.equal(takeover.choiceLabel,'Battle Agency Takeover — Festival Plaza');
+  assert.match(takeover.t.condition,/Poni Grove.*three Battle Agency rentals.*Eject Button/);
+  assert.deepEqual(takeover.t.team.map(mon=>[mon.name,mon.level,mon.heldItem]),[
+   ['Raticate',50,'Oran Berry'],['Arbok',50,'Lum Berry'],['Golbat',50,'Rocky Helmet'],
+  ]);
+  const grounds=grunts.filter(row=>row.key==='aether-paradise');
+  assert.deepEqual(grounds.map(row=>row.choiceLabel),['Primeape','Persian','Haunter','Golbat'].map(
+   species=>'Grounds Battle ('+species+') — Aether Paradise, Exterior',
+  ));
+  assert.ok(grounds.every(row=>row.t.reward===1952&&row.t.condition.includes('before Faba')));
   const entrance=grunts.find(row=>row.battleLabel.includes('Entrance Room'));
-  assert.match(entrance.choiceLabel,/Double Battle/);
+  assert.match(entrance.choiceLabel,/Multi Battle with Guzma/);
+  assert.equal(entrance.t.reward,3968);
+  const wing=grunts.filter(row=>row.key==='team-rockets-castle'&&row!==entrance);
+  assert.equal(wing.length,30);
+  assert.ok(wing.every(row=>row.t.reward===1984&&row.t.condition));
+  assert.ok(wing.some(row=>row.choiceLabel.startsWith('Memory Wing Battle (Hypno)')));
+  const picker=trainerPickerResult('team-rainbow-rocket-grunt','bundle-usum',origin,{trainerEncounterKey:entrance.battle});
+  assert.match(picker.embeds[0].description,/Guzma/);
+  assert.deepEqual(picker.trainerSelection.starters,[]);
   assert.deepEqual(entrance.t.team.map(mon=>[mon.name,mon.trainer,mon.moves.length]),[
    ['Raticate','First Grunt',4],['Fearow','Second Grunt',4],
   ]);
