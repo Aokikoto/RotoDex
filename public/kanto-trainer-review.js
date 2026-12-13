@@ -252,6 +252,17 @@ for(const id of [
  '20cce935168cb393','bb756be092c63298','903ec66d37386ff9','7ea39b5881cc5614','c064a3338a36c406',
 ])retiredByReference.set(id,new Set([...(retiredByReference.get(id)??[]),'firered','leafgreen']));
 
+// The unnumbered Pokéarth pages use the Johto remakes' teams on these routes.
+// Routes 26 and 27 are absent from Let's Go.
+for(const id of [
+ 'c49ac8b15b4aa482','7edced51730bb1db','5facd1c49a0b84c6','5beca80a03fe91cc',
+ 'c6f379ed9ea80e07','c383b46807610505','9433cb31994d6785','5f4bdda6f9517376',
+ '9f7a4b966cd3004d','6ebddcf6f1d51caa','940cea309e8d5236','068a8e5a952dd5a9',
+ 'eecd446f7705fa49','82347b564fcff6cb','af6ee6a7223fffb1','d7893912c93324c3',
+ '675e9ce25a43fe4a','129515ff66d7b41a','9df7e77ecbc6b107','4cdd92963c5262d5',
+ '9a0a0e9547442b38','69ac5251e21fd5e1','9312e164a1b7caa7','c96cf5c8ce106caf',
+])retiredByReference.set(id,new Set([...(retiredByReference.get(id)??[]),'lets-go-pikachu','lets-go-eevee']));
+
 const venuesByBattle=new Map();
 for(const [area,key,catalog] of publishedVenues){
  const article=area.split(',')[0].replaceAll(' ','_');

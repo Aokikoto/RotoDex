@@ -241,6 +241,28 @@ test('Black and White Gym battles show all leaders, access rules and verified mo
  }
 });
 
+test('Kanto Routes 26 and 27 keep their trainer lineups in the Johto releases',()=>{
+ const examples=[
+  ['ace-trainer-brian',[35]],['ace-trainer-megan',[32,32,32]],
+ ];
+ for(const game of ['lets-go-pikachu','lets-go-eevee']){
+  for(const [key] of examples)assert.deepEqual(trainerRecords(key,game),[],key);
+  for(const key of ['bird-keeper-jose','ace-trainer-reena','ace-trainer-gaven','ace-trainer-jamie','psychic-vernon']){
+   const records=trainerRecords(key,game);
+   assert.ok(records.every(row=>!['kanto-route-26','kanto-route-27'].includes(row.key)),key);
+  }
+ }
+ for(const [key,levels] of examples){
+  for(const game of ['gold','silver','crystal','heartgold','soulsilver']){
+   const [row,...duplicates]=trainerRecords(key,game);
+   assert.equal(duplicates.length,0,key);
+   assert.equal(row.key,'kanto-route-27');
+   assert.deepEqual(row.t.team.map(mon=>mon.level),levels);
+  }
+  assert.deepEqual(trainerPickerResult(key,'bundle-hgss',origin,{}).trainerSelection.games,['bundle-gsc','bundle-hgss']);
+ }
+});
+
 test('Kanto trainers retain their names by edition and separate their Frontier namesakes',()=>{
  const originalNames=namesFor('trainer','bundle-gsc');
  const remakeNames=namesFor('trainer','bundle-hgss');
