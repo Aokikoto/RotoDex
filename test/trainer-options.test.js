@@ -751,6 +751,51 @@ test('Tate, Liza, their Mossdeep team, and the Sinnoh Pokéfan keep the right lo
  assert.equal(trainerRecords('tate-and-liza','bundle-emerald').length,5);
 });
 
+test('the Unova PWT leader cards distinguish eligible tournaments and source disagreements',async()=>{
+ const leaders=[
+  ['cheren','normal',1],['cilan','grass',12],['chili','fire',10],['cress','water',11],['lenora','normal',13],
+  ['roxie','poison',2],['burgh','bug',3],['elesa','electric',4],['clay','ground',5],['skyla','flying',6],
+  ['brycen','ice',14],['drayden','dragon',7],['marlon','water',8],
+ ];
+ for(const [name,type,legacy] of leaders){
+  const records=trainerRecords(name,'bundle-b2w2');
+  const cards=records.filter(row=>row.battle.startsWith('facility:pwt-'));
+  const cups=legacy<=8?['unova','world','type','mix-master','rental']:['unova','world','type','rental'];
+  assert.deepEqual(cards.map(row=>row.battle),cups.map(cup=>'facility:pwt-'+name+'-'+cup));
+  assert.ok(cards.every(row=>row.verified&&row.editions.join(' ')==='black-2 white-2'&&row.key==='driftveil-city'));
+  assert.ok(cards.slice(0,-1).every(({t})=>t.team.length===6&&
+   t.team.every(mon=>mon.level===50&&mon.heldItem&&mon.moves.length+(mon.disputedMoves?1:0)===4)));
+  assert.ok(cards[2].t.team.every(mon=>battlePokemonTypes(mon,'black-2').includes(type)));
+  assert.match(cards[0].t.condition,/Defeat the Elite Four and Champion/);
+  assert.equal(cards.at(-1).t.rentalParty,true);
+  assert.deepEqual(cards.at(-1).t.team,[]);
+  assert.equal(selectedTrainerRecords(name,'bundle-b2w2','archive:black2_white2_pwt:'+legacy)[0].battle,cards[1].battle);
+  if(legacy>8)continue;
+  assert.deepEqual(cards[3].t.team,cards[1].t.team);
+  assert.match(cards[3].t.condition,/Win the Mix Tournament.*Roster before the swap/);
+  assert.doesNotMatch(cards[3].t.condition,/Leads with/);
+ }
+ const known=(trainer,cup,species)=>trainerRecords(trainer,'black-2').find(row=>row.battle==='facility:pwt-'+trainer+'-'+cup)
+  .t.team.find(mon=>mon.name===species).moves.map(move=>move.name);
+ assert.ok(known('cilan','unova','Jumpluff').includes('Giga Drain'));
+ assert.ok(known('clay','mix-master','Krookodile').includes('Rock Slide'));
+ assert.ok(known('lenora','unova','Clefable').includes('ThunderPunch'));
+ const [lenora]=selectedTrainerRecords('lenora','bundle-b2w2','facility:pwt-lenora-world');
+ const sawsbuck=lenora.t.team.find(mon=>mon.name==='Sawsbuck');
+ assert.deepEqual(sawsbuck.moves.map(move=>move.name),['Wild Charge','Horn Leech','Megahorn']);
+ assert.deepEqual(sawsbuck.disputedMoves,['Jump Kick','Return']);
+ assert.match(lenora.t.condition,/Sawsbuck.*Jump Kick or Return/);
+ const card=await browseTrainer('lenora','bundle-b2w2',{trainerBattle:2});
+ assert.match(headline(card),/Published guides disagree.*Jump Kick or Return/);
+ assert.doesNotMatch(JSON.stringify(card.components),/• (Jump Kick|Return)/);
+ const cheren=trainerRecords('cheren','bundle-b2w2');
+ assert.ok(cheren.some(row=>row.choiceLabel==='Driftveil Tournament — Pokémon World Tournament'));
+ assert.ok(cheren.some(row=>row.choiceLabel==='Mix Tournament — Pokémon World Tournament'));
+ assert.equal(selectedTrainerRecords('cheren','bundle-b2w2','driftveil-city:9:pok-mon-world-tournament')[0].battle,'facility:pwt-cheren-unova');
+ assert.equal(selectedTrainerRecords('cheren','bundle-b2w2','driftveil-city:10:pok-mon-world-tournament')[0].battle,'facility:pwt-cheren-world');
+ assert.ok(unovaTrainerModes(cheren,'cheren').records.filter(row=>row.battle.startsWith('facility:pwt-')).every(row=>row.mode==='all'));
+});
+
 test('all published rival parties resolve with their complete moves in each documented edition',()=>{
  const versions=new Map();
  for(const source of sourcedRivalBattles)for(const game of source.games){
@@ -759,7 +804,7 @@ test('all published rival parties resolve with their complete moves in each docu
   versions.get(key).count++;
  }
  for(const {name,game,count} of versions.values()){
-  const rows=trainerRecords(name,game).filter(row=>row.t.name.toLowerCase()===name&&!row.t.roster);
+  const rows=trainerRecords(name,game).filter(row=>row.t.name.toLowerCase()===name&&!row.t.roster&&!row.battle.startsWith('facility:'));
   assert.equal(rows.length,count,name+' in '+game);
   assert.ok(rows.every(row=>row.t.sourcedRival&&row.t.source.startsWith('https://bulbapedia.bulbagarden.net/')&&
    row.t.team.every(mon=>mon.moves.length&&mon.moves.every(move=>move.name))),name+' in '+game);
@@ -2602,7 +2647,7 @@ test('Unova keeps story rematches in order, combines both opponents and displays
   assert.deepEqual(cilan.filter(row=>row.key==='striaton-city').map(row=>row.t.team.map(mon=>mon.trainer)),[
    ['Cilan','Cilan','Cilan','Chili','Chili','Chili'],['Cilan','Cilan','Cilan','Cress','Cress','Cress'],
   ]);
-  assert.ok(cilan.some(row=>row.battle.startsWith('archive:black2_white2_pwt:')));
+  assert.equal(selectedTrainerRecords('cilan',game,'archive:black2_white2_pwt:12')[0].battle,'facility:pwt-cilan-world');
   assert.deepEqual(trainerRecords('nate',game).map(row=>row.t.starter),['Snivy','Tepig','Oshawott']);
   assert.match(trainerRecords('scientist-dudley',game)[0].t.condition,/fateful encounter Genesect/);
  }

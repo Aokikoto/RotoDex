@@ -99,6 +99,8 @@ function inspectBattle(row,game){
  if(!location||/location unverified|archive record|version dependent/i.test(location))flags.push('missing battle location');
  if(t.roster!==true&&/^Battle \d+(?: —|$)/.test(row.choiceLabel??battleLabel))flags.push('unnamed battle stage');
  if(t.team.some(mon=>!trainerMoves(mon).length))flags.push('missing moves');
+ const disputedMoves=t.team.flatMap(mon=>mon.disputedMoves?.length?[{pokemon:mon.name,moves:mon.disputedMoves}]:[]);
+ if(disputedMoves.length)flags.push('disputed move');
  if(!t.variableLevels&&t.team.some(mon=>mon.level==null))flags.push('level absent or variable');
  if(t.team.some(mon=>!battlePokemonTypes(mon,game).length))flags.push('missing typing');
  if((!t.rentalParty&&!t.variableParty&&!t.team.length)||t.team.length>6)flags.push('unsupported party size');
@@ -120,6 +122,7 @@ function inspectBattle(row,game){
   source:source??t.source??null,party:t.team.map(slot),...(ownParty.length?{ownParty:ownParty.map(slot)}:{}),
   ...(owners.length>1?{opponents:owners.join(' & ')}:{}),
   ...(opponentParties.length?{opponentParties}:{}),
+  ...(disputedMoves.length?{disputedMoves}:{}),
   ...(alternateLocations.length?{alternateLocations}:{}),flags};
 }
 
@@ -406,7 +409,7 @@ const editions=games.map(game=>{
 });
 
 const summary=editions.map(({game,lookups,partyVariants,withPublishedCitation,flaggedVariants,flags,pokearthParties,pokearthMatches,bulbapediaParties,bulbapediaMatches,bulbapediaMoveComparisons,publishedMoveDiscrepancies,possibleDuplicateLookups,emptyLookups})=>
- ({game,lookups,partyVariants,withPublishedCitation,flaggedVariants,withoutMoves:flags['missing moves']??0,
+ ({game,lookups,partyVariants,withPublishedCitation,flaggedVariants,withoutMoves:flags['missing moves']??0,disputedMoves:flags['disputed move']??0,
   withoutVenue:flags['missing battle location']??0,pokearthParties,pokearthMatches,bulbapediaParties,bulbapediaMatches,
   bulbapediaMoveComparisons,bulbapediaMoveDiscrepancies:publishedMoveDiscrepancies.length,
   possibleDuplicateLookups:possibleDuplicateLookups.length,emptyLookups:emptyLookups.length}));
