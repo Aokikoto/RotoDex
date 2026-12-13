@@ -1,5 +1,11 @@
 import {publishedTrainerBattles} from './published-trainer-battles.js';
 
+const tournamentAccess='Complete the Sword or Shield postgame and both expansion stories, then start They Came From The Ultra Beyond! to open the tournament at Wyndon Stadium.';
+const partnerWins={
+ hop:0,marnie:0,milo:1,nessa:1,klara:2,avery:2,kabu:3,bea:3,allister:3,
+ gordie:4,melony:4,raihan:4,bede:5,opal:6,piers:6,peony:7,mustard:8,leon:9,sordward:15,shielbert:15,
+};
+
 // The published tournament tables identify the usable pairings and game editions.
 export const sourcedStarTournamentBattles=publishedTrainerBattles([
  ["hop","the-crown-tundra-sword",100,"wyndon-stadium","Wyndon Stadium","Hop","Pokémon Trainer","Galarian Star Tournament","Can be an opponent or partner. Gigantamax: Inteleon.",16800,[
@@ -137,4 +143,9 @@ export const sourcedStarTournamentBattles=publishedTrainerBattles([
   ["Bronzong",65,"Levitate",null,"Light Screen|Extrasensory|Gyro Ball|Hypnosis"],
   ["Klinklang",65,"Plus",null,"Gear Grind|Shift Gear|Protect|Wild Charge"],
  ],"https://bulbapedia.bulbagarden.net/wiki/Galarian_Star_Tournament#Shielbert","https://www.serebii.net/swordshield/galarianstartournament.shtml","https://archives.bulbagarden.net/media/upload/thumb/d/d2/VSShielbert.png/150px-VSShielbert.png",null],
-]);
+]).map(battle=>{
+ const wins=partnerWins[battle.trainerKey];
+ const partnership=wins===0?'Available as a partner when the tournament opens.':
+  'Unlock as a partner after '+wins+' tournament '+(wins===1?'win.':'wins.');
+ return {...battle,condition:[tournamentAccess,partnership,battle.condition].join(' ')};
+});

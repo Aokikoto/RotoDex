@@ -1,14 +1,18 @@
 import {publishedTrainerBattles} from './published-trainer-battles.js';
 
+const brothersFirst='After becoming Champion, meet Hop at the Slumbering Weald altar to put back the Rusted Sword and Rusted Shield.';
+const brothersLab='After stopping the Dynamax Pokémon at Turffield, Hulbury and Motostoke Stadiums, answer Sonia’s call and return to her lab. Hop partners with you against both brothers.';
+const brothersFinal='After defending the stadiums against the rampaging Dynamax Pokémon, take the Energy Plant lift in Hammerlocke Stadium. The brother you battle is the one you fought in the Slumbering Weald.';
+
 // Edition, stage, teams and moves from the published character battle tables.
 const storyBattles=[
- ["sordward","sword",1,"slumbering-weald","Slumbering Weald","Sordward","Pokémon Trainer","First Battle","After becoming Champion.",8800,[
+ ["sordward","sword",1,"slumbering-weald","Slumbering Weald","Sordward","Pokémon Trainer","First Battle",brothersFirst,8800,[
   ["Sirfetch'd",60,"Steadfast",null,"Leaf Blade|Slam|Meteor Assault|Swords Dance"],
   ["Golisopod",60,"Emergency Exit",null,"First Impression|Liquidation|X-Scissor|Sucker Punch"],
   ["Doublade",60,"No Guard",null,"Sacred Sword|Iron Head|Night Slash|Swords Dance"],
   ["Bisharp",60,"Defiant",null,"Iron Head|Night Slash|Swords Dance|Stone Edge"],
  ],"https://bulbapedia.bulbagarden.net/wiki/Sordward#First_battleSw",null,null,null],
- ["sordward","sword shield",2,"wedgehurst","Wedgehurst, Pokémon Research Lab","Sordward","Pokémon Trainer","Multi Battle with Hop","Hop partners with the player against both brothers.",24800,[
+ ["sordward","sword shield",2,"wedgehurst","Wedgehurst, Pokémon Research Lab","Sordward","Pokémon Trainer","Multi Battle with Hop",brothersLab,24800,[
   ["Golisopod",62,"Emergency Exit",null,"First Impression|Liquidation|X-Scissor|Sucker Punch","Sordward"],
   ["Doublade",62,"No Guard",null,"Sacred Sword|Iron Head|Night Slash|Shadow Claw","Sordward"],
   ["Bisharp",62,"Defiant",null,"Iron Head|Night Slash|Stone Edge|Swords Dance","Sordward"],
@@ -16,19 +20,19 @@ const storyBattles=[
   ["Falinks",60,"Battle Armor",null,"No Retreat|First Impression|Close Combat|Megahorn","Shielbert"],
   ["Klinklang",60,"Plus",null,"Gear Grind|Shift Gear|Protect|Wild Charge","Shielbert"],
  ],"https://bulbapedia.bulbagarden.net/wiki/Sordward#Second_battle_(Multi_Battle_with_Hop)",null,null,null],
- ["sordward","sword",3,"energy-plant","Hammerlocke Stadium, Energy Plant","Sordward","Pokémon Trainer","Final Battle","After defending Galar’s stadiums against rampaging Dynamax Pokémon.",8800,[
+ ["sordward","sword",3,"energy-plant","Hammerlocke Stadium, Energy Plant","Sordward","Pokémon Trainer","Final Battle",brothersFinal,8800,[
   ["Sirfetch'd",64,"Steadfast",null,"Leaf Blade|Slam|Meteor Assault|Swords Dance"],
   ["Golisopod",64,"Emergency Exit",null,"First Impression|Liquidation|X-Scissor|Sucker Punch"],
   ["Doublade",64,"No Guard",null,"Sacred Sword|Iron Head|Night Slash|Swords Dance"],
   ["Bisharp",64,"Defiant",null,"Iron Head|Night Slash|Swords Dance|Stone Edge"],
  ],"https://bulbapedia.bulbagarden.net/wiki/Sordward#Third_battleSw",null,null,null],
- ["shielbert","shield",1,"slumbering-weald","Slumbering Weald","Shielbert","Pokémon Trainer","First Battle","After becoming Champion.",12000,[
+ ["shielbert","shield",1,"slumbering-weald","Slumbering Weald","Shielbert","Pokémon Trainer","First Battle",brothersFirst,12000,[
   ["Sirfetch'd",60,"Steadfast",null,"Leaf Blade|Slam|Meteor Assault|Iron Defense"],
   ["Bronzong",60,"Levitate",null,"Light Screen|Extrasensory|Gyro Ball|Hypnosis"],
   ["Falinks",60,"Battle Armor",null,"No Retreat|First Impression|Close Combat|Megahorn"],
   ["Klinklang",60,"Plus",null,"Gear Grind|Shift Gear|Protect|Wild Charge"],
  ],"https://bulbapedia.bulbagarden.net/wiki/Shielbert#First_battleSh",null,null,null],
- ["shielbert","sword shield",2,"wedgehurst","Wedgehurst, Pokémon Research Lab","Shielbert","Pokémon Trainer","Multi Battle with Hop","Hop partners with the player against both brothers.",24800,[
+ ["shielbert","sword shield",2,"wedgehurst","Wedgehurst, Pokémon Research Lab","Shielbert","Pokémon Trainer","Multi Battle with Hop",brothersLab,24800,[
   ["Golisopod",62,"Emergency Exit",null,"First Impression|Liquidation|X-Scissor|Sucker Punch","Sordward"],
   ["Doublade",62,"No Guard",null,"Sacred Sword|Iron Head|Night Slash|Shadow Claw","Sordward"],
   ["Bisharp",62,"Defiant",null,"Iron Head|Night Slash|Stone Edge|Swords Dance","Sordward"],
@@ -36,7 +40,7 @@ const storyBattles=[
   ["Falinks",60,"Battle Armor",null,"No Retreat|First Impression|Close Combat|Megahorn","Shielbert"],
   ["Klinklang",60,"Plus",null,"Gear Grind|Shift Gear|Protect|Wild Charge","Shielbert"],
  ],"https://bulbapedia.bulbagarden.net/wiki/Shielbert#Second_battle_(Multi_Battle_with_Hop)",null,null,null],
- ["shielbert","shield",3,"energy-plant","Hammerlocke Stadium, Energy Plant","Shielbert","Pokémon Trainer","Final Battle","After defending Galar’s stadiums against rampaging Dynamax Pokémon.",12800,[
+ ["shielbert","shield",3,"energy-plant","Hammerlocke Stadium, Energy Plant","Shielbert","Pokémon Trainer","Final Battle",brothersFinal,12800,[
   ["Sirfetch'd",64,"Steadfast",null,"Leaf Blade|Slam|Meteor Assault|Iron Defense"],
   ["Bronzong",64,"Levitate",null,"Light Screen|Extrasensory|Gyro Ball|Hypnosis"],
   ["Falinks",64,"Battle Armor",null,"No Retreat|First Impression|Close Combat|Megahorn"],

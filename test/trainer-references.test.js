@@ -311,6 +311,23 @@ test('the Crown Tundra tournament keeps exact edition teams, roles and progressi
    ['Urshifu (Rapid Strike)','Urshifu (Single Strike)']);
   assert.equal(trainerRecords('opal',game)[0].t.role,'Pokémon Trainer');
   assert.ok(trainerRecords('shielbert',game)[0].t.team.every(mon=>mon.moves.length));
+  for(const [name,wins] of [
+   ['hop',0],['marnie',0],['milo',1],['nessa',1],[pair[0],2],['kabu',3],[pair[1],3],
+   [pair[2],4],['raihan',4],['bede',5],['opal',6],['piers',6],['peony',7],['mustard',8],
+   ['leon',9],['sordward',15],['shielbert',15],
+  ]){
+   const notes=trainerRecords(name,game).filter(row=>row.choiceLabel.startsWith('Galarian Star Tournament')).map(row=>row.t.condition);
+   assert.ok(notes.length,name);
+   assert.ok(notes.every(note=>note.includes('They Came From The Ultra Beyond!')&&note.includes(
+    wins===0?'Available as a partner when the tournament opens':('after '+wins+' tournament '+(wins===1?'win.':'wins.')),
+   )),name);
+  }
+  const base=game===sword?'sword':'shield';
+  const royal=trainerRecords(base==='sword'?'sordward':'shielbert',base);
+  assert.match(royal[0].t.condition,/Champion.*Weald altar.*Rusted Sword/);
+  assert.match(royal[1].t.condition,/Turffield, Hulbury and Motostoke.*Sonia’s call.*Hop/);
+  assert.deepEqual(royal[1].t.team.slice(3).map(mon=>mon.level),[62,60,60]);
+  assert.match(royal[2].t.condition,/stadiums.*Energy Plant lift/);
  }
 });
 
