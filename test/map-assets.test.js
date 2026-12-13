@@ -27,7 +27,10 @@ test('expanded maps retain canonical location keys, unique IDs and correct file 
  for(const a of mapAssets.filter(a=>a.versions)){
   assert.ok(worldDirectory[a.location],a.location);
   const hash=createHash('md5').update(a.file).digest('hex').slice(0,2);
-  assert.equal(a.src,'https://archives.bulbagarden.net/media/upload/'+hash[0]+'/'+hash+'/'+encodeURIComponent(a.file));
+  const name=encodeURIComponent(a.file);
+  const path=hash[0]+'/'+hash+'/'+name;
+  const resize=a.src.match(/\/(\d+px)-[^/]+$/)?.[1];
+  assert.equal(a.src,'https://archives.bulbagarden.net/media/upload/'+(resize?'thumb/'+path+'/'+resize+'-'+name:path));
  }
  const e={name:'Hoenn Route 101',key:'hoenn-route-101',data:{name:'hoenn-route-101'}};
  assert.match(mapMessage(e,'ruby','https://example.com').embeds[0].image.url,/_RS\.png$/);
@@ -224,6 +227,32 @@ test('reviewed maps keep distinct hideouts, headquarters layouts and League room
  assert.ok(mapsFor('mossdeep-space-center','emerald').some(asset=>asset.file==='Mossdeep_City_Space_Center_2F_RSE.png'));
  assert.ok(mapsFor('team-magma-hideout','emerald').some(asset=>asset.file==='Magma_Hideout_4F_E.png'));
  assert.ok(mapsFor('sinnoh-route-230','pearl').some(asset=>asset.file==='Sinnoh_Route_230_DP.png'));
+});
+
+test('3D-era galleries distinguish full layouts from reference views and keep DLC membership',()=>{
+ assert.deepEqual(mapsFor('lysandre-labs','x').map(asset=>asset.file),
+  [1,2,3].map(floor=>'XY_Lysandre_Labs_B'+floor+'F.png'));
+ assert.deepEqual(mapsFor('lysandre-labs','legends-za').map(asset=>asset.file),
+  [1,2,3].map(floor=>'ZA_Lysandre_Labs_B'+floor+'F.png'));
+ const sewers=mapsFor('the-sewers-main-access','legends-za');
+ assert.equal(sewers.length,2);
+ assert.ok(sewers.every(asset=>!asset.kind));
+ assert.equal(mapsFor('the-sewers-main-access','mega-dimension').length,0);
+ assert.ok(mapsFor('terarium','the-indigo-disk-violet').some(asset=>asset.file==='Blueberry_Academy.png'&&!asset.kind));
+ assert.equal(mapsFor('terarium','violet').length,0);
+ assert.ok(mapsFor('master-dojo','the-isle-of-armor-shield').some(asset=>asset.kind==='view'));
+ assert.equal(mapsFor('master-dojo','shield').length,0);
+ assert.ok(mapsFor('pokemon-tower','lets-go-pikachu').every(asset=>asset.kind==='view'));
+ assert.equal(mapsFor('pokemon-tower','lets-go-pikachu').length,7);
+ assert.ok(mapsFor('royal-avenue','sun').some(asset=>asset.title==='Royal Avenue'&&!asset.kind));
+ assert.ok(mapsFor('hyperspace-lumiose','mega-dimension').some(asset=>/Jaune Sector 1/.test(asset.title)));
+ assert.equal(mapsFor('naranja-academy','scarlet').length,1);
+ assert.equal(mapsFor('naranja-academy','violet').length,0);
+ assert.equal(mapsFor('uva-academy','scarlet').length,0);
+ assert.equal(mapsFor('pokemon-mansion','lets-go-eevee').length,6);
+ assert.ok(mapsFor('east-province-area-three','violet').some(asset=>asset.kind==='view'));
+ assert.ok(mapsFor('ultra-space-wilds','ultra-sun').every(asset=>asset.kind==='view'));
+ assert.ok(mapsFor('nature-sanctuary','white-2').some(asset=>asset.file==='Nature_Preserve_Summer_B2W2.png'));
 });
 
 test('regional audit counts each documented pair and keeps outstanding regions visible',()=>{

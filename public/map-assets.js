@@ -24,6 +24,7 @@ export const mapAssets=[
 export const mapGameIds=a=>a.versions||a.game.split(' / ').map(g=>g.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''));
 const locationAliases={
  'kanto-victory-road-1':'kanto-victory-road-2',
+ 'kanto-sea-route-21':'kanto-route-21',
  'sinnoh-pokemon-league':'pokemon-league',
  'sinnoh-victory-road':'victory-road',
  'magma-hideout':'team-magma-hideout',
@@ -33,8 +34,10 @@ export function mapLocationKeys(asset){
  const keys=[location,...(asset.alternateLocations??[])];
  if(locationAliases[location])keys.push(locationAliases[location]);
  if(location.startsWith('sinnoh-sea-route-'))keys.push(location.replace('sea-route','route'));
+ if(/^paldea-(?:north|south|east|west)-province-area-/.test(location))keys.push(location.slice(7));
  if(location==='lake-valor'&&file?.startsWith('Lake_Valor_Cavern_'))keys.push('valor-cavern');
  if(location==='mossdeep-city'&&file?.startsWith('Mossdeep_City_Space_Center_'))keys.push('mossdeep-space-center');
+ if(location==='mount-hokulani'&&file?.startsWith('Hokulani_Observatory_'))keys.push('hokulani-observatory');
  if(location==='silph-co'&&!keys.includes('saffron-city'))keys.push('saffron-city');
  return keys;
 }

@@ -23,6 +23,7 @@ function regionOf(game,key){
  if(game.startsWith('the-indigo-disk-'))return key==='area-zero-underdepths'?'paldea':'blueberry-academy';
  if(game.startsWith('the-isle-of-armor-'))return 'isle-of-armor';
  if(game.startsWith('the-crown-tundra-'))return 'crown-tundra';
+ if(game==='legends-arceus')return 'hisui';
  if(game==='mega-dimension')return 'hyperspace-lumiose';
  if(seviiLocations.has(key)&&['firered','leafgreen','emerald'].includes(game))return 'sevii-islands';
  if(ultraSpaceLocations.has(key))return 'ultra-space';
