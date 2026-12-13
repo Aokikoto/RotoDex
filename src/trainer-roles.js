@@ -106,7 +106,8 @@ const primaryTitles={
  adaman:'Diamond Clan Adaman',irida:'Pearl Clan Irida',
  arezu:'Warden Arezu',gaeric:'Warden Gaeric',lian:'Warden Lian',melli:'Warden Melli',
  volo:'Pokémon Wielder Volo',
- miriam:'Instructor Miriam',
+ miriam:'Instructor Miriam',penny:'Pokémon Trainer Penny',rika:'Elite Four Rika',poppy:'Elite Four Poppy',
+ eri:'Team Star Boss Eri',giacomo:'Team Star Boss Giacomo',
  'terarium-student-alex':'Student Alex (Terarium)',
  'terarium-student-leo':'Student Leo (Terarium)',
  'terarium-student-max':'Student Max (Terarium)',
@@ -125,9 +126,11 @@ const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],lar
  'cooltrainer-paul':['bundle-gsc','bundle-hgss'],
  santiago:['bundle-gsc'],gisela:['bundle-xy'],
  carmine:['bundle-sv'],kieran:['bundle-sv'],
+ penny:['bundle-sv'],eri:['bundle-sv'],rika:['bundle-sv'],poppy:['bundle-sv'],giacomo:['bundle-sv'],
  ...Object.fromEntries(blueberryNamesakes.map(name=>[name,['bundle-sv']])),
 };
 const sharedNameSuffix='-other-trainers';
+export const trainerNamesakeKey=name=>name+sharedNameSuffix;
 const namesakeTrainerKeys={
  'carmine-other-trainers':'artist-carmine',
  'kieran-other-trainers':'swimmer-m-kieran',
@@ -315,7 +318,7 @@ export function trainerNameFitsBundle(key,bundle){
 }
 
 export const trainerChoiceKey=(name,bundle)=>
- Object.hasOwn(namedTrainerGames,name)&&!trainerNameFitsBundle(name,bundle)?name+sharedNameSuffix:name;
+ Object.hasOwn(namedTrainerGames,name)&&!trainerNameFitsBundle(name,bundle)?trainerNamesakeKey(name):name;
 
 export function preferredTrainerTitle(key,byGame){
  if(Object.hasOwn(primaryTitles,key))return primaryTitles[key];

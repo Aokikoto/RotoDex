@@ -557,6 +557,23 @@ test('Paldea Gym inspections and Team Star leaders show how to trigger their bat
  }
 });
 
+test('Paldea story trainers stay separate from the older opponents with the same names',()=>{
+ for(const [name,title,previousGames] of [
+  ['penny','Pokémon Trainer Penny',['bundle-platinum','bundle-hgss','bundle-xy']],
+  ['eri','Team Star Boss Eri',['bundle-bw']],
+  ['rika','Elite Four Rika',['bundle-sm','bundle-usum']],
+  ['poppy','Elite Four Poppy',['bundle-sm','bundle-usum','bundle-swsh']],
+  ['giacomo','Team Star Boss Giacomo',['bundle-xy','bundle-oras']],
+ ]){
+  const choices=nativeChoices('trainer',[{name:'name',value:name,focused:true}]);
+  assert.equal(choices.find(choice=>choice.value===name)?.name,title);
+  assert.ok(choices.some(choice=>choice.value===name+'-other-trainers'),name);
+  assert.deepEqual(trainerPickerResult(name,'bundle-sv',origin,{}).trainerSelection.games,['bundle-sv']);
+  const old=trainerPickerResult(name+'-other-trainers',previousGames[0],origin,{});
+  assert.deepEqual(old.trainerSelection.games,previousGames);
+ }
+});
+
 test('Kitakami story stages, clan battles and Mochi Mayhem pairings retain the published teams',()=>{
  for(const game of ['the-teal-mask-scarlet','the-teal-mask-violet']){
   const kieran=trainerRecords('kieran',game);

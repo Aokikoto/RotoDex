@@ -1,4 +1,4 @@
-import {trainerLookupKey} from './trainer-roles.js';
+import {trainerLookupKey,trainerNamesakeKey} from './trainer-roles.js';
 
 export const trainerDirectoryAsset='discord-trainer-directory.json';
 export const cleanTrainerQuery=value=>String(value??'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
@@ -41,9 +41,14 @@ export function trainerDirectoryChoices(directory,query){
   if(!q&&ranks[1].size===25)break;
  }
  const result=new Map();
- for(const rank of ranks)for(const [name,value] of rank){
+ for(const [name,value] of ranks.flatMap(rank=>[...rank])){
   if(!result.has(name))result.set(name,value);
-  if(result.size===25)return [...result].map(([name,value])=>({name,value}));
+  if(result.size===25)break;
+ }
+ const namesake=named&&directory.byKey.get(trainerNamesakeKey(lookup));
+ if(namesake){
+  if(result.size===25&&!result.has(namesake[1]))result.delete([...result.keys()].at(-1));
+  result.set(namesake[1],namesake[0]);
  }
  return [...result].map(([name,value])=>({name,value}));
 }
