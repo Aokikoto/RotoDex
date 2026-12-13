@@ -1,3 +1,4 @@
+import {stadiumPrizeTables} from './unova-stadium-prizes.js';
 import {hughArchiveSlots,hughReferenceSlots} from './unova-hugh-battle-review.js';
 import {unovaGymBattleAliases,unovaGymBossSlots,unovaModeBosses} from './unova-trainer-modes.js';
 
@@ -1720,12 +1721,79 @@ for(const [name,[regularId,challengeId]] of unovaGymBossSlots){
  }
 }
 
+const amiEiraMoves=[
+ [['Scald','Taunt','Fling','Acrobatics'],['Flame Burst','Amnesia','Fling','Acrobatics']],
+ [['Leer','Lick','Fury Swipes','Scald'],['Leer','Lick','Fury Swipes','Flame Burst']],
+];
+for(const [editions,ids,prizes,section] of [
+ [['black','white'],['black_white:176','black_white:349','black_white:350'],[1488,1872,3120],'/Black_and_White'],
+ [['black-2','white-2'],['black2_white2:25','black2_white2:83','black2_white2:84'],[1488,2160,2928],''],
+]){
+ const stages=['With five or six badges','With seven or eight badges','After entering the Hall of Fame'];
+ const source='https://bulbapedia.bulbagarden.net/wiki/Big_Stadium_and_Small_Court'+section+'#List_of_Trainers_of_Big_Stadium';
+ const sources=[source,'https://www.serebii.net/pokearth/unova/nimbasacity.shtml'];
+ for(const game of editions)for(const [index,id] of ids.entries()){
+  review.set(game+'|'+id,{key:'nimbasa-city',area:'Big Stadium',referenceArea:'nimbasa-city',encounterLocation:'Big Stadium',
+   alias:'Backers Ami & Eira',lookup:'ami-eira',kind:'Stadium Double Battle'+(index?' Rematch':''),order:index+2,
+   condition:stages[index]+' • Sunday, Monday and Thursday during baseball sessions.',
+   reward:prizes[index],publishedSource:source,sources,verified:true,abilities:['Gluttony','Gluttony'],moves:amiEiraMoves[Math.min(index,1)],
+  });
+ }
+}
+
+const stadiumSource='https://bulbapedia.bulbagarden.net/wiki/Big_Stadium_and_Small_Court';
+const stadiumPokearth='https://www.serebii.net/pokearth/unova/nimbasacity.shtml';
+const stadiumAdditional=[
+ [130,'Hiker Russel','hiker-russel',1920,'b9ff5e66cb7d7ca2',398],
+ [15,'Roughneck Fletcher','roughneck-fletcher',1440,'ecc86ca682641bb0',136],
+ [98,'Waitress Bonita','waitress-bonita',2440,'1ab37603e9350ed2',364],
+ [7,'Worker Matthew','worker-matthew',2440,'9f24688043a45c2a',78],
+];
+const stadiumPostgame='After entering the Hall of Fame • Each arena draws three opponents when you first enter that day.';
+for(const game of ['black-2','white-2']){
+ for(const [id,alias,lookup,reward,reference] of stadiumAdditional){
+  const publishedSource=stadiumSource+'#Additional_Trainers';
+  review.set(game+'|black2_white2:'+id,{key:'nimbasa-city',area:'Big Stadium or Small Court',
+   referenceArea:'nimbasa-city',encounterLocation:'Big Stadium or Small Court',alias,lookup,reward,kind:'Postgame Battle',
+   condition:stadiumPostgame,order:4,verified:true,publishedSource,sources:[publishedSource,stadiumPokearth],
+   battleAliases:['reference:'+reference]});
+  references.add(game+'|'+reference);
+ }
+ const reference='2f2172b0b5fc57b1';
+ const publishedSource=stadiumSource+'#List_of_Trainers_of_Small_Court';
+ review.set(game+'|black2_white2:22',{key:'nimbasa-city',area:'Small Court',referenceArea:'nimbasa-city',encounterLocation:'Small Court',
+  alias:'Backers Joe & Ross',lookup:'joe-ross',reward:1488,kind:'Stadium Double Battle',
+  condition:'With five or six badges • Sunday, Monday, Wednesday and Friday during tennis sessions.',
+  order:2,storyOrder:2,verified:true,publishedSource,sources:[publishedSource,stadiumPokearth],battleAliases:['reference:'+reference]});
+ references.add(game+'|'+reference);
+}
+for(const game of ['black','white'])for(const [,,lookup,,,id] of stadiumAdditional){
+ const key=game+'|black_white:'+id;
+ review.set(key,{...review.get(key),lookup});
+}
+
+for(const [games,rows] of stadiumPrizeTables){
+ const sequel=games.includes('-2');
+ const article=stadiumSource+(sequel?'':'/Black_and_White');
+ const file=sequel?'black2_white2':'black_white';
+ for(const game of games.split(' '))for(const [id,storyOrder,reward,easy,challenge,easyReward,challengeReward] of rows){
+  const key=game+'|'+file+':'+id;
+  const match=review.get(key);
+  const section=match.area==='Big Stadium'?'List_of_Trainers_of_Big_Stadium':
+   match.area==='Small Court'?'List_of_Trainers_of_Small_Court':'Additional_Trainers';
+  const publishedSource=article+'#'+section;
+  review.set(key,{...match,storyOrder,reward,publishedSource,sources:[...new Set([publishedSource,stadiumPokearth,...match.sources])],
+   ...(easy?{modeLevels:{easy,challenge,easyReward,challengeReward}}:{}),
+  });
+ }
+}
+
 for(const game of ['black-2','white-2']){
  for(const id of hughArchiveSlots)excluded.add(game+'|'+id);
  for(const id of hughReferenceSlots)references.add(game+'|'+id);
 }
 
 export const unovaTrainerReview=(game,id)=>review.get(game+'|'+id);
-export const unovaGymModeLevels=(game,battle)=>review.get(game+'|'+battle?.replace(/^archive:/,''))?.modeLevels;
+export const unovaAreaModeLevels=(game,battle)=>review.get(game+'|'+battle?.replace(/^archive:/,''))?.modeLevels;
 export const retiredUnovaReference=(game,id)=>references.has(game+'|'+id);
 export const excludedUnovaArchive=(game,id)=>excluded.has(game+'|'+id);

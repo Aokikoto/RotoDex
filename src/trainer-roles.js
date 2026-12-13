@@ -183,6 +183,7 @@ const namesakeTrainerKeys={
  'kieran-other-trainers':'swimmer-m-kieran',
 };
 const primaryAliases={
+ 'backers-amy-eira':'ami-eira','backers-ami-eira':'ami-eira','pokéfan-ami-eira':'ami-eira','amy-eira':'ami-eira','backers-joe-ross':'joe-ross','pokéfan-joe-ross':'joe-ross',
  'instructor-dendra':'dendra','dendra-the-instructor':'dendra',
  'instructor-hassel':'hassel','hassel-the-instructor':'hassel',
  'instructor-jacq':'jacq','jacq-the-instructor':'jacq',

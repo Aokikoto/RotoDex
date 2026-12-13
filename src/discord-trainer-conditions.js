@@ -1,5 +1,5 @@
 import {unovaGymBattleAliases,unovaModeBosses,unovaModeLevels} from '../public/unova-trainer-modes.js';
-import {unovaGymModeLevels} from '../public/unova-trainer-review.js';
+import {unovaAreaModeLevels} from '../public/unova-trainer-review.js';
 import {mapExpansions,releaseName} from './map-game-bundles.js';
 import {normalize} from './pokeapi.js';
 
@@ -61,7 +61,7 @@ function bossParties(records,name){
 function documentedLevels(row){
  const distinct=new Map();
  for(const game of editionsFor(row)){
-  let known=unovaGymModeLevels(game,row.battle)??unovaModeLevels(game,row.battle);
+  let known=unovaAreaModeLevels(game,row.battle)??unovaModeLevels(game,row.battle);
   if(row.key==='ns-castle'&&row.t.name==='N'&&row.t.team.length===1&&['Zekrom','Reshiram'].includes(row.t.team[0].name)){
    known={easy:[65],challenge:[75],easyReward:13000,challengeReward:15000};
   }

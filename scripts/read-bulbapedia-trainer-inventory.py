@@ -183,8 +183,8 @@ def trainer_details(cell, region):
 
 
 def mode_numbers(node):
-    for label in node.xpath('.//*[contains(@title," in Easy Mode")]/@title'):
-        result = re.match(r'([\d,]+) in Easy Mode, ([\d,]+) in Challenge Mode', label)
+    for label in node.xpath('.//*[@title]/@title'):
+        result = re.match(r'([\d,]+) in Easy Mode, ([\d,]+) in Challenge Mode', label, re.I)
         if result:
             return [int(value.replace(',', '')) for value in result.groups()]
     return None
@@ -256,6 +256,8 @@ def encounter_rows(table, issues, region):
             levels_by_mode = []
             stages_by_slot = []
             prizes = mode_numbers(cells[0]) if region == 'unova' else None
+            if region == 'unova' and (reward := re.search(r'Reward:\s*\$([\d,]+)', text(cells[0]))):
+                details['prize'] = int(reward[1].replace(',', ''))
         mon = cells[-1]
         species = mon.xpath('./table//a[contains(@title," (Pokémon)") and not(.//img)]')
         slot_text = text(mon)
@@ -383,6 +385,40 @@ def hoenn_grunt_parties(document, title, issues):
             yield [games, venues[0], trainer, party, source]
 
 
+def nimbasa_sport_parties(document, source, games, issues):
+    venues = {'List_of_Trainers_of_Big_Stadium': 'Big Stadium',
+              'List_of_Trainers_of_Small_Court': 'Small Court',
+              'Additional_Trainers': 'Big Stadium or Small Court'}
+    for anchor, venue in venues.items():
+        headings = document.xpath('//*[@id=$anchor]/parent::*', anchor=anchor)
+        if not headings:
+            issues['missing Nimbasa sports section'] += 1
+            continue
+        section = headings[0]
+        rank = int(section.tag[1:])
+        stage = None
+        weekday = None
+        for element in section.itersiblings():
+            if element.tag in ('h2','h3','h4','h5','h6'):
+                if int(element.tag[1:]) <= rank:
+                    break
+                heading = text(element)
+                if re.fullmatch(r'After .* Badges?|Post-game', heading):
+                    stage, weekday = heading, None
+                elif '/' in heading:
+                    weekday = heading
+            rows = direct_rows(element) if element.tag == 'table' else []
+            if not rows or text(rows[0]) != 'Trainer Pokémon':
+                continue
+            for name, party, _, details in encounter_rows(element, issues, 'unova'):
+                if stage:
+                    details['stadiumStage'] = stage
+                if weekday:
+                    details['stadiumDays'] = weekday
+                for game in games:
+                    yield [game, venue, name, party, source + '#' + anchor, details]
+
+
 def read_location(file, title, paths, issues):
     region = paths[0].split('/')[2]
     anchor = 'Trainers_2' if title == 'Spikemuth_Gym' else 'Trainers'
@@ -393,6 +429,10 @@ def read_location(file, title, paths, issues):
     source_page = 'https://bulbapedia.bulbagarden.net/wiki/' + quote(title, safe='()_,!:-')
     source = source_page + '#' + anchor
     document = parse(str(file))
+    if title in ('Big_Stadium_and_Small_Court', 'Big_Stadium_and_Small_Court/Black_and_White'):
+        games = ('black', 'white') if '/' in title else ('black-2', 'white-2')
+        yield from nimbasa_sport_parties(document, source_page.replace('%2F', '/'), games, issues)
+        return
     if title == 'Battle_Buffet':
         tables = document.xpath('//table[./tr[1]/th[1][normalize-space(.)="Trainer"] or '
                                 './tbody/tr[1]/th[1][normalize-space(.)="Trainer"]]')

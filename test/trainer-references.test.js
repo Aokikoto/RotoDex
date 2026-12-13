@@ -1493,3 +1493,39 @@ test('Galar’s Route 3 Lass Rei and Battle Tower Rei keep separate published en
   {name:'Rei (Battle Tower)',value:'battle-tower-rei'},{name:'Lass Rei',value:'lass-rei'},
  ]);
 });
+
+
+test('Unova’s stadium opponents retain their published venues, progression, prizes and mode variants',()=>{
+ for(const [game,levels,prizes] of [
+  ['bundle-bw',[31,39,65],[1488,1872,3120]],['bundle-b2w2',[31,45,61],[1488,2160,2928]],
+ ]){
+  const rows=trainerRecords('Backers Amy & Eira',game);
+  assert.deepEqual(rows.map(row=>row.t.team[0].level),levels);
+  assert.deepEqual(rows.map(row=>row.t.reward),prizes);
+  assert.ok(rows.every(row=>row.verified&&row.t.encounterLocation==='Big Stadium'&&
+   row.t.condition.includes('Sunday, Monday and Thursday')&&row.t.team.every(mon=>mon.ability==='Gluttony')));
+ }
+ const game='bundle-b2w2';
+ const ami=unovaTrainerModes(trainerRecords('ami-eira',game),'ami-eira');
+ assert.deepEqual(ami.records.filter(row=>row.mode==='easy').map(row=>[row.t.team[0].level,row.t.reward]),
+  [[29,1392],[43,2064],[59,2832]]);
+ assert.deepEqual(ami.records.filter(row=>row.mode==='challenge').map(row=>[row.t.team[0].level,row.t.reward]),
+  [[33,1584],[47,2256],[63,3024]]);
+ const joe=selectedTrainerRecords('joe-ross',game,'reference:2f2172b0b5fc57b1');
+ assert.equal(joe.length,1);
+ assert.equal(joe[0].t.encounterLocation,'Small Court');
+ assert.equal(joe[0].t.team[0].level,31);
+ for(const [key,id,reward,level] of [
+  ['hiker-russel','b9ff5e66cb7d7ca2',1920,60],['roughneck-fletcher','ecc86ca682641bb0',1440,60],
+  ['waitress-bonita','1ab37603e9350ed2',2440,61],['worker-matthew','9f24688043a45c2a',2440,61],
+ ]){
+  const rows=trainerRecords(key,game);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].t.encounterLocation,'Big Stadium or Small Court');
+  assert.equal(rows[0].t.reward,reward);
+  assert.deepEqual(rows[0].battleAliases,['reference:'+id]);
+  assert.match(rows[0].t.condition,/Hall of Fame.*three opponents/);
+  const {records}=unovaTrainerModes(rows,key);
+  assert.deepEqual(records.map(row=>row.t.team[0].level),[level,level-2,level+2]);
+ }
+});
