@@ -562,12 +562,18 @@ const replacedReferences=new Set([
  'c147fa6867318dd4', // Shady House southwest room
  'f962683e6a459009','b232e5d5a235e466', // Ghetsis’s edition-specific Pokémon
  '14fd29eb76085abb', // Two mandatory, Ultra Sun-only Kartenvoy encounters
+ '6fc58fcd4ce4be11','f052cdb478eca8f2','cc75318fa0a8d4cd', // Mallow’s edition-specific battles
+ 'fb714ce007134412','cdb4776d56b6f474','aee94631965ad03f', // Mina’s three venues
 ]);
 export const retiredAlolaReference=(game,id)=>redundant.has(game+'|'+id)||replacedReferences.has(id);
 
 // The opposite editions retain the encounter slots even though the player faces a different opponent.
 const inaccessible=new Map([
- ['sun',new Set(['75'])],['moon',new Set(['74','398'])],
- ['ultra-sun',new Set(['75','503','610','611'])],['ultra-moon',new Set(['74','398','506','610','611'])],
+ ['sun',new Set(['75','146'])],['moon',new Set(['74','398'])],
+ ['ultra-sun',new Set(['75','146','503','610','611'])],['ultra-moon',new Set(['74','398','505','506','610','611'])],
 ]);
-export const excludedAlolaArchive=(game,id)=>pairedSlots.has(game+'|'+id)||(inaccessible.get(game)?.has(id)??false);
+const sourcedProfiles=new Map([
+ ['sun',new Set(['15','435','467'])],['moon',new Set(['15','146','435','467'])],
+ ['ultra-sun',new Set(['485','486','487','505','507'])],['ultra-moon',new Set(['146','485','486','487','507'])],
+]);
+export const excludedAlolaArchive=(game,id)=>pairedSlots.has(game+'|'+id)||inaccessible.get(game)?.has(id)||sourcedProfiles.get(game)?.has(id)||false;

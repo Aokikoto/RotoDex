@@ -292,6 +292,51 @@ test('Johto names resolve to one battle lookup with the published venue and reta
  assert.equal(trainerRecords('hiker-phillip','gold')[0].t.team.length,3);
 });
 
+test('Alola captains preserve Mallow’s version differences and Mina’s separate postgame fights',()=>{
+ const ordinary=(key,game)=>trainerRecords(key,game).filter(row=>!row.t.roster);
+ assert.equal(ordinary('mallow','sun').length,0);
+ for(const [game,level,reward,unlock] of [
+  ['moon',26,3240,/Kahuna Olivia.*during the day.*Reverent/],
+  ['ultra-sun',51,6120,/Aromatherapy.*Green Petal/],
+  ['ultra-moon',60,7200,/Become Champion.*during the day.*Reverent/],
+ ]){
+  const [battle,...copies]=ordinary('mallow',game);
+  assert.equal(copies.length,0,game);
+  assert.equal(battle.t.team[0].level,level);
+  assert.equal(battle.t.reward,reward);
+  assert.match(battle.t.condition,unlock);
+  assert.ok(battle.battleAliases.includes('modern:'+game+':'+(game==='ultra-sun'?505:146)));
+ }
+ for(const game of ['sun','moon']){
+  const [mission,gauntlet,...copies]=ordinary('mina',game);
+  assert.equal(copies.length,0,game);
+  assert.equal(mission.key,'alola-route-8');
+  assert.match(mission.t.condition,/third Ultra Beast mission/);
+  assert.equal(mission.t.team.at(-1).heldItem,null);
+  assert.equal(gauntlet.key,'poni-gauntlet');
+  assert.match(gauntlet.t.condition,/every other Trainer.*Bottle Cap/);
+  assert.equal(gauntlet.t.team.at(-1).heldItem,'Fairium Z');
+  assert.equal(trainerBattles(ordinary('mina',game)).length,2);
+ }
+ for(const game of ['ultra-sun','ultra-moon']){
+  const [trial,...copies]=ordinary('mina',game);
+  assert.equal(copies.length,0,game);
+  assert.equal(trial.key,'seafolk-village');
+  assert.match(trial.t.condition,/Ultra Necrozma.*Pink Petal/);
+  assert.equal(trial.t.team[0].level,51);
+ }
+ assert.deepEqual(ordinary('mina','lets-go-eevee').map(row=>row.key),['vermilion-city','vermilion-city']);
+ for(const game of ['bundle-sm','bundle-usum']){
+  const names=namesFor('trainer',game);
+  assert.ok(names.includes('teacher-emily')&&!names.includes('emily'));
+ }
+ for(const [game,archiveId,starter] of [['sun',15,null],['ultra-moon',486,'Litten']]){
+  assert.equal(ordinary('emily',game).length,0);
+  const [battle]=selectedTrainerRecords('teacher-emily',game,'modern:'+game+':'+archiveId);
+  assert.equal(battle.t.starter??null,starter);
+ }
+});
+
 test('Malie City shows all Kantonian Gym opponents and Ryuki’s edition-specific title defenses',()=>{
  const trainers=[
   ['adrian','Smoochum','Jynx'],['blair','Cutiefly','Ribombee'],['lee','Minccino','Cinccino'],

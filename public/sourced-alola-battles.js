@@ -279,8 +279,62 @@ const emilyBattles=publishedTrainerBattles([
  ]),
 ]).map((battle,index)=>({
  ...battle,alternateLocations:['Alola Route 1','Trainers’ School'],
- battleAliases:['reference:'+['00c1becfbfc0a2af','12fda812cd0a6b29','e469988c7623996c','caf88f5c9d34e7e8'][index]],
+ battleAliases:[
+  'reference:'+['00c1becfbfc0a2af','12fda812cd0a6b29','e469988c7623996c','caf88f5c9d34e7e8'][index],
+  ...battle.games.map(game=>'modern:'+game+':'+[15,485,486,487][index]),
+ ],
 }));
+const mallowPage=wiki+'Mallow';
+const minaPage=wiki+'Mina';
+const alolaPokearth='https://www.serebii.net/pokearth/alola/';
+const mallowSideQuest=milestone=>milestone+' Visit the second floor of the Konikoni City restaurant during the day, then follow Mallow to Lush Jungle. Winning unlocks the Reverent battle style.';
+const minaPostgameTeam=withFairium=>[
+ ['Klefki',61,'Prankster',null,'Dazzling Gleam|Flash Cannon|Reflect|Light Screen'],
+ ['Granbull',61,'Intimidate',null,'Crunch|Play Rough|Earthquake|Stone Edge'],
+ ['Shiinotic',61,'Effect Spore',null,'Spore|Moonblast|Dream Eater|Giga Drain'],
+ ['Wigglytuff',61,'Competitive',null,'Dazzling Gleam|Hyper Voice|Flamethrower|Ice Beam'],
+ ['Ribombee',61,'Shield Dust',withFairium?'Fairium Z':null,'Pollen Puff|Dazzling Gleam|Psychic|Energy Ball'],
+];
+const captainProfiles=[
+ ['mallow','moon',1,'lush-jungle','Lush Jungle','Mallow','Captain','Captain Battle',
+  mallowSideQuest('Defeat Kahuna Olivia.'),3240,[
+   ['Phantump',26,'Natural Cure',null,'Leech Seed|Feint Attack|Confuse Ray|Astonish'],
+   ['Shiinotic',26,'Effect Spore',null,'Ingrain|Mega Drain|Sleep Powder|Astonish'],
+   ['Steenee',27,'Leaf Guard',null,'Teeter Dance|Magical Leaf|Double Slap|Rapid Spin'],
+  ],mallowPage+'#Pokémon_Moon',alolaPokearth+'lushjungle.shtml#trainerssmsouth'],
+ ['mallow','ultra-sun',1,'lush-jungle','Lush Jungle','Mallow','Captain','Mina’s Trial',
+  'Follow Mallow deeper into Lush Jungle during Mina’s trial. She challenges you after the Aromatherapy scene and gives you the Green Petal.',6120,[
+   ['Trevenant',51,'Natural Cure',null,'Horn Leech|Shadow Claw|Leech Seed'],
+   ['Shiinotic',51,'Effect Spore',null,'Moonblast|Giga Drain|Spore'],
+   ['Tsareena',51,'Leaf Guard','Grassium Z','Trop Kick|Low Sweep|U-turn'],
+  ],mallowPage+"#Mina's_trial",alolaPokearth+'lushjungle.shtml#trainersusumsouth'],
+ ['mallow','ultra-moon',2,'lush-jungle','Lush Jungle','Mallow','Captain','Postgame Battle',
+  mallowSideQuest('Become Champion.'),7200,[
+   ['Trevenant',60,'Natural Cure',null,'Horn Leech|Shadow Claw|Leech Seed'],
+   ['Shiinotic',60,'Effect Spore',null,'Moonblast|Giga Drain|Spore|Ingrain'],
+   ['Tsareena',60,'Leaf Guard','Grassium Z','Power Whip|High Jump Kick|Zen Headbutt|U-turn'],
+  ],mallowPage+'#Post-game_battle',alolaPokearth+'lushjungle.shtml#trainersusumsouth'],
+ ['mina','sun moon',1,'alola-route-8','Alola Route 8, motel','Mina','Captain','Ultra Beast Mission Battle',
+  'During the third Ultra Beast mission, speak to Looker and Anabel at the Route 8 motel. Mina tests your team before the UB-03 hunt.',
+  7320,minaPostgameTeam(false),minaPage+'#Route_8_battle',alolaPokearth+'route8.shtml#trainerssm'],
+ ['mina','sun moon',2,'poni-gauntlet','Poni Gauntlet','Mina','Captain','Gauntlet Challenge',
+  'Defeat every other Trainer in Poni Gauntlet, then challenge Mina for a Bottle Cap. This battle can be fought before or after the Route 8 battle.',
+  7320,minaPostgameTeam(true),minaPage+'#Poni_Gauntlet_battle',alolaPokearth+'ponigauntlet.shtml#trainerssm'],
+ ['mina','ultra-sun ultra-moon',1,'seafolk-village','Seafolk Village, Mina’s house','Mina','Captain','Mina’s Trial',
+  'Defeat Ultra Necrozma at Megalo Tower, then challenge Mina at home to begin her trial. Winning earns the Pink Petal.',6120,[
+   ['Mawile',51,'Intimidate',null,'Iron Head|Play Rough|Sucker Punch'],
+   ['Granbull',51,'Intimidate',null,'Stone Edge|Play Rough|Earthquake'],
+   ['Ribombee',51,'Shield Dust','Fairium Z','Pollen Puff|Dazzling Gleam|Psychic'],
+  ],minaPage+'#Pokémon_Ultra_Sun_and_Ultra_Moon',alolaPokearth+'seafolkvillage.shtml#trainersusum'],
+];
+const captainLegacyIds=[
+ [146,'6fc58fcd4ce4be11'],[505,'f052cdb478eca8f2'],[146,'cc75318fa0a8d4cd'],
+ [435,'fb714ce007134412'],[467,'cdb4776d56b6f474'],[507,'aee94631965ad03f'],
+];
+const captainBattles=publishedTrainerBattles(captainProfiles).map((battle,index)=>{
+ const [id,reference]=captainLegacyIds[index];
+ return {...battle,battleAliases:['reference:'+reference,...battle.games.map(game=>'modern:'+game+':'+id)]};
+});
 const kukuiCore=[
  ['Lycanroc (Midday)','Keen Eye','Stone Edge|Accelerock|Crunch|Stealth Rock'],
  ['Ninetales (Alolan)','Snow Cloak','Dazzling Gleam|Blizzard|Ice Shard|Safeguard'],
@@ -358,5 +412,5 @@ const alolaVenueAliases={
 };
 export const sourcedAlolaBattles=[
  ...publishedTrainerBattles([...fabaBattles,...storyBattles,...ghetsisBattles,...kartenvoyBattles]),
- ...royalIntroBattles,...emilyBattles,...kukuiBattles,...ryukiBattles,...publishedTrainerBattles(venueBattles),
+ ...royalIntroBattles,...emilyBattles,...captainBattles,...kukuiBattles,...ryukiBattles,...publishedTrainerBattles(venueBattles),
 ].map(battle=>Object.hasOwn(alolaVenueAliases,battle.location)?{...battle,alternateLocations:alolaVenueAliases[battle.location]}:battle);
