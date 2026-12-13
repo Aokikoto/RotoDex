@@ -15,7 +15,7 @@ import {extraPlaces,excludedPlace} from './place-catalog.js';
 import {pageMenuRows,pageSpanLabel,selectedPage} from './discord-page-menu.js';
 import {gameOptionEmoji} from './discord-game-tags.js';
 import {trainerPickerResult} from './discord-trainer-picker.js';
-import {trainerLookupKey} from './trainer-roles.js';
+import {trainerChoiceKey,trainerLookupKey} from './trainer-roles.js';
 export const guideCommands=['map','place','encounters','trainer','game'];
 const regions=[
  ['kanto','red blue yellow red-japan green-japan blue-japan firered leafgreen lets-go-pikachu lets-go-eevee'],
@@ -158,9 +158,11 @@ export function readGuideControl(data,owner,message,origin){
  const containerUrl=heading.match(/^## \[[^\n]*?\]\((https?:\/\/[^\s)]+)\)/)?.[1];
  const url=new URL(message?.embeds?.[0]?.url||containerUrl||'/',origin);
  if(url.origin!==origin||url.searchParams.get('rdcmd')!==cmd)return null;
- const name=cmd==='trainer'?trainerLookupKey(url.searchParams.get('rdname')):normalize(url.searchParams.get('rdname'));
+ let name=cmd==='trainer'?trainerLookupKey(url.searchParams.get('rdname')):normalize(url.searchParams.get('rdname'));
  const pickingGame=action.startsWith('pick')||action==='trainer-game';
  const game=mapGameSelection(pickingGame?data.values?.[0]:url.searchParams.get('rdgame'));
+ // Cards published before the Tate split shared a lookup with the Sinnoh Pokéfan.
+ if(cmd==='trainer'&&name==='tate'&&mapBundleFor(game))name=trainerChoiceKey(name,game);
  if(pickingGame&&!data.values?.[0])return null;
  const filters={};
  if(cmd==='trainer'){

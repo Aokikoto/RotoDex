@@ -1176,6 +1176,7 @@ const battles=[
 ];
 
 const retiredReferences=[
+ ['omega-ruby alpha-sapphire','c5e3f3c97584c5fd'], // The Mossdeep Gym guide already contains this Double Battle.
  // The Emerald area table and prize money agree on levels 31, 34 and 37.
  ["emerald","920866597e16ddac","80196105ace5ff31","55e132d37db3e3b8","56191dda4076e43c","d49ee04bc86bb418"],
  ["alpha-sapphire","346a8b8db0c9491f","8894cabf88af3b5d","c00644ee9b1d7ea4","e223efc29d39a381","fa020592677c4e01"],

@@ -1,3 +1,4 @@
+import {hoennPwtLeaders} from './hoenn-pwt-rosters.js';
 import {johtoPwtLeaders} from './johto-pwt-rosters.js';
 import {kantoPwtLeaders} from './kanto-pwt-rosters.js';
 import {sinnohPwtLeaders} from './sinnoh-pwt-rosters.js';
@@ -20,22 +21,23 @@ function party(team){
  });
 }
 
-const rosterGroups=[['Kanto',kantoPwtLeaders],['Johto',johtoPwtLeaders],['Sinnoh',sinnohPwtLeaders]];
-function leaderOpponents(region,[key,name,type,archiveId,portrait,[regional,world]]){
+const rosterGroups=[['Kanto',kantoPwtLeaders],['Johto',johtoPwtLeaders],['Hoenn',hoennPwtLeaders],['Sinnoh',sinnohPwtLeaders]];
+function leaderOpponents(region,[key,name,type,archiveId,portrait,[regional,world],profilePage=name.replaceAll(' ','_'),sectionSuffix='']){
  const regionalCup=region.toLowerCase();
  const regionalPage=region+'_Leaders_Tournament';
- const profile=wiki+name.replaceAll(' ','_');
+ const profile=wiki+profilePage;
+ const worldSource=profile+'#Type_Expert/World_Leaders_Tournament'+sectionSuffix;
  const archivedBattle='archive:black2_white2_pwt:'+archiveId;
  const worldParty=party(world);
  const cups=[
   [regionalCup,region+' Leaders Tournament','Win the Unova Leaders Tournament.',
-   party(regional),profile+'#'+regionalPage,
+   party(regional),profile+'#'+regionalPage+sectionSuffix,
    ['https://www.serebii.net/black2white2/pwt/'+regionalCup+'.shtml',wiki+regionalPage,germanRules+'#'+region+'-Arenaleiterturnier']],
   ['world','World Leaders Tournament',regionalWins,
-   worldParty,profile+'#Type_Expert/World_Leaders_Tournament',
+   worldParty,worldSource,
    ['https://www.serebii.net/black2white2/pwt/worldleaders.shtml',wiki+'World_Leaders_Tournament',germanRules+'#Überregionales_Arenaleiterturnier']],
   ['type','Type Expert Tournament ('+type+')',regionalWins+' Enter the '+type+' tournament with Pokémon of that type.',
-   worldParty,profile+'#Type_Expert/World_Leaders_Tournament',
+   worldParty,worldSource,
    [wiki+'Type_Expert_Tournament',frenchRules,japaneseRules,germanRules+'#Expertentypturniere']],
   ['rental','Rental Master Tournament','Win the Driftveil and Rental Tournaments and all five regional Leaders Tournaments.',
    [],wiki+'Rental_Master_Tournament',[wiki+'Pokémon_World_Tournament#Rental_Master',germanRules+'#Meisterverleihturnier',japaneseRules,rentalPool]],

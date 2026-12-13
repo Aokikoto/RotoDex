@@ -63,7 +63,7 @@ const primaryTitles={
  'battle-girl-sadie-oras':'Battle Girl Sadie (Omega Ruby/Alpha Sapphire)',
  barry:'Rival Barry',blue:'Pokémon Trainer Blue',koga:'Gym Leader Koga',larry:'Gym Leader Larry',
  steven:'Champion Steven',trace:'Rival Trace',brendan:'Rival Brendan',may:'Rival May',wally:'Rival Wally',silver:'Rival Silver',
- giovanni:'Team Rocket Boss Giovanni',
+ giovanni:'Team Rocket Boss Giovanni',tate:'Gym Leader Tate',liza:'Gym Leader Liza',
  flint:'Elite Four Flint',olivia:'Island Kahuna Olivia',milo:'Gym Leader Milo',sidney:'Elite Four Sidney',
  'camper-flint-kanto':'Camper Flint (Kanto)','beauty-olivia-kanto':'Beauty Olivia (Kanto)',
  'camper-terrell':'Camper Terrell (Flint in Emerald)','beauty-olivia-hoenn':'Beauty Olivia (Hoenn)','school-kid-karen':'School Kid Karen',
@@ -111,7 +111,7 @@ const primaryTitles={
 // These story characters share a name with unrelated route or facility trainers.
 const hoennAdminGames=['bundle-rs','bundle-emerald','bundle-oras'];
 const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],larry:['bundle-sv'],trace:['bundle-lgpe'],
- ariana:['bundle-gsc','bundle-hgss'],shelly:hoennAdminGames,matt:hoennAdminGames,
+ ariana:['bundle-gsc','bundle-hgss'],shelly:hoennAdminGames,matt:hoennAdminGames,tate:['bundle-b2w2'],
  'black-belt-nob':['bundle-gsc','bundle-hgss'],'black-belt-lao':['bundle-gsc','bundle-hgss'],
  'cooltrainer-paul':['bundle-gsc','bundle-hgss']};
 const sharedNameSuffix='-other-trainers';
@@ -145,6 +145,9 @@ const primaryAliases={
  'pokémon-trainer-may':'may','pokémon-trainer-wally':'wally',
  'rival-blue':'blue','champion-blue':'blue','gym-leader-blue':'blue','pokemon-trainer-blue':'blue','pokémon-trainer-blue':'blue',
  'rival-gary':'blue','champion-gary':'blue',dianthe:'diantha','grand-duchess-diantha':'diantha','tate-liza':'tate-and-liza','liza-and-tate':'tate-and-liza','liza-tate':'tate-and-liza',
+ 'leaders-liza-tate':'tate-and-liza','gym-leaders-liza-tate':'tate-and-liza','gym-leader-tate-liza':'tate-and-liza',
+ 'gym-leader-tate':'tate','pokemon-trainer-tate':'tate','gym-leader-liza':'liza','pokemon-trainer-liza':'liza',
+ 'pokefan-tate':'tate-other-trainers','pokefan-m-tate':'tate-other-trainers','poke-fan-tate':'tate-other-trainers',
  'gym-leader-koga':'koga','elite-four-koga':'koga',
  'gym-leader-roxanne':'roxanne','gym-leader-brawly':'brawly','gym-leader-wattson':'wattson',
  'gym-leader-flannery':'flannery','gym-leader-norman':'norman',

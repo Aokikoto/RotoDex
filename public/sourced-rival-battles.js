@@ -651,7 +651,7 @@ const catalog=[
   [5,"mossdeep-city","Mossdeep Gym","Fourth Double Battle Rematch","Available through Match Call after winning the third rematch. This team repeats.",null,13000,[["Hypno",63,"Insomnia",null,"Hypnosis|Dream Eater|Headbutt|Protect"],["Claydol",64,"Levitate",null,"Earthquake|Explosion|Psychic|Light Screen"],["Slowking",63,"Own Tempo",null,"Yawn|Psychic|Calm Mind|Protect"],["Xatu",64,"Synchronize","Chesto Berry","Psychic|Rest|Confuse Ray|Calm Mind"],["Lunatone",65,"Levitate","Chesto Berry","Earthquake|Psychic|Rest|Calm Mind"],["Solrock",65,"Levitate","Sitrus Berry","Sunny Day|SolarBeam|Psychic|Flamethrower"]],"https://bulbapedia.bulbagarden.net/wiki/Tate_and_Liza#Fourth_rematch_onwards",null,"Gym Leader"],
  ]],
  ["Liza & Tate", "omega-ruby alpha-sapphire",[
-  [1,"mossdeep-city","Mossdeep Gym","Double Battle",null,null,10800,[["Lunatone",45,"Levitate",null,"Light Screen|Psychic|Hypnosis|Calm Mind"],["Solrock",45,"Levitate",null,"Sunny Day|Rock Slide|Psychic|Solar Beam"]],"https://bulbapedia.bulbagarden.net/wiki/Tate_and_Liza#Pok%C3%A9mon_Omega_Ruby_and_Alpha_Sapphire",null,"Gym Leaders"],
+  [1,"mossdeep-city","Mossdeep Gym","Double Battle","Step on the switches to open paths through the Gym. Defeat Liza and Tate to earn the Mind Badge and TM04 Calm Mind. The badge lets you use Dive outside battle.",null,10800,[["Lunatone",45,"Levitate",null,"Light Screen|Psychic|Hypnosis|Calm Mind"],["Solrock",45,"Levitate",null,"Sunny Day|Rock Slide|Psychic|Solar Beam"]],"https://bulbapedia.bulbagarden.net/wiki/Tate_and_Liza#Pok%C3%A9mon_Omega_Ruby_and_Alpha_Sapphire","https://www.serebii.net/pokearth/hoenn/mossdeepcity.shtml","Gym Leaders",["reference:c5e3f3c97584c5fd"]],
  ]],
  ["Diantha", "x y",[
   [1,"kalos-pokemon-league","Pokémon League","Champion Battle",null,null,16320,[["Hawlucha",64,"Limber",null,"Swords Dance|Flying Press|X-Scissor|Poison Jab"],["Tyrantrum",65,"Strong Jaw",null,"Head Smash|Earthquake|Dragon Claw|Crunch"],["Aurorus",65,"Refrigerate",null,"Thunder|Blizzard|Light Screen|Reflect"],["Gourgeist",65,"Pickup",null,"Trick-or-Treat|Phantom Force|Seed Bomb|Shadow Sneak"],["Goodra",66,"Sap Sipper",null,"Dragon Pulse|Muddy Water|Fire Blast|Focus Blast"],["Gardevoir",68,"Trace","Gardevoirite","Moonblast|Psychic|Shadow Ball|Thunderbolt"]],"https://bulbapedia.bulbagarden.net/wiki/Diantha#Pok%C3%A9mon_League",null,"Champion"],
@@ -794,11 +794,12 @@ const catalog=[
 
 export const sourcedRivalBattles=catalog.flatMap(([name,versions,rows])=>{
  const games=versions.split(' ');
- return rows.map(([order,location,area,battleKind,note,starter,reward,party,source,corroboration,documentedRole])=>({
+ return rows.map(([order,location,area,battleKind,note,starter,reward,party,source,corroboration,documentedRole,battleAliases])=>({
   name,games,order,location,area,encounterLocation:area,battleKind,starter,reward,source,sourcedRival:true,
   role:documentedRole??(battleKind.startsWith('Gym Battle')?'Gym Leader':'Rival'),
   condition:[starter?(battleKind==='Memory Link Battle'?'Starter in the linked Black or White save · ':'Player chose ')+starter:null,note].filter(Boolean).join(' • '),
   ...(corroboration?{extraSources:[corroboration].flat()}:{}),
+  ...(battleAliases?{battleAliases}:{}),
   ...(location==='rustboro-city'?{alternateLocations:['hoenn-route-104']}:{}),
   team:party.map(([name,level,ability,heldItem,moves,trainer])=>({
    name:name==='Raichu'&&ability==='Surge Surfer'?'Raichu (Alolan)':name,

@@ -106,7 +106,8 @@ export function trainerRecords(name,game){
   const hallOfFame=t.sourcedRival&&kind==='Weekend Rematch'&&t.condition.includes('20 times');
   const labelKind=hallOfFame||kind==='Postgame Rematch'?kind:trainerBattleKind(partner?'Double Battle with '+partner:kind,t.condition);
   const choiceLabel=labelKind+' — '+loc+(hallOfFame?' (20 Hall of Fame entries)':'');
-  matches.push({key,v,t:{...t,role:curatedRole(t,a.name,game||v.key)},battle,battleLabel,choiceLabel,headerLabel:choiceLabel,...(t.sourcedRival?{verified:true}:{})});
+  matches.push({key,v,t:{...t,role:curatedRole(t,a.name,game||v.key)},battle,battleLabel,choiceLabel,headerLabel:choiceLabel,
+   ...(t.battleAliases?{battleAliases:t.battleAliases}:{}),...(t.sourcedRival?{verified:true}:{})});
  }
  const curated=matches.sort((a,b)=>(a.t.storyOrder??a.t.order??0)-(b.t.storyOrder??b.t.order??0)||a.key.localeCompare(b.key)||a.battle.localeCompare(b.battle));
  if(!game)return curated;

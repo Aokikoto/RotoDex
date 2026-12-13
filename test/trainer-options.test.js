@@ -690,6 +690,67 @@ test('Johto’s PWT visitors preserve their published leads, rosters, and locati
  assert.ok(clair.every(row=>row.team[0].name==='Kingdra'));
 });
 
+test('Hoenn’s PWT visitors have their own published rosters and tournament choices',()=>{
+ const leaders=[
+  ['roxanne','rock','Probopass'],['brawly','fighting','Hariyama'],['wattson','electric','Manectric'],
+  ['flannery','fire','Torkoal'],['norman','normal','Slaking'],['winona','flying','Altaria'],
+  ['tate','psychic','Solrock'],['liza','psychic','Lunatone'],['juan','water','Kingdra'],
+ ];
+ for(const [index,[key,type,lead]] of leaders.entries()){
+  const rows=trainerRecords(key,'bundle-b2w2');
+  assert.deepEqual(rows.map(row=>row.battle),['hoenn','world','type','rental'].map(cup=>'facility:pwt-'+key+'-'+cup));
+  assert.ok(rows.every(row=>row.verified&&row.editions.join(' ')==='black-2 white-2'&&row.key==='driftveil-city'));
+  assert.ok(rows.slice(0,3).every(({t})=>t.team.length===6&&t.team[0].name===lead&&
+   t.team.every(mon=>mon.moves.length===4&&mon.level===50&&mon.heldItem)));
+  assert.ok(rows[2].t.team.every(mon=>battlePokemonTypes(mon,'black-2').includes(type)));
+  assert.deepEqual(rows[3].t.team,[]);
+  assert.equal(rows[3].t.rentalParty,true);
+  assert.deepEqual(unovaTrainerModes(rows,key).modes,[]);
+  assert.equal(selectedTrainerRecords(key,'bundle-b2w2','archive:black2_white2_pwt:'+(37+index))[0].battle,rows[1].battle);
+ }
+ const wash=trainerRecords('wattson','black-2')[1].t.team.find(mon=>mon.name==='Wash Rotom');
+ assert.equal(wash.id,10009);
+ assert.deepEqual(battlePokemonTypes(wash,'black-2'),['electric','water']);
+});
+
+test('Tate, Liza, their Mossdeep team, and the Sinnoh Pokéfan keep the right lookups',async()=>{
+ assert.deepEqual(choices([],'name','Tate'),[
+  {name:'Gym Leader Tate',value:'tate'},
+  {name:'Gym Leader Tate & Liza',value:'tate-and-liza'},
+  {name:'Pokéfan♂ Tate',value:'tate-other-trainers'},
+ ]);
+ assert.deepEqual(choices([],'name','Pokéfan♂ Tate'),[{name:'Pokéfan♂ Tate',value:'tate-other-trainers'}]);
+ assert.deepEqual(choices([],'name','Leaders Liza & Tate'),[{name:'Gym Leader Tate & Liza',value:'tate-and-liza'}]);
+ for(const [name,lead,suffix] of [['tate','Solrock',''],['liza','Lunatone','_2']]){
+  const card=await browseTrainer(name);
+  assert.deepEqual(trainerMenu(card,'Choose a game').options.map(option=>option.value),['bundle-b2w2']);
+  assert.deepEqual(trainerMenu(card,'Choose a battle').options.map(option=>option.label.split(' — ')[0]),
+   ['Hoenn Leaders Tournament','World Leaders Tournament','Type Expert Tournament (Psychic)','Rental Master Tournament']);
+  assert.ok(headline(card).includes('Leads with '+lead));
+  const rows=trainerRecords(name,'white-2');
+  assert.equal(rows[0].t.source,'https://bulbapedia.bulbagarden.net/wiki/Tate_and_Liza#Hoenn_Leaders_Tournament'+suffix);
+  assert.equal(rows[2].t.source,'https://bulbapedia.bulbagarden.net/wiki/Tate_and_Liza#Type_Expert/World_Leaders_Tournament'+suffix);
+ }
+
+ const pokefan=await browseTrainer('tate-other-trainers');
+ assert.deepEqual(trainerMenu(pokefan,'Choose a game').options.map(option=>option.value),['bundle-dp','bundle-bdsp']);
+ const [section]=pokefan.components[0].components;
+ const heading=section.components?.[0]??section;
+ assert.match(heading.content,/rdname=tate-other-trainers/);
+ heading.content=heading.content.replace('rdname=tate-other-trainers','rdname=tate');
+ const migrated=await chooseTrainerOption(pokefan,'Choose a game','bundle-bdsp');
+ assert.match(headline(migrated),/Poké Fan Tate/);
+
+ const pair=await browseTrainer('Leaders Liza & Tate');
+ assert.deepEqual(trainerMenu(pair,'Choose a game').options.map(option=>option.value),['bundle-rs','bundle-emerald','bundle-oras']);
+ const [row]=trainerRecords('tate-and-liza','bundle-oras');
+ assert.equal(trainerRecords('Leaders Liza & Tate','bundle-oras').length,1);
+ assert.equal(row.t.encounterLocation,'Mossdeep Gym');
+ assert.match(row.t.condition,/Mind Badge and TM04 Calm Mind/);
+ assert.equal(selectedTrainerRecords('Leaders Liza & Tate','bundle-oras','reference:c5e3f3c97584c5fd')[0].battle,row.battle);
+ assert.equal(trainerRecords('tate-and-liza','bundle-emerald').length,5);
+});
+
 test('all published rival parties resolve with their complete moves in each documented edition',()=>{
  const versions=new Map();
  for(const source of sourcedRivalBattles)for(const game of source.games){
@@ -2012,7 +2073,7 @@ test('Hoenn’s first five Gym Leaders show the original match and Emerald’s o
    assert.equal(battle.t.encounterLocation,venue);
    assert.ok(battle.t.team.every(mon=>mon.ability&&mon.moves.length));
   }
-  assert.ok(trainerRecords(key,'black-2').some(row=>row.t.role==='PWT Trainer'));
+  assert.ok(trainerRecords(key,'black-2').some(row=>row.t.role==='Pokémon Trainer'&&row.battle==='facility:pwt-'+key+'-hoenn'));
  }
  assert.match(trainerRecords('wattson','emerald')[1].t.condition,/New Mauville/);
 });
