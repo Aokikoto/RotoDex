@@ -520,19 +520,35 @@ test('Paldea trainers preserve starter, academy edition, tournament progression 
 test('Kitakami story stages, clan battles and Mochi Mayhem pairings retain the published teams',()=>{
  for(const game of ['the-teal-mask-scarlet','the-teal-mask-violet']){
   const kieran=trainerRecords('kieran',game);
-  assert.equal(kieran.length,11);
+  assert.equal(kieran.length,13);
   assert.deepEqual(kieran.slice(0,6).map(row=>row.t.team[0].level),[12,59,15,62,22,64]);
   assert.match(kieran[9].choiceLabel,/Fifth Battle \(After The Way Home\).*Dreaded Den/);
-  assert.match(kieran[10].choiceLabel,/Mochi Mayhem Multi Battle Partner/);
+  assert.deepEqual(kieran.slice(10).map(row=>row.t.encounterLocation),[
+   'Mossui Town, outside the Community Center','Reveler’s Road, outside Kitakami Hall','Mossui Town, by Peachy’s',
+  ]);
+  assert.ok(kieran.slice(10).every(row=>row.t.condition.includes('Mythical Pecha Berry')&&row.t.team[0].level===85));
+  assert.match(kieran[10].choiceLabel,/Mochi Mayhem Multi Battle Partner vs\. Shige & Aya/);
+  assert.match(kieran[11].choiceLabel,/vs\. Yukito & Hideko/);
+  assert.match(kieran[12].choiceLabel,/vs\. Arven & Penny/);
+  assert.deepEqual(selectedTrainerRecords('kieran',game,'mossui-town:11:mossui-town-or-reveler-s-road'),[kieran[10]]);
   const carmine=trainerRecords('carmine',game);
-  assert.equal(carmine.length,10);
+  assert.equal(carmine.length,14);
   assert.deepEqual(carmine.slice(4,6).map(row=>[row.t.encounterLocation,row.t.team.at(-1).name]),[
    ['Crystal Pool','Poltchageist'],['Crystal Pool','Sinistcha'],
   ]);
+  for(const [location,opponent] of [['Wistful Fields','Munkidori'],['Paradise Barrens','Okidogi'],['Oni Mountain','Fezandipiti']]){
+   const partners=carmine.filter(row=>row.t.encounterLocation===location);
+   assert.equal(partners.length,2);
+   assert.ok(partners.every(row=>row.choiceLabel.includes(opponent)&&row.t.condition.includes('any order')));
+   assert.deepEqual(partners.map(row=>row.t.team[0].level),[28,70]);
+  }
+  const [original]=selectedTrainerRecords('carmine',game,'wistful-fields:8:wistful-fields-paradise-barrens-and-oni-mountain');
+  assert.match(original?.choiceLabel,/Munkidori \(After The Way Home\)/);
   const pair=trainerRecords('penny',game);
   assert.equal(pair.length,1);
   assert.deepEqual(trainerRecords('arven',game),pair);
   assert.deepEqual(pair[0].t.team.map(mon=>mon.trainer),['Arven','Arven','Arven','Penny','Penny','Penny']);
+  assert.match(pair[0].t.condition,/After defeating Yukito and Hideko/);
   assert.equal(trainerRecords('muramasa',game)[0].t.team.at(-1).name,'Kingambit');
   assert.match(trainerRecords('muramasa',game)[0].t.condition,/Defeat the other seven/);
   assert.deepEqual(trainerRecords('onare',game).map(row=>row.t.team.at(-1).level),[65,65,69]);

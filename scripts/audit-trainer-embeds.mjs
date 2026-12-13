@@ -373,11 +373,19 @@ const editions=games.map(game=>{
   }
   const factionHideout=hoenn&&locationId==='aquamagmahideout'&&trainer.match(/\b(Aqua|Magma) Grunts?\b/i)?.[1];
   const matchingLocation=factionHideout?areaKey('Team '+factionHideout+' Hideout'):locationId;
-  const listed=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>
-   [areaKey(row.location),venueKey(row.location),areaKey(row.locationKey),...(row.alternateLocations??[]).map(areaKey)].includes(matchingLocation)&&
+  const atVenue=row=>[areaKey(row.location),venueKey(row.location),areaKey(row.locationKey),
+   ...(row.alternateLocations??[]).map(areaKey)].includes(matchingLocation);
+  const signature=comparisonIdentity(party);
+  if(game.startsWith('the-teal-mask-')){
+   // Pokéarth lists some Mochi Mayhem opponents separately from their partners.
+   const owner=trainerKey(trainer.replace(/^(?:Grandfather|Grandmother|Grandpa|Grandma) /i,''));
+   const matches=visible.filter(row=>row.opponentParties&&atVenue(row)).flatMap(row=>
+    row.opponentParties.filter((team,index)=>trainerKey(row.opponents.split(' & ')[index])===owner&&comparisonIdentity(team)===signature));
+   if(matches.length)return {matches,reason:'party differs'};
+  }
+  const listed=(visibleByTrainer.get(identity(trainer))??[]).filter(row=>atVenue(row)&&
    (!(sinnoh||johto)||!details?.room||row.location.endsWith(', '+details.room))&&
    (!details?.solitudeRequirement||row.label.endsWith(' · '+details.solitudeRequirement)));
-  const signature=comparisonIdentity(party);
   const matches=listed.flatMap(row=>[row.party,row.ownParty,...(row.opponentParties??[])].filter(team=>team&&comparisonIdentity(team)===signature));
   return {matches,reason:listed.length?'party differs':'trainer or venue does not match a visible card'};
  }
