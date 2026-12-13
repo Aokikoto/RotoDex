@@ -140,10 +140,18 @@ const profiles=[
  ]],
 ];
 
+// These older Indigo Disk links point to the separate tournament in Mesagoza.
+const academyRematchAliases={
+ Dendra:'1316c65039c6957e',Hassel:'ff0078db312432a8',Miriam:'58dec307376f15d1',
+ Raifort:'3890905d1306b04a',Saguaro:'55b4633098731ae5',Salvatore:'409cc2d2c06402b2',Tyme:'74dd38193af1d7e6',
+};
+
 export const paldeaTrainerProfiles=profiles.flatMap(([trainerKey,versions,rows])=>rows.map(
  ([order,location,area,battleKind,name,role,starter,note,source,reward,party])=>({
   name,trainerKey,games:versions.split(' '),order,storyOrder:order,location,area,encounterLocation:area,battleKind,role,starter,reward,source,sourcedRival:true,
   condition:[starter?'Player chose '+starter:null,note].filter(Boolean).join(' • '),
+  ...(battleKind==='Academy Ace Tournament (After Terapagos)'&&academyRematchAliases[name]?
+   {battleAliases:['reference:'+academyRematchAliases[name]]}:{}),
   team:party.map(([name,level,ability,heldItem,moves,teraType,types,sprite])=>({
    name,level,ability,heldItem,moves:moves.split('|').map(name=>({name})),
    ...(teraType?{teraType}:{}),...(types?{id:966,types,sprite}:{}),

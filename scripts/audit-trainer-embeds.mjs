@@ -66,7 +66,11 @@ const moveKey=name=>nameKey(name).replace(/^faintattack$/,'feintattack').replace
 const article=source=>/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.net|www\.pokewiki\.de)\//.test(source??'');
 const wikiByGame=Map.groupBy(inventory?.battles??[],row=>row[0]);
 const hoennRemakes=['omega-ruby','alpha-sapphire'];
-const reviewedHoennPartyDifferences=[
+const reviewedPublishedPartyDifferences=[
+ {editions:['the-indigo-disk-scarlet','the-indigo-disk-violet'],trainer:'Pokémon Trainer Lacey',location:'Blueberry Academy',
+  source:'https://bulbapedia.bulbagarden.net/wiki/Blueberry_Academy#Trainers',
+  published:[['Plusle',70],['Minun',70],['Excadrill',70]],displayed:[['Plusle',70],['Minun',70],['Excadrill',72]],
+  evidence:['https://www.serebii.net/pokearth/terarium/blueberryacademy.shtml','https://www.pokepedia.fr/Taro#Pokémon']},
  {editions:hoennRemakes,trainer:'Swimmer ♂ Franklin',location:'Hoenn Route 133',
   source:'https://bulbapedia.bulbagarden.net/wiki/Hoenn_Route_133#Trainers',
   published:[['Whiscash',36],['Seadra',36]],displayed:[['Whiscash',38],['Seadra',36]],
@@ -82,6 +86,14 @@ const reviewedHoennPartyDifferences=[
   evidence:['https://bulbapedia.bulbagarden.net/wiki/Weather_Institute#Trainers','https://www.serebii.net/pokearth/hoenn/route119.shtml',
    'https://wiki.pokemonwiki.com/wiki/てんきけんきゅうじょ','https://www.pokewiki.de/Klima-Institut#Trainer']},
 ];
+const indigoDisk=['the-indigo-disk-scarlet','the-indigo-disk-violet'];
+// The inventory uses species names even where the illustrated party gives the form.
+const indigoForms=new Map([
+ ['Oinkologne (Female)','Oinkologne'],['Rotom (Heat)','Rotom'],['Alolan Dugtrio','Dugtrio'],
+ ['Alolan Ninetales','Ninetales'],['Galarian Slowbro','Slowbro'],['Alolan Sandslash','Sandslash'],
+ ['Lycanroc (Dusk)','Lycanroc'],['Toxtricity (Low Key)','Toxtricity'],
+ ['Tauros (Paldean Blaze Breed)','Tauros'],['Tauros (Paldean Aqua Breed)','Tauros'],
+]);
 const trainerSuggestions=new Map();
 function suggestedTrainerKeys(query){
  if(!trainerSuggestions.has(query)){
@@ -178,7 +190,7 @@ const editions=games.map(game=>{
    .replace(/^Faba & Employee$/,'Faba & Aether Foundation Employee')):
   unova?value=>listedTrainerKey(value.replace(/^Team Plasma (?:Boss |Member )?(?=Ghetsis$|Colress$|Shadow$)/i,'')
    .replace(/^Clerk [♀♂] /i,'Clerk ').replace(/^Zinzolin & Grunt$/,'Zinzolin & Team Plasma Grunt')):
-  game==='legends-arceus'?hisuiName:game.startsWith('the-indigo-disk-')?
+  game==='legends-arceus'?hisuiName:indigoDisk.includes(game)?
   value=>listedTrainerKey(value.replace(/^(.*) the Student$/i,'$1').replace(/^(?:League Club|Student|BB League Elite Four)\s+/i,'')):
   game==='legends-za'||game==='mega-dimension'?lumioseName:
   hoenn?value=>listedTrainerKey(value.replace(/^(?:Team )?(Aqua|Magma) Grunts?(?:\s+[♀♂])?$/i,'Team $1 Grunt')):listedTrainerKey;
@@ -191,7 +203,8 @@ const editions=games.map(game=>{
    .replace(/^(Silvally|Oricorio) \(.+\)$/i,'$1'),level,
  ])):game==='sword'||game==='shield'||game.startsWith('the-isle-of-armor-')||game.startsWith('the-crown-tundra-')?party=>partyKey(party.map(([name,level])=>[
   name.replace(/^Galarian (.+)$/i,'$1 (Galarian)').replace(/ \(Galar\)$/i,' (Galarian)').replace(/^(Zacian|Zamazenta) \(Crowned\)$/,'$1'),level,
- ])):game==='x'||game==='y'?party=>partyKey(party.map(([name,level])=>[
+ ])):indigoDisk.includes(game)?party=>partyKey(party.map(([name,level])=>[indigoForms.get(name)??name,level])):
+  game==='x'||game==='y'?party=>partyKey(party.map(([name,level])=>[
   name.replace(/^(Meowstic|Pumpkaboo|Gourgeist|Basculin|Pyroar) \(.+\)$/i,'$1'),level,
  ])):partyKey;
  const visibleByTrainer=Map.groupBy(visible.flatMap(card=>[card,...(card.opponents?[{...card,trainer:card.opponents}]:[])]),card=>identity(card.trainer));
@@ -393,7 +406,7 @@ const editions=games.map(game=>{
   const {matches,reason}=matchingParties(location,trainer,party,details);
   if(matches.length)return null;
   const discrepancy={trainer,location,party,source,reason,...(details?.localization?{localization:details.localization}:{})};
-  const reviewed=reviewedHoennPartyDifferences.find(row=>row.editions.includes(game)&&row.trainer===trainer&&
+  const reviewed=reviewedPublishedPartyDifferences.find(row=>row.editions.includes(game)&&row.trainer===trainer&&
    row.location===location&&row.source===source&&partyIdentity(row.published)===partyIdentity(party));
   if(reviewed&&matchingParties(location,trainer,reviewed.displayed,details).matches.length){
    return {...discrepancy,reason:'published sources disagree',displayedParty:reviewed.displayed,corroboratingSources:reviewed.evidence};

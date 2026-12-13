@@ -117,6 +117,15 @@ const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],lar
  santiago:['bundle-gsc'],gisela:['bundle-xy']};
 const sharedNameSuffix='-other-trainers';
 const primaryAliases={
+ 'instructor-dendra':'dendra','dendra-the-instructor':'dendra',
+ 'instructor-hassel':'hassel','hassel-the-instructor':'hassel',
+ 'instructor-jacq':'jacq','jacq-the-instructor':'jacq',
+ 'instructor-miriam':'miriam','miriam-the-instructor':'miriam',
+ 'instructor-raifort':'raifort','raifort-the-instructor':'raifort',
+ 'instructor-saguaro':'saguaro','saguaro-the-instructor':'saguaro',
+ 'instructor-salvatore':'salvatore','salvatore-the-instructor':'salvatore',
+ 'instructor-tyme':'tyme','tyme-the-instructor':'tyme',
+ 'nurse-miriam':'miriam',
  'the-royal':'kukui','masked-royal':'kukui','professor-kukui':'kukui','pro-wrestler-the-royal':'kukui',
  'beauty-alice':'swimmer-f-alice','beauty-nora':'swimmer-f-nora','sailor-claude':'fisherman-claude',
  'swimmer-reece':'swimmer-m-reece','swimmer-axle':'swimmer-m-axle','swimmer-darrin':'swimmer-m-darrin',

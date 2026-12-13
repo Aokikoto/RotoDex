@@ -24,6 +24,7 @@ import {retiredAlolaReference} from '../public/alola-trainer-review.js';
 import {retiredGalarReference} from '../public/galar-trainer-review.js';
 import {retiredHisuiBanditReference} from '../public/hisui-bandit-battles.js';
 import {paldeaBattleAliases,paldeaTrainerReview,paldeanTaurosBreed,retiredPaldeaReference} from '../public/paldea-trainer-review.js';
+import {retiredTerariumReference,terariumReferenceTrial,terariumStudent} from '../public/terarium-trainer-profiles.js';
 import {kantoMasterTrainerBattles} from '../public/kanto-master-trainer-battles.js';
 
 const key=value=>String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
@@ -86,7 +87,7 @@ const lumioseMissionBattles={
 const duplicateLumioseMissions=new Set(Object.values(lumioseMissionBattles).map(([,id])=>id));
 const redundantRegionalReferences=[retiredJohtoReference,retiredHoennReference,retiredHoennFrontierReference,retiredSinnohReference,
  retiredUnovaReference,retiredKalosReference,retiredKalosMaisonReference,retiredAlolaReference,retiredGalarReference,
- retiredHisuiBanditReference,retiredPaldeaReference];
+ retiredHisuiBanditReference,retiredPaldeaReference,retiredTerariumReference];
 
 let referenceIndex;
 function trainerReferenceIndex(){
@@ -128,7 +129,8 @@ function trainerReferenceIndex(){
    const kalosChampion=(edition==='x'||edition==='y')&&rawName==='Dianthe'&&rawRole==='Champion';
    const alias=(isFrlg(edition)&&rawName==='Rival Blue')||kantoRival?'Blue':hoenn?hoennRivalNames[rawName]:
     kalosChampion?'Diantha':bdsp.has(edition)&&rawName==='Lucaian'?'Lucian':null;
-   const row=alias?[entry[0],editions,alias,rawRole||'Rival',...entry.slice(4)]:entry;
+   const student=terariumStudent(edition,entry[0]);
+   const row=alias||student?[entry[0],editions,alias??rawName,student?'Student':rawRole||'Rival',...entry.slice(4)]:entry;
    const hoennPlace=hoennTrainerReview(edition,'reference:'+entry[0]);
    const [, ,name,role]=row;
    if(isHoennGruntAlias(edition,key(titledTrainer(name,role)))||supersededHoennReference(edition,entry[0])){
@@ -145,6 +147,7 @@ function trainerReferenceIndex(){
     sinnohVictoryRoadTrainerKey(edition,area,titledTrainer(name,role))??sinnohGymTrainerKey(edition,area,titledTrainer(name,role))??
     hoennNamedTrainerKey(edition,hoennPlace?.area??area,hoennPlace?.alias??titledTrainer(name,role));
    const aliases=new Set(publishedIdentity?[publishedIdentity]:[referenceLookupKey(name,role),lookupKey(titledTrainer(name,role))]);
+   if(student)aliases.add(lookupKey(titledTrainer(rawName,rawRole)));
    if(name==='GAME FREAK Morimoto')aliases.add('morimoto');
    const hoennAlias=hoennPlace?.alias;
    const wrongHoennFaction=hoennAlias&&name.replace(/s$/,'')!==hoennAlias;
@@ -201,7 +204,7 @@ function trainerRecord(row,game){
  const kanto=kantoTrainerVenue(game,'reference:'+id);
  const sinnoh=sinnohTrainerReview(game,'reference:'+id);
  const hoenn=hoennTrainerReview(game,'reference:'+id);
- const paldea=paldeaTrainerReview(game,id);
+ const paldea=paldeaTrainerReview(game,id)??terariumReferenceTrial(game,id);
  const roster=correction?correction.party.map(([name,level])=>({name,level,moves:[]})):readMembers(party);
  const team=sinnoh?.partyOrder?.map(index=>roster[index])??roster;
  if(kanto?.partyNames)for(const [index,name] of Object.entries(kanto.partyNames))team[index].name=name;
@@ -243,7 +246,7 @@ function trainerRecord(row,game){
  const hoennName=hoenn?.alias&&name.replace(/s$/,'')!==hoenn.alias?hoenn.alias:null;
  const battleAliases=mission?['reference:'+mission[1]]:paldeaBattleAliases(game,id);
  return {key:battleMaster?'indigo-plateau':stage?.key??kanto?.key??sinnoh?.key??hoenn?.key??paldea?.key??key(area.split(' — ')[0]),v:{key:game,name:game},
-  t:{name:hoennName??name,role:stage?.role??(hoennName?null:role),team,condition:[note,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward:kanto?.reward??hoenn?.reward??reward,source:sourceUrl,encounterLocation:area,
+  t:{name:hoennName??name,role:stage?.role??(hoennName?null:role),team,condition:[note,mission?.[2],availability].filter(Boolean).join(' • '),starter,reward:kanto?.reward??hoenn?.reward??paldea?.reward??reward,source:sourceUrl,encounterLocation:area,
    ...(battleMaster?{extraSources:[trainerSources[source],'https://bulbapedia.bulbagarden.net/wiki/Master_Trainer']}:
     ingo?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Ingo#Pokémon_Legends:_Arceus_2']}:
     solitude?{extraSources:['https://bulbapedia.bulbagarden.net/wiki/Path_of_Solitude']}:

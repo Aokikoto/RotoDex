@@ -14,6 +14,7 @@ import {excludedKalosArchive,kalosArchiveLookup,kalosTrainerReview} from '../pub
 import {alolaTrainerReview,excludedAlolaArchive} from '../public/alola-trainer-review.js';
 import {excludedGalarArchive,galarTrainerReview} from '../public/galar-trainer-review.js';
 import {excludedPaldeaArchive,paldeanTaurosBreed} from '../public/paldea-trainer-review.js';
+import {terariumReferenceTrial,terariumStudent} from '../public/terarium-trainer-profiles.js';
 import {battlePokemonName} from './pokemon-battle-typing.js';
 import data0 from './modern-archive/x.js';
 import data1 from './modern-archive/y.js';
@@ -69,7 +70,10 @@ function indexTrainers(edition){
   }else canonical.get(edition).add(key);
   if(identity)identityCounts.set(edition,(identityCounts.get(edition)??0)+1);
   const aliases=new Set(hoennLookup?[key]:[key,original,row[0],...(review?.aliases??[])]);
-  if(identity)aliases.add(slug(titledTrainer(identity[0],identity[1])));
+  if(identity){
+   aliases.add(slug(titledTrainer(identity[0],identity[1])));
+   if(terariumStudent(edition,identity[8]))aliases.add(slug(titledTrainer(identity[0],'Student')));
+  }
   if(review?.alias&&!hoennLookup)aliases.add(slug(review.alias));
   for(const alias of aliases){if(!alias||alias.length>79)continue;const list=map.get(alias)||[];list.push(row);map.set(alias,list);}
  }
@@ -85,8 +89,11 @@ export function modernArchiveTitle(name,game){
  const query=slug(name),rows=index.get(game)?.get(query);if(!rows?.length)return null;
  const roles=[...new Set(rows.map(r=>r[4]).filter(Boolean))],r=rows[0];
  const identity=paldeaTrainerIdentities[archiveGame(game)]?.[r[7]];
- if(identity&&(query===slug(identity[0])||query===slug(titledTrainer(identity[0],identity[1])))){
-  return titledTrainer(identity[0],identity[1]);
+ if(identity){
+  const role=terariumStudent(game,identity[8])?'Student':identity[1];
+  if([identity[0],titledTrainer(identity[0],identity[1]),titledTrainer(identity[0],role)].some(name=>query===slug(name))){
+   return titledTrainer(identity[0],role);
+  }
  }
  const hoenn=hoennTrainerReview(game,'modern:'+r[7]);
  if(hoenn)return hoenn.alias;
@@ -200,7 +207,9 @@ export function modernArchivedBattles(name,game){
   const eye=(game==='omega-ruby'||game==='alpha-sapphire')&&trainerEye.get(id)?.name===r[0]?trainerEye.get(id):null;
   const kalos=(game==='x'||game==='y')&&kalosRoutes.get(id)?.name===r[0]?kalosRoutes.get(id):null;
   const sourced=matches?.get(id);
-  const named=identity?.[0]??rawName,knownRole=identity?.[1]??rawRole;
+  const named=identity?.[0]??rawName;
+  const knownRole=terariumStudent(game,identity?.[8])?'Student':identity?.[1]??rawRole;
+  const trial=terariumReferenceTrial(game,identity?.[8]);
   const existing=(identity?[identity[3],identity[2]]:null)||(sourced?[sourced.kind,sourced.location]:null)||
    kalos?.label||eye?.label||knownEncounter(game,id,named,knownRole);
   const kalosReview=kalosTrainerReview(game,id);
@@ -208,7 +217,8 @@ export function modernArchivedBattles(name,game){
   const galarReview=galarTrainerReview(game,id);
   const regional=kalosReview??alolaReview??galarReview;
   const useRegional=!existing||kalosReview||alolaReview||galarReview;
-  const reviewed=hoenn??(useRegional?regional:null);
+  const reviewed=hoenn??(trial?{...trial,publishedSource:trial.source,sources:[trial.source,identity[5]]}:
+   useRegional?regional:null);
   const name=reviewed?.alias??named,role=reviewed?.alias?null:knownRole;
   const verified=reviewed?[reviewed.kind,reviewed.area]:existing;
   if(verified===false)continue;

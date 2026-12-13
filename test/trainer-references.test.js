@@ -9,6 +9,7 @@ import {getTrainerEncounters,trainerPartyData,trainerSources} from '../src/train
 import {referenceTrainerBattles,referenceTrainerCount} from '../src/trainer-references.js';
 import {reviewedTrainerParties} from '../src/reviewed-trainer-parties.js';
 import {titledTrainer} from '../src/trainer-roles.js';
+import {battlePokemonTypes} from '../src/pokemon-battle-typing.js';
 import {kantoMasterTrainerBattles} from '../public/kanto-master-trainer-battles.js';
 
 const origin='https://example.com';
@@ -481,7 +482,7 @@ test('Paldea DLC trainer slots use their documented names, venues and edition ba
  const placeholders=/\bdlc[12]\b|challenge-\d|side-villager/;
  assert.ok(namesFor('trainer','bundle-sv').every(name=>!placeholders.test(name)));
  assert.deepEqual(nativeChoices('trainer',options('kazuaki')),[{name:'Festival Boy Kazuaki',value:'kazuaki'}]);
- assert.deepEqual(nativeChoices('trainer',options('imani')),[{name:'League Club Imani',value:'imani'}]);
+ assert.deepEqual(nativeChoices('trainer',options('imani')),[{name:'Student Imani',value:'imani'}]);
  const kazuaki=trainerRecords('kazuaki','bundle-sv');
  assert.deepEqual(kazuaki.map(r=>r.choiceLabel),['Battle — Kitakami Road','Battle — Kitakami Road · Postgame']);
  assert.ok(kazuaki.every(r=>r.verified&&r.editions.join()=== 'the-teal-mask-scarlet,the-teal-mask-violet'));
@@ -591,7 +592,7 @@ test('Blueberry battles preserve the trial venues, daily rematches and secret di
   assert.deepEqual(lacey.map(row=>row.t.encounterLocation),[
    'Blueberry Academy, Entrance','Coastal Plaza','League Club Room',
   ]);
-  assert.deepEqual(lacey.map(row=>row.t.team.at(-1).level),[70,80,85]);
+  assert.deepEqual(lacey.map(row=>row.t.team.at(-1).level),[72,80,85]);
   assert.match(lacey[2].t.condition,/once per day/);
   for(const [name,plaza] of [['crispin','Savanna'],['amarys','Canyon'],['drayton','Polar']]){
    const rows=trainerRecords(name,game);
@@ -603,6 +604,9 @@ test('Blueberry battles preserve the trial venues, daily rematches and secret di
   assert.deepEqual(kieran.map(row=>row.t.team.length),[6,1,5,6]);
   assert.equal(kieran[1].t.team[0].name,'Terapagos');
   assert.match(kieran[2].choiceLabel,/Terapagos Multi Battle Partner/);
+  assert.match(kieran[2].t.condition,/after Carmine’s Sinistcha faints/);
+  assert.match(trainerRecords('carmine',game)[1].t.condition,/joins as an ally against Stellar Form Terapagos/);
+  assert.equal(selectedTrainerRecords('carmine',game,'reference:c9e206d9a2ba071c')[0].key,'area-zero-underdepths');
   assert.match(kieran[3].t.condition,/Complete Mochi Mayhem/);
   assert.match(trainerRecords('carmine',game).at(-1).t.condition,/Complete Mochi Mayhem/);
   assert.match(trainerRecords('rika',game)[0].t.condition,/Complete 5 League Club trades/);
@@ -616,6 +620,70 @@ test('Blueberry battles preserve the trial venues, daily rematches and secret di
   assert.equal(trainerRecords('nemona',game).length,3);
  }
  assert.deepEqual(trainerRecords('cyrano','scarlet'),[]);
+});
+
+test('Blueberry trials give the student class, venue and unlock rule',()=>{
+ const game='the-indigo-disk-scarlet';
+ for(const name of ['craig','ray','winter']){
+  const record=trainerRecords(name,game).find(row=>row.key==='polar-plaza');
+  assert.equal(record.t.role,'Student');
+  assert.equal(record.t.reward,6800);
+  assert.match(record.choiceLabel,/Terarium-Only Battle Trial Double Battle — Polar Plaza/);
+  assert.match(record.t.condition,/Tera Raid catches do not qualify/);
+ }
+ for(const [name,reward] of [['carmela',6600],['julienne',6600],['roux',7500]]){
+  const [record]=trainerRecords(name,game);
+  assert.equal(record.t.role,'Student');
+  assert.equal(record.t.reward,reward);
+  assert.match(record.choiceLabel,/Super Spicy Sandwich Trial Double Battle — Savanna Plaza/);
+  assert.match(record.t.condition,/earn sandwich ingredients/);
+ }
+ const [rayford]=trainerRecords('rayford',game);
+ assert.equal(rayford.t.role,'Student');
+ assert.equal(rayford.key,'polar-biome');
+ assert.deepEqual(trainerRecords('league-club-rayford',game),[rayford]);
+});
+
+test('Blueberry instructors share one club card and retain their separate tournament fights',()=>{
+ const game='the-indigo-disk-scarlet';
+ const names=namesFor('trainer',game);
+ for(const [name,clubAlias,academyAlias] of [
+  ['dendra','4a9dccfda0b24d90','1316c65039c6957e'],
+  ['hassel','021ee649853d5803','ff0078db312432a8'],
+  ['jacq','67043a8d01018655',null],
+  ['miriam','5c4bacd7e810e23b','58dec307376f15d1'],
+  ['raifort','9f17135a85cc008c','3890905d1306b04a'],
+  ['saguaro','cbada83d8a843ab2','55b4633098731ae5'],
+  ['salvatore','207ea403fdaedf58','409cc2d2c06402b2'],
+  ['tyme','51008fdfbdebd54d','74dd38193af1d7e6'],
+ ]){
+  const records=trainerRecords(name,game);
+  assert.equal(records.length,1,name);
+  const [club]=records;
+  assert.equal(club.t.role,'Instructor');
+  assert.equal(club.t.encounterLocation,'League Club Room');
+  assert.ok(names.includes(name));
+  assert.ok(!names.includes(name+'-the-instructor')&&!names.includes('instructor-'+name));
+  assert.deepEqual(trainerRecords(name+'-the-instructor',game),[club]);
+  assert.deepEqual(selectedTrainerRecords(name,game,'reference:'+clubAlias),[club]);
+  if(academyAlias)assert.equal(selectedTrainerRecords(name,'bundle-sv','reference:'+academyAlias)[0].key,'mesagoza');
+ }
+});
+
+test('Blueberry teams display the types of their recorded Pokémon forms',()=>{
+ const game='the-indigo-disk-violet';
+ for(const [trainer,position,expected] of [
+  ['crispin',0,['electric','fire']],['amarys',1,['ground','steel']],['grusha',0,['ice','fairy']],
+  ['salvatore',4,['ice','steel']],['jacq',4,['poison','psychic']],
+  ['dendra',1,['fighting','fire']],['dendra',2,['fighting','water']],
+ ]){
+  const [record]=trainerRecords(trainer,game);
+  assert.deepEqual(battlePokemonTypes(record.t.team[position],game),expected,trainer);
+ }
+ const [,lacey]=trainerRecords('lacey',game);
+ assert.deepEqual(battlePokemonTypes(lacey.t.team[3],game),['poison','psychic']);
+ const [ryme]=trainerRecords('ryme',game);
+ assert.match(ryme.t.condition,/Double Battle/);
 });
 
 test('Lumiose uses published Hotel Z battles and correct Tarragon reward stages',()=>{
