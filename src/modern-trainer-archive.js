@@ -230,11 +230,14 @@ export function modernArchivedBattles(name,game){
   const toTeam=(party,review,trainer)=>(review?.partyOrder?.map(index=>party[index])??party)
    .map(([name,level,ability,heldItem,moves,id,types,possibleAbilities,learnset,form],index)=>{
     const breedId=Object.hasOwn(paldeaTrainerIdentities,parent)&&name==='Tauros'&&form>=1&&form<=3?10249+form:null;
-    const pokemonId=breedId??id;
+    const pokemonId=review?.pokemonIds?.[index]??breedId??id;
     const publishedMoves=review?.moves?.[index];
     return {
      name:review?.partyNames?.[index]??paldeanTaurosBreed[breedId]??battlePokemonName(name),level:review?.levels?.[index]??level,
-     ability:review?.abilities?.[index]??ability,heldItem,moves:(publishedMoves??moves).map(name=>({name})),
+     ability:review?.abilities?.[index]??ability,heldItem:review?.heldItems?review.heldItems[index]:heldItem,
+     moves:(publishedMoves??moves).map(name=>({name})),
+     ...(review?.partyDisputedMoves?.[index]?{disputedMoves:review.partyDisputedMoves[index]}:{}),
+     ...(review?.partySprites?.[index]?{sprite:review.partySprites[index]}:{}),
      types,possibleAbilities,learnset:!publishedMoves&&!!learnset,form,...(pokemonId?{id:pokemonId}:{}),...(trainer?{trainer}:{}),
     };
    });
@@ -261,6 +264,7 @@ export function modernArchivedBattles(name,game){
   const choiceLabel=verified?[label,identity?.[6]?identity[4]:null,lineup].filter(Boolean).join(' · '):kind+' ('+range+') — '+area;
   results.push({key:reviewed?.key??slug(area),v:{key:game,name:game},t,battle:'modern:'+parent+':'+id,battleLabel:label,choiceLabel,verified:!!verified,
    ...(reviewed?.order?{battleOrder:reviewed.order}:{}),
+   ...(reviewed?.battleAliases?{battleAliases:reviewed.battleAliases}:{}),
    ...(reviewed?.sharedBattle?{sharedBattle:reviewed.sharedBattle}:{}),
    ...(identity?.[8]?{reference:'reference:'+identity[8]}:{}),priority:kind==='First Battle'||kind==='Double Battle'?0:kind==='Rematch'||kind==='Double Battle Rematch'?1:kind==='Title Defense'?2:reviewed?.key==='battle-chateau'?4:3});
  }

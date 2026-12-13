@@ -67,6 +67,15 @@ const article=source=>/^https:\/\/(?:www\.serebii\.net|bulbapedia\.bulbagarden\.
 const wikiByGame=Map.groupBy(inventory?.battles??[],row=>row[0]);
 const hoennRemakes=['omega-ruby','alpha-sapphire'];
 const reviewedPublishedPartyDifferences=[
+ {editions:['ultra-sun','ultra-moon'],trainer:'Black Belt Walter',location:'Battle Buffet',
+  source:'https://bulbapedia.bulbagarden.net/wiki/Battle_Buffet#Trainers',
+  published:[['Machop',14]],displayed:[['Machop',15]],
+  evidence:["https://www.serebii.net/pokearth/alola/hau'olicity.shtml",'https://wiki.pokemonwiki.com/wiki/バトルバイキング']},
+ {editions:['ultra-sun','ultra-moon'],trainer:'Pokémon Trainer Hau',location:'Paniola Town',
+  source:'https://bulbapedia.bulbagarden.net/wiki/Paniola_Town#Trainers',
+  published:[['Torracat',16],['Pikachu',15],['Noibat',14],['Eevee',16]],
+  displayed:[['Torracat',16],['Pikachu',15],['Noibat',14],['Eevee',14]],
+  evidence:['https://bulbapedia.bulbagarden.net/wiki/Hau#Fourth_battle_2','https://wiki.pokemonwiki.com/wiki/ハウ','https://www.pokepedia.fr/Tili']},
  {editions:['the-indigo-disk-scarlet','the-indigo-disk-violet'],trainer:'Pokémon Trainer Lacey',location:'Blueberry Academy',
   source:'https://bulbapedia.bulbagarden.net/wiki/Blueberry_Academy#Trainers',
   published:[['Plusle',70],['Minun',70],['Excadrill',70]],displayed:[['Plusle',70],['Minun',70],['Excadrill',72]],
@@ -200,7 +209,7 @@ const editions=games.map(game=>{
   name.replace(/^Hisuian (.+)$/i,'$1 (Hisuian)').replace(/ \(Hisuian\)$/i,'').replace(/ \(Origin\)$/i,''),level,
  ])):alola?party=>partyKey(party.map(([name,level])=>[
   name.replace(/^Zygarde \(10%\)$/i,'Zygarde').replace(/^Lycanroc \(Midday\)$/i,'Lycanroc')
-   .replace(/^(Silvally|Oricorio) \(.+\)$/i,'$1'),level,
+   .replace(/^Florges \(Yellow Flower\)$/i,'Florges').replace(/^(Silvally|Oricorio) \(.+\)$/i,'$1'),level,
  ])):game==='sword'||game==='shield'||game.startsWith('the-isle-of-armor-')||game.startsWith('the-crown-tundra-')?party=>partyKey(party.map(([name,level])=>[
   name.replace(/^Galarian (.+)$/i,'$1 (Galarian)').replace(/ \(Galar\)$/i,' (Galarian)').replace(/^(Zacian|Zamazenta) \(Crowned\)$/,'$1'),level,
  ])):indigoDisk.includes(game)?party=>partyKey(party.map(([name,level])=>[indigoForms.get(name)??name,level])):
@@ -416,7 +425,9 @@ const editions=games.map(game=>{
  const pokearthUnmatched=[...pokearthParties.values()].map(({t})=>{
   // The Pokéarth League table shows Alolan Ninetales's sprite and Ice/Fairy typing under the species name.
   const kukuiLeague=alola&&t.name==='Kukui'&&areaKey(t.encounterLocation)==='pokemonleague';
-  const party=t.team.map(mon=>[kukuiLeague&&mon.name==='Ninetales'?'Ninetales (Alolan)':mon.name,mon.level]);
+  const party=t.team.map(mon=>[kukuiLeague&&mon.name==='Ninetales'?'Ninetales (Alolan)':
+   alola&&((mon.name==='Raichu'&&mon.id===10100)||(mon.name==='Meowth'&&mon.id===10107))?mon.name+' (Alolan)':mon.name,
+   mon.level]);
   return compareParty(t.encounterLocation,titledTrainer(t.name,t.role),party,t.source);
  }).filter(Boolean);
  const wiki=wikiByGame.get(game)??[];

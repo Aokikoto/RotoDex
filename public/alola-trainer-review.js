@@ -1,4 +1,6 @@
 // Alola location evidence matched by edition, trainer, and complete party.
+import {buffetBattleReviews} from './alola-battle-buffet.js';
+
 const venues=[
  ["aether-house","Aether House","https://bulbapedia.bulbagarden.net/wiki/Aether_House#Trainers"],
  ["aether-paradise","Aether Paradise, 1F: Entrance","https://bulbapedia.bulbagarden.net/wiki/Aether_Paradise#Trainers"],
@@ -508,7 +510,7 @@ for(const [id,alias,area] of verifiedTitles)for(const game of alolaEditions){
  reviewed.set(game+'|'+id,{...existing,alias,sources:[`https://bulbapedia.bulbagarden.net/wiki/${article}#Trainers`]});
 }
 const redundant=new Set(redundantReferences.flatMap(([editions,...ids])=>editions.split(' ').flatMap(game=>ids.map(id=>game+'|'+id))));
-export const alolaTrainerReview=(game,id)=>reviewed.get(game+'|'+id);
+export const alolaTrainerReview=(game,id)=>buffetBattleReviews.get(game+'|'+id)??reviewed.get(game+'|'+id);
 const replacedReferences=new Set([
  '763c1616285c316d','26f4517bad05d5b8','1b6956914453a4b7','bf3d92504b6c3510',
  // The reference lists each member of the documented Double Battles separately.

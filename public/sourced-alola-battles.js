@@ -263,7 +263,24 @@ const royalIntroBattles=publishedTrainerBattles([
  'Approach the reception counter on the first story visit. The player sends out their lead Pokémon without healing and faces The Royal, Hau, and Gladion.',
  null,[['Rockruff',level,'Vital Spirit',null,'Rock Throw|Bite|Protect']],
  battleRoyalDome+'#'+section,'https://www.pokewiki.de/Dome_Royale#Trainer',maskedRoyalPortrait,
-]));
+])).map(battle=>({...battle,alternateLocations:['Royal Avenue']}));
+const schoolSource=wiki+'Trainers%27_School_(Alola)#Trainers';
+const schoolMoves='https://www.serebii.net/pokearth/alola/route1.shtml#trainers';
+const schoolCondition='Defeat the four other Trainers at the school, then speak to Emily upstairs.';
+const emilyBattles=publishedTrainerBattles([
+ ['teacher-emily','sun moon',1,'alola-route-1','Trainers’ School, 2F','Emily','Teacher','Trainers’ School Battle',schoolCondition,432,[
+  ['Magnemite',8,null,null,'Tackle|Thunder Shock'],['Meowth (Alolan)',9,null,null,'Scratch|Bite'],
+ ],schoolSource,schoolMoves,null],
+ ...[
+  ['Rowlet','Litten','Blaze','Scratch|Ember'],['Litten','Popplio','Torrent','Pound|Water Gun'],['Popplio','Rowlet','Overgrow','Tackle|Leafage'],
+ ].map(([starter,species,ability,moves])=>[
+  'teacher-emily','ultra-sun ultra-moon',1,'alola-route-1','Trainers’ School, 2F','Emily','Teacher','Trainers’ School Battle',schoolCondition,480,
+  [[species,10,ability,null,moves]],schoolSource,schoolMoves,null,starter,
+ ]),
+]).map((battle,index)=>({
+ ...battle,alternateLocations:['Alola Route 1','Trainers’ School'],
+ battleAliases:['reference:'+['00c1becfbfc0a2af','12fda812cd0a6b29','e469988c7623996c','caf88f5c9d34e7e8'][index]],
+}));
 const kukuiCore=[
  ['Lycanroc (Midday)','Keen Eye','Stone Edge|Accelerock|Crunch|Stealth Rock'],
  ['Ninetales (Alolan)','Snow Cloak','Dazzling Gleam|Blizzard|Ice Shard|Safeguard'],
@@ -305,6 +322,10 @@ const kukuiBattles=[
  ])).map((battle,i)=>({...battle,battleAliases:[...battle.games.map(game=>'modern:'+game+':'+archiveIds[i]),'reference:'+references[i]]}));
 });
 
-export const sourcedAlolaBattles=[...publishedTrainerBattles([...fabaBattles,...storyBattles,...ghetsisBattles,...kartenvoyBattles]),...royalIntroBattles,...kukuiBattles,...publishedTrainerBattles(venueBattles).map(battle=>
- battle.location==='royal-avenue'||battle.location==='thrifty-megamart'?
-  {...battle,alternateLocations:[battle.location==='royal-avenue'?'thrifty-megamart':'royal-avenue']}:battle)];
+const alolaVenueAliases={
+ 'ultra-deep-sea':['Ultra Space'],'royal-avenue':['thrifty-megamart'],'thrifty-megamart':['royal-avenue'],
+};
+export const sourcedAlolaBattles=[
+ ...publishedTrainerBattles([...fabaBattles,...storyBattles,...ghetsisBattles,...kartenvoyBattles]),
+ ...royalIntroBattles,...emilyBattles,...kukuiBattles,...publishedTrainerBattles(venueBattles),
+].map(battle=>Object.hasOwn(alolaVenueAliases,battle.location)?{...battle,alternateLocations:alolaVenueAliases[battle.location]}:battle);

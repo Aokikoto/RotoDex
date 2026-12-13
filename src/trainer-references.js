@@ -21,6 +21,7 @@ import {retiredUnovaReference} from '../public/unova-trainer-review.js';
 import {kalosReferenceLookup,retiredKalosReference} from '../public/kalos-trainer-review.js';
 import {retiredKalosMaisonReference} from '../public/battle-maison-challenges.js';
 import {retiredAlolaReference} from '../public/alola-trainer-review.js';
+import {buffetBattleReferences} from '../public/alola-battle-buffet.js';
 import {retiredGalarReference} from '../public/galar-trainer-review.js';
 import {retiredHisuiBanditReference} from '../public/hisui-bandit-battles.js';
 import {paldeaBattleAliases,paldeaTrainerReview,paldeanTaurosBreed,retiredPaldeaReference} from '../public/paldea-trainer-review.js';
@@ -113,7 +114,7 @@ function trainerReferenceIndex(){
   const correctedHoennEdition=hoennReferenceEdition(entry[0]);
   for(const edition of correctedHoennEdition?[correctedHoennEdition]:editions){
    if(duplicateLumioseMissions.has(entry[0]))continue;
-   if(retiredLumioseSideMission(edition,entry[0])){
+   if(retiredLumioseSideMission(edition,entry[0])||buffetBattleReferences.has(entry[0])){
     if(!comparisonRows.has(edition))comparisonRows.set(edition,[]);
     comparisonRows.get(edition).push(entry);
     continue;

@@ -15,6 +15,85 @@ import {kantoMasterTrainerBattles} from '../public/kanto-master-trainer-battles.
 const origin='https://example.com';
 const owner='123456789012345678';
 
+test('Alola’s introductory Battle Royal keeps all opponents, starter choices and unlock rules',()=>{
+ for(const game of ['sun','moon','ultra-sun','ultra-moon']){
+  const level=game.startsWith('ultra-')?20:19;
+  const picks=trainerRecords('hau',game).filter(row=>row.key==='battle-royal-dome');
+  const [battle,...copies]=trainerBattles(picks);
+  assert.equal(copies.length,0);
+  assert.equal(battle.label,'Introductory Battle Royal — Battle Royal Dome');
+  assert.deepEqual(picks.map(row=>[row.t.starter,row.t.team[0].name,row.t.team[0].level]),[
+   ['Rowlet','Brionne',level],['Litten','Dartrix',level],['Popplio','Torracat',level],
+  ]);
+  assert.ok(picks.every(row=>row.t.condition.includes('Hau can use Breakneck Blitz.')&&row.t.team[0].heldItem==='Normalium Z'));
+  const gladion=trainerRecords('gladion',game).find(row=>row.key==='battle-royal-dome');
+  const kukui=trainerRecords('kukui',game).find(row=>row.choiceLabel===battle.label);
+  assert.equal(gladion.t.team[0].name,'Type: Null');
+  assert.equal(kukui.t.team[0].name,'Rockruff');
+  for(const row of [...picks,gladion,kukui]){
+   assert.match(row.t.condition,/lead Pokémon without healing/);
+   assert.deepEqual(row.t.alternateLocations,['Royal Avenue']);
+   assert.equal(row.t.team[0].level,level);
+  }
+ }
+});
+
+test('All fifteen Battle Buffet trainers have both Champion stages in each Alola edition',()=>{
+ const keys=[
+  'sightseer-amy','beauty-carolyn','cook-carver','office-worker-cody','sightseer-george','preschooler-hannah',
+  'youngster-kai','rising-star-kainoa','madame-kathleen','office-worker-kristen','gentleman-ronald','lass-salla',
+  'pokemon-breeder-savannah','ace-trainer-tori','black-belt-walter',
+ ];
+ for(const game of ['sun','moon','ultra-sun','ultra-moon']){
+  const ultra=game.startsWith('ultra-');
+  for(const key of keys){
+   const rows=trainerRecords(key,game).filter(row=>row.key==='hauoli-city');
+   assert.equal(rows.length,2,game+' '+key);
+   const [before,after]=rows;
+   assert.match(before.choiceLabel,/^Before Becoming Champion — Battle Buffet/);
+   assert.match(after.choiceLabel,/^After Becoming Champion — Battle Buffet/);
+   assert.equal(after.t.team[0].level,55);
+   for(const row of rows){
+    assert.match(row.t.condition,ultra?/One item reward per day/:/One completed meal per day/);
+    assert.equal(row.t.team.length,1);
+    assert.ok(row.t.reward>0&&row.t.team[0].ability&&row.t.team[0].moves.length&&!row.t.team[0].learnset);
+    assert.deepEqual(selectedTrainerRecords(key,game,row.battleAliases[0]),[row]);
+   }
+  }
+  const [,savannah]=trainerRecords('pokemon-breeder-savannah',game).filter(row=>row.key==='hauoli-city');
+  assert.equal(savannah.t.team[0].name,'Raichu (Alolan)');
+  assert.equal(savannah.t.team[0].ability,'Surge Surfer');
+  assert.equal(savannah.t.reward,2200);
+ }
+ const [carver]=trainerRecords('cook-carver','ultra-sun');
+ assert.equal(carver.t.team[0].heldItem,'Leftovers');
+ assert.deepEqual(carver.t.team[0].moves.map(move=>move.name),['Splash']);
+ assert.deepEqual(carver.t.team[0].disputedMoves,['Tackle','Flail']);
+ const [,carolyn]=trainerRecords('beauty-carolyn','ultra-moon');
+ assert.match(carolyn.t.team[0].sprite,/671YMS6\.png$/);
+ assert.equal(trainerRecords('black-belt-walter','ultra-sun')[0].t.team[0].level,15);
+});
+
+test('Teacher Emily has a starter picker only in the Ultra editions',()=>{
+ const [original,...copies]=trainerRecords('teacher-emily','bundle-sm');
+ assert.equal(copies.length,0);
+ assert.deepEqual(original.t.team.map(mon=>[mon.name,mon.level]),[['Magnemite',8],['Meowth (Alolan)',9]]);
+ assert.equal(original.t.reward,432);
+ assert.deepEqual(selectedTrainerRecords('teacher-emily','bundle-sm','reference:00c1becfbfc0a2af'),[original]);
+ const variants=trainerRecords('teacher-emily','bundle-usum');
+ assert.deepEqual(variants.map(row=>[row.t.starter,row.t.team[0].name]),[
+  ['Rowlet','Litten'],['Litten','Popplio'],['Popplio','Rowlet'],
+ ]);
+ assert.equal(trainerBattles(variants).length,1);
+ assert.ok(variants.every(row=>row.t.reward===480&&row.t.condition.includes('four other Trainers')&&
+  row.t.encounterLocation==='Trainers’ School, 2F'));
+ assert.deepEqual(selectedTrainerRecords('teacher-emily','bundle-usum','reference:12fda812cd0a6b29'),[variants[0]]);
+ assert.deepEqual(trainerPickerResult('teacher-emily','bundle-sm',origin,{}).trainerSelection.starters,[]);
+ assert.deepEqual(trainerPickerResult('teacher-emily','bundle-usum',origin,{}).trainerSelection.starters.map(entry=>entry.label),[
+  'Rowlet','Litten','Popplio',
+ ]);
+});
+
 test('Hoenn trainer menus combine equal editions and preserve ordered rematch teams',()=>{
  const calvin=trainerPickerResult('youngster-calvin','bundle-rs',origin,{}).trainerSelection;
  assert.deepEqual(calvin.battles,[

@@ -389,6 +389,18 @@ def read_location(file, title, paths, issues):
     source_page = 'https://bulbapedia.bulbagarden.net/wiki/' + quote(title, safe='()_,!:-')
     source = source_page + '#' + anchor
     document = parse(str(file))
+    if title == 'Battle_Buffet':
+        tables = document.xpath('//table[./tr[1]/th[1][normalize-space(.)="Trainer"] or '
+                                './tbody/tr[1]/th[1][normalize-space(.)="Trainer"]]')
+        if len(tables) != 4:
+            issues['unexpected Battle Buffet table count'] += 1
+            return
+        for index, table in enumerate(tables):
+            games = ('sun', 'moon') if index < 2 else ('ultra-sun', 'ultra-moon')
+            for trainer, party, _, _ in encounter_rows(table, issues, 'alola'):
+                for game in games:
+                    yield [game, 'Battle Buffet', trainer, party, source]
+        return
     if region == 'hoenn' and title in HOENN_FRONTIER_BRAINS:
         yield from frontier_brain_parties(document, title, issues)
         return
