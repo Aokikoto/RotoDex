@@ -152,6 +152,7 @@ const primaryAliases={
  'swimmer-reece':'swimmer-m-reece','swimmer-axle':'swimmer-m-axle','swimmer-darrin':'swimmer-m-darrin',
  'swimmer-m-jack':'swimmer-jack',
  'twins-eli-anne':'eli-anne',
+ 'emma-lil':'twins-emma-lil','twins-emma-and-lil':'twins-emma-lil',
  'young-couple-gia-jes':'gia-jes',
  'artist-mona-paolo':'mona-paolo','artist-family-mona-paolo':'mona-paolo',
  'dragon-tamer-andre':'dragon-tamer-ondrej',

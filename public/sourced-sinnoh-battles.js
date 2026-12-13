@@ -141,6 +141,26 @@ const ironIslandBattles=publishedTrainerBattles(ironIslandParties.map(([games,re
  ],wiki+'Iron_Island#Trainers','https://wiki.pokemonwiki.com/wiki/こうてつじま#トレーナー',null,
 ]));
 
+const twins=[[
+ 'diamond pearl','archive:diamond_pearl:294',608,[
+  ['Bonsly',19,'Sturdy',null,'Flail|Low Kick|Rock Throw|Mimic'],
+  ['Mime Jr.',19,'Soundproof',null,'Meditate|Encore|Double Slap|Mimic'],
+ ],
+],[
+ 'platinum','archive:platinum:294',704,[
+  ['Bonsly',22,'Sturdy',null,'Low Kick|Rock Throw|Mimic|Block'],
+  ['Mime Jr.',22,'Soundproof',null,'Double Slap|Mimic|Light Screen|Reflect'],
+ ],
+],[
+ remakes,'reference:aa60e43a9285b181',1672,[
+  ['Bonsly',19,'Rock Head',null,'Fake Tears|Copycat|Flail|Rock Throw'],
+  ['Mime Jr.',19,'Filter',null,'Pound|Copycat|Encore|Confusion'],
+ ],
+]].flatMap(([games,previousBattle,reward,party])=>publishedTrainerBattles([
+ ['twins-emma-lil',games,1,'sinnoh-route-209','Sinnoh Route 209','Emma & Lil','Twins','Double Battle',null,reward,party,
+  wiki+'Sinnoh_Route_209#Trainers',pokeEarth+(games===remakes?'':'4th/')+'route209.shtml'],
+]).map(battle=>({...battle,battleAliases:[previousBattle]})));
+
 const lookupAliases={
  'madam-rebecca':['madam-rebecca','gentleman-leonardo'],
  'ace-trainer-maya':['ace-trainer-maya','maya'],
@@ -150,6 +170,7 @@ const lookupAliases={
 export const sourcedSinnohBattles=[
  ...publishedTrainerBattles([...helen,...william,...jeremy,...jennifer,...maya,...indoorBattles]).map(battle=>
   lookupAliases[battle.trainerKey]?{...battle,alternateTrainers:lookupAliases[battle.trainerKey]}:battle),
+ ...twins,
  ...lakeGrunt,
  ...[...floaromaBattles,...ironIslandBattles].map(battle=>({...battle,supplementsArchive:true})),
 ];

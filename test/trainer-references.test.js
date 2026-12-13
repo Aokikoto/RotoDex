@@ -185,6 +185,32 @@ test('Kalos Chateau teams use their titles, ranks, moves and form sprites',()=>{
  }
 });
 
+test('the Route 209 twins have one lookup and the correct Double Battle in every Sinnoh edition',()=>{
+ const choices=nativeChoices('trainer',[{name:'name',value:'Emma & Lil',focused:true}]);
+ assert.deepEqual(choices,[{name:'Twins Emma & Lil',value:'twins-emma-lil'}]);
+ const cases=[
+  ['diamond','archive:diamond_pearl:294',19,608,'Mimic'],
+  ['pearl','archive:diamond_pearl:294',19,608,'Mimic'],
+  ['platinum','archive:platinum:294',22,704,'Block'],
+  ['brilliant-diamond','reference:aa60e43a9285b181',19,1672,'Copycat'],
+  ['shining-pearl','reference:aa60e43a9285b181',19,1672,'Copycat'],
+ ];
+ for(const [game,previous,level,reward,move] of cases){
+  const records=trainerRecords('emma-lil',game);
+  assert.equal(records.length,1);
+  assert.equal(records[0].choiceLabel,'Double Battle — Sinnoh Route 209');
+  assert.equal(records[0].t.reward,reward);
+  assert.deepEqual(records[0].t.team.map(mon=>[mon.name,mon.level]),[['Bonsly',level],['Mime Jr.',level]]);
+  assert.ok(records[0].t.team[0].moves.some(slot=>slot.name===move));
+  const selected=trainerMessage('emma-lil',game,origin,1,{battle:previous});
+  assert.equal(selected.embeds[0].title,'Twins Emma & Lil');
+ }
+ const picker=trainerPickerResult('twins-emma-lil','bundle-bdsp',origin,{trainerEncounterKey:'reference:aa60e43a9285b181'});
+ assert.deepEqual(picker.trainerSelection.games,['bundle-dp','bundle-platinum','bundle-bdsp']);
+ assert.deepEqual(picker.trainerSelection.battles,['Double Battle — Sinnoh Route 209']);
+ assert.deepEqual(picker.trainerSelection.starters,[]);
+});
+
 test('Alola story profiles preserve edition, stage, and starter-dependent moves',()=>{
  const places=['Seaward Cave','Paniola Ranch','Aether Paradise','Vast Poni Canyon'];
  for(const [game,opponent,other] of [['ultra-sun','dulse','soliera'],['ultra-moon','soliera','dulse']]){
