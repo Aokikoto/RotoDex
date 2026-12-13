@@ -538,6 +538,25 @@ test('Paldea trainers preserve starter, academy edition, tournament progression 
  ]);
 });
 
+test('Paldea Gym inspections and Team Star leaders show how to trigger their battles',()=>{
+ for(const game of ['scarlet','violet']){
+  for(const leader of ['katy','brassius','iono','kofu','larry','ryme','tulip','grusha']){
+   const inspection=trainerRecords(leader,game).find(row=>row.t.condition.includes('before entering the Academy Ace Tournament'));
+   assert.match(inspection.choiceLabel,/^Rematch — /);
+   assert.equal(inspection.t.source,'https://www.serebii.net/scarletviolet/gymrematches.shtml');
+  }
+  for(const boss of ['giacomo','mela','atticus','ortega','eri']){
+   const rows=trainerRecords(boss,game);
+   const first=rows.find(row=>row.choiceLabel.startsWith('First Battle'));
+   const later=rows.find(row=>row.choiceLabel.startsWith('Daily Rematch'));
+   assert.match(first.t.condition,/30 Pokémon in 10 minutes/);
+   assert.match(first.t.team.at(-1).name,/Starmobile/);
+   assert.ok(first.t.extraSources.includes('https://www.serebii.net/scarletviolet/starfallstreet.shtml'));
+   assert.match(later.t.condition,/once per day/);
+  }
+ }
+});
+
 test('Kitakami story stages, clan battles and Mochi Mayhem pairings retain the published teams',()=>{
  for(const game of ['the-teal-mask-scarlet','the-teal-mask-violet']){
   const kieran=trainerRecords('kieran',game);

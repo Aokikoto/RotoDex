@@ -146,10 +146,16 @@ const academyRematchAliases={
  Raifort:'3890905d1306b04a',Saguaro:'55b4633098731ae5',Salvatore:'409cc2d2c06402b2',Tyme:'74dd38193af1d7e6',
 };
 
+const starfallBosses=new Set(['giacomo','mela','atticus','ortega','eri']);
+const starfallSource='https://www.serebii.net/scarletviolet/starfallstreet.shtml';
+const starBarrage='Clear the base’s Star Barrage by defeating 30 Pokémon in 10 minutes using Let’s Go. The boss then challenges you to a battle that ends with their Starmobile.';
+
 export const paldeaTrainerProfiles=profiles.flatMap(([trainerKey,versions,rows])=>rows.map(
  ([order,location,area,battleKind,name,role,starter,note,source,reward,party])=>({
   name,trainerKey,games:versions.split(' '),order,storyOrder:order,location,area,encounterLocation:area,battleKind,role,starter,reward,source,sourcedRival:true,
-  condition:[starter?'Player chose '+starter:null,note].filter(Boolean).join(' • '),
+  condition:[starter?'Player chose '+starter:null,note,
+   battleKind==='First Battle'&&starfallBosses.has(trainerKey)?starBarrage:null].filter(Boolean).join(' • '),
+  ...(battleKind==='First Battle'&&starfallBosses.has(trainerKey)?{extraSources:[starfallSource]}:{}),
   ...(battleKind==='Academy Ace Tournament (After Terapagos)'&&academyRematchAliases[name]?
    {battleAliases:['reference:'+academyRematchAliases[name]]}:{}),
   team:party.map(([name,level,ability,heldItem,moves,teraType,types,sprite])=>({

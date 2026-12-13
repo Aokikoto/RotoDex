@@ -143,6 +143,8 @@ const galar={
 };
 for(const id of [258,259,260,261,262,264,265,267,268,269,289,387,388,389,390,391,392,393,395,396,397,413])galar[id]=tournament('Champion Cup Rematch','Wyndon Stadium');
 for(const id of [341,342,344,345,347,348,349,357,358,359,360,363,365])galar[id]=tournament('Galarian Star Tournament — Multi Battle','Wyndon Stadium');
+const gymInspectionSource='https://www.serebii.net/scarletviolet/gymrematches.shtml';
+const gymInspectionCondition='Complete the main story and talk to Geeta at the academy. Battle the eight Gym Leaders on her behalf before entering the Academy Ace Tournament.';
 const paldea={359:league('Pokémon League'),360:tournament('Academy Ace Tournament','Mesagoza — Academy'),361:tournament('Academy Ace Tournament','Mesagoza — Academy')};
 for(const [id,area] of [[395,'Levincia Gym'],[399,'Alfornada Gym'],[404,'Montenevera Gym'],[406,'Glaseado Gym'],[408,'Artazon Gym'],[411,'Cascarrafa Gym'],[416,'Cortondo Gym'],[421,'Medali Gym']]){
  paldea[id]=gym(area);paldea[id+1]=rematch(area);
@@ -250,7 +252,9 @@ export function modernArchivedBattles(name,game){
   const existingSources=sourced?.sources??kalos?.sources??[];
   const additionalSources=keepPublishedContext?existingSources.filter(url=>!reviewed.sources.some(source=>source.split('#')[0]===url.split('#')[0])):[];
   const sources=reviewed?[...reviewed.sources,...additionalSources,...(eye?[trainerEyeSources[0]]:[])]:identity?[identity[5]]:sourced?.sources||kalos?.sources||(eye?trainerEyeSources:encounterSources(game,name));
-  const publishedSource=reviewed?.publishedSource;
+  const gymInspection=Object.hasOwn(paldeaTrainerIdentities,game)&&paldea[id]?.[0]==='Rematch';
+  if(gymInspection)conditions.push(gymInspectionCondition);
+  const publishedSource=reviewed?.publishedSource??(gymInspection?gymInspectionSource:null);
   const t={name:reviewed?.alias||identity||role?name:display,role,team,source:publishedSource??source,archive:!publishedSource,condition:[...conditions,verified&&role==='Island Kahuna'&&kind==='First Battle'?'Grand Trial':null,verified?null:'Imported game data • Encounter availability not independently verified',team.some(p=>p.learnset)?'Some moves derived from level-up learnsets':null].filter(Boolean).join(' • '),...(identity?.[7]?{starter:identity[7]}:{}),...(reviewed?{encounterLocation:area}:{}),...(verified?{extraSources:sources}: {}),...(reviewed?.alternateLocations?{alternateLocations:reviewed.alternateLocations}:{})};
   if(reviewed?.reward!=null)t.reward=reviewed.reward;
   const lineup=reviewed?.showTeamInChoice?team.map(mon=>mon.name).join(' / '):null;
