@@ -24,6 +24,39 @@ test('all Kanto archive editions have verified locations and exclude unused team
  const silph=trainerRecords('blue','red').filter(r=>r.battleLabel.includes('Silph Co. — 7F'));
  assert.deepEqual(new Set(silph.map(r=>r.t.starter)),new Set(['Bulbasaur','Charmander','Squirtle']));
 });
+test('original Kanto retains Blue’s eight story stages and published early battle requirements',()=>{
+ for(const game of ['red','blue','yellow','red-japan','green-japan','blue-japan']){
+  const records=trainerRecords('blue',game);
+  assert.equal(records.length,game==='yellow'?16:24);
+  const fights=location=>records.filter(row=>row.key===location);
+  const route=fights('kanto-route-22');
+  const early=route.filter(row=>row.choiceLabel.startsWith('Optional Early Battle'));
+  assert.equal(early.length,game==='yellow'?1:3);
+  assert.ok(early.every(({t})=>t.reward===280&&/Oak’s Parcel.*Boulder Badge/.test(t.condition)));
+  const late=route.filter(row=>row.choiceLabel.startsWith('Mandatory Battle'));
+  assert.equal(late.length,3);
+  assert.ok(late.every(({t})=>/Giovanni.*Earth Badge/.test(t.condition)&&t.team[3].level===47));
+  assert.ok(fights('cerulean-city').every(({t})=>/north exit before Nugget Bridge/.test(t.condition)));
+  assert.ok(fights('ss-anne').every(({t})=>t.reward===1300&&/S.S. Ticket.*HM01 Cut/.test(t.condition)));
+  assert.ok(fights('silph-co').every(({t})=>/Card Key from 5F.*7F/.test(t.condition)));
+  const champion=fights('indigo-plateau');
+  assert.equal(champion.length,3);
+  assert.ok(champion.every(({t})=>t.role==='Champion'&&t.team[4].level===63&&/after Lance/.test(t.condition)));
+  assert.match(trainerMessage('blue',game,origin,1,{battle:champion[0].battle}).embeds[0].title,/Champion Blue/);
+  if(game==='yellow'){
+   assert.ok(late.every(({t})=>!t.starter));
+   assert.match(late[0].t.condition,/Lose to Blue at Professor Oak’s Laboratory/);
+   assert.ok(fights('cerulean-city')[0].t.team.at(-1).moves.some(move=>move.name==='Growl'));
+  }else assert.equal(new Set(late.map(({t})=>t.starter)).size,3);
+  const [blaine]=trainerRecords('blaine',game);
+  assert.match(blaine.t.condition,/Secret Key.*Volcano Badge/);
+  assert.equal(blaine.t.team.at(-1).level,game==='yellow'?54:47);
+  const [agatha]=trainerRecords('agatha',game);
+  assert.match(agatha.t.condition,/Third chamber.*Bruno/);
+  assert.equal(agatha.t.team.find(mon=>mon.name==='Arbok').level,58);
+ }
+});
+
 test('Yellow Jessie and James are searchable and retain the existing battle and game controls',()=>{
  const choices=nativeChoices('trainer',[{name:'game',value:'bundle-rby'},{name:'name',value:'Jessie',focused:true}]);
  assert.deepEqual(choices,[{name:'Jessie & James',value:'jessie-james'}]);
