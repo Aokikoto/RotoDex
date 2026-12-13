@@ -141,6 +141,11 @@ const galarTrainerLookups=[
  'black-belt-brian','pokemon-breeder-elena','gym-challenger-kent','gym-challenger-terry',
 ];
 const legacyTrainerKeysByBundle=new Map([
+ ['bundle-gsc',new Map([['nathan','psychic-nathan']])],
+ ['bundle-hgss',new Map([
+  ['phillip','hiker-phillip'],['garett','scientist-garett'],['trenton','scientist-trenton'],['devin','hiker-devin'],
+  ['roberto','sailor-roberto'],
+ ])],
  ['bundle-rs',new Map([['emma','beauty-emma']])],
  ['bundle-emerald',new Map([['emma','expert-emma']])],
  ['bundle-swsh',new Map(galarTrainerLookups.map(key=>[key.split('-').at(-1),key]))],

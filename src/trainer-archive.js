@@ -300,6 +300,7 @@ export function archivedBattles(name,game){
   const battleLabel=trainerBattleKind(encounter.kind,encounter.condition)+' — '+area;
   const window=encounter.callWindow;
   return {key:encounter.key||slug(area)||'unknown',v:{key:game,name:game},t,battle:'archive:'+file+':'+id,battleLabel,verified:encounter.verified,
+   ...(encounter.battleAliases?{battleAliases:encounter.battleAliases}:{}),
    ...(encounter.sharedBattle?{sharedBattle:encounter.sharedBattle}:{}),
    ...(encounter.order||encounter.storyOrder?{battleOrder:encounter.order??encounter.storyOrder}:{}),
    ...(window?{callWindow:window,choiceLabel:battleLabel+' · '+window.day+' '+window.period}:{}),

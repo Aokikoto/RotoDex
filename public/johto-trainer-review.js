@@ -771,6 +771,8 @@ const retiredReferences=[
  ["crystal","71dfb22393d68042","6538d541622d44da","2580e624077a8c3d","55a6f4aa2a56a1bf","cfddab032d6467ac",
   "b6bfdb9e0a903630","5cd5ad24d2512ba1","394d049d874575c7","0cfb98906af8a39e","167a11980d023603","58886cc698ab5068"],
  ["heartgold soulsilver","cae748e99f0fe201","e174d5a49c874f8f","6992b9f28d0d8824"],
+ // Pokéarth repeats Hiker Phillip on Route 44 and Sailor Roberto on Kanto Route 10.
+ ["heartgold soulsilver","44712d63a5181c7b","a942e634feee1adf"],
  // The last Crystal Huey rematch has two level 38 Pokémon in the Lighthouse table.
  ["crystal","21549dd423b2f7d9"],
  // The Dragon's Den opponent teams are already present together in the Multi Battle.
@@ -828,6 +830,44 @@ for(const [floor,original,remake,originalTitle,remakeTitle=originalTitle,conditi
   encounters.set(game+'|'+file+':'+original,{...encounter,alias:originalTitle});
  }
  for(const game of ['heartgold','soulsilver'])encounters.set(game+'|heartgold_soulsilver:'+remake,{...encounter,alias:remakeTitle});
+}
+
+const alphTrainers='https://bulbapedia.bulbagarden.net/wiki/Ruins_of_Alph#Trainers';
+const alphFrench='https://www.pokepedia.fr/Ruines_d%27Alpha#Dresseurs';
+for(const [game,file,reference] of [
+ ['gold','gold_silver','13941c3650310df0'],['silver','gold_silver','13941c3650310df0'],['crystal','crystal','15a17752cc3aef6c'],
+]){
+ const id=game+'|'+file+':Psychic 1';
+ const area='Ruins of Alph, outside';
+ encounters.set(id,{...encounters.get(id),area,encounterLocation:area,publishedSource:alphTrainers,
+  sources:[alphFrench],battleAliases:['reference:'+reference],sharedBattle:'ruins-of-alph:psychic-nathan'});
+}
+const radioTower='https://bulbapedia.bulbagarden.net/wiki/Goldenrod_Radio_Tower';
+const radioMoves='https://www.serebii.net/pokearth/johto/radiotower.shtml';
+const radioTakeover='During the Team Rocket takeover after earning the seventh Johto Gym Badge.';
+const johtoRemakeTrainers=[
+ ['42','ruins-of-alph','Ruins of Alph, outside','Psychic Nathan',null,832,
+  'https://www.serebii.net/pokearth/johto/ruinsofalph.shtml',[alphTrainers,alphFrench],null],
+ ['203','union-cave','Union Cave','Hiker Phillip',null,800,
+  'https://www.serebii.net/pokearth/johto/unioncave.shtml',['https://bulbapedia.bulbagarden.net/wiki/Union_Cave#Trainers'],'44712d63a5181c7b'],
+ ['214','lighthouse','Shining Lighthouse, 5F','Sailor Roberto',null,576,
+  'https://www.serebii.net/pokearth/johto/shininglighthouse.shtml',
+  ['https://bulbapedia.bulbagarden.net/wiki/Shining_Lighthouse#Generation_IV'],'a942e634feee1adf'],
+ ['471','radio-tower','Goldenrod Radio Tower, 3F','Scientist Garett',radioTakeover,864,
+  radioMoves,[radioTower+'#3F_2'],'5c350e23c3becfdf'],
+ ['472','radio-tower','Goldenrod Radio Tower, 4F','Scientist Trenton',radioTakeover,960,
+  radioMoves,[radioTower+'#4F_2'],'7aaa031f482f2bd5'],
+ ['731','johto-route-47','Johto Route 47','Hiker Devin',
+  'Give Jasmine the SecretPotion, then head west from Cianwood City through Cliff Edge Gate.',608,
+  'https://www.serebii.net/pokearth/johto/route47.shtml',['https://bulbapedia.bulbagarden.net/wiki/Johto_Route_47#Trainers'],'aadfc0cced05b962'],
+];
+for(const [id,key,area,alias,condition,reward,publishedSource,sources,reference] of johtoRemakeTrainers){
+ for(const game of ['heartgold','soulsilver']){
+  encounters.set(game+'|heartgold_soulsilver:'+id,{
+   key,area,encounterLocation:area,alias,kind:'Battle',condition,reward,order:1,publishedSource,sources,verified:true,
+   ...(reference?{battleAliases:['reference:'+reference]}:{}),
+  });
+ }
 }
 
 // https://bulbapedia.bulbagarden.net/wiki/Dragon%27s_Den#Trainers

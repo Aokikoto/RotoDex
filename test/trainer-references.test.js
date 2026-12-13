@@ -211,6 +211,48 @@ test('the Route 209 twins have one lookup and the correct Double Battle in every
  assert.deepEqual(picker.trainerSelection.starters,[]);
 });
 
+test('Johto names resolve to one battle lookup with the published venue and retained links',()=>{
+ for(const [game,reference] of [
+  ['gold','13941c3650310df0'],['silver','13941c3650310df0'],['crystal','15a17752cc3aef6c'],
+ ]){
+  const [battle,...duplicates]=trainerRecords('psychic-nathan',game);
+  assert.equal(duplicates.length,0,game);
+  assert.equal(battle.t.team[0].level,26);
+  assert.equal(battle.t.reward,832);
+  assert.equal(selectedTrainerRecords('psychic-nathan',game,'reference:'+reference).length,1);
+ }
+ const originalNames=namesFor('trainer','bundle-gsc');
+ assert.ok(originalNames.includes('psychic-nathan')&&!originalNames.includes('nathan'));
+ assert.equal(trainerBattles(trainerRecords('psychic-nathan','bundle-gsc')).length,1);
+ const opponents=[
+  ['phillip','hiker-phillip','44712d63a5181c7b','Union Cave',800,['Geodude','Graveler'],null],
+  ['roberto','sailor-roberto','a942e634feee1adf','Shining Lighthouse, 5F',576,['Machop','Machop','Poliwhirl'],null],
+  ['garett','scientist-garett','5c350e23c3becfdf','Goldenrod Radio Tower, 3F',864,
+   ['Magnemite','Magnemite','Magnemite'],/seventh Johto Gym Badge/],
+  ['trenton','scientist-trenton','7aaa031f482f2bd5','Goldenrod Radio Tower, 4F',960,['Porygon'],/seventh Johto Gym Badge/],
+  ['devin','hiker-devin','aadfc0cced05b962','Johto Route 47',608,['Dunsparce','Dunsparce','Dunsparce'],/Give Jasmine the SecretPotion/],
+ ];
+ const remakeNames=namesFor('trainer','bundle-hgss');
+ for(const [short,key,reference,area,reward,team,condition] of opponents){
+  assert.ok(remakeNames.includes(key)&&!remakeNames.includes(short),key);
+  for(const game of ['heartgold','soulsilver']){
+   const [battle,...duplicates]=trainerRecords(key,game);
+   assert.equal(duplicates.length,0,key);
+   assert.equal(battle.t.encounterLocation,area);
+   assert.equal(battle.t.reward,reward);
+   assert.deepEqual(battle.t.team.map(mon=>mon.name),team);
+   assert.ok(battle.t.team.every(mon=>mon.moves.length===4),key);
+   if(condition)assert.match(battle.t.condition,condition);
+   assert.equal(selectedTrainerRecords(key,game,'reference:'+reference).length,1);
+  }
+  const picker=trainerPickerResult(short,'bundle-hgss',origin,{trainerEncounterKey:'reference:'+reference});
+  assert.ok(picker.trainerSelection.games.includes('bundle-hgss'));
+  assert.equal(picker.trainerSelection.battles.length,1);
+ }
+ assert.equal(trainerRecords('psychic-nathan','heartgold')[0].t.team[0].level,26);
+ assert.equal(trainerRecords('hiker-phillip','gold')[0].t.team.length,3);
+});
+
 test('Malie City shows all Kantonian Gym opponents and Ryuki’s edition-specific title defenses',()=>{
  const trainers=[
   ['adrian','Smoochum','Jynx'],['blair','Cutiefly','Ribombee'],['lee','Minccino','Cinccino'],
