@@ -209,6 +209,21 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  assert.deepEqual(await interact(3,{custom_id:versions.custom_id,values:['blue']},{message:responseMessage}),{type:6});
  assert.match(responseMessage.embeds[0].title,/— Blue$/);
 
+ const regionSearch=await complete('region','name','hisu');
+ assert.deepEqual(regionSearch.data.choices,[{name:'Hisui',value:'hisui'}]);
+ assert.deepEqual(await interact(2,{name:'region',options:[{name:'name',value:'hoenn'}]}),{type:5});
+ assert.equal(responseMessage.embeds[0].title,'Hoenn');
+ const [regionGame]=responseMessage.components[0].components;
+ const hoennGame={custom_id:regionGame.custom_id,values:['bundle-rs']};
+ assert.equal((await interact(3,hoennGame,{userId:otherUser})).data.flags,64);
+ assert.deepEqual(await interact(3,hoennGame,{message:responseMessage}),{type:6});
+ assert.match(responseMessage.embeds[0].thumbnail.url,/Ruby_EN_boxart\.png$/);
+ assert.equal(responseMessage.embeds[0].fields.find(field=>field.name==='Regional Villains').value,'Team Magma');
+ const [regionRelease]=responseMessage.components[1].components;
+ assert.deepEqual(await interact(3,{custom_id:regionRelease.custom_id,values:['sapphire']},{message:responseMessage}),{type:6});
+ assert.match(responseMessage.embeds[0].thumbnail.url,/Sapphire_EN_boxart\.png$/);
+ assert.equal(responseMessage.embeds[0].fields.find(field=>field.name==='Regional Villains').value,'Team Aqua');
+
  const location=await interact(2,{name:'location',options:[{name:'pokemon',value:'pikachu'},mapGame]});
  assert.deepEqual(location,{type:5});
  assert.match(responseMessage.embeds[0].description,/Page 1 of 2/);
