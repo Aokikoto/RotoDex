@@ -101,7 +101,7 @@ const primaryTitles={
  guzma:'Team Skull Boss Guzma',plumeria:'Team Skull Admin Plumeria',ilima:'Trial Captain Ilima',
  emma:'Emma (Essentia)',lysandre:'Team Flare Boss Lysandre',
  anabel:'Salon Maiden Anabel',
- faba:'Aether Branch Chief Faba',
+ faba:'Aether Branch Chief Faba',kukui:'Professor Kukui',
  hop:'Rival Hop',morimoto:'GAME FREAK Morimoto',
  adaman:'Diamond Clan Adaman',irida:'Pearl Clan Irida',
  arezu:'Warden Arezu',gaeric:'Warden Gaeric',lian:'Warden Lian',melli:'Warden Melli',
@@ -116,6 +116,7 @@ const namedTrainerGames={barry:['bundle-dp','bundle-platinum','bundle-bdsp'],lar
  'cooltrainer-paul':['bundle-gsc','bundle-hgss']};
 const sharedNameSuffix='-other-trainers';
 const primaryAliases={
+ 'the-royal':'kukui','masked-royal':'kukui','professor-kukui':'kukui','pro-wrestler-the-royal':'kukui',
  'beauty-alice':'swimmer-f-alice','beauty-nora':'swimmer-f-nora','sailor-claude':'fisherman-claude',
  'swimmer-reece':'swimmer-m-reece','swimmer-axle':'swimmer-m-axle','swimmer-darrin':'swimmer-m-darrin',
  'swimmer-m-jack':'swimmer-jack',
@@ -297,5 +298,6 @@ export function preferredTrainerTitle(key,byGame){
  for(const titles of byGame)for(const title of new Set(titles))counts.set(title,(counts.get(title)??0)+1);
  const title=[...counts].reduce((best,entry)=>best&&best[1]>=entry[1]?best:entry,null)?.[0];
  if(title&&key.endsWith('-trick-house'))return title+' (Trick House)';
+ if(title&&key.startsWith('battle-royal-'))return title+' (Battle Royal Dome)';
  return title&&isHoennSharedTrainerKey(key)?title+' (Hoenn)':title;
 }

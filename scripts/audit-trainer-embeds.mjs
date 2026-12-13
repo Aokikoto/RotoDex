@@ -54,6 +54,7 @@ const areaKey=value=>nameKey(String(value??'')
  .replace(/^rocket game corner$/i,'Celadon Game Corner')
  .replace(/^saffron city — fighting dojo$/i,'Fighting Dojo')
  .replace(/^cinnabar gym, seafoam islands$/i,'Cinnabar Gym')
+ .replace(/^Pok[eé]mon League, Mount Lanakila$/i,'Pokémon League')
  .replace(/^goldenrod tunnel$/i,'Goldenrod Underground')
  .replace(/^mount mortar$/i,'Mt. Mortar')
  .replace(/^magma hideout \(jagged pass\)$/i,'Magma Hideout')
@@ -183,7 +184,8 @@ const editions=games.map(game=>{
  ])):game==='legends-arceus'?party=>partyKey(party.map(([name,level])=>[
   name.replace(/^Hisuian (.+)$/i,'$1 (Hisuian)').replace(/ \(Hisuian\)$/i,'').replace(/ \(Origin\)$/i,''),level,
  ])):alola?party=>partyKey(party.map(([name,level])=>[
-  name.replace(/^Zygarde \(10%\)$/i,'Zygarde').replace(/^(Silvally|Oricorio) \(.+\)$/i,'$1'),level,
+  name.replace(/^Zygarde \(10%\)$/i,'Zygarde').replace(/^Lycanroc \(Midday\)$/i,'Lycanroc')
+   .replace(/^(Silvally|Oricorio) \(.+\)$/i,'$1'),level,
  ])):game==='sword'||game==='shield'||game.startsWith('the-isle-of-armor-')||game.startsWith('the-crown-tundra-')?party=>partyKey(party.map(([name,level])=>[
   name.replace(/^Galarian (.+)$/i,'$1 (Galarian)').replace(/ \(Galar\)$/i,' (Galarian)').replace(/^(Zacian|Zamazenta) \(Crowned\)$/,'$1'),level,
  ])):game==='x'||game==='y'?party=>partyKey(party.map(([name,level])=>[
@@ -383,8 +385,12 @@ const editions=games.map(game=>{
   }
   return discrepancy;
  }
- const pokearthUnmatched=[...pokearthParties.values()].map(({t})=>compareParty(t.encounterLocation,titledTrainer(t.name,t.role),
-  t.team.map(mon=>[mon.name,mon.level]),t.source)).filter(Boolean);
+ const pokearthUnmatched=[...pokearthParties.values()].map(({t})=>{
+  // The Pokéarth League table shows Alolan Ninetales's sprite and Ice/Fairy typing under the species name.
+  const kukuiLeague=alola&&t.name==='Kukui'&&areaKey(t.encounterLocation)==='pokemonleague';
+  const party=t.team.map(mon=>[kukuiLeague&&mon.name==='Ninetales'?'Ninetales (Alolan)':mon.name,mon.level]);
+  return compareParty(t.encounterLocation,titledTrainer(t.name,t.role),party,t.source);
+ }).filter(Boolean);
  const wiki=wikiByGame.get(game)??[];
  const publishedUnmatched=wiki.map(([,location,trainer,party,source,details])=>compareParty(location,trainer,party,source,details)).filter(Boolean);
  const documentedMoves=team=>JSON.stringify(team.map(([name,level,moves])=>

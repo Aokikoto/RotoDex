@@ -3,6 +3,7 @@ import {publishedTrainerBattles} from './published-trainer-battles.js';
 const faba='https://bulbapedia.bulbagarden.net/wiki/Faba';
 const aether='https://bulbapedia.bulbagarden.net/wiki/Aether_Paradise#Trainers';
 const portrait='https://archives.bulbagarden.net/media/upload/thumb/0/06/VSFaba.png/150px-VSFaba.png';
+export const maskedRoyalPortrait='https://archives.bulbagarden.net/media/upload/thumb/b/b6/VSThe_Royal.png/150px-VSThe_Royal.png';
 const employee='Aether Foundation Employee';
 const sunMoonRematch=[
  ['Slowbro',61,'Own Tempo',null,'Yawn|Psychic|Amnesia|Ice Beam'],
@@ -252,7 +253,58 @@ const kartenvoyBattles=['First Battle','Second Battle'].map((kind,index)=>[
   ['Kartana',48,'Beast Boost',null,'Night Slash|Swords Dance|Leaf Blade|X-Scissor'],
  ],wiki+'Ultra_Forest#Trainers','https://www.serebii.net/pokearth/alola/ultraforest.shtml#trainers',null,
 ]);
+const battleRoyalDome='https://bulbapedia.bulbagarden.net/wiki/Battle_Royal_Dome';
+const kukuiPage='https://bulbapedia.bulbagarden.net/wiki/Professor_Kukui';
+const alolaTitleDefense='https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_League_(Alola)/Title_Defense';
+const royalIntroBattles=publishedTrainerBattles([
+ ['sun moon',19,'Pokémon_Sun_and_Moon'],['ultra-sun ultra-moon',20,'Pokémon_Ultra_Sun_and_Ultra_Moon'],
+].map(([games,level,section])=>[
+ 'kukui',games,1,'battle-royal-dome','Battle Royal Dome','The Royal','Pro Wrestler','Introductory Battle Royal',
+ 'Approach the reception counter on the first story visit. The player sends out their lead Pokémon without healing and faces The Royal, Hau, and Gladion.',
+ null,[['Rockruff',level,'Vital Spirit',null,'Rock Throw|Bite|Protect']],
+ battleRoyalDome+'#'+section,'https://www.pokewiki.de/Dome_Royale#Trainer',maskedRoyalPortrait,
+]));
+const kukuiCore=[
+ ['Lycanroc (Midday)','Keen Eye','Stone Edge|Accelerock|Crunch|Stealth Rock'],
+ ['Ninetales (Alolan)','Snow Cloak','Dazzling Gleam|Blizzard|Ice Shard|Safeguard'],
+ ['Braviary','Keen Eye','Crush Claw|Brave Bird|Tailwind|Whirlwind'],
+ ['Magnezone','Sturdy','Thunderbolt|Flash Cannon|Thunder Wave|Mirror Coat'],
+ ['Snorlax','Thick Fat','Body Slam|Crunch|Heavy Slam|High Horsepower'],
+];
+const kukuiStarters=[
+ ['Rowlet','Incineroar','Blaze','Firium Z','Flare Blitz|Darkest Lariat|Outrage|Cross Chop'],
+ ['Litten','Primarina','Torrent','Waterium Z','Sparkling Aria|Moonblast|Aqua Jet|Hyper Voice'],
+ ['Popplio','Decidueye','Overgrow','Grassium Z','Leaf Blade|Spirit Shackle|Brave Bird|Sucker Punch'],
+];
+const kukuiBattles=[
+ {
+  games:'sun moon',order:2,stage:'Champion Battle',levels:[57,56,58],reward:13920,anchor:'Champion_battle',
+  portrait:'7/70/VSKukui.png',condition:'Defeat the Elite Four for the first time and approach the Champion’s seat.',
+  archiveIds:[129,413,414],references:['5a9938966389a517','5b77e3f5c210bcb5','1f992c474eb9d2a0'],
+ },
+ {
+  games:'sun moon',order:3,stage:'Title Defense',levels:[65,65,65],reward:15600,anchor:'Title_Defense_battle',
+  portrait:'7/76/VSKukui_2.png',condition:'After the first title defense against Hau, Kukui can appear as a challenger. Faba takes his place on the first day of the month.',
+  archiveIds:[477,478,479],references:['4cd1244d4637ddb7','b74ad546c640507e','016ed9bae8628317'],
+ },
+ {
+  games:'ultra-sun ultra-moon',order:2,stage:'Title Defense',levels:[69,68,68],reward:16320,anchor:'Title_Defense_battle_2',
+  portrait:'2/2f/VSKukui_2_USUM.png',condition:'After the first title defense against Hau, Kukui can appear as a challenger. Lusamine takes his place on the first day of the month.',
+  archiveIds:[477,478,479],references:['0e182e677223a408','4ccb3b32ad14be45','f4455329dcee286a'],
+ },
+].flatMap(({games,order,stage,levels,reward,anchor,portrait,condition,archiveIds,references})=>{
+ const [leadLevel,partyLevel,starterLevel]=levels;
+ const core=kukuiCore.map(([name,ability,moves],i)=>[name,i===0?leadLevel:partyLevel,ability,null,moves]);
+ const editionPath=games.startsWith('ultra')?'ultrasunultramoon':'sunmoon';
+ const source='https://www.serebii.net/'+editionPath+'/elitefour.shtml';
+ const sprite='https://archives.bulbagarden.net/media/upload/thumb/'+portrait+'/150px-'+portrait.split('/').at(-1);
+ return publishedTrainerBattles(kukuiStarters.map(([starter,name,ability,item,moves])=>[
+  'kukui',games,order,'alola-pokemon-league','Pokémon League, Mount Lanakila','Kukui','Pokémon Professor',stage,
+  condition,reward,[...core,[name,starterLevel,ability,item,moves]],kukuiPage+'#'+anchor,
+  [source,alolaTitleDefense],sprite,starter,
+ ])).map((battle,i)=>({...battle,battleAliases:[...battle.games.map(game=>'modern:'+game+':'+archiveIds[i]),'reference:'+references[i]]}));
+});
 
-export const sourcedAlolaBattles=[...publishedTrainerBattles([...fabaBattles,...storyBattles,...ghetsisBattles,...kartenvoyBattles]),...publishedTrainerBattles(venueBattles).map(battle=>
+export const sourcedAlolaBattles=[...publishedTrainerBattles([...fabaBattles,...storyBattles,...ghetsisBattles,...kartenvoyBattles]),...royalIntroBattles,...kukuiBattles,...publishedTrainerBattles(venueBattles).map(battle=>
  battle.location==='royal-avenue'||battle.location==='thrifty-megamart'?
   {...battle,alternateLocations:[battle.location==='royal-avenue'?'thrifty-megamart':'royal-avenue']}:battle)];

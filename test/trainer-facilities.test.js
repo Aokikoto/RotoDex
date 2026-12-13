@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {trainerMessage,trainerRecords} from '../src/discord-guides.js';
+import {trainerMessage,trainerRecords,selectedTrainerRecords} from '../src/discord-guides.js';
 import {namesFor,nativeChoices} from '../src/discord-autocomplete.js';
 import {readGuideControl,withGuideControls} from '../src/discord-game-picker.js';
 import {facilityOpponents,facilityRosters,facilitySetData} from '../src/trainer-facility-data.js';
@@ -45,6 +45,61 @@ test('Alola roster availability preserves edition exclusives, partner status and
  assert.ok(opponents.some(row=>row.key==='battle-tree'&&row.t.team.every(mon=>mon.level===50)));
  assert.ok(opponents.some(row=>row.key==='battle-agency'&&row.t.team.every(mon=>mon.level===null)));
  assert.ok(entries('giovanni','ultra-moon').every(row=>row.key==='battle-agency'));
+});
+
+test('the Battle Royal Dome exposes every published ranked roster and its Pokémon sets',()=>{
+ for(const game of ['sun','moon','ultra-sun','ultra-moon']){
+  const lookups=facilityTrainerNames(game).filter(key=>key.startsWith('battle-royal-'));
+  assert.equal(lookups.length,50);
+  const rosters=[...lookups,'kukui'].flatMap(key=>facilityTrainerBattles(key,game)).filter(row=>row.key==='battle-royal-dome');
+  assert.equal(new Set(rosters.map(row=>row.battle)).size,51);
+  assert.equal(rosters.flatMap(row=>row.t.team).length,2751);
+  assert.ok(rosters.every(row=>row.verified&&row.t.roster&&row.t.extraSources.some(url=>url.startsWith('https://www.serebii.net/sunmoon/battleroyal/'))));
+  assert.ok(rosters.every(row=>row.t.team.every(mon=>mon.level===50&&mon.nature&&mon.effortValues.length&&
+   mon.moves.length&&battlePokemonTypes(mon,game).length)));
+ }
+ const result=trainerPickerResult('battle-royal-jayden','bundle-sm',origin,{});
+ assert.equal(result.trainerSelection.rosterOnly,true);
+ assert.deepEqual(result.trainerSelection.games,['bundle-sm','bundle-usum']);
+ assert.ok(result.trainerSelection.battles.every(label=>label.startsWith('Normal Rank · ')&&label.includes(' – ')));
+ const jill=trainerRecords('battle-royal-jill','bundle-usum').flatMap(row=>row.t.team);
+ assert.ok(jill.some(mon=>mon.id===738&&mon.moves.some(move=>move.name==='Bug Buzz')));
+ assert.ok(jill.some(mon=>mon.id===604&&mon.moves.some(move=>move.name==='Coil')));
+ assert.ok(jill.some(mon=>mon.id===448&&mon.heldItem==='Lucarionite'));
+ assert.equal(trainerRecords('battle-royal-jill','bundle-dp').length,0);
+});
+
+test('Kukui and the Masked Royal share a lookup with separate Dome, League, and Tree battles',()=>{
+ const sm=trainerRecords('kukui','bundle-sm');
+ const usum=trainerRecords('kukui','bundle-usum');
+ assert.deepEqual(trainerRecords('the-royal','bundle-sm'),sm);
+ assert.deepEqual(trainerRecords('masked-royal','bundle-usum'),usum);
+ for(const [list,level] of [[sm,19],[usum,20]]){
+  const [intro,master]=list.filter(row=>row.key==='battle-royal-dome');
+  assert.equal(intro.t.name,'The Royal');
+  assert.equal(intro.t.role,'Pro Wrestler');
+  assert.deepEqual(intro.t.team.map(mon=>[mon.name,mon.level,mon.ability]),[['Rockruff',level,'Vital Spirit']]);
+  assert.equal(master.t.team.length,6);
+  assert.match(master.t.condition,/five consecutive Master Rank wins.*red corner/);
+  assert.ok(list.every(row=>!row.t.archive));
+ }
+ const smLeague=sm.filter(row=>row.key==='alola-pokemon-league');
+ const ultraLeague=usum.filter(row=>row.key==='alola-pokemon-league');
+ assert.deepEqual(smLeague.map(row=>row.t.team.at(-1).name),['Incineroar','Primarina','Decidueye','Incineroar','Primarina','Decidueye']);
+ assert.equal(ultraLeague.length,3);
+ assert.ok(smLeague.every(row=>row.t.team.every(mon=>mon.moves.length===4)));
+ assert.equal(selectedTrainerRecords('kukui','bundle-sm','modern:moon:413')[0].t.starter,'Litten');
+ assert.equal(selectedTrainerRecords('kukui','bundle-usum','reference:f4455329dcee286a')[0].t.starter,'Popplio');
+ const tree=usum.filter(row=>row.key==='battle-tree');
+ assert.equal(sm.filter(row=>row.key==='battle-tree').length,0);
+ assert.equal(tree.flatMap(row=>row.t.team).length,18);
+ assert.ok(tree.every(row=>row.t.role==='Pokémon Professor'&&row.battle==='pool:844241818e367a63'));
+ const selection=trainerPickerResult('kukui','bundle-sm',origin,{}).trainerSelection;
+ assert.deepEqual(selection.battles.map(label=>label.split(' — ')[0]),
+  ['Introductory Battle Royal','Champion Battle','Title Defense','Master Rank Battle']);
+ assert.deepEqual(selection.starters,[]);
+ assert.deepEqual(trainerPickerResult('kukui','bundle-sm',origin,{trainerBattle:2}).trainerSelection.starters.map(starter=>starter.label),
+  ['Rowlet','Litten','Popplio']);
 });
 
 test('Galar rank rosters retain moves, items, natures and documented EVs',()=>{
