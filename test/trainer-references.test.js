@@ -1456,3 +1456,38 @@ test('the BDSP Battle Tower exposes alternate teams and both partners in paired 
  assert.deepEqual(referenceTrainerBattles('mars','shining-pearl').filter(row=>row.t.name==='Mars & Cyrus'),paired);
  assert.ok(!referenceTrainerBattles('roark','diamond').some(row=>row.battleLabel.startsWith('Battle Tower')));
 });
+
+
+test('Galar’s Route 3 Lass Rei and Battle Tower Rei keep separate published encounters',()=>{
+ const game='bundle-swsh';
+ const [lass,...extra]=trainerRecords('lass-rei',game);
+ assert.deepEqual(extra,[]);
+ assert.deepEqual(lass.editions,['sword','shield']);
+ assert.equal(lass.t.reward,1008);
+ assert.deepEqual(lass.t.team.map(mon=>[mon.name,mon.level,mon.heldItem,mon.moves.map(move=>move.name)]),[
+  ['Vulpix',12,null,['Quick Attack','Ember','Tail Whip']],
+ ]);
+ const route=trainerPickerResult('rei',game,origin,{trainerEncounterKey:'reference:73406231d6e5012e'});
+ assert.equal(route.embeds[0].title,'Lass Rei');
+ assert.equal(route.trainerSelection.battles.length,1);
+ assert.match(route.embeds[0].description,/Galar Route 3[\s\S]*1,008/);
+ const roster=trainerRecords('battle-tower-rei',game);
+ assert.equal(roster.length,25);
+ assert.equal(roster.reduce((sum,row)=>sum+row.t.team.length,0),147);
+ assert.ok(roster.every(row=>row.t.roster&&row.editions.join(',')==='sword,shield'&&
+  row.t.team.every(mon=>mon.level===50&&mon.moves.length===(mon.name==='Ditto'?1:4))));
+ assert.deepEqual(roster.flatMap(row=>row.t.team).filter(mon=>mon.name==='Ditto').map(mon=>mon.moves[0].name),
+  ['transform','transform','transform','transform']);
+ const tower=trainerPickerResult('rei',game,origin,{trainerEncounterKey:'pool:11e37a7188932f7a'});
+ assert.match(tower.embeds[0].description,/147 possible Pokémon sets.*After becoming Champion/);
+ assert.equal(tower.trainerSelection.battles.length,25);
+ assert.equal(new Set(tower.trainerSelection.battles).size,25);
+ assert.equal(tower.trainerSelection.rosterOnly,true);
+ const last=trainerPickerResult('battle-tower-rei',game,origin,{trainerBattle:25});
+ assert.equal(last.trainerSelection.battle,25);
+ assert.ok(last.embeds[1]);
+ const suggestions=nativeChoices('trainer',[{name:'name',value:'rei',focused:true}]);
+ assert.deepEqual(suggestions.filter(({value})=>value==='lass-rei'||value==='battle-tower-rei').sort((a,b)=>a.value.localeCompare(b.value)),[
+  {name:'Rei (Battle Tower)',value:'battle-tower-rei'},{name:'Lass Rei',value:'lass-rei'},
+ ]);
+});

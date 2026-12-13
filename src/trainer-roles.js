@@ -57,7 +57,7 @@ export function titledTrainer(name,role){
 }
 
 const primaryTitles={
- 'ace-trainer-warren':'Ace Trainer Warren',
+ 'ace-trainer-warren':'Ace Trainer Warren','battle-tower-rei':'Rei (Battle Tower)',
  'biker-ruben':'Biker Ruben','fisherman-kyle':'Fisherman Kyle','school-kid-billy':'School Kid Billy',
  'battle-girl-sadie':'Battle Girl Sadie (Ruby/Sapphire/Emerald)',
  'battle-girl-sadie-oras':'Battle Girl Sadie (Omega Ruby/Alpha Sapphire)',

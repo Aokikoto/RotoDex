@@ -296,6 +296,21 @@ const storyRaidLeaders=[
  ['219',null,'hulbury','Hulbury Stadium','Gym Leader Nessa','Drednaw','Shell Armor','Liquidation|Jaw Lock|Body Slam|Rock Tomb'],
  ['220',null,'motostoke','Motostoke Stadium','Gym Leader Kabu','Centiskorch','Flash Fire','Fire Spin|Crunch|X-Scissor'],
 ];
+const reiRouteReference='73406231d6e5012e';
+const reiTowerRoster='11e37a7188932f7a';
+for(const game of baseGames){
+ const source=areaSource('Galar Route 3');
+ reviewed.set(game+'|12',{key:'galar-route-3',area:'Galar Route 3',kind:'Battle',alias:'Lass Rei',lookup:'lass-rei',
+  reward:1008,publishedSource:source,sources:[source,'https://www.serebii.net/pokearth/galar/route3.shtml#trainerssm'],
+  battleAliases:['reference:'+reiRouteReference],sharedBattle:'galar-route-3:lass-rei',
+  moves:[['Quick Attack','Ember','Tail Whip']],verified:true});
+}
+export const galarReiTowerRoster=reiTowerRoster;
+export function galarTrainerKeyForBattle(key,bundle,battle){
+ if(bundle!=='bundle-swsh'||key!=='rei')return key;
+ return battle==='pool:'+reiTowerRoster?'battle-tower-rei':'lass-rei';
+}
+
 const unavailableRaids=new Set();
 for(const [id,exclusive,key,area,alias,name,ability,moves] of storyRaidLeaders)for(const game of baseGames){
  if(exclusive&&exclusive!==game){
@@ -310,6 +325,7 @@ for(const [id,exclusive,key,area,alias,name,ability,moves] of storyRaidLeaders)f
 
 const redundant=new Set(redundantReferences.flatMap(([editions,...ids])=>editions.split(' ').flatMap(game=>ids.map(id=>game+'|'+id))));
 const supersededBaseReferences=new Set([
+ reiRouteReference, // Route 3's party is already published under Lass Rei.
  '752cc18279d869b8','b5ae3175e532361a','744ee8f3cb47fc92','f6643914634aa577',
  '576b59513609efe4','443a5852af26d279','40ffc9af389f1e31','686b907da37674cf',
  'a4c6666a1f2d9810','3d24a9daa6b383e0','cfd1a194199c63ec','f0ffe2f9d77a548b',

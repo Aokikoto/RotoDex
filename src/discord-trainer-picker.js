@@ -4,6 +4,7 @@ import {LookupError,normalize} from './pokeapi.js';
 import {legacyTrainerKeyForBundle,trainerLookupKey,trainerNameFitsBundle,trainerRecordKey} from './trainer-roles.js';
 import {trainerDayCard,trainerDays,trainerEditions,trainerModeCard,trainerRecordsForEdition,trainerSeasons,unovaTrainerModes} from './discord-trainer-conditions.js';
 import {label as itemName} from '../public/catalog.js';
+import {galarTrainerKeyForBattle} from '../public/galar-trainer-review.js';
 import {kantoTrainerKeyForBattle} from '../public/kanto-trainer-review.js';
 
 function levelRange(records){
@@ -87,7 +88,8 @@ function starterTeams(records){
 }
 
 export function trainerPickerResult(name,game,origin,filters){
- const selectedKey=kantoTrainerKeyForBattle(trainerLookupKey(name),game,filters.trainerEncounterKey);
+ const storedKey=kantoTrainerKeyForBattle(trainerLookupKey(name),game,filters.trainerEncounterKey);
+ const selectedKey=galarTrainerKeyForBattle(storedKey,game,filters.trainerEncounterKey);
  const key=legacyTrainerKeyForBundle(selectedKey,game);
  const recordKey=trainerRecordKey(key);
  const games=new Map();

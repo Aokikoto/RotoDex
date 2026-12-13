@@ -8,6 +8,7 @@ import {maisonRosterStats,maisonAbilityChoices} from '../public/battle-maison-ro
 import {pwtOpponents} from '../public/pwt-leader-trainers.js';
 import {maskedRoyalPortrait} from '../public/sourced-alola-battles.js';
 import {battleRoyalRosters,battleRoyalSets,kukuiTreeSets} from './alola-facility-rosters.js';
+import {galarReiTowerRoster} from '../public/galar-trainer-review.js';
 import {pageSpanLabel} from './discord-page-menu.js';
 
 const slug=value=>String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
@@ -41,6 +42,13 @@ function reviewMaisonRoster(row){
  }];
 }
 const importedOpponents=facilityOpponents.flatMap(row=>{
+ if(row[0]===galarReiTowerRoster){
+  const [id,games,name,role,venue,,level,roster,source]=row;
+  const condition='After becoming Champion, enter the Battle Tower in Wyndon. The opponent selects a team from this roster.';
+  return [[id,games,name,role,venue,'Possible sets',level,roster,source,condition,false,null,{
+   lookup:'battle-tower-rei',setPageLabels:true,extraSources:['https://bulbapedia.bulbagarden.net/wiki/Battle_Tower_(Galar)'],
+  }]];
+ }
  const reviewed=reviewedOpponents.get(row[0]);
  if(!reviewed)return [reviewMaisonRoster(row)];
  const otherEditions=row[1].filter(game=>!reviewed.some(([,editions])=>editions.includes(game)));
