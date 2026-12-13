@@ -563,6 +563,48 @@ test('Memory Link battles use the linked starter and documented teams in all thr
  assert.match(JSON.stringify(card.components),/Serperior • Lv\. 65/);
 });
 
+test('the eight Sinnoh Gym Leaders have distinct Black 2 and White 2 PWT battles',async()=>{
+ const leaders=[['roark','Rock'],['gardenia','Grass'],['fantina','Ghost'],['maylene','Fighting'],
+  ['crasher-wake','Water'],['byron','Steel'],['candice','Ice'],['volkner','Electric']];
+ for(const [name,type] of leaders){
+  const rows=trainerRecords(name,'bundle-b2w2');
+  assert.equal(rows.length,4,name);
+  assert.deepEqual(rows.map(row=>row.battle),['sinnoh','world','type','rental'].map(cup=>'facility:pwt-'+name+'-'+cup));
+  for(const row of rows){
+   assert.deepEqual(row.editions,['black-2','white-2']);
+   assert.equal(row.t.role,'Pokémon Trainer');
+   assert.equal(row.verified,true);
+   assert.equal(row.t.archive,undefined);
+  }
+  assert.ok(rows.slice(0,3).every(({t})=>t.team.length===6&&
+   t.team.every(mon=>mon.level===50&&mon.moves.length===4&&mon.heldItem&&battlePokemonTypes(mon,'black-2').length)));
+  assert.ok(rows[2].t.team.every(mon=>battlePokemonTypes(mon,'black-2').includes(type.toLowerCase())));
+  assert.deepEqual(rows[3].t.team,[]);
+  assert.equal(rows[3].t.rentalParty,true);
+  assert.deepEqual(unovaTrainerModes(rows,name).modes,[]);
+ }
+ const wake=choices([],'name','crasher wake').filter(choice=>choice.value==='crasher-wake');
+ assert.equal(wake.length,1);
+ const legacy=selectedTrainerRecords('wake','bundle-b2w2','archive:black2_white2_pwt:50');
+ assert.equal(legacy[0].battle,'facility:pwt-crasher-wake-world');
+ let card=await chooseTrainerOption(await browseTrainer('crasher-wake'),'Choose a game','bundle-b2w2');
+ const menu=trainerMenu(card,'Choose a battle');
+ assert.deepEqual(menu.options.map(option=>option.label.split(' — ')[0]),
+  ['Sinnoh Leaders Tournament','World Leaders Tournament','Type Expert Tournament (Water)','Rental Master Tournament']);
+ assert.match(headline(card),/Pokémon Trainer Crasher Wake.*Win the Unova Leaders Tournament/is);
+ assert.match(JSON.stringify(card.components),/Lumineon • Lv\. 50.*\*\*Moves\*\*\\n• /);
+ assert.equal(trainerMenu(card,'Choose your starter'),undefined);
+ assert.equal(trainerMenu(card,'Choose a mode'),undefined);
+ card=await chooseTrainerOption(card,'Choose a battle',menu.options[2].value);
+ assert.match(headline(card),/Win the Unova, Kanto, Johto, Hoenn, and Sinnoh Leaders Tournaments.*Water tournament/s);
+ assert.match(JSON.stringify(card.components),/Ludicolo • Lv\. 50/);
+ card=await chooseTrainerOption(card,'Choose a battle',menu.options[3].value);
+ assert.match(headline(card),/Win the Driftveil and Rental Tournaments.*shared Lv\. 50 rental pool/s);
+ assert.doesNotMatch(JSON.stringify(card.components),/Floatzel|Unrecorded/);
+ const fan=trainerRecords('volkner','black-2')[1].t.team.find(mon=>mon.id===10011);
+ assert.deepEqual(battlePokemonTypes(fan,'black-2'),['electric','flying']);
+});
+
 test('all published rival parties resolve with their complete moves in each documented edition',()=>{
  const versions=new Map();
  for(const source of sourcedRivalBattles)for(const game of source.games){

@@ -5,6 +5,7 @@ import {hoennFrontierOpponents} from '../public/hoenn-frontier-brains.js';
 import {frontierBrainOpponents} from '../public/frontier-brain-challenges.js';
 import {battleMaisonOpponents,hoennMaisonAccess,hoennMaisonSource,hoennMaisonVenue,kalosMaisonAccess,maisonTrainerCatalog,unlockMaisonSuperCourse} from '../public/battle-maison-challenges.js';
 import {maisonRosterStats,maisonAbilityChoices} from '../public/battle-maison-rosters.js';
+import {sinnohPwtOpponents} from '../public/sinnoh-pwt-rosters.js';
 import {pageSpanLabel} from './discord-page-menu.js';
 
 const slug=value=>String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
@@ -35,7 +36,7 @@ const importedOpponents=facilityOpponents.flatMap(row=>{
  const otherEditions=row[1].filter(game=>!reviewed.some(([,editions])=>editions.includes(game)));
  return otherEditions.length?[[row[0],otherEditions,...row.slice(2)]]:[];
 });
-const opponents=[...importedOpponents,...trainerTowerCardOpponents,...hoennFrontierOpponents,...reviewedFacilityOpponents];
+const opponents=[...importedOpponents,...trainerTowerCardOpponents,...hoennFrontierOpponents,...reviewedFacilityOpponents,...sinnohPwtOpponents];
 function entryFor(game){
  if(facilityIndex.has(game))return facilityIndex.get(game);
  const entry={names:new Set(),aliases:new Map(),rosters:0,battles:0};
