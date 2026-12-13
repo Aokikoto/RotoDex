@@ -49,6 +49,18 @@ const importedOpponents=facilityOpponents.flatMap(row=>{
    lookup:'battle-tower-rei',setPageLabels:true,extraSources:['https://bulbapedia.bulbagarden.net/wiki/Battle_Tower_(Galar)'],
   }]];
  }
+ if(row[2]==='Leon'&&row[4]==='Battle Tower'&&row[1].includes('sword')){
+  const [id,games,name,role,venue,tier,level,roster,source]=row;
+  const master=tier==='Master Ball Tier';
+  const timing=master?'At Master Ball Tier, Leon appears on every tenth victory, including the battle against him.':
+   'Leon appears in the last battle before you advance from this tier.';
+  const rillaboom=master?'Serebii gives Assault Vest Rillaboom a Naive nature with 252 Sp. Atk and Speed EVs. Bulbapedia gives it a Modest nature with 252 HP and Sp. Atk EVs.':null;
+  const condition=['After becoming Champion, enter the Battle Tower in Wyndon.',timing,
+   'Leon always brings Charizard and Gigantamaxes it at the first opportunity.',rillaboom].filter(Boolean).join(' ');
+  return [[id,games,name,role,venue,tier,level,roster,source,condition,false,null,{
+   extraSources:['https://bulbapedia.bulbagarden.net/wiki/Battle_Tower_(Galar)#Leon','https://bulbapedia.bulbagarden.net/wiki/Leon#Master_Ball_Tier'],
+  }]];
+ }
  const reviewed=reviewedOpponents.get(row[0]);
  if(!reviewed)return [reviewMaisonRoster(row)];
  const otherEditions=row[1].filter(game=>!reviewed.some(([,editions])=>editions.includes(game)));

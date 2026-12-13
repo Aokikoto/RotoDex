@@ -1529,3 +1529,19 @@ test('Unova’s stadium opponents retain their published venues, progression, pr
   assert.deepEqual(records.map(row=>row.t.team[0].level),[level,level-2,level+2]);
  }
 });
+
+
+test('Galar Battle Tower Leon keeps all five published tiers and their encounter conditions',()=>{
+ for(const game of ['sword','shield']){
+  const rows=trainerRecords('leon',game).filter(row=>row.t.roster&&row.t.encounterLocation==='Battle Tower');
+  const tiers=Map.groupBy(rows,row=>row.battleLabel.split(' · ').at(-1));
+  assert.deepEqual([...tiers.keys()].sort(),['Beginner Tier','Great Ball Tier','Master Ball Tier','Poké Ball Tier','Ultra Ball Tier']);
+  assert.ok(rows.every(row=>row.t.condition.includes('always brings Charizard')&&row.t.condition.includes('Wyndon')));
+  const master=tiers.get('Master Ball Tier');
+  assert.equal(master.flatMap(row=>row.t.team).length,22);
+  assert.ok(master.every(row=>row.t.condition.includes('tenth victory')&&row.t.condition.includes('Modest')));
+  const rillaboom=master.flatMap(row=>row.t.team).find(mon=>mon.name==='Rillaboom'&&mon.heldItem==='assault-vest');
+  assert.equal(rillaboom.nature,'naive');
+  assert.deepEqual(rillaboom.moves.map(move=>move.name),['grass-pledge','earth-power','focus-blast','snarl']);
+ }
+});
