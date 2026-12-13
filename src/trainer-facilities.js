@@ -3,7 +3,9 @@ import {titledTrainer} from './trainer-roles.js';
 import {internationalTowerDetails,trainerTowerCardOpponents} from './sevii-trainer-tower.js';
 import {hoennFrontierOpponents} from '../public/hoenn-frontier-brains.js';
 import {frontierBrainOpponents} from '../public/frontier-brain-challenges.js';
-import {battleMaisonOpponents} from '../public/battle-maison-challenges.js';
+import {battleMaisonOpponents,kalosMaisonAccess,maisonTrainerCatalog,unlockMaisonSuperCourse} from '../public/battle-maison-challenges.js';
+import {kalosMaisonRosterStats,maisonAbilityChoices} from '../public/battle-maison-rosters.js';
+import {pageSpanLabel} from './discord-page-menu.js';
 
 const slug=value=>String(value).normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
  .toLowerCase().replace(/[’'.]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -11,9 +13,23 @@ const evLabels=['HP','Atk','Def','Sp. Atk','Sp. Def','Spe'];
 const facilityIndex=new Map();
 const reviewedFacilityOpponents=[...frontierBrainOpponents,...battleMaisonOpponents];
 const reviewedOpponents=Map.groupBy(reviewedFacilityOpponents,([id])=>id);
+function reviewKalosMaisonRoster(row){
+ const [id,games,name,role,venue,course,level,roster,source,condition]=row;
+ const stats=kalosMaisonRosterStats.get(id);
+ if(!stats)return row;
+ const [ivs,appearance]=stats;
+ const normal=course==='Normal Course';
+ const catalog=maisonTrainerCatalog+(normal?'#Normal_Course_Trainers':'#Super_Course_Trainers');
+ const localized='https://wiki.52poke.com/wiki/对战屋宝可梦列表（'+(normal?'普通':'超级')+'模式）';
+ const note=[condition,ivs+' IVs in each stat',appearance,
+  'Each battle draws a team from this roster.',kalosMaisonAccess,normal?null:unlockMaisonSuperCourse].filter(Boolean).join(' · ');
+ return [id,games,name,role.replace(/\*$/,''),venue,course,level,roster,source,note,false,null,{
+  maisonRoster:true,extraSources:[catalog,localized,'https://www.smogon.com/ingame/bc/maison_part1'],
+ }];
+}
 const importedOpponents=facilityOpponents.flatMap(row=>{
  const reviewed=reviewedOpponents.get(row[0]);
- if(!reviewed)return [row];
+ if(!reviewed)return [reviewKalosMaisonRoster(row)];
  const otherEditions=row[1].filter(game=>!reviewed.some(([,editions])=>editions.includes(game)));
  return otherEditions.length?[[row[0],otherEditions,...row.slice(2)]]:[];
 });
@@ -70,13 +86,17 @@ export function facilityTrainerBattles(name,game){
   return Array.from({length:Math.ceil(sets.length/size)},(_,page)=>{
    const team=sets.slice(page*size,(page+1)*size).map(index=>{
     const [name,id,ability,heldItem,types,moves,nature,evs,dvs,statExp]=JSON.parse(facilitySetData[index]);
-    return {name,id,level,ability,heldItem,types,moves:moves.map(name=>({name})),nature,
+    const possible=options?.maisonRoster?maisonAbilityChoices[id]:undefined;
+    return {name,id,level,ability:possible?.length===1?possible[0]:ability,heldItem,types,moves:moves.map(name=>({name})),nature,
+     ...(possible?.length>1?{possibleAbilities:possible}:{}),
      effortValues:evs?.flatMap((points,index)=>points?[evLabels[index]+' '+points]:[]),dvs,statExp};
    });
    const detailed=venue==='Trainer Tower'?internationalTowerDetails(display,role,course,team):null;
    const lineup=detailed?team.map((member,index)=>({...member,ability:detailed.team[index].ability,moves:detailed.team[index].moves})):team;
-   return {...base,battle:fixed?battle:'pool:'+id,t:{...opponent,team:lineup,condition,
-    ...(detailed?{extraSources:[detailed.source]}:{})}};
+   const extraSources=detailed?[detailed.source]:options?.extraSources;
+   const rosterLabel=options?.maisonRoster?course+' · '+pageSpanLabel(team[0].name,team.at(-1).name):null;
+   return {...base,...(rosterLabel?{choiceLabel:rosterLabel,headerLabel:battleLabel}:{}),battle:fixed?battle:'pool:'+id,t:{...opponent,team:lineup,condition,
+    ...(extraSources?{extraSources}:{})}};
   });
  });
 }

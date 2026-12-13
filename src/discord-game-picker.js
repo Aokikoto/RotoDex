@@ -211,7 +211,7 @@ export function readGuideControl(data,owner,message,origin){
 }
 
 function trainerControlRows(selection,owner,emojiIds){
- const {game,games,battle,battles,starter,starters}=selection;
+ const {game,games,battle,battles,starter,starters,rosterOnly}=selection;
  const select=(action,placeholder,options)=>({type:1,components:[{
   type:3,custom_id:cid('trainer',owner,action),placeholder,min_values:1,max_values:1,options,
  }]});
@@ -234,9 +234,9 @@ function trainerControlRows(selection,owner,emojiIds){
   const options=battles.slice(start,end).map((label,i)=>({
    label:label.length>100?label.slice(0,99)+'…':label,value:String(start+i+1),default:start+i+1===battle,
   }));
-  if(start>0)options.unshift({label:'Earlier battles',value:String(start-size+1)});
-  if(end<battles.length)options.push({label:'More battles',value:String(end+1)});
-  rows.push(select('trainer-battle','Choose a battle',options));
+  if(start>0)options.unshift({label:rosterOnly?'Earlier sets':'Earlier battles',value:String(start-size+1)});
+  if(end<battles.length)options.push({label:rosterOnly?'More sets':'More battles',value:String(end+1)});
+  rows.push(select('trainer-battle',rosterOnly?'Choose Pokémon sets':'Choose a battle',options));
  }
  trainerConditions.slice(2).forEach(addCondition);
  if(starters.length)rows.push(select('trainer-starter','Choose your starter',starters.map(option=>({...option,default:option.value===starter}))));

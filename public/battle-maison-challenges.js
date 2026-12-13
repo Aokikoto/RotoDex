@@ -62,12 +62,13 @@ const chatelaines=[
 
 const role='Battle Chatelaine';
 const wiki='https://bulbapedia.bulbagarden.net/wiki/';
+export const maisonTrainerCatalog=wiki+'List_of_Battle_Maison_Trainers';
+export const kalosMaisonAccess='After entering the Hall of Fame, take the train from Lumiose Station to Kiloude City.';
 const localizedMaison='https://wiki.52poke.com/wiki/对战屋';
 const portraits='https://archives.bulbagarden.net/media/upload/';
 const kalosEditions=['x','y'];
 const releases=[
- {editions:kalosEditions,venue:'Battle Maison',prefix:'kalos-maison',
-  access:'After entering the Hall of Fame, take the train from Lumiose Station to Kiloude City.',
+ {editions:kalosEditions,venue:'Battle Maison',prefix:'kalos-maison',access:kalosMaisonAccess,ivs:[15,31],
   guide:'https://www.serebii.net/xy/battlemaison.shtml',venueSources:[],hasLegacyReferences:true},
  {editions:['omega-ruby','alpha-sapphire'],venue:'Battle Maison, Battle Resort',prefix:'hoenn-maison',
   access:'Finish the Delta Episode and receive the S.S. Ticket from Norman in Littleroot Town. Take the S.S. Tidal from Slateport City or Lilycove City to the Battle Resort.',
@@ -88,17 +89,17 @@ const alternateSourceNotes=[
  {Dana:'Published guides disagree on Regice’s held item and whether Registeel uses Rock Polish or Lock-On.'},
 ];
 const rewards=['20 BP for winning.','50 BP for winning.'];
-const unlock='Win the Normal Course in the same format to unlock the Super Course.';
+export const unlockMaisonSuperCourse='Win the Normal Course in the same format to unlock the Super Course.';
 
-const fixedBattles=({editions,venue,access,guide,venueSources,hasLegacyReferences})=>chatelaines.flatMap(([name,course,french,portrait,phases])=>
+const fixedBattles=({editions,venue,access,guide,venueSources,hasLegacyReferences,ivs})=>chatelaines.flatMap(([name,course,french,portrait,phases])=>
  phases.map(([id,oldReference,party],index)=>{
   const stage=index?'50th':'20th';
   const mode=(index?'Super ':'')+course+' Battle';
   const source=wiki+name+'#'+mode.replaceAll(' ','_')+'_(on_'+stage+'_consecutive_battle)';
-  const note=[access,index?unlock:null,rewards[index],alternateSourceNotes[index][name]].filter(Boolean).join(' ');
+  const note=[access,index?unlockMaisonSuperCourse:null,rewards[index],ivs&&ivs[index]+' IVs in each stat.',alternateSourceNotes[index][name]].filter(Boolean).join(' ');
   return [id,editions,name,role,venue,mode+' (on '+stage+' consecutive battle)',50,null,source,note,true,teamFor(party),{
    lookup:lookup(name),lookupAliases:[name.toLowerCase()],portrait:portraits+portrait,
-   locationKey:'battle-maison',extraSources:[localizedMaison,'https://www.pokepedia.fr/'+french,guide,...venueSources],
+   locationKey:'battle-maison',extraSources:[localizedMaison,'https://www.pokepedia.fr/'+french,guide,...venueSources,...(ivs?[maisonTrainerCatalog]:[])],
    ...(hasLegacyReferences?{battleAliases:['reference:'+oldReference]}:{}),
   }];
  }));
@@ -111,7 +112,7 @@ const matchups=[
  ['Nita','Dana','a friend',1],
 ];
 const byName=new Map(chatelaines.map(row=>[row[0],row]));
-const multiBattles=({editions,venue,prefix,access,venueSources})=>matchups.flatMap(([first,second,partner,index])=>{
+const multiBattles=({editions,venue,prefix,access,venueSources,ivs})=>matchups.flatMap(([first,second,partner,index])=>{
  const stage=index?'50th':'20th';
  const mode=index?'Super Multi Battle':'Multi Battle';
  const round=mode+' ('+stage+' consecutive)';
@@ -121,13 +122,13 @@ const multiBattles=({editions,venue,prefix,access,venueSources})=>matchups.flatM
  return [first,second].map(owner=>{
   const [, , ,portrait,phases]=byName.get(owner);
   const party=phases[index][2];
-  const note=[access,index?unlock:null,'This matchup appears with '+partner+'. Each Chatelaine uses two Pokémon randomly selected from her roster.',
-   'This card shows '+owner+'’s possible Pokémon.',rewards[index],
+  const note=[access,index?unlockMaisonSuperCourse:null,'This matchup appears with '+partner+'. Each Chatelaine uses two Pokémon randomly selected from her roster.',
+   'This card shows '+owner+'’s possible Pokémon.',rewards[index],ivs&&ivs[index]+' IVs in each stat.',
    alternateSourceNotes[index][owner]].filter(Boolean).join(' ');
   return [prefix+':'+stage+':'+first.toLowerCase()+':'+second.toLowerCase()+':'+owner.toLowerCase(),
    editions,'Battle Chatelaines '+pair,null,venue,round+' · '+pair+' · '+owner+' roster',50,null,source,note,true,teamFor(party,owner),{
     lookup:lookup(first),lookupAliases:[lookup(second),first.toLowerCase(),second.toLowerCase()],
-    locationKey:'battle-maison',portrait:portraits+portrait,extraSources:[...otherSources,localizedMaison,...venueSources],variableParty:true,
+    locationKey:'battle-maison',portrait:portraits+portrait,extraSources:[...otherSources,localizedMaison,...venueSources,...(ivs?[maisonTrainerCatalog]:[])],variableParty:true,
    }];
  });
 });

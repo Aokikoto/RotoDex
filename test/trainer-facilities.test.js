@@ -7,6 +7,7 @@ import {facilityOpponents,facilityRosters,facilitySetData} from '../src/trainer-
 import {facilityTrainerBattles,facilityTrainerNames} from '../src/trainer-facilities.js';
 import {battlePokemonId,battlePokemonTypes} from '../src/pokemon-battle-typing.js';
 import {gameVersions} from '../src/game-versions.js';
+import {trainerPickerResult} from '../src/discord-trainer-picker.js';
 
 const origin='https://example.com';
 const owner='123456789012345678';
@@ -97,9 +98,35 @@ test('the Battle Maison uses edition-specific trainer names for the same roster'
  const tancred=trainerRecords('tancred','omega-ruby').find(row=>row.t.roster);
  assert.ok(owen&&tancred);
  assert.match(tancred.battleLabel,/Normal Course/);
- assert.deepEqual(owen.t.team,tancred.t.team);
+ assert.deepEqual(owen.t.team.map(({name,level,heldItem,moves,nature,effortValues})=>({name,level,heldItem,moves,nature,effortValues})),
+  tancred.t.team.map(({name,level,heldItem,moves,nature,effortValues})=>({name,level,heldItem,moves,nature,effortValues})));
  assert.ok(!trainerRecords('tancred','x').some(row=>row.t.roster));
  assert.ok(trainerRecords('amarnath','alpha-sapphire').some(row=>row.t.roster&&row.battleLabel.endsWith('Super Course')));
+});
+
+test('X/Y Maison rosters show the published streaks, IVs and ability choices',()=>{
+ const owen=trainerRecords('owen','bundle-xy').filter(row=>row.t.roster);
+ assert.equal(owen.length,11);
+ assert.ok(owen.every(row=>row.editions.join('/')==='x/y'));
+ assert.match(owen[0].t.condition,/66 possible Pokémon sets.*Battle numbers 1–5.*3 IVs in each stat.*Kiloude City/);
+ assert.deepEqual(owen[0].t.team[0].possibleAbilities,['Run Away','Guts','Hustle']);
+ const mallorca=trainerRecords('mallorca','y').find(row=>row.t.roster);
+ assert.equal(mallorca.t.role,'Tourist♀');
+ assert.match(mallorca.t.condition,/Older female/);
+ const pablo=trainerRecords('pablo','x').find(row=>row.t.roster);
+ assert.match(pablo.t.condition,/Battle numbers 1–10.*19 IVs in each stat.*Win the Normal Course/);
+ const nita=trainerRecords('battle-chatelaine-nita','y');
+ assert.match(nita[0].t.condition,/15 IVs in each stat/);
+ assert.match(nita[1].t.condition,/31 IVs in each stat/);
+ assert.doesNotMatch(trainerRecords('tancred','omega-ruby')[0].t.condition,/IVs in each stat/);
+ const message=trainerPickerResult('owen','bundle-xy',origin,{});
+ const card=withGuideControls(message,'trainer','owen','bundle-xy',owner,origin);
+ const menus=card.components[0].components.filter(component=>component.type===1).map(row=>row.components[0]);
+ assert.deepEqual(menus.map(menu=>menu.placeholder),['Choose a game','Choose Pokémon sets']);
+ const sets=menus[1];
+ assert.deepEqual(sets.options.slice(0,2).map(option=>option.label),['Normal Course · Rattata – Geodude','Normal Course · Oddish – Solosis']);
+ const next=readGuideControl({custom_id:sets.custom_id,values:['2']},owner,card,origin);
+ assert.match(trainerPickerResult('owen','bundle-xy',origin,next.filters).embeds[1].title,/Oddish/);
 });
 
 test('international Crystal keeps shared level pools and revision-specific opponents',()=>{

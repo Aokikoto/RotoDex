@@ -3,6 +3,7 @@ import {mapBundleFor,mapGameBundles,releaseName} from './map-game-bundles.js';
 import {LookupError,normalize} from './pokeapi.js';
 import {trainerLookupKey,trainerNameFitsBundle,trainerRecordKey} from './trainer-roles.js';
 import {trainerDayCard,trainerDays,trainerEditions,trainerModeCard,trainerRecordsForEdition,trainerSeasons,unovaTrainerModes} from './discord-trainer-conditions.js';
+import {label as itemName} from '../public/catalog.js';
 
 function levelRange(records){
  const levels=records.flatMap(row=>row.t.team.map(mon=>mon.level)).filter(Number.isFinite);
@@ -29,14 +30,15 @@ function editionBattles(encounter){
  for(const group of shared.values()){
   const editions=group.map(([edition])=>edition);
   const records=group[0][1].map(row=>({...row,editions}));
-  const label=encounter.label+(shared.size>1?' · '+editions.map(releaseName).join(' / '):'');
+  const editionLabel=shared.size>1?' · '+editions.map(releaseName).join(' / '):'';
+  const label=encounter.label+editionLabel;
   if(oneTeamPerStarter(records)){selections.push({label,records});continue;}
   const byBattle=Map.groupBy(records,row=>row.battle);
   for(const teams of byBattle.values()){
    if(oneTeamPerStarter(teams)){selections.push({label,records:teams});continue;}
    // Imports can reuse a battle ID for distinct team sets. Keep those sets
    // reachable from the battle menu when the starter alone cannot identify one.
-   for(const row of teams)selections.push({label,records:[row]});
+   for(const row of teams)selections.push({label:row.t.roster&&row.choiceLabel?row.choiceLabel+editionLabel:label,records:[row]});
   }
  }
  return selections;
@@ -60,8 +62,12 @@ export function trainerBattles(records){
   if(counts.get(battle.label)===1)return battle;
   const [first]=battle.records;
   const editions=[...new Set(battle.records.flatMap(row=>row.editions??[row.v.key]))].map(releaseName).join(' / ');
+  const lead=first.t.team[0];
+  if(first.t.roster&&first.choiceLabel!==first.battleLabel&&lead?.heldItem){
+   return {...battle,label:battle.label+' · '+itemName(lead.heldItem)};
+  }
   const detail=[levelRange(battle.records),battle.label.endsWith(' · '+editions)?'':editions,
-   first.t.starter?'':first.t.team[0]?.name].filter(Boolean).join(' · ');
+   first.t.starter?'':lead?.name].filter(Boolean).join(' · ');
   return {...battle,label:detail?battle.label+' · '+detail:battle.label};
  });
 }
@@ -119,5 +125,6 @@ export function trainerPickerResult(name,game,origin,filters){
  const day=days.find(option=>option.value===filters.trainerDay)?.value??days[0]?.value;
  const result=renderTrainerRecords([trainerDayCard(row,day)],selected,origin,1,filters.emojiIds);
  return {...result,trainerSelection:{game:selected,games:[...games.keys()],battle,battles:battles.map(row=>row.label),starter,starters,
-  edition,editions,mode,modes,season,seasons,day,days,encounterKey:row.encounterKey??row.battle}};
+  edition,editions,mode,modes,season,seasons,day,days,encounterKey:row.encounterKey??row.battle,
+  rosterOnly:records.every(record=>record.t.roster)}};
 }
