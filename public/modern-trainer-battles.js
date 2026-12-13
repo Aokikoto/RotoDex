@@ -105,30 +105,37 @@ gal('hammerlocke','Raihan',`Gigalith|46||Stealth Rock;Sand Tomb;Rock Blast;Body 
 Flygon|47||Thunder Punch;Breaking Swipe;Crunch;Steel Wing
 Sandaconda|46||Protect;Glare;Fire Fang;Earth Power
 Duraludon|48||Breaking Swipe;Body Press;Stone Edge;Iron Head`,'Double battle • Gigantamax: Duraludon');
-const kal=(name,team,area='Elite Four',condition='')=>add(xy,'kalos-pokemon-league',area,name,1,'xy/elitefour.shtml',team,condition);
-kal('Malva',`Pyroar|63|Rivalry|Hyper Voice;Noble Roar;Flamethrower;Wild Charge
+function kalosEliteFour(name,chamber,team){
+ add(xy,'kalos-pokemon-league','Elite Four',name,1,'xy/elitefour.shtml',team,
+  'Challenge the Elite Four in any order. The same team returns on subsequent League challenges.',13000,
+  ['https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_League_(Kalos)#'+chamber.replace(' ','_')]);
+ Object.assign(records.at(-1),{
+  battleKind:'Elite Four Battle',encounterLocation:chamber,alternateLocations:['Pokémon League'],storyOrder:1,
+ });
+}
+kalosEliteFour('Malva','Blazing Chamber',`Pyroar|63|Rivalry|Hyper Voice;Noble Roar;Flamethrower;Wild Charge
 Torkoal|63|White Smoke|Curse;Flame Wheel;Stone Edge;Earthquake
 Chandelure|63|Flame Body|Flamethrower;Confuse Ray;Confide;Shadow Ball
 Talonflame|65|Flame Body|Quick Attack;Brave Bird;Flare Blitz;Flail`);
-records.at(-1).storyOrder=1;
-kal('Wikstrom',`Klefki|63|Prankster|Spikes;Torment;Dazzling Gleam;Flash Cannon
+kalosEliteFour('Wikstrom','Ironworks Chamber',`Klefki|63|Prankster|Spikes;Torment;Dazzling Gleam;Flash Cannon
 Probopass|63|Sturdy|Power Gem;Earth Power;Flash Cannon;Discharge
 Scizor|63|Technician|X-Scissor;Iron Head;Bullet Punch;Night Slash
 Aegislash|65|Stance Change|Sacred Sword;Iron Head;King's Shield;Shadow Claw`);
-kal('Drasna',`Dragalge|63|Poison Point|Sludge Bomb;Surf;Thunderbolt;Dragon Pulse
+kalosEliteFour('Drasna','Dragonmark Chamber',`Dragalge|63|Poison Point|Sludge Bomb;Surf;Thunderbolt;Dragon Pulse
 Altaria|63|Natural Cure|Dragon Pulse;Moonblast;Sing;Cotton Guard
 Druddigon|63|Rough Skin|Dragon Tail;Revenge;Retaliate;Chip Away
-Noivern|65|Frisk|Flamethrower;Boomburst;Air Slash;Dragon Pulse`);
-kal('Siebold',`Clawitzer|63|Mega Launcher|Dragon Pulse;Water Pulse;Aura Sphere;Dark Pulse
+Noivern|65|Frisk|Air Slash;Dragon Pulse;Flamethrower;Super Fang`);
+records.at(-1).extraSources.push('https://wiki.pokemonwiki.com/wiki/ドラセナ','https://www.pokewiki.de/Dracena');
+kalosEliteFour('Siebold','Flood Chamber',`Clawitzer|63|Mega Launcher|Dragon Pulse;Water Pulse;Aura Sphere;Dark Pulse
 Starmie|63|Illuminate|Psychic;Light Screen;Surf;Dazzling Gleam
 Gyarados|63|Intimidate|Waterfall;Ice Fang;Dragon Dance;Earthquake
 Barbaracle|65|Tough Claws|Stone Edge;Razor Shell;Cross Chop;X-Scissor`);
-kal('Diantha',`Hawlucha|64|Limber|Poison Jab;Flying Press;Swords Dance;X-Scissor
+add(xy,'kalos-pokemon-league','Champion','Diantha',1,'xy/elitefour.shtml',`Hawlucha|64|Limber|Poison Jab;Flying Press;Swords Dance;X-Scissor
 Tyrantrum|65|Strong Jaw|Head Smash;Dragon Claw;Earthquake;Crunch
 Aurorus|65|Refrigerate|Thunder;Blizzard;Reflect;Light Screen
 Gourgeist|65|Pickup|Trick-or-Treat;Phantom Force;Seed Bomb;Shadow Sneak
 Goodra|66|Sap Sipper|Focus Blast;Dragon Pulse;Fire Blast;Muddy Water
-Gardevoir|68|Synchronize|Thunderbolt;Moonblast;Psychic;Shadow Ball|Gardevoirite`,'Champion','Mega Gardevoir gains Pixilate');
+Gardevoir|68|Synchronize|Thunderbolt;Moonblast;Psychic;Shadow Ball|Gardevoirite`,'Mega Gardevoir gains Pixilate');
 function volo(loc,area,order,team,condition=''){
  add(la,loc,area,'Volo',order,'legendsarceus/volo.shtml',team,condition,null,['https://bulbapedia.bulbagarden.net/wiki/Volo']);
  const battle=records.at(-1);

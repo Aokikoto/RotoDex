@@ -427,6 +427,12 @@ function kalosPublishedDetails(id,details,source,corroboration){
  }
 }
 
+kalosPublishedDetails(92,{
+ key:'kalos-route-7',area:'Kalos Route 7',kind:'Double Battle',alias:'Artist Family Mona & Paolo',lookup:'mona-paolo',
+ sharedBattle:'kalos:92',reward:1792,
+ moves:[['Helping Hand','Metal Claw','Gust','Clear Smog'],['Helping Hand','Pursuit','Confusion','Twister']],
+},'Kalos_Route_7#Trainers',['https://www.serebii.net/pokearth/kalos/route7.shtml#trainers']);
+
 kalosPublishedDetails(482,{
  key:'azure-bay',area:'Azure Bay',encounterLocation:'Azure Bay',kind:'Battle',
  alias:'Swimmer ♂ Kieran',lookup:'swimmer-m-kieran',sharedBattle:'kalos:482',reward:432,

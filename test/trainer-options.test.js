@@ -3137,6 +3137,35 @@ test('The Looker Cases keep the boulevard parties, station rematches and hotel b
  assert.deepEqual(selectedTrainerRecords('malva',game,'modern:y:507'),[hotel]);
 });
 
+test('Kalos League battles show the published chambers and Route 7 uses one Artist Family lookup',()=>{
+ const game='bundle-xy';
+ for(const [name,chamber] of [
+  ['malva','Blazing Chamber'],['siebold','Flood Chamber'],['wikstrom','Ironworks Chamber'],['drasna','Dragonmark Chamber'],
+ ]){
+  const [battle]=selectedTrainerRecords(name,game,'kalos-pokemon-league:1:elite-four');
+  assert.deepEqual(battle.editions,['x','y']);
+  assert.equal(battle.t.encounterLocation,chamber);
+  assert.equal(battle.t.reward,13000);
+  assert.match(battle.t.condition,/in any order/);
+  if(name==='drasna')assert.deepEqual(battle.t.team.at(-1).moves.map(move=>move.name),[
+   'Air Slash','Dragon Pulse','Flamethrower','Super Fang',
+  ]);
+ }
+ const [diantha]=selectedTrainerRecords('diantha',game,'kalos-pokemon-league:1:pok-mon-league');
+ assert.equal(diantha.t.encounterLocation,'Radiant Chamber');
+ assert.match(diantha.t.condition,/Defeat all four Elite Four members/);
+ assert.equal(diantha.t.reward,16320);
+ const [artists,...copies]=trainerRecords('mona-paolo',game);
+ assert.equal(copies.length,0);
+ assert.equal(artists.t.name,'Artist Family Mona & Paolo');
+ assert.equal(artists.t.reward,1792);
+ assert.deepEqual(artists.t.team.map(mon=>mon.moves.map(move=>move.name)),[
+  ['Helping Hand','Metal Claw','Gust','Clear Smog'],['Helping Hand','Pursuit','Confusion','Twister'],
+ ]);
+ assert.deepEqual(trainerRecords('artist-mona-paolo',game),[artists]);
+ assert.deepEqual(selectedTrainerRecords('mona-paolo',game,'reference:5c7bcfb0316e75b7'),[artists]);
+});
+
 test('Kalos Battle Maison keeps fixed courses and both rosters for each Multi Battle matchup',()=>{
  const fixedTeams={nita:[3,3],evelyn:[4,4],dana:[6,6],morgan:[4,4]};
  for(const [name,sizes] of Object.entries(fixedTeams)){

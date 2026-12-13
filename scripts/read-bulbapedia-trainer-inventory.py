@@ -383,9 +383,11 @@ def read_location(file, title, paths, issues):
     region = paths[0].split('/')[2]
     anchor = 'Trainers_2' if title == 'Spikemuth_Gym' else 'Trainers'
     hoenn_league = title == 'Pokémon_League_(Hoenn)'
+    kalos_league = title == 'Pokémon_League_(Kalos)'
     if hoenn_league:
         anchor = 'Elite_Four_and_Champion'
-    source = 'https://bulbapedia.bulbagarden.net/wiki/' + quote(title, safe='()_,!:-') + '#' + anchor
+    source_page = 'https://bulbapedia.bulbagarden.net/wiki/' + quote(title, safe='()_,!:-')
+    source = source_page + '#' + anchor
     document = parse(str(file))
     if region == 'hoenn' and title in HOENN_FRONTIER_BRAINS:
         yield from frontier_brain_parties(document, title, issues)
@@ -396,6 +398,8 @@ def read_location(file, title, paths, issues):
     trick_house = title == 'Trick_House'
     encounter_headings = (document.xpath('//h5[span[starts-with(@id,"Trainers")]]') if trick_house else
                           document.xpath('//*[@id=$anchor]/parent::*', anchor=anchor))
+    if kalos_league:
+        encounter_headings = document.xpath('//h3[span[contains(@id,"_Chamber")]]')
     if not encounter_headings:
         issues['page without a Trainers heading'] += 1
         return
@@ -426,6 +430,9 @@ def read_location(file, title, paths, issues):
         area = 'Pokémon League, Ever Grande City' if hoenn_league else title.replace('_', ' ')
         if title == 'Victory_Road_(Sinnoh)':
             area = 'Victory Road'
+        if kalos_league:
+            area = text(heading)
+            source = source_page + '#' + area.replace(' ', '_')
         if trick_house:
             puzzle = text(heading.xpath('preceding-sibling::h4[1]')[0])
             area = f'Trick House, {puzzle}'

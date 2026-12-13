@@ -151,6 +151,7 @@ const primaryAliases={
  'swimmer-m-jack':'swimmer-jack',
  'twins-eli-anne':'eli-anne',
  'young-couple-gia-jes':'gia-jes',
+ 'artist-mona-paolo':'mona-paolo','artist-family-mona-paolo':'mona-paolo',
  'dragon-tamer-andre':'dragon-tamer-ondrej',
  'double-team-pat-jo':'double-team-jo-pat','double-team-pat-and-jo':'double-team-jo-pat',
  'double-team-jo-and-pat':'double-team-jo-pat','double-team-al-and-kay':'double-team-al-kay',
