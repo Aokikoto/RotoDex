@@ -14,6 +14,7 @@ import {sourcedRocketBattles} from '../public/sourced-rocket-battles.js';
 import {sourcedHoennAdminBattles} from '../public/sourced-hoenn-admin-battles.js';
 import {sourcedGalacticBattles} from '../public/sourced-galactic-battles.js';
 import {sourcedSinnohVictoryRoadBattles} from '../public/sourced-sinnoh-victory-road.js';
+import {guideFor} from '../public/guide-registry.js';
 const origin='https://example.com',owner='123456789012345678';
 const base=[{name:'game',value:'emerald'},{name:'name',value:'may'}];
 const choices=(options,name,value='')=>nativeChoices('trainer',[...options,{name,value,focused:true}]);
@@ -603,6 +604,49 @@ test('the eight Sinnoh Gym Leaders have distinct Black 2 and White 2 PWT battles
  assert.doesNotMatch(JSON.stringify(card.components),/Floatzel|Unrecorded/);
  const fan=trainerRecords('volkner','black-2')[1].t.team.find(mon=>mon.id===10011);
  assert.deepEqual(battlePokemonTypes(fan,'black-2'),['electric','flying']);
+});
+
+test('Kanto’s PWT visitors keep their published parties and one lookup per trainer',async()=>{
+ const leaders=[
+  ['brock','Rock',21],['misty','Water',22],['lt-surge','Electric',23],['erika','Grass',24],
+  ['janine','Poison',36],['sabrina','Psychic',25],['blaine','Fire',26],['giovanni','Ground',27],
+ ];
+ for(const [key,type,id] of leaders){
+  const rows=trainerRecords(key,'bundle-b2w2');
+  assert.deepEqual(rows.map(row=>row.battle),['kanto','world','type','rental'].map(cup=>'facility:pwt-'+key+'-'+cup));
+  assert.ok(rows.every(row=>row.verified&&row.editions.join(' ')==='black-2 white-2'&&row.key==='driftveil-city'));
+  assert.ok(rows.slice(0,3).every(({t})=>t.team.length===6&&t.team.every(mon=>mon.moves.length===4&&mon.level===50&&mon.heldItem)));
+  assert.ok(rows[2].t.team.every(mon=>battlePokemonTypes(mon,'black-2').includes(type.toLowerCase())));
+  assert.equal(rows[3].t.rentalParty,true);
+  assert.deepEqual(rows[3].t.team,[]);
+  assert.deepEqual(unovaTrainerModes(rows,key).modes,[]);
+  assert.equal(selectedTrainerRecords(key,'bundle-b2w2','archive:black2_white2_pwt:'+id)[0].battle,rows[1].battle);
+ }
+ const names=trainerRecords('janine','white-2')[0].t.team.map(mon=>mon.name);
+ assert.deepEqual(names,['Venomoth','Weezing','Ariados','Crobat','Arbok','Tentacruel']);
+ const rotom=trainerRecords('blaine','black-2')[1].t.team.at(-1);
+ assert.equal(rotom.name,'Heat Rotom');
+ assert.deepEqual(battlePokemonTypes(rotom,'black-2'),['electric','fire']);
+
+ const oldCards=['driftveil-city:1:pok-mon-world-tournament','driftveil-city:2:pok-mon-world-tournament'];
+ for(const [i,old] of oldCards.entries()){
+  const [row]=selectedTrainerRecords('giovanni','bundle-b2w2',old);
+  assert.equal(row.battle,'facility:pwt-giovanni-'+['kanto','world'][i]);
+ }
+ let card=await chooseTrainerOption(await browseTrainer('giovanni'),'Choose a game','bundle-b2w2');
+ const menu=trainerMenu(card,'Choose a battle');
+ assert.deepEqual(menu.options.map(option=>option.label.split(' — ')[0]),
+  ['Kanto Leaders Tournament','World Leaders Tournament','Type Expert Tournament (Ground)','Rental Master Tournament']);
+ assert.match(headline(card),/Pokémon Trainer Giovanni.*Win the Unova Leaders Tournament/is);
+ assert.match(JSON.stringify(card.components),/Marowak • Lv\. 50.*ThunderPunch/);
+ card=await chooseTrainerOption(card,'Choose a battle',menu.options[2].value);
+ assert.match(headline(card),/Ground tournament/);
+ assert.deepEqual(trainerMenus(card).map(menu=>menu.placeholder),['Choose a game','Choose a battle']);
+
+ const driftveil=guideFor('driftveil-city').versions.find(version=>version.key==='black-2');
+ const locationRows=driftveil.areas.flatMap(area=>area.trainers).filter(t=>t.name==='Giovanni');
+ assert.deepEqual(locationRows.map(t=>t.menuLabel),menu.options.slice(0,3).map(option=>'Giovanni · '+option.label.split(' — ')[0]));
+ assert.deepEqual(locationRows.map(t=>t.team),trainerRecords('giovanni','black-2').slice(0,3).map(({t})=>t.team));
 });
 
 test('all published rival parties resolve with their complete moves in each documented edition',()=>{

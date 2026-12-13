@@ -56,7 +56,7 @@ function curatedTrainerEntries(name){
  if(!curatedTrainerIndex){
   const index=new Map();
   for(const [key,guide] of Object.entries(guides))for(const version of guide.versions)for(const area of version.areas)for(const trainer of area.trainers??[]){
-   if(trainer.location&&trainer.location!==key)continue;
+   if(trainer.facilityBattle||trainer.location&&trainer.location!==key)continue;
    for(const alias of new Set([curatedTrainerKey(trainer),...(trainer.alternateTrainers??[])])){
     if(!index.has(alias))index.set(alias,[]);
     index.get(alias).push([key,version,area,trainer]);

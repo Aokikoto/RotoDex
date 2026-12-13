@@ -1,7 +1,7 @@
 // Black 2 and White 2: published Sinnoh Gym Leader teams in the Pokémon World Tournament.
 // https://www.serebii.net/black2white2/pwt/sinnoh.shtml
 // https://www.serebii.net/black2white2/pwt/worldleaders.shtml
-const leaders=[
+export const sinnohPwtLeaders=[
  ["roark", "Roark", "Rock", 46, "9/9f/Spr_B2W2_Roark.png", [
   [
    [409, "Rampardos", ["Rock"], "Mold Breaker", "Salac Berry", "Stone Edge|Zen Headbutt|Earthquake|Outrage"],
@@ -147,53 +147,3 @@ const leaders=[
   ],
  ]],
 ];
-
-const editions=['black-2','white-2'];
-const venue='Pokémon World Tournament, Driftveil City';
-const regionalWins='Win the Unova, Kanto, Johto, Hoenn, and Sinnoh Leaders Tournaments.';
-const bringOwn='The opponent uses 3 Pokémon in Singles, 4 in Doubles or Rotation, and 6 in Triples, all at Lv. 50.';
-const rentalPool='https://www.serebii.net/black2white2/pwt/rentalmaster.shtml';
-const germanRules='https://www.pokewiki.de/Pok%C3%A9mon_World_Tournament#Meisterverleihturnier';
-const frenchRules='https://www.pokepedia.fr/Pok%C3%A9mon_World_Tournament#Tournoi_Expert_par_type';
-const japaneseRules='https://wiki.xn--rckteqa2e.com/wiki/PWT';
-const wiki='https://bulbapedia.bulbagarden.net/wiki/';
-
-function party(team){
- return team.map(([id,name,types,abilities,heldItem,moves])=>{
-  const possibleAbilities=abilities.split('|');
-  return {id,name,types,level:50,heldItem,moves:moves.split('|').map(name=>({name})),
-   ...(possibleAbilities.length===1?{ability:possibleAbilities[0]}:{possibleAbilities})};
- });
-}
-
-export const sinnohPwtOpponents=leaders.flatMap(([key,name,type,archiveId,portrait,[sinnoh,world]])=>{
- const profile=wiki+name.replaceAll(' ','_');
- const archivedBattle='archive:black2_white2_pwt:'+archiveId;
- const worldParty=party(world);
- const cups=[
-  ['sinnoh','Sinnoh Leaders Tournament','Win the Unova Leaders Tournament.',
-   party(sinnoh),profile+'#Sinnoh_Leaders_Tournament',
-   ['https://www.serebii.net/black2white2/pwt/sinnoh.shtml',wiki+'Sinnoh_Leaders_Tournament']],
-  ['world','World Leaders Tournament',regionalWins,
-   worldParty,profile+'#Type_Expert/World_Leaders_Tournament',
-   ['https://www.serebii.net/black2white2/pwt/worldleaders.shtml',wiki+'World_Leaders_Tournament']],
-  ['type','Type Expert Tournament ('+type+')',regionalWins+' Enter the '+type+' tournament with Pokémon of that type.',
-   worldParty,profile+'#Type_Expert/World_Leaders_Tournament',
-   [wiki+'Type_Expert_Tournament',frenchRules,japaneseRules]],
-  ['rental','Rental Master Tournament','Win the Driftveil and Rental Tournaments and all five regional Leaders Tournaments.',
-   [],wiki+'Rental_Master_Tournament',[wiki+'Pokémon_World_Tournament#Rental_Master',germanRules,japaneseRules,rentalPool]],
- ];
- return cups.map(([cup,title,unlock,team,source,extraSources])=>{
-  const rental=cup==='rental';
-  const format=rental?'The opponent draws from the [shared Lv. 50 rental pool](<'+rentalPool+'>). They use 3 Pokémon in Singles, 4 in Doubles or Rotation, and 6 in Triples.':bringOwn;
-  return ['pwt-'+key+'-'+cup,editions,name,'Pokémon Trainer',venue,title,50,null,source,unlock+' '+format,true,team,{
-   lookup:key,locationKey:'driftveil-city',extraSources,variableParty:true,
-   portrait:'https://archives.bulbagarden.net/media/upload/'+portrait,
-   ...(cup==='world'?{battleAliases:[archivedBattle]}:{}),
-   ...(rental?{rentalParty:true}:{}),
-  }];
- });
-});
-
-const replacedArchiveIds=new Set(leaders.map(row=>'black2_white2_pwt:'+row[3]));
-export const replacedSinnohPwtArchive=(game,id)=>editions.includes(game)&&replacedArchiveIds.has(id);
