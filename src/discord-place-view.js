@@ -29,6 +29,7 @@ function monDetails(p,emojiIds,game){
  return [
   p.trainer?'**Trainer:** '+p.trainer:'',
   types.length?'**Type:** '+typeTags(types,emojiIds):'',
+  p.possibleLevels?.length?'**Possible levels** · '+p.possibleLevels.join(', '):'',
   p.ability?'**Ability:** '+label(p.ability):p.possibleAbilities?.length?'**Possible abilities:** '+p.possibleAbilities.map(label).join(' / '):'',
   p.heldItem?'**Held item:** '+label(p.heldItem):'',
   p.nature?'**Nature:** '+label(p.nature):'',

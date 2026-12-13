@@ -3,6 +3,7 @@ import {casteliaGuide} from './castelia-guide.js';
 import {rivalBattles} from './rival-battles.js';
 import {modernBattles} from './modern-trainer-battles.js';
 import {hisuiTrainerProfiles} from './hisui-trainer-profiles.js';
+import {hisuiBanditBattles} from './hisui-bandit-battles.js';
 import {paldeaRaidPartnerProfiles,paldeaTrainerProfiles} from './paldea-trainer-profiles.js';
 import {kitakamiTrainerProfiles} from './kitakami-trainer-profiles.js';
 import {terariumTrainerProfiles} from './terarium-trainer-profiles.js';
@@ -40,7 +41,7 @@ const mauville={
 };
 const allGuides={'mauville-city':mauville,'castelia-city':casteliaGuide};
 const baseModernBattles=modernBattles.filter(record=>record.name!=='Geeta');
-const trainerGuides=[rivalBattles,baseModernBattles,hisuiTrainerProfiles,paldeaTrainerProfiles,
+const trainerGuides=[rivalBattles,baseModernBattles,hisuiTrainerProfiles,hisuiBanditBattles,paldeaTrainerProfiles,
  paldeaRaidPartnerProfiles,kitakamiTrainerProfiles,terariumTrainerProfiles,lumioseTrainerProfiles,megaDimensionTrainerProfiles,
  additionalModernBattles,
  sourcedRocketBattles,sourcedHoennAdminBattles,sourcedHoennBattles,sourcedHoennGruntBattles,sourcedHoennLeagueBattles,earlyHoennGymLeaders,sourcedKalosBattles,

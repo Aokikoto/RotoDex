@@ -368,6 +368,44 @@ test('Hisui trainer cards retain story order and choose a starter only when it c
  assert.match(coin[2].choiceLabel,/Wandering Rematch/);
 });
 
+test('Miss Fortune sisters each show five roaming venues with the two published team stages',()=>{
+ const locations={
+  charm:['deertrack-heights','sludge-mound','castaway-shore','clamberclaw-cliffs','icebound-falls'],
+  clover:['natures-pantry','cottonsedge-prairie','hideaway-bay','wayward-wood','avaluggs-legacy'],
+  coin:['deertrack-path','gapejaw-bog','spring-path','celestica-trail','avalanche-slopes'],
+ };
+ const game='bundle-pla';
+ for(const [name,venues] of Object.entries(locations)){
+  const lookup='the-bandit-'+name;
+  const records=trainerRecords(lookup,game);
+  const roaming=records.filter(row=>row.choiceLabel.startsWith('Wandering Rematch'));
+  assert.deepEqual(roaming.map(row=>row.key),venues.flatMap(venue=>[venue,venue]));
+  assert.ok(records.every(row=>row.verified&&row.t.team.every(mon=>mon.moves.length)));
+  const picker=trainerPickerResult(lookup,game,origin,{trainerBattle:records.length});
+  assert.equal(new Set(picker.trainerSelection.battles).size,records.length);
+  assert.deepEqual(picker.trainerSelection.starters,[]);
+  assert.match(picker.embeds[0].description,/Mission 18/);
+  assert.match(picker.embeds[1].description,/\*\*Possible levels\*\* · /);
+  const early=trainerPickerResult(lookup,game,origin,{trainerBattle:records.length-1});
+  assert.match(early.embeds[0].description,/Mission 10/);
+ }
+ const oldCliff=selectedTrainerRecords('the-bandit-charm',game,'reference:05f4ad99ac1a7cf6');
+ assert.equal(oldCliff.length,1);
+ assert.equal(oldCliff[0].key,'clamberclaw-cliffs');
+ assert.deepEqual(oldCliff[0].t.team[1].possibleLevels,[44,47,50,53,56,59,62,65]);
+ assert.equal(oldCliff[0].t.team[1].moves.at(-1).name,'Shadow Ball');
+ const oldBay=selectedTrainerRecords('the-bandit-clover',game,'reference:5d971224802d1c68');
+ assert.equal(oldBay[0].key,'hideaway-bay');
+ assert.deepEqual(oldBay[0].t.team[0].possibleLevels,[38,41]);
+ assert.equal(oldBay[0].t.team[0].moves[1].name,'Energy Ball');
+ const oldTrail=selectedTrainerRecords('the-bandit-coin',game,'reference:fe93a40bc2b72a9e');
+ assert.equal(oldTrail[0].key,'celestica-trail');
+ assert.equal(oldTrail[0].t.team[0].moves.at(-1).name,'Close Combat');
+ const choices=nativeChoices('trainer',[{name:'name',value:'coin',focused:true}]);
+ assert.equal(choices.filter(choice=>choice.value==='the-bandit-coin').length,1);
+ assert.ok(choices.some(choice=>choice.name==='Lass Coin'&&choice.value==='coin'));
+});
+
 test('Paldea mountain trainers retain the passage venue and published Pokémon forms',()=>{
  for(const game of ['scarlet','violet']){
   const [carolina]=trainerRecords('artist-carolina',game);

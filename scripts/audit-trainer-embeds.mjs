@@ -102,7 +102,7 @@ function inspectBattle(row,game){
  if(t.team.some(mon=>!trainerMoves(mon).length))flags.push('missing moves');
  const disputedMoves=t.team.flatMap(mon=>mon.disputedMoves?.length?[{pokemon:mon.name,moves:mon.disputedMoves}]:[]);
  if(disputedMoves.length)flags.push('disputed move');
- if(!t.variableLevels&&t.team.some(mon=>mon.level==null))flags.push('level absent or variable');
+ if(!t.variableLevels&&t.team.some(mon=>mon.level==null&&!mon.possibleLevels?.length))flags.push('level absent or variable');
  if(t.team.some(mon=>!battlePokemonTypes(mon,game).length))flags.push('missing typing');
  if((!t.rentalParty&&!t.variableParty&&!t.team.length)||t.team.length>6)flags.push('unsupported party size');
  const rendered=renderTrainerRecords([row],game,origin,1).embeds;
@@ -111,6 +111,7 @@ function inspectBattle(row,game){
   const card=rendered[i+1];
   if(!card.thumbnail?.url&&!flags.includes('missing Pokémon sprite'))flags.push('missing Pokémon sprite');
   if(trainerMoves(mon).length&&!card.description?.includes('**Moves**\n• '))flags.push('recorded moves absent from embed');
+  if(mon.possibleLevels?.length&&!card.description?.includes('**Possible levels** · '+mon.possibleLevels.join(', ')))flags.push('recorded level variants absent from embed');
   if(mon.alternateMoves?.length&&!card.description?.includes('**Alternate moves**\n• '))flags.push('alternate moves absent from embed');
  }
  const trainer=titledTrainer(t.name,t.role);
@@ -119,11 +120,13 @@ function inspectBattle(row,game){
  const ownParty=t.team.filter(mon=>mon.trainer&&trainerKey(mon.trainer)===trainerKey(trainer));
  const opponentParties=owners.length>1?owners.map(owner=>t.team.filter(mon=>(mon.trainer??trainer)===owner).map(slot)):[];
  const alternateLocations=[...(t.alternateLocations??[]),...new Set(Object.values(t.dayLocations??{}))];
+ const possibleLevels=t.team.flatMap(mon=>mon.possibleLevels?.length?[{pokemon:mon.name,levels:mon.possibleLevels}]:[]);
  return {battle,trainer,location,locationKey:row.key,label:row.choiceLabel??battleLabel,starter:t.starter??null,
   source:source??t.source??null,party:t.team.map(slot),...(ownParty.length?{ownParty:ownParty.map(slot)}:{}),
   ...(owners.length>1?{opponents:owners.join(' & ')}:{}),
   ...(opponentParties.length?{opponentParties}:{}),
   ...(disputedMoves.length?{disputedMoves}:{}),
+  ...(possibleLevels.length?{possibleLevels}:{}),
   ...(alternateLocations.length?{alternateLocations}:{}),flags};
 }
 
