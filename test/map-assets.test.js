@@ -162,7 +162,7 @@ test('DLC locators render inline and stay tied to the documented release',()=>{
  assert.equal(map.image.url,assets[0].src);
 });
 
-test('the map audit counts locator views separately from layouts',()=>{
+test('the map audit counts locators and in-game views separately from layouts',()=>{
  const script=fileURLToPath(new URL('../scripts/audit-map-coverage.mjs',import.meta.url));
  const report=JSON.parse(execFileSync(process.execPath,[script,'--json'],{encoding:'utf8'}));
  const sword=report.find(r=>r.game==='the-isle-of-armor-sword');
@@ -171,6 +171,12 @@ test('the map audit counts locator views separately from layouts',()=>{
  assert.ok(!sword.empty.includes('soothing-wetlands'));
  const red=report.find(r=>r.game==='red');
  assert.ok(!red.missing.includes('cerulean-cave'));
+ assert.ok(!red.missing.includes('rocket-hideout'));
+ const letsGo=report.find(r=>r.game==='lets-go-pikachu');
+ assert.ok(letsGo.viewOnly.includes('rocket-hideout'));
+ assert.ok(letsGo.viewOnly.includes('silph-co'));
+ assert.ok(letsGo.missing.includes('silph-co'));
+ assert.ok(!letsGo.empty.includes('silph-co'));
  assert.equal(red.inventoryComplete,false);
 });
 
@@ -203,12 +209,29 @@ test('Johto floors and Platinum event layouts retain their release filters',()=>
  assert.equal(mapsFor('newmoon-island','pearl').length,0);
 });
 
+test('reviewed maps keep distinct hideouts, headquarters layouts and League rooms in their own games',()=>{
+ assert.equal(mapsFor('rocket-hideout','red').length,4);
+ assert.equal(mapsFor('rocket-hideout','leafgreen').length,4);
+ assert.equal(mapsFor('rocket-hideout','heartgold').length,0);
+ assert.equal(mapsFor('team-rocket-hq','heartgold').length,3);
+ assert.equal(mapsFor('silph-co','lets-go-eevee').length,11);
+ assert.ok(mapsFor('galactic-hq','platinum').some(asset=>asset.file==='Galactic_HQ_Hall_Pt.png'));
+ assert.ok(mapsFor('galactic-hq','diamond').every(asset=>!asset.file.endsWith('_Pt.png')));
+ assert.ok(mapsFor('galactic-warehouse','pearl').some(asset=>asset.file==='Galactic_Warehouse_B2F_DP.png'));
+ assert.equal(mapsFor('galactic-warehouse','platinum').some(asset=>asset.file==='Galactic_Warehouse_B2F_DP.png'),false);
+ assert.ok(mapsFor('unova-pokemon-league','white').some(asset=>asset.file==='Caitlin_Room_BW.png'));
+ assert.ok(mapsFor('unova-pokemon-league','white-2').some(asset=>asset.file==='Caitlin_Room_B2W2.png'));
+ assert.ok(mapsFor('mossdeep-space-center','emerald').some(asset=>asset.file==='Mossdeep_City_Space_Center_2F_RSE.png'));
+ assert.ok(mapsFor('team-magma-hideout','emerald').some(asset=>asset.file==='Magma_Hideout_4F_E.png'));
+ assert.ok(mapsFor('sinnoh-route-230','pearl').some(asset=>asset.file==='Sinnoh_Route_230_DP.png'));
+});
+
 test('regional audit counts each documented pair and keeps outstanding regions visible',()=>{
  const script=fileURLToPath(new URL('../scripts/audit-map-coverage.mjs',import.meta.url));
  const read=(args)=>JSON.parse(execFileSync(process.execPath,[script,'--json',...args],{encoding:'utf8'}));
  const releases=read([]);
  const regions=read(['--regions']);
- for(const field of ['knownLocations','mappedLocations','locatorOnlyCount','emptyCount']){
+ for(const field of ['knownLocations','mappedLocations','locatorOnlyCount','viewOnlyCount','emptyCount']){
   const total=rows=>rows.reduce((sum,r)=>sum+r[field],0);
   assert.equal(total(regions),total(releases),field);
  }

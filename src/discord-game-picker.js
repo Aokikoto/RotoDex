@@ -9,6 +9,7 @@ import {modernArchiveNames} from './modern-trainer-archive.js';
 import {referenceTrainerBattles} from './trainer-references.js';
 import {hasFacilityTrainer} from './trainer-facilities.js';
 import {mapsFor} from '../public/map-assets.js';
+import {worldDirectory} from '../public/world-directory.js';
 import {areaRows} from '../public/encounter-view.js';
 import {encounterIndex} from './encounter-index.js';
 import {extraPlaces,excludedPlace} from './place-catalog.js';
@@ -354,9 +355,12 @@ function placeVersions(entry){
  for(const game of found)if(excludedPlace(game,entry.key))found.delete(game);
  return found;
 }
-async function candidates(dex,category,name){
+function candidateLocations(name){
  const q=normalize(name),numbered=/^route-\d+(?:-[a-z0-9-]+)?$/.test(q);
- let keys=numbered?regions.map(([r])=>r+'-'+q):[q];
+ return numbered?regions.map(([r])=>r+'-'+q):[q];
+}
+async function candidates(dex,category,name){
+ let keys=candidateLocations(name);
  if(category==='location-area')keys=keys.flatMap(k=>k.endsWith('-area')?[k]:[k,k+'-area']);
  const result=[];
  for(let i=0;i<keys.length;i+=5)await Promise.all(keys.slice(i,i+5).map(async k=>{try{result.push(await dex.lookup(category,k));}catch(e){if(e.status!==404)throw e;}}));
@@ -368,6 +372,12 @@ function entryGames(entry,cmd){
  return placeVersions(entry);
 }
 async function matchingEntries(api,cmd,name){
+ if(cmd==='map'){
+  const mapped=candidateLocations(name).filter(key=>mapsFor(key).length>0);
+  if(mapped.length)return mapped.map(key=>({
+   category:'location',key,name:worldDirectory[key]?.names.en??pretty(key),data:{name:key},
+  }));
+ }
  const entries=await candidates(api.dex,cmd==='encounters'?'location-area':'location',name);
  if(cmd==='encounters'&&!entries.length){
   const parents=await candidates(api.dex,'location',name);

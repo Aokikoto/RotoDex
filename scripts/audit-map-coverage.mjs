@@ -1,4 +1,4 @@
-// Report documented game/location pairs and distinguish locators from full layouts.
+// Report documented game/location pairs by the best available reference.
 import {gameVersions} from '../src/discord-locations.js';
 import {placesFor} from '../src/discord-autocomplete.js';
 import {mapSupportsGame} from '../src/discord-guides.js';
@@ -26,19 +26,21 @@ function regionOf(game,key){
  if(game==='mega-dimension')return 'hyperspace-lumiose';
  if(seviiLocations.has(key)&&['firered','leafgreen','emerald'].includes(game))return 'sevii-islands';
  if(ultraSpaceLocations.has(key))return 'ultra-space';
+ if(key==='pokemon-league'&&regionForGame(game)==='sinnoh')return 'sinnoh';
  return worldDirectory[key]?.region||regionForGame(game)||'unassigned';
 }
 
 const regional=new Map(regions.map(region=>[region,{
- region,games:new Set(),knownLocations:0,mappedLocations:0,locatorOnlyCount:0,emptyCount:0,inventoryComplete:false,
+ region,games:new Set(),knownLocations:0,mappedLocations:0,locatorOnlyCount:0,viewOnlyCount:0,emptyCount:0,inventoryComplete:false,
 }]));
 
 const report=gameVersions.map(game=>{
  const locations=placesFor(game,{includeMaps:false});
  const known=new Set(locations);
  const assets=mapAssets.filter(asset=>mapSupportsGame(asset,game));
- const available=new Set(assets.flatMap(mapLocationKeys));
- const mapped=new Set(assets.filter(asset=>asset.kind!=='locator').flatMap(mapLocationKeys));
+ const views=new Set(assets.filter(asset=>asset.kind==='view').flatMap(mapLocationKeys));
+ const locators=new Set(assets.filter(asset=>asset.kind==='locator').flatMap(mapLocationKeys));
+ const mapped=new Set(assets.filter(asset=>asset.kind!=='locator'&&asset.kind!=='view').flatMap(mapLocationKeys));
  for(const key of locations){
   const region=regionOf(game,key);
   const row=regional.get(region);
@@ -46,12 +48,14 @@ const report=gameVersions.map(game=>{
   row.games.add(game);
   row.knownLocations++;
   if(mapped.has(key))row.mappedLocations++;
-  else if(available.has(key))row.locatorOnlyCount++;
+  else if(views.has(key))row.viewOnlyCount++;
+  else if(locators.has(key))row.locatorOnlyCount++;
   else row.emptyCount++;
  }
  const missing=locations.filter(key=>!mapped.has(key)).sort();
- const locatorOnly=missing.filter(key=>available.has(key));
- const empty=missing.filter(key=>!available.has(key));
+ const viewOnly=missing.filter(key=>views.has(key));
+ const locatorOnly=missing.filter(key=>!views.has(key)&&locators.has(key));
+ const empty=missing.filter(key=>!views.has(key)&&!locators.has(key));
  return {
   game,
   knownLocations:locations.length,
@@ -60,9 +64,11 @@ const report=gameVersions.map(game=>{
   assets:assets.length,
   missingCount:missing.length,
   locatorOnlyCount:locatorOnly.length,
+  viewOnlyCount:viewOnly.length,
   emptyCount:empty.length,
   missing,
   locatorOnly,
+  viewOnly,
   empty,
   inventoryComplete:false,
  };
@@ -74,5 +80,5 @@ const regionReport=[...regional.values()].map(({games,...row})=>({
 }));
 if(process.argv.includes('--json'))console.log(JSON.stringify(byRegion?regionReport:report,null,2));
 else if(byRegion)console.table(regionReport.map(({games,...row})=>({...row,releases:games.length})));
-else console.table(report.map(({missing,locatorOnly,empty,...summary})=>summary));
+else console.table(report.map(({missing,locatorOnly,viewOnly,empty,...summary})=>summary));
 if(process.argv.includes('--strict')&&report.some(row=>row.missingCount||!row.inventoryComplete))process.exitCode=1;

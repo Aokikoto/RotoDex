@@ -7,6 +7,9 @@ const wildZones = Array.from({length: 20}, (_, index) => {
 
 const places = [
   ['silph-co', 'Silph Co.', 'kanto', [1, 3], 'Silph_Co.'],
+  ['rocket-hideout', 'Team Rocket Hideout', 'kanto', [1,3,7], 'Team_Rocket_Hideout'],
+  ['rocket-warehouse', 'Rocket Warehouse', 'sevii-islands', 3, 'Rocket_Warehouse'],
+  ['galactic-warehouse', 'Galactic Warehouse', 'sinnoh', 4, 'Galactic_HQ'],
   ['obsidian-fieldlands', 'Obsidian Fieldlands', 'hisui', 8, 'Obsidian_Fieldlands'],
   ['crimson-mirelands', 'Crimson Mirelands', 'hisui', 8, 'Crimson_Mirelands'],
   ['cobalt-coastlands', 'Cobalt Coastlands', 'hisui', 8, 'Cobalt_Coastlands'],

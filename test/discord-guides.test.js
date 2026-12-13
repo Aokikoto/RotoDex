@@ -70,6 +70,20 @@ test('a single map keeps its existing embed with no navigation rows',()=>{
  assert.match(map.embeds[0].image.url,/Pallet_Town_FRLG\.png$/);
 });
 
+test('documented map floors resolve directly and preserve the selected release',async()=>{
+ const name='rocket-hideout',game='bundle-frlg',owner='123456789012345678';
+ const api={dex:{lookup:async()=>assert.fail('Documented maps should resolve through the local gallery')}};
+ const payload=withGuideControls(await guideResult(api,'map',name,game,origin),'map',name,game,owner,origin);
+ const [menu]=payload.components[0].components;
+ assert.deepEqual(menu.options.map(choice=>choice.label),[1,2,3,4].map(floor=>'Team Rocket Hideout B'+floor+'F'));
+ const control=readGuideControl({custom_id:menu.custom_id,values:[menu.options[3].value]},owner,payload,origin);
+ const next=await guideResult(api,'map',control.name,control.game,origin,control.page,control.filters);
+ assert.match(next.embeds[0].image.url,/Rocket_Hideout_B4F_FRLG\.png$/);
+ const letsGo=await guideResult(api,'map','silph-co','bundle-lgpe',origin);
+ assert.match(letsGo.embeds[0].description,/A complete layout is pending/);
+ assert.match(letsGo.embeds[0].image.url,/Silph_Co\._1F_LGPE\.png$/);
+});
+
 test('each FireRed and LeafGreen Silph Co. floor opens from the named location',async()=>{
  const name='Silph Co.',key='silph-co',owner='123456789012345678';
  const dex=createEncyclopedia(async()=>assert.fail('Silph Co. should resolve as a source-backed location'));

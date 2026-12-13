@@ -6,6 +6,7 @@ import {hgssMapAssets} from './hgss-map-assets.js';
 import {classicMapAssets} from './classic-map-assets.js';
 import {sinnohMapAssets} from './sinnoh-map-assets.js';
 import {expandedMapAssets} from './expanded-map-assets.js';
+import {reviewedMapAssets} from './reviewed-map-assets.js';
 // Individually selected game illustrations for contextual, noncommercial reference.
 // The source archive labels these fair-use game screenshots, not freely licensed images.
 // RotoDex's proposed fair-use basis is separate from the archive's own claim.
@@ -18,8 +19,25 @@ export const mapAssets=[
  asset('goldenrod-hgss','Goldenrod_City_HGSS.png','6/65','Goldenrod City — city layout','HeartGold / SoulSilver','City layout for navigating the town.','Gabo 2oo','goldenrod-city','hgss'),
  asset('route110-e','Hoenn_Route_110_E.png','4/42','Hoenn Route 110 — route layout','Emerald','Route layout between Slateport and Mauville.','Pokeant','hoenn-route-110','rse'),
  asset('pallet-frlg','Pallet_Town_FRLG.png','7/77','Pallet Town — town layout','FireRed / LeafGreen','Town layout showing the houses and laboratory.','Amiosi','pallet-town','frlg')
- ,...expandedMapAssets,...classicMapAssets,...sinnohMapAssets,...hgssMapAssets,...unovaMapAssets,...regionalMapAssets,...gameBoyMapAssets,...locationMapAssets
+ ,...expandedMapAssets,...classicMapAssets,...sinnohMapAssets,...hgssMapAssets,...unovaMapAssets,...regionalMapAssets,...gameBoyMapAssets,...reviewedMapAssets,...locationMapAssets
 ];
 export const mapGameIds=a=>a.versions||a.game.split(' / ').map(g=>g.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''));
-export const mapLocationKeys=a=>[a.location,...(a.alternateLocations??[])];
-export function mapsFor(location,version=null){return mapAssets.filter(a=>(a.location===location||a.alternateLocations?.includes(location))&&(!version||a.version===version||mapGameIds(a).includes(version)));}
+const locationAliases={
+ 'kanto-victory-road-1':'kanto-victory-road-2',
+ 'sinnoh-pokemon-league':'pokemon-league',
+ 'sinnoh-victory-road':'victory-road',
+ 'magma-hideout':'team-magma-hideout',
+};
+export function mapLocationKeys(asset){
+ const {location,file}=asset;
+ const keys=[location,...(asset.alternateLocations??[])];
+ if(locationAliases[location])keys.push(locationAliases[location]);
+ if(location.startsWith('sinnoh-sea-route-'))keys.push(location.replace('sea-route','route'));
+ if(location==='lake-valor'&&file?.startsWith('Lake_Valor_Cavern_'))keys.push('valor-cavern');
+ if(location==='mossdeep-city'&&file?.startsWith('Mossdeep_City_Space_Center_'))keys.push('mossdeep-space-center');
+ if(location==='silph-co'&&!keys.includes('saffron-city'))keys.push('saffron-city');
+ return keys;
+}
+export function mapsFor(location,version=null){
+ return mapAssets.filter(a=>mapLocationKeys(a).includes(location)&&(!version||a.version===version||mapGameIds(a).includes(version)));
+}
