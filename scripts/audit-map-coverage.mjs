@@ -2,7 +2,8 @@
 import {gameVersions} from '../src/discord-locations.js';
 import {placesFor} from '../src/discord-autocomplete.js';
 import {mapSupportsGame} from '../src/discord-guides.js';
-import {mapAssets,mapLocationKeys} from '../public/map-assets.js';
+import {isContextLocator,mapAssets,mapLocationKeys} from '../public/map-assets.js';
+import {isAreaScreenshot} from '../public/map-gallery.js';
 import {worldDirectory} from '../public/world-directory.js';
 import {regionForGame} from '../src/discord-game-picker.js';
 
@@ -32,7 +33,7 @@ function regionOf(game,key){
 }
 
 const regional=new Map(regions.map(region=>[region,{
- region,games:new Set(),knownLocations:0,mappedLocations:0,locatorOnlyCount:0,viewOnlyCount:0,emptyCount:0,inventoryComplete:false,
+ region,games:new Set(),knownLocations:0,mappedLocations:0,screenshotCount:0,locatorCount:0,contextLocatorOnlyCount:0,locatorOnlyCount:0,viewOnlyCount:0,emptyCount:0,inventoryComplete:false,
 }]));
 
 const report=gameVersions.map(game=>{
@@ -40,7 +41,10 @@ const report=gameVersions.map(game=>{
  const known=new Set(locations);
  const assets=mapAssets.filter(asset=>mapSupportsGame(asset,game));
  const views=new Set(assets.filter(asset=>asset.kind==='view').flatMap(mapLocationKeys));
- const locators=new Set(assets.filter(asset=>asset.kind==='locator').flatMap(mapLocationKeys));
+ const screenshots=new Set(assets.filter(asset=>asset.areaView).flatMap(asset=>mapLocationKeys(asset).filter(key=>isAreaScreenshot(asset,key))));
+ const locatorAssets=assets.filter(asset=>asset.kind==='locator');
+ const locators=new Set(locatorAssets.flatMap(mapLocationKeys));
+ const exactLocators=new Set(locatorAssets.flatMap(asset=>mapLocationKeys(asset).filter(key=>!isContextLocator(asset,key))));
  const mapped=new Set(assets.filter(asset=>asset.kind!=='locator'&&asset.kind!=='view').flatMap(mapLocationKeys));
  for(const key of locations){
   const region=regionOf(game,key);
@@ -48,6 +52,9 @@ const report=gameVersions.map(game=>{
   if(!row)throw new Error('Add the documented region to the map audit: '+region+' ('+game+'/'+key+')');
   row.games.add(game);
   row.knownLocations++;
+  if(screenshots.has(key))row.screenshotCount++;
+  if(exactLocators.has(key))row.locatorCount++;
+  else if(locators.has(key))row.contextLocatorOnlyCount++;
   if(mapped.has(key))row.mappedLocations++;
   else if(views.has(key))row.viewOnlyCount++;
   else if(locators.has(key))row.locatorOnlyCount++;
@@ -57,6 +64,9 @@ const report=gameVersions.map(game=>{
  const viewOnly=missing.filter(key=>views.has(key));
  const locatorOnly=missing.filter(key=>!views.has(key)&&locators.has(key));
  const empty=missing.filter(key=>!views.has(key)&&!locators.has(key));
+ const screenshotMissing=locations.filter(key=>!screenshots.has(key)).sort();
+ const locatorMissing=locations.filter(key=>!exactLocators.has(key)).sort();
+ const contextLocatorOnly=locatorMissing.filter(key=>locators.has(key));
  return {
   game,
   knownLocations:locations.length,
@@ -67,19 +77,27 @@ const report=gameVersions.map(game=>{
   locatorOnlyCount:locatorOnly.length,
   viewOnlyCount:viewOnly.length,
   emptyCount:empty.length,
+  screenshotCount:locations.length-screenshotMissing.length,
+  screenshotMissingCount:screenshotMissing.length,
+  locatorCount:locations.length-locatorMissing.length,
+  locatorMissingCount:locatorMissing.length,
+  contextLocatorOnlyCount:contextLocatorOnly.length,
   missing,
   locatorOnly,
   viewOnly,
   empty,
+  screenshotMissing,
+  locatorMissing,
+  contextLocatorOnly,
   inventoryComplete:false,
  };
 });
 
 const byRegion=process.argv.includes('--regions');
 const regionReport=[...regional.values()].map(({games,...row})=>({
- ...row,games:[...games],catalogued:games.size>0,
+ ...row,screenshotMissingCount:row.knownLocations-row.screenshotCount,locatorMissingCount:row.knownLocations-row.locatorCount,games:[...games],catalogued:games.size>0,
 }));
 if(process.argv.includes('--json'))console.log(JSON.stringify(byRegion?regionReport:report,null,2));
 else if(byRegion)console.table(regionReport.map(({games,...row})=>({...row,releases:games.length})));
-else console.table(report.map(({missing,locatorOnly,viewOnly,empty,...summary})=>summary));
+else console.table(report.map(({missing,locatorOnly,viewOnly,empty,screenshotMissing,locatorMissing,contextLocatorOnly,...summary})=>summary));
 if(process.argv.includes('--strict')&&report.some(row=>row.missingCount||!row.inventoryComplete))process.exitCode=1;

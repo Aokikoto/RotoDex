@@ -80,8 +80,44 @@ test('documented map floors resolve directly and preserve the selected release',
  const next=await guideResult(api,'map',control.name,control.game,origin,control.page,control.filters);
  assert.match(next.embeds[0].image.url,/Rocket_Hideout_B4F_FRLG\.png$/);
  const letsGo=await guideResult(api,'map','silph-co','bundle-lgpe',origin);
- assert.match(letsGo.embeds[0].description,/A complete layout is pending/);
+ assert.match(letsGo.embeds[0].description,/In-game screenshot/);
  assert.match(letsGo.embeds[0].image.url,/Silph_Co\._1F_LGPE\.png$/);
+});
+
+test('Sinnoh League resolves once per game and its gallery follows room progression',async()=>{
+ const name='sinnoh-pokemon-league',owner='123456789012345678';
+ const api={dex:{lookup:async()=>assert.fail('The League is in the local gallery')}};
+ for(const game of ['bundle-dp','bundle-platinum','bundle-bdsp']){
+  const choices=nativeChoices('map',[{name:'game',value:game},{name:'name',value:'Pokémon League',focused:true}]);
+  assert.deepEqual(choices,[{name:'Pokémon League',value:name}]);
+  const result=await guideResult(api,'map',name,game,origin);
+  const message=withGuideControls(result,'map',name,game,owner,origin);
+  const [picker]=message.components[0].components;
+  const rooms=picker.options.map(option=>option.label).filter(label=>label==='Lobby'||label==='Hall of Fame'||label.endsWith('’s chamber'));
+  assert.deepEqual(rooms,['Lobby','Aaron’s chamber','Bertha’s chamber','Flint’s chamber','Lucian’s chamber','Cynthia’s chamber','Hall of Fame']);
+  assert.equal(picker.options[0].label,game==='bundle-bdsp'?'Exterior':'Approach view');
+  assert.match(message.embeds[0].description,/In-game screenshot/);
+  const cynthia=picker.options.find(option=>option.label==='Cynthia’s chamber');
+  const control=readGuideControl({custom_id:picker.custom_id,values:[cynthia.value]},owner,message,origin);
+  const selected=await guideResult(api,control.cmd,control.name,control.game,origin,control.page,control.filters);
+  assert.equal(selected.embeds[0].title,'Sinnoh Pokémon League · Cynthia’s chamber');
+ }
+});
+
+test('Scarlet and Violet galleries open on the area screenshot and offer the locator and building views',async()=>{
+ const name='cortondo',game='bundle-sv',owner='123456789012345678';
+ const api={dex:{lookup:async()=>assert.fail('Cortondo is in the local gallery')}};
+ const initial=withGuideControls(await guideResult(api,'map',name,game,origin),'map',name,game,owner,origin);
+ assert.match(initial.embeds[0].image.url,/\/Cortondo\.png$/);
+ const [picker]=initial.components[0].components;
+ assert.equal(picker.options[0].description,'In-game screenshot');
+ assert.ok(picker.options.some(option=>option.label==='Cortondo Gym exterior view'));
+ assert.ok(picker.options.some(option=>option.label==='Cortondo Gym battle court view'));
+ const locator=picker.options.find(option=>option.label==='Where on the map · Cortondo');
+ assert.equal(locator.description,'In-game map location');
+ const control=readGuideControl({custom_id:picker.custom_id,values:[locator.value]},owner,initial,origin);
+ const selected=await guideResult(api,control.cmd,control.name,control.game,origin,control.page,control.filters);
+ assert.match(selected.embeds[0].image.url,/Paldea_Cortondo_Map\.png$/);
 });
 
 test('Gym autocomplete opens its floor picker without loading the parent city',async()=>{
@@ -166,8 +202,8 @@ test('floor names stay intact for exclusive locations and expansions are named i
  };
  const aqua=view('team-aqua-hideout','bundle-rs',true);
  const options=aqua.components[0].components[0].options;
- assert.deepEqual(options.map(option=>option.label),['Aqua Hideout 1F','Aqua Hideout B1F','Aqua Hideout B2F']);
- assert.ok(options.every(option=>!option.description));
+ assert.deepEqual(options.map(option=>option.label),['Aqua Hideout 1F','Aqua Hideout B1F','Aqua Hideout B2F','Where on the map · Aqua Hideout']);
+ assert.ok(options.slice(0,3).every(option=>!option.description));
  assert.match(aqua.embeds[0].description,/Ruby\/Sapphire • Sapphire 🟦 \*\*S\*\*/);
  for(const [key,game,expansion] of [
   ['brawlers-cave','bundle-swsh','The Isle of Armor'],

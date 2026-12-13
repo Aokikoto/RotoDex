@@ -540,6 +540,7 @@ export const regionalMapAssets = rows.map(([location, title, file, hash, release
     versions,
     file,
     title,
+    ...(/^Illustrated/.test(notes[title]??'')?{kind:'view'}:{}),
     src: 'https://archives.bulbagarden.net/media/upload/' + hash[0] + '/' + hash + '/' + image,
     source: 'https://archives.bulbagarden.net/wiki/File:' + image,
     note: notes[title] ?? 'Game-specific map. See the source file history for attribution.',

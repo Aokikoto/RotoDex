@@ -1,6 +1,6 @@
 import {encounterGame,gameName} from './game-versions.js';
 
-export const mapOptionTitle=asset=>asset.title.replace(/ with Expansion Pass$/i,' — expanded region');
+export {mapPickerTitle as mapOptionTitle} from '../public/map-gallery.js';
 
 export const mapExpansions = {
  'the-isle-of-armor-sword':['sword','The Isle of Armor'],

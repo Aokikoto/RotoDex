@@ -8,6 +8,7 @@ import {sinnohMapAssets} from './sinnoh-map-assets.js';
 import {expandedMapAssets} from './expanded-map-assets.js';
 import {reviewedMapAssets} from './reviewed-map-assets.js';
 import {gymVenueForFile} from './battle-venue-index.js';
+import {orderMapGallery,sinnohLeagueAsset} from './map-gallery.js';
 // Individually selected game illustrations for contextual, noncommercial reference.
 // The source archive labels these fair-use game screenshots, not freely licensed images.
 // RotoDex's proposed fair-use basis is separate from the archive's own claim.
@@ -34,18 +35,47 @@ const locationAliases={
  'sinnoh-victory-road':'victory-road',
  'magma-hideout':'team-magma-hideout',
 };
+const paldeaParentAreas={
+ 'cortondo-gym':'cortondo','alfornada-gym':'alfornada','artazon-gym':'artazon','levincia-gym':'levincia',
+ 'cascarrafa-gym':'cascarrafa','medali-gym':'medali','montenevera-gym':'montenevera','glaseado-gym':'glaseado-mountain',
+ 'naranja-academy':'mesagoza','uva-academy':'mesagoza','kitakami-hall':'mossui-town',
+ 'blueberry-cafeteria':'blueberry-academy','league-club-room':'blueberry-academy',
+};
+// These locators mark a broader area for a facility or nearby landmark.
+const nearbyLocatorAreas={
+ 'Paldea_Great_Crater_of_Paldea_Map.png':['zero-gate','zero-lab'],
+ 'Kitakami_Mossui_Town_Map.png':['kitakami-hall','loyalty-plaza'],
+ 'Kitakami_Oni_Mountain_Map.png':['dreaded-den'],
+ 'Unova_Coastal_Biome_Map.png':['coastal-plaza'],
+ 'Unova_Canyon_Biome_Map.png':['canyon-plaza'],
+ 'Unova_Polar_Biome_Map.png':['polar-plaza'],
+};
+const paldeaGymsByArea=Object.fromEntries(Object.entries(paldeaParentAreas)
+ .filter(([location])=>location.endsWith('-gym')).map(([gym,area])=>[area,gym]));
+function locatorNearbyLocations(asset) {
+ if(asset.contextOnly)return [];
+ const places=nearbyLocatorAreas[asset.file]??[];
+ const gym=asset.version==='sv'&&paldeaGymsByArea[asset.location];
+ return gym?[...places,gym]:places;
+}
+export function isContextLocator(asset,location) {
+ return asset.kind==='locator'&&(asset.contextOnly||locatorNearbyLocations(asset).includes(location));
+}
 export function mapLocationKeys(asset){
  const {location,file}=asset;
  const keys=[location,...(asset.alternateLocations??[])];
  if(locationAliases[location])keys.push(locationAliases[location]);
+ if(paldeaParentAreas[location])keys.push(paldeaParentAreas[location]);
+ if(location==='pokemon-league'&&sinnohLeagueAsset(asset))keys.push('sinnoh-pokemon-league');
  if(location.startsWith('sinnoh-sea-route-'))keys.push(location.replace('sea-route','route'));
  if(/^paldea-(?:north|south|east|west)-province-area-/.test(location))keys.push(location.slice(7));
  if(location==='lake-valor'&&file?.startsWith('Lake_Valor_Cavern_'))keys.push('valor-cavern');
  if(location==='mossdeep-city'&&file?.startsWith('Mossdeep_City_Space_Center_'))keys.push('mossdeep-space-center');
  if(location==='mount-hokulani'&&file?.startsWith('Hokulani_Observatory_'))keys.push('hokulani-observatory');
  if(location==='silph-co'&&!keys.includes('saffron-city'))keys.push('saffron-city');
+ if(asset.kind==='locator')keys.push(...locatorNearbyLocations(asset));
  return keys;
 }
 export function mapsFor(location,version=null){
- return mapAssets.filter(a=>mapLocationKeys(a).includes(location)&&(!version||a.version===version||mapGameIds(a).includes(version)));
+ return orderMapGallery(mapAssets.filter(a=>mapLocationKeys(a).includes(location)&&(!version||a.version===version||mapGameIds(a).includes(version))),location);
 }

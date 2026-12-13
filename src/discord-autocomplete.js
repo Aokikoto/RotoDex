@@ -2,6 +2,7 @@ import {encounterIndex} from './encounter-index.js';
 import {gameVersions,gameName,encounterGame} from './discord-locations.js';
 import {guides} from '../public/guide-registry.js';
 import {mapAssets,mapLocationKeys} from '../public/map-assets.js';
+import {sinnohMapEditions} from '../public/map-gallery.js';
 import {mapMatchesSelection,mapSupportsGame,group,trainerRecords,selectedTrainerRecords} from './discord-guides.js';
 import {mapBundlesForVersions,mapGameBundles,mapGameSelection,mapLocationEditionLabel,selectionVersions} from './map-game-bundles.js';
 import {eventsFor,eventPokemon} from './events.js';
@@ -58,6 +59,7 @@ export function placesFor(game,{includeMaps=true}={}){
  const result=new Set([...index(game,'places'),...extraPlaces(game)].filter(key=>!excludedPlace(game,key)));
  for(const [key,guide] of Object.entries(guides))if(guide.games?.some(name=>{try{return encounterGame(name)===game;}catch{return false;}}))result.add(key);
  if(includeMaps)for(const a of mapAssets)if(mapSupportsGame(a,game))for(const key of mapLocationKeys(a))result.add(key);
+ if(sinnohMapEditions.has(game)&&result.delete('pokemon-league'))result.add('sinnoh-pokemon-league');
  return [...result];
 }
 function trainersFor(game){
@@ -119,9 +121,15 @@ export function buildTrainerDirectoryRows({includeBundles=false}={}){
   return rows.filter(([key])=>key.length<=100).sort((a,b)=>a[1].localeCompare(b[1],undefined,{numeric:true}));
 }
 export function namesFor(command,game){
- if(command==='map')return unique(mapAssets.filter(a=>mapMatchesSelection(a,game)).flatMap(mapLocationKeys));
  const versions=selectionVersions(game);
- if(command==='place')return unique(versions.flatMap(version=>placesFor(version)));
+ if(command==='map'||command==='place'){
+  const locations=command==='map'?mapAssets.filter(a=>mapMatchesSelection(a,game)).flatMap(mapLocationKeys):versions.flatMap(version=>placesFor(version));
+  const names=unique(locations);
+  if(names.includes('sinnoh-pokemon-league')&&versions.length&&versions.every(version=>sinnohMapEditions.has(version))){
+   return names.filter(key=>key!=='pokemon-league');
+  }
+  return names;
+ }
  if(command==='encounters')return unique(versions.flatMap(version=>[...index(version,'areas'),...modernEncounterAreaKeys(version)]));
  if(command==='trainer')return unique(versions.flatMap(trainersFor));
  return [];

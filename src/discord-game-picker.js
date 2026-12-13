@@ -8,7 +8,8 @@ import {archiveNames} from './trainer-archive.js';
 import {modernArchiveNames} from './modern-trainer-archive.js';
 import {referenceTrainerBattles} from './trainer-references.js';
 import {hasFacilityTrainer} from './trainer-facilities.js';
-import {mapsFor} from '../public/map-assets.js';
+import {isContextLocator,mapsFor} from '../public/map-assets.js';
+import {mapImageKind} from '../public/map-gallery.js';
 import {worldDirectory} from '../public/world-directory.js';
 import {areaRows} from '../public/encounter-view.js';
 import {encounterIndex} from './encounter-index.js';
@@ -120,10 +121,11 @@ function mapControlRows(maps,page,owner,location,game,emojiIds){
   const options=maps.slice(offset,last).map((asset,index)=>{
    const editions=exclusiveLocation?[]:mapAssetEditions(asset,game);
    const edition=editions.map(mapEditionName).join(' / ');
+   const detail=[edition,isContextLocator(asset,location)?'Nearby area on the in-game map':mapImageKind(asset,location)].filter(Boolean).join(' · ');
    return {
     label:clipOption(mapOptionTitle(asset)),
     value:asset.id,default:offset+index+1===page,
-    ...(edition?{description:clipOption(edition)}:{}),
+    ...(detail?{description:clipOption(detail)}:{}),
     ...(editions.length===1?gameOptionEmoji(editions[0],emojiIds):{}),
    };
   });

@@ -1,6 +1,7 @@
 import {entryView} from './entry-view.js?v=3.0.8';
 import {iconSpec,colors} from './item-art.js?v=3.0.5';
-import {mapsFor,mapGameIds} from './map-assets.js?v=3.0.9';
+import {mapsFor,mapGameIds} from './map-assets.js?v=3.0.11';
+import {mapDisplayTitle,mapPickerTitle} from './map-gallery.js';
 import {areaRows,filterRows,distinct} from './encounter-view.js';
 import {combineEncounterRows,encounterConditionText} from './encounter-slots.js';
 export function installEncyclopedia({form,input,status,result,button,el,pokemonSearch,categories,label,resourceRef}){
@@ -25,7 +26,52 @@ export function installEncyclopedia({form,input,status,result,button,el,pokemonS
  function sprite(url,alt,cls='bag-icon'){const img=el('img',null,cls);img.src=url;img.alt=alt;img.loading='lazy';img.addEventListener('error',()=>{img.hidden=true;});return img;}
  function itemIcon(key,type){const spec=iconSpec(key,type);if(spec.kind==='machine'){if(spec.url){const img=sprite(spec.url,label(type)+'-type machine');img.title=label(type)+'-type machine';return img;}const disc=el('span',null,'machine-disc');disc.style.setProperty('--disc-color',spec.color);disc.title=type?label(type)+'-type machine':'Machine type not determined';disc.setAttribute('aria-label',disc.title);return disc;}return spec.url?sprite(spec.url,''):el('span');}
  function itemTable(title,items){const s=el('section',null,'area-subsection');s.append(el('h4',title));const list=el('div',null,'visual-table');for(const x of items){const r=el('div',null,'visual-row');r.append(itemIcon(x.key,x.type),link('item',x.key,x.name),el('span',x.detail+(x.type?' · '+label(x.type):'')));list.append(r);}s.append(list);return s;}
- function mapGallery(assets){const section=el('section',null,'entry-section');section.append(el('h3','In-game maps'));for(const a of assets){const fig=el('figure',null,'map-figure');fig.append(el('h4',a.title),el('p',a.game+' · '+a.note));const viewport=el('div',null,'map-viewport'),img=el('img');img.src=a.src;img.alt=a.title;img.loading='lazy';viewport.append(img);const controls=el('div',null,'map-controls'),status=el('span','100%');let zoom=1;const setZoom=n=>{zoom=Math.min(4,Math.max(1,n));img.style.setProperty('--map-width',(zoom*100)+'%');status.textContent=Math.round(zoom*100)+'%';};for(const [text,action] of [['−',()=>setZoom(zoom-.5)],['Reset',()=>setZoom(1)],['+',()=>setZoom(zoom+.5)]]){const b=el('button',text);b.type='button';b.addEventListener('click',action);controls.append(b);}controls.append(status);const caption=el('figcaption','Game imagery © Pokémon rights holders. Archive: Bulbagarden Archives / '+a.contributor+'.');img.addEventListener('error',()=>{fig.hidden=true;if([...section.children].filter(x=>x.tagName==='FIGURE').every(x=>x.hidden))section.hidden=true;});fig.append(controls,viewport,caption);section.append(fig);}return section;}
+ function mapGallery(assets){
+  const section=el('section',null,'entry-section'),body=el('div');
+  section.append(el('h3','Maps and screenshots'));
+  const select=el('select');
+  if(assets.length>1){
+   const field=el('label','Choose a map');
+   for(const asset of assets){
+    const option=el('option',mapPickerTitle(asset));
+    option.value=asset.id;
+    select.append(option);
+   }
+   field.append(select);
+   section.append(field);
+  }
+  section.append(body);
+  function draw(){
+   const asset=assets.find(row=>row.id===select.value)??assets[0];
+   const title=mapDisplayTitle(asset),fig=el('figure',null,'map-figure');
+   fig.append(el('h4',title),el('p',asset.game+' · '+asset.note));
+   const viewport=el('div',null,'map-viewport'),img=el('img');
+   img.src=asset.src;img.alt=title;img.loading='lazy';viewport.append(img);
+   const controls=el('div',null,'map-controls'),status=el('span','100%');
+   let zoom=1;
+   const setZoom=next=>{
+    zoom=Math.min(4,Math.max(1,next));
+    img.style.setProperty('--map-width',(zoom*100)+'%');
+    status.textContent=Math.round(zoom*100)+'%';
+   };
+   for(const [text,action] of [['−',()=>setZoom(zoom-.5)],['Reset',()=>setZoom(1)],['+',()=>setZoom(zoom+.5)]]){
+    const button=el('button',text);
+    button.type='button';button.addEventListener('click',action);controls.append(button);
+   }
+   controls.append(status);
+   img.addEventListener('error',()=>{
+    viewport.hidden=true;
+    controls.hidden=true;
+    fig.append(el('p','This image could not load.'));
+   });
+   const credit=el('figcaption','Game imagery © Pokémon rights holders. Archive: Bulbagarden Archives / '+asset.contributor+'.');
+   fig.append(controls,viewport,credit);
+   body.replaceChildren(fig);
+  }
+  select.addEventListener('change',draw);
+  draw();
+  return section;
+ }
  function renderLocationGuide(g,locationKey){const panel=el('section',null,'entry-section'),choose=el('div',null,'version-switch'),content=el('div');panel.append(el('h3','Explore this location'),choose,content);let selected=new URLSearchParams(location.search).get('guide')||g.versions[0].key;
  function draw(){const v=g.versions.find(x=>x.key===selected)||g.versions[0];selected=v.key;content.replaceChildren();if(v.description)content.append(el('p',v.description));const assets=mapsFor(locationKey,v.key);if(assets.length)content.append(mapGallery(assets));const nav=el('div',null,'area-nav');content.append(nav);
  v.areas.filter(a=>a.items?.length||a.shops?.length||a.trainers?.length||a.description&&!/pending|not yet available/i.test(a.description)).forEach((a,i)=>{const card=el('section',null,'area-card');card.id='guide-area-'+i;const jump=el('a',a.name);jump.href='#'+card.id;nav.append(jump);card.append(el('h3',a.name));if(a.description)card.append(el('p',a.description));if(a.items?.length)card.append(itemTable('Items',a.items));for(const shop of a.shops??[])card.append(itemTable(shop.name+' — selected stock',shop.items));if(a.trainers?.length){card.append(el('h4','Trainers'));for(const t of a.trainers){const block=el('div',null,'trainer-card');block.append(el('strong',t.name));if(t.condition)block.append(el('p',t.condition));if(t.reward!=null)block.append(el('p','Prize money: ₽'+t.reward.toLocaleString('en-US')));const team=el('div',null,'trainer-team');for(const p of t.team){const tile=el('div');if(p.id)tile.append(sprite('https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/'+p.id+'.png',p.name,'team-icon'));tile.append(link('pokemon',String(p.id||p.name.toLowerCase().replace(/\s+/g,'-')),p.name),el('small','Lv. '+p.level));tile.className='battle-pokemon';const types=el('div',null,'battle-types');for(const type of p.types??[])types.append(typeBadge(type));tile.append(types);if(p.ability){const info=el('div',null,'battle-meta');info.append(el('small','Ability'),link('ability',p.ability.toLowerCase().replace(/\s+/g,'-'),label(p.ability)));tile.append(info);}if(Object.hasOwn(p,'heldItem')){const info=el('div',null,'battle-meta');info.append(el('small','Held item'));if(p.heldItem)info.append(itemIcon(p.heldItem),link('item',p.heldItem,label(p.heldItem)));else info.append(el('span','None'));tile.append(info);}const moves=el('div',null,'battle-moves');moves.append(el('h4','Moves'));if(p.moves?.length){for(const m of p.moves){const r=el('div',null,'battle-move');r.append(link('move',m.name.toLowerCase().replace(/\s+/g,'-'),label(m.name)));if(m.type)r.append(typeBadge(m.type));if(m.damage)r.append(el('small',label(m.damage)));moves.append(r);}}if(p.moves?.length)tile.append(moves);team.append(tile);}block.append(team);card.append(block);}}content.append(card);});

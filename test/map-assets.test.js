@@ -72,9 +72,9 @@ test('Sinnoh maps preserve release variants, interiors and special area floors',
 
 test('Sinnoh landmark maps distinguish Spear Pillar releases and tunnel progression',()=>{
  for(const [game,code] of [['diamond','D'],['pearl','P'],['platinum','Pt']]){
-  assert.deepEqual(mapsFor('spear-pillar',game).map(a=>a.file),['Spear_Pillar_'+code+'.png']);
+  assert.deepEqual(mapsFor('spear-pillar',game).filter(a=>a.kind!=='locator').map(a=>a.file),['Spear_Pillar_'+code+'.png']);
   assert.equal(mapsFor('snowpoint-temple',game).length,6);
-  assert.deepEqual(mapsFor('maniac-tunnel',game).map(a=>a.title),['Maniac Tunnel 26-28']);
+  assert.deepEqual(mapsFor('maniac-tunnel',game).filter(a=>a.kind!=='locator').map(a=>a.title),['Maniac Tunnel 26-28']);
   assert.deepEqual(mapsFor('ruin-maniac-cave',game).map(a=>a.title),['Maniac Tunnel 0-9','Maniac Tunnel 10-25']);
  }
 });
@@ -90,8 +90,8 @@ test('HeartGold and SoulSilver map filters preserve numbered routes and conditio
    const key='kanto-'+([19,20,21].includes(n)?'sea-':'')+'route-'+n;
    assert.ok(namesFor('map',game).includes(key),game+' '+key);
   }
-  assert.equal(mapsFor('johto-safari-zone',game).length,12);
-  assert.equal(mapsFor('lake-of-rage',game).length,2);
+  assert.equal(mapsFor('johto-safari-zone',game).filter(a=>a.kind!=='locator').length,12);
+  assert.equal(mapsFor('lake-of-rage',game).filter(a=>a.kind!=='locator').length,2);
   assert.equal(mapsFor('slowpoke-well',game).filter(a=>a.title.includes('B')).length,2);
  }
  assert.deepEqual(mapsFor('embedded-tower','heartgold').map(a=>a.title),[
@@ -111,7 +111,7 @@ test('Unova map lookups distinguish sequel variants, floors and seasonal layouts
   assert.ok(!choices.includes('unova-victory-road-2'));
  }
  for(const [game,suffix] of [['black-2','B2'],['white-2','W2']]){
-  assert.deepEqual(mapsFor('unova-route-4',game).map(a=>a.file),['Unova_Route_4_'+suffix+'.png']);
+  assert.deepEqual(mapsFor('unova-route-4',game).filter(a=>a.kind!=='locator').map(a=>a.file),['Unova_Route_4_'+suffix+'.png']);
   assert.equal(mapsFor('reversal-mountain',game).filter(a=>a.file.endsWith('_'+suffix+'.png')).length,2);
   assert.ok(namesFor('map',game).includes('unova-victory-road-2'));
   assert.equal(mapsFor('unova-victory-road',game).length,0);
@@ -134,7 +134,12 @@ test('later-region maps keep edition filters, tide states and modern location li
  assert.ok(mapsFor('team-rockets-castle','ultra-moon').some(a=>a.title.includes('Lysandre')));
  assert.deepEqual(mapsFor('galar','shield').map(a=>a.file),['Galar_Sh.png']);
  assert.deepEqual(mapsFor('galar','sword').map(a=>a.file),['Galar_Sw_DLC.png']);
- assert.deepEqual(mapsFor('legends-za-wild-zone-1','legends-za').map(a=>a.kind),['locator']);
+ for(let zone=1;zone<=20;zone++){
+  const gallery=mapsFor('legends-za-wild-zone-'+zone,'legends-za');
+  assert.match(gallery[0].file,new RegExp('^Wild_Zone_'+zone+'_ZA\\.(?:jpg|png)$'));
+  assert.equal(gallery[0].areaView,true);
+  assert.ok(gallery.some(asset=>asset.kind==='locator'));
+ }
 });
 
 test('Game Boy layouts retain Japanese Cerulean Cave variants and Advance version distinctions',()=>{
@@ -161,7 +166,7 @@ test('DLC locators render inline and stay tied to the documented release',()=>{
  assert.equal(mapsFor(key,'sword').length,0);
  const map=mapMessage(entry,game,'https://example.com').embeds[0];
  assert.match(map.title,/Location on the region map/);
- assert.match(map.description,/Detailed layouts are pending/);
+ assert.match(map.description,/The in-game map highlights Soothing Wetlands/);
  assert.equal(map.image.url,assets[0].src);
 });
 
@@ -246,13 +251,31 @@ test('3D-era galleries distinguish full layouts from reference views and keep DL
  assert.equal(mapsFor('pokemon-tower','lets-go-pikachu').length,7);
  assert.ok(mapsFor('royal-avenue','sun').some(asset=>asset.title==='Royal Avenue'&&!asset.kind));
  assert.ok(mapsFor('hyperspace-lumiose','mega-dimension').some(asset=>/Jaune Sector 1/.test(asset.title)));
- assert.equal(mapsFor('naranja-academy','scarlet').length,1);
+ assert.deepEqual(mapsFor('naranja-academy','scarlet').map(asset=>asset.file),[
+  'Naranja_Academy.png',
+  'Paldea_Naranja_and_Uva_Academy_Map.png',
+ ]);
  assert.equal(mapsFor('naranja-academy','violet').length,0);
  assert.equal(mapsFor('uva-academy','scarlet').length,0);
  assert.equal(mapsFor('pokemon-mansion','lets-go-eevee').length,6);
  assert.ok(mapsFor('east-province-area-three','violet').some(asset=>asset.kind==='view'));
  assert.ok(mapsFor('ultra-space-wilds','ultra-sun').every(asset=>asset.kind==='view'));
  assert.ok(mapsFor('nature-sanctuary','white-2').some(asset=>asset.file==='Nature_Preserve_Summer_B2W2.png'));
+});
+
+test('locators keep provenance, release membership and broader area labels',()=>{
+ const locators=(key,game)=>mapsFor(key,game).filter(asset=>asset.kind==='locator');
+ assert.ok(locators('pallet-town','heartgold').some(asset=>asset.file==='Kanto_Pallet_Town_Map.png'));
+ assert.deepEqual(locators('pallet-town','firered'),[]);
+ assert.deepEqual(locators('sinnoh-pokemon-league','diamond'),[]);
+ assert.ok(locators('sinnoh-pokemon-league','platinum').some(asset=>asset.file==='Sinnoh_Pokémon_League_Map.png'));
+ assert.equal(locators('area-zero-underdepths','scarlet').length,0);
+ assert.equal(locators('area-zero-underdepths','the-indigo-disk-violet')[0].contextOnly,true);
+ assert.equal(locators('cortondo-gym','scarlet')[0].location,'cortondo');
+ assert.equal(mapsFor('paldea','scarlet')[0].file,'Paldea.png');
+ assert.equal(mapsFor('mesagoza','violet')[0].file,'NM_SV_Mesagoza.jpg');
+ assert.ok(mapsFor('mesagoza','violet').some(asset=>asset.file==='Uva_Academy.png'));
+ assert.ok(!mapsFor('mesagoza','violet').some(asset=>asset.file==='Naranja_Academy.png'));
 });
 
 test('Gym and League galleries resolve individual venues, rooms and release variants',()=>{

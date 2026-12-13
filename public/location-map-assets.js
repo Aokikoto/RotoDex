@@ -1,3 +1,5 @@
+import {reviewedLocatorRows} from './reviewed-locator-rows.js';
+
 // Locator views highlight the location on its in-game region map.
 const rows = [
   ["caph-squads-base", "Caph Squad’s Base", "Caph_Squad's_Base_Map.png", "f4", "SV"],
@@ -6,6 +8,7 @@ const rows = [
   ["schedar-squads-base", "Schedar Squad’s Base", "Schedar_Squad's_Base_Map.png", "50", "SV"],
   ["segin-squads-base", "Segin Squad’s Base", "Segin_Squad's_Base_Map.png", "2a", "SV"],
   ["area-zero", "Great Crater of Paldea (Area Zero)", "Paldea_Great_Crater_of_Paldea_Map.png", "d3", "SV"],
+  ["area-zero-underdepths", "Great Crater of Paldea (Area Zero)", "Paldea_Great_Crater_of_Paldea_Map.png", "d3", "TID", true],
   ["aipom-hill", "Aipom Hill", "Hisui_Aipom_Hill_Map.png", "02", "LA"],
   ["alfornada", "Alfornada", "Paldea_Alfornada_Map.png", "62", "SV"],
   ["alfornada-cavern", "Alfornada Cavern", "Paldea_Alfornada_Cavern_Map.png", "4e", "SV"],
@@ -186,7 +189,7 @@ const rows = [
   ["paldea-south-province-area-four", "South Province (Area Four)", "Paldea_South_Province_(Area_Four)_Map.png", "49", "SV"],
   ["paldea-south-province-area-one", "South Province (Area One)", "Paldea_South_Province_(Area_One)_Map.png", "64", "SV"],
   ["paldea-south-province-area-six", "South Province (Area Six)", "Paldea_South_Province_(Area_Six)_Map.png", "fd", "SV"],
-  ["paldea-south-province-area-three", "South Province (Area Three)", "Paldea_South_Province_(Area_Three)_Map.png", "8e", "SV"],
+  ["paldea-south-province-area-three", "South Province (Area Three)", "Paldea_South_Province_(Area_Three)_Map.png", "8e", "SVTEAL"],
   ["paldea-south-province-area-two", "South Province (Area Two)", "Paldea_South_Province_(Area_Two)_Map.png", "2d", "SV"],
   ["paldea-west-province-area-one", "West Province (Area One)", "Paldea_West_Province_(Area_One)_Map.png", "97", "SV"],
   ["paldea-west-province-area-three", "West Province (Area Three)", "Paldea_West_Province_(Area_Three)_Map.png", "f9", "SV"],
@@ -307,10 +310,24 @@ const rows = [
 ];
 
 const releases = {
+  FRLG: ['FireRed / LeafGreen', 'frlg', ['firered', 'leafgreen']],
+  HGSS: ['HeartGold / SoulSilver', 'hgss', ['heartgold', 'soulsilver']],
+  RS: ['Ruby / Sapphire', 'rse', ['ruby', 'sapphire']],
+  RSE: ['Ruby / Sapphire / Emerald', 'rse', ['ruby', 'sapphire', 'emerald']],
+  E: ['Emerald', 'rse', ['emerald']],
+  DP: ['Diamond / Pearl', 'dp', ['diamond', 'pearl']],
+  Pt: ['Platinum', 'platinum', ['platinum']],
+  ORAS: ['Omega Ruby / Alpha Sapphire', 'oras', ['omega-ruby', 'alpha-sapphire']],
+  BW: ['Black / White', 'bw', ['black', 'white']],
+  B2W2: ['Black 2 / White 2', 'b2w2', ['black-2', 'white-2']],
+  XY: ['X / Y', 'xy', ['x', 'y']],
   SWSH: ['Sword / Shield', 'swsh', ['sword', 'shield']],
   IOA: ['The Isle of Armor (Sword / Shield)', 'the-isle-of-armor', ['the-isle-of-armor-sword', 'the-isle-of-armor-shield']],
   CT: ['The Crown Tundra (Sword / Shield)', 'the-crown-tundra', ['the-crown-tundra-sword', 'the-crown-tundra-shield']],
   SV: ['Scarlet / Violet', 'sv', ['scarlet', 'violet']],
+  SVTEAL: ['Scarlet / Violet', 'sv', ['scarlet', 'violet', 'the-teal-mask-scarlet', 'the-teal-mask-violet']],
+  S: ['Scarlet', 'sv', ['scarlet']],
+  V: ['Violet', 'sv', ['violet']],
   TTM: ['The Teal Mask (Scarlet / Violet)', 'the-teal-mask', ['the-teal-mask-scarlet', 'the-teal-mask-violet']],
   TID: ['The Indigo Disk (Scarlet / Violet)', 'the-indigo-disk', ['the-indigo-disk-scarlet', 'the-indigo-disk-violet']],
   ALOLA: ['Sun / Moon / Ultra Sun / Ultra Moon', 'alola', ['sun', 'moon', 'ultra-sun', 'ultra-moon']],
@@ -322,12 +339,13 @@ const releases = {
   ZA: ['Legends: Z-A', 'legends-za', ['legends-za']],
 };
 
-export const locationMapAssets = rows.map(([location, title, file, hash, release]) => {
+export const locationMapAssets = [...rows,...reviewedLocatorRows].map(([location, title, file, hash, release, contextOnly]) => {
   const [game, version, versions] = releases[release];
   const image = encodeURIComponent(file);
   return {
-    id: 'locator-' + file.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    id: 'locator-' + file.toLowerCase().replace(/[^a-z0-9]+/g, '-') + (contextOnly?'-'+location:release==='S'||release==='V'?'-'+versions[0]:''),
     kind: 'locator',
+    ...(contextOnly?{contextOnly:true}:{}),
     location,
     game,
     version,
@@ -336,7 +354,9 @@ export const locationMapAssets = rows.map(([location, title, file, hash, release
     title: title + ' — Location on the region map',
     src: 'https://archives.bulbagarden.net/media/upload/' + hash[0] + '/' + hash + '/' + image,
     source: 'https://archives.bulbagarden.net/wiki/File:' + image,
-    note: 'The in-game map highlights this location. Detailed layouts are pending.',
+    note: location==='newmoon-island'
+      ? 'The in-game map highlights this location. Access requires the Member Card event.'
+      : 'The in-game map highlights ' + title + '.',
     contributor: 'See source file history',
     rights: 'Pokémon / respective rights holders',
     basis: 'Contextual game-guide illustration; fair-use assessment, not a license',
