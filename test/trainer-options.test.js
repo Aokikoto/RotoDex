@@ -3027,9 +3027,9 @@ test('Kalos uses a single lookup for the same trainer and a single card for shar
  assert.equal(golbat[0].t.team[0].ability,'Inner Focus');
  assert.ok(!grunts.some(row=>row.key==='flare-cafe'));
  for(const [name,species] of [['eris',['Pangoro','Bouffalant']],['sedna',['Mandibuzz']],['nix',['Druddigon','Krookodile']]]){
-  const [confirmed,...copies]=trainerRecords('lumiose-gang-member-'+name,'bundle-xy').filter(row=>row.verified);
+  const [confirmed,...copies]=trainerRecords('lumiose-gang-member-'+name,'bundle-xy')
+   .filter(row=>row.verified&&row.t.encounterLocation==='Lysandre Labs, Hidden Floor');
   assert.equal(copies.length,0);
-  assert.equal(confirmed.t.encounterLocation,'Lysandre Labs, Hidden Floor');
   assert.deepEqual(confirmed.t.team.map(mon=>mon.name),species);
   assert.ok(confirmed.t.team.every(mon=>!mon.learnset&&mon.moves.length===4));
  }
@@ -3081,6 +3081,60 @@ test('The Looker Bureau records Chalmers and Emma’s postgame weekly rematch',(
  assert.match(weekly.t.condition,/Tuesdays, Thursdays, and Saturdays/);
  assert.deepEqual(weekly.t.team.map(mon=>[mon.name,mon.level]),[['Crobat',73],['Malamar',75]]);
  assert.deepEqual(weekly.t.team[1].moves.map(move=>move.name),['Psycho Cut','Slash','Night Slash','Superpower']);
+});
+
+test('The Looker Cases keep the boulevard parties, station rematches and hotel battle in both Kalos editions',()=>{
+ const game='bundle-xy';
+ const team=row=>row.t.team.map(mon=>[mon.name,mon.level]);
+ for(const [name,id,reward,party] of [
+  ['preschooler-natalie',496,848,[['Swinub',53],['Bonsly',53]]],
+  ['preschooler-lily',497,880,[['Igglybuff',55]]],
+  ['schoolgirl-callie',498,1696,[['Rapidash',53],['Leavanny',53],['Kingler',53]]],
+  ['schoolboy-macon',499,1792,[['Spiritomb',56]]],
+ ]){
+  const rows=trainerRecords(name,game),[row]=rows;
+  assert.equal(rows.length,1);
+  assert.deepEqual(row.editions,['x','y']);
+  assert.deepEqual(team(row),party);
+  assert.equal(row.t.reward,reward);
+  assert.match(row.t.condition,/Chapter 2/);
+  assert.match(row.choiceLabel,/South Boulevard, back alleys/);
+  assert.ok(row.t.team.every(mon=>mon.ability&&mon.moves.length===4&&!mon.learnset));
+  for(const edition of ['x','y'])assert.deepEqual(selectedTrainerRecords(name,game,'modern:'+edition+':'+id),[row]);
+ }
+ for(const [name,firstId,secondId,party] of [
+  ['eris',500,516,[['Pangoro',56],['Bouffalant',56]]],
+  ['sedna',501,517,[['Mandibuzz',58]]],
+  ['nix',502,518,[['Druddigon',56],['Krookodile',56]]],
+ ]){
+  const key='lumiose-gang-member-'+name;
+  const rows=trainerRecords(key,game),[first,second]=rows;
+  assert.equal(rows.length,2);
+  assert.deepEqual(team(first),party);
+  assert.match(first.choiceLabel,/^First Looker Case Battle — Lumiose Station/);
+  assert.match(second.choiceLabel,/^Looker Case Rematch — Lysandre Labs, Hidden Floor/);
+  assert.match(first.t.condition,/Chapter 3/);
+  assert.match(second.t.condition,/Chapter 5/);
+  for(const edition of ['x','y']){
+   assert.deepEqual(selectedTrainerRecords(key,game,'modern:'+edition+':'+firstId),[first]);
+   assert.deepEqual(selectedTrainerRecords(key,game,'modern:'+edition+':'+secondId),[second]);
+  }
+ }
+ const disguises=trainerRecords('emma',game).slice(0,3);
+ assert.deepEqual(disguises.map(row=>row.t.encounterLocation),['North Boulevard','North Boulevard','South Boulevard']);
+ for(const [index,row] of disguises.entries()){
+  assert.match(row.t.condition,/Chapter 4/);
+  assert.deepEqual(selectedTrainerRecords('emma',game,'lumiose-city:'+(index+1)+':lumiose-city'),[row]);
+ }
+ const malva=trainerRecords('malva',game);
+ assert.deepEqual(malva.map(row=>row.key),['kalos-pokemon-league','hotel-richissime','battle-chateau']);
+ const [,hotel]=malva;
+ assert.equal(hotel.t.name,'Pokémon Trainer Malva');
+ assert.deepEqual(team(hotel),[['Pyroar',63]]);
+ assert.equal(hotel.t.team[0].ability,'Rivalry');
+ assert.deepEqual(hotel.t.team[0].moves.map(move=>move.name),['Hyper Voice','Flamethrower','Wild Charge','Noble Roar']);
+ assert.equal(hotel.t.reward,12600);
+ assert.deepEqual(selectedTrainerRecords('malva',game,'modern:y:507'),[hotel]);
 });
 
 test('Kalos Battle Maison keeps fixed courses and both rosters for each Multi Battle matchup',()=>{

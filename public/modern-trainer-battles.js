@@ -110,6 +110,7 @@ kal('Malva',`Pyroar|63|Rivalry|Hyper Voice;Noble Roar;Flamethrower;Wild Charge
 Torkoal|63|White Smoke|Curse;Flame Wheel;Stone Edge;Earthquake
 Chandelure|63|Flame Body|Flamethrower;Confuse Ray;Confide;Shadow Ball
 Talonflame|65|Flame Body|Quick Attack;Brave Bird;Flare Blitz;Flail`);
+records.at(-1).storyOrder=1;
 kal('Wikstrom',`Klefki|63|Prankster|Spikes;Torment;Dazzling Gleam;Flash Cannon
 Probopass|63|Sturdy|Power Gem;Earth Power;Flash Cannon;Discharge
 Scizor|63|Technician|X-Scissor;Iron Head;Bullet Punch;Night Slash

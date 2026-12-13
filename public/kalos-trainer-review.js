@@ -175,7 +175,7 @@ const battles=[
  ["x y","268",1,"Postgame Chateau Battle","Marquis Wulfric","Rank Duke or Duchess or higher. Challenge Writs modify the displayed base levels. Defeat this trainer in the main story first. The stronger Gym Leader team appears after defeating the Champion.",2],
  ["x y","27",37,"Battle",null,null,0],
  ["x y","272",1,"Chateau Battle","Duke Wikstrom","Rank Duke or Duchess or higher. Challenge Writs modify the displayed base levels. Defeat this trainer in the main story first.",1,[0,2,1]],
- ["x y","273",1,"Chateau Battle","Duchess Malva","Rank Duke or Duchess or higher. Challenge Writs modify the displayed base levels. Defeat this trainer in the main story first.",1,[0,2,1]],
+ ["x y","273",1,"Chateau Battle","Duchess Malva","Rank Duke or Duchess or higher. Challenge Writs modify the displayed base levels. Defeat this trainer in the main story first.",3,[0,2,1]],
  ["x y","274",1,"Chateau Battle","Duchess Drasna","Rank Duke or Duchess or higher. Challenge Writs modify the displayed base levels. Defeat this trainer in the main story first.",1],
  ["x y","275",1,"Chateau Battle","Duke Siebold","Rank Duke or Duchess or higher. Challenge Writs modify the displayed base levels. Defeat this trainer in the main story first.",1,[0,2,1]],
  ["x y","278",1,"Chateau Battle","Duchess Nicolette","Rank Duke or Duchess or higher. Challenge Writs modify the displayed base levels.",1],
@@ -538,19 +538,54 @@ kalosPublishedDetails(506,{
  reward:4960,sharedBattle:'kalos:506',abilities:['Keen Eye'],moves:[['Crush Claw','Sky Drop','Superpower','Whirlwind']],
 },'Chalmers#Pokémon',[wiki+'Looker_Bureau#Trainers','https://www.pokepedia.fr/Agence_Beladonis']);
 
+const lookerGuide='https://www.serebii.net/xy/looker.shtml';
+const lumioseRoster='https://wiki.52poke.com/wiki/密阿雷市';
+const backAlleys='During Chapter 2, “In the Back Alleys”, follow Looker’s request to investigate the children in the South Boulevard alleys.';
+for(const [id,title,lookup,reward,abilities,moves,partyOrder] of [
+ [496,'Preschooler Natalie','preschooler-natalie',848,['Oblivious','Sturdy'],[
+  ['Earthquake','Flail','Blizzard','Amnesia'],['Rock Slide','Counter','Sucker Punch','Double-Edge'],
+ ]],
+ [497,'Preschooler Lily','preschooler-lily',880,['Competitive'],[['Defense Curl','Pound','Sweet Kiss','Copycat']]],
+ [498,'Schoolgirl Callie','schoolgirl-callie',1696,['Flash Fire','Chlorophyll','Shell Armor'],[
+  ['Fury Attack','Fire Blast','Bounce','Flare Blitz'],['X-Scissor','Entrainment','Swords Dance','Leaf Storm'],['Protect','Guillotine','Slam','Brine'],
+ ],[0,2,1]],
+ [499,'Schoolboy Macon','schoolboy-macon',1792,['Pressure'],[['Sucker Punch','Nasty Plot','Memento','Dark Pulse']]],
+]){
+ kalosPublishedDetails(id,{
+  key:'south-boulevard',area:'South Boulevard, back alleys',alias:title,lookup,condition:backAlleys,reward,abilities,moves,
+  kind:'Looker Case Battle',partyOrder,sharedBattle:'kalos:'+id,alternateLocations:['South Boulevard'],
+ },'South_Boulevard#Trainers',[lookerGuide,lumioseRoster]);
+}
+kalosPublishedDetails(507,{
+ key:'hotel-richissime',area:'Hotel Richissime',kind:'Looker Case Battle',alias:'Pokémon Trainer Malva',lookup:'malva',order:2,
+ condition:'During Chapter 5 of the Looker cases, follow Emma’s message and meet Malva at the hotel.',
+ reward:12600,sharedBattle:'kalos:507',abilities:['Rivalry'],
+ moves:[['Hyper Voice','Flamethrower','Wild Charge','Noble Roar']],
+},'Malva#Hotel_Richissime',[lookerGuide,wiki+'Hotel_Richissime#Trainers']);
+
 const gangLookups=new Map();
-for(const [id,earlierId,name,reward,moves] of [
- [516,500,'eris',4800,[['Entrainment','Parting Shot','Sky Uppercut','Hammer Arm'],['Megahorn','Reversal','Thrash','Swords Dance']]],
- [517,501,'sedna',4960,[['Dark Pulse','Embargo','Bone Rush','Whirlwind']]],
- [518,502,'nix',4880,[['Night Slash','Dragon Tail','Rock Climb','Superpower'],['Foul Play','Sandstorm','Earthquake','Outrage']]],
+for(const [id,earlierId,name,reward,moves,firstReward,firstAbilities,firstMoves] of [
+ [516,500,'eris',4800,[['Entrainment','Parting Shot','Sky Uppercut','Hammer Arm'],['Megahorn','Reversal','Thrash','Swords Dance']],
+  4480,['Iron Fist','Reckless'],[['Crunch','Parting Shot','Entrainment','Sky Uppercut'],['Megahorn','Reversal','Swords Dance','Thrash']]],
+ [517,501,'sedna',4960,[['Dark Pulse','Embargo','Bone Rush','Whirlwind']],
+  4640,['Big Pecks'],[['Dark Pulse','Embargo','Bone Rush','Whirlwind']]],
+ [518,502,'nix',4880,[['Night Slash','Dragon Tail','Rock Climb','Superpower'],['Foul Play','Sandstorm','Earthquake','Outrage']],
+  4480,['Rough Skin','Intimidate'],[['Night Slash','Dragon Tail','Rock Climb','Superpower'],['Scary Face','Foul Play','Sandstorm','Earthquake']]],
 ]){
  const lookup='lumiose-gang-member-'+name;
  gangLookups.set(String(id),lookup);
  gangLookups.set(String(earlierId),lookup);
+ kalosPublishedDetails(earlierId,{
+  key:'lumiose-station',area:'Lumiose Station, North Boulevard',kind:'First Looker Case Battle',
+  alias:'Lumiose Gang Member '+name[0].toUpperCase()+name.slice(1),lookup,order:1,
+  condition:'During Chapter 3, “Detective, Tourist, Gang”, speak to Looker and Emma about the tourist’s missing Pokémon, then visit the station.',
+  reward:firstReward,abilities:firstAbilities,moves:firstMoves,sharedBattle:'kalos:'+earlierId,
+  alternateLocations:['North Boulevard','Lumiose Station'],
+ },'North_Boulevard#Trainers',[lookerGuide,lumioseRoster]);
  kalosPublishedDetails(id,{
   area:'Lysandre Labs, Hidden Floor',encounterLocation:'Lysandre Labs, Hidden Floor',
-  kind:'Looker Case Battle',reward,moves,
-  condition:'During the postgame Looker investigation, Malva unlocks the Hidden Floor on the B1 elevator.',
+  kind:'Looker Case Rematch',reward,moves,order:2,sharedBattle:'kalos:'+id,
+  condition:'During Chapter 5 of the Looker cases, Malva unlocks the Hidden Floor on the B1 elevator.',
  },'Lysandre_Labs#Hidden_Floor',[
   'https://wiki.52poke.com/wiki/弗拉达利研究所#訓練家',wiki+'Looker_Bureau',
  ]);
