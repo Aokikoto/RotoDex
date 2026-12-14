@@ -6,7 +6,7 @@ const DEFAULT_GATEWAY='https://gateway.discord.gg/?v=10&encoding=json';
 const commandStateKey='global-command-registration';
 const fatal=new Set([4004,4010,4011,4012,4013,4014]);
 const invalidSession=new Set([4007,4009]);
-export const identifyPayload=(token,voice=false)=>({op:2,d:{token,intents:voice?128:0,properties:{os:'linux',browser:'RotoDex',device:'RotoDex'},presence:{since:null,activities:[{name:'Pokémon | /pokemon',type:0}],status:'online',afk:false}}});
+export const identifyPayload=(token,voice=false)=>({op:2,d:{token,intents:voice?129:0,properties:{os:'linux',browser:'RotoDex',device:'RotoDex'},presence:{since:null,activities:[{name:'Pokémon | /pokemon',type:0}],status:'online',afk:false}}});
 export function resumeURL(value){
  try{const u=new URL(value);if(u.protocol==='wss:'&&(u.hostname==='gateway.discord.gg'||u.hostname.endsWith('.discord.gg'))){u.protocol='https:';u.search='?v=10&encoding=json';return u.href;}}catch{}
  return DEFAULT_GATEWAY;
@@ -95,7 +95,7 @@ export class DiscordPresence {
    case 0:
     if(p.t==='READY'){this.session=p.d.session_id;this.userId=p.d.user?.id;this.resume=resumeURL(p.d.resume_gateway_url);this.ready=true;this.phase='ready';this.closeCode=null;this.failures=0;this.retryAt=0;}
     if(p.t==='RESUMED'){this.ready=true;this.phase='ready';this.closeCode=null;this.failures=0;this.retryAt=0;}
-    if(p.t==='VOICE_STATE_UPDATE'||p.t==='VOICE_SERVER_UPDATE')this.voice.gatewayEvent(p,this.userId);
+    if(['READY','GUILD_CREATE','GUILD_DELETE','VOICE_STATE_UPDATE','VOICE_SERVER_UPDATE'].includes(p.t))this.voice.gatewayEvent(p,this.userId);
     break;
    case 1:this.send(ws,{op:1,d:this.seq});break;
    case 7:this.reconnect(ws);break;

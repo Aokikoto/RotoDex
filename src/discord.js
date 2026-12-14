@@ -24,14 +24,14 @@ import {gameTag} from './discord-game-tags.js';
 import {clipTypeText,typeBadge,typeReferences,typeTag,typeTags} from './discord-type-tags.js';
 import {readEditionEmojiIds} from './discord-edition-emojis.js';
 import {readTrainerDirectory,trainerBundlesFor} from './discord-trainer-directory.js';
-import {isRadioPrivateResponse,radioCommand,radioResult,readRadioControl} from './discord-radio.js';
+import {isRadioPrivateResponse,radioCommand,radioPlayChoices,radioPlayCommand,radioResult,readRadioControl} from './discord-radio.js';
 import {isDiscordId} from './radio.js';
 export {locationMessage};
 export {pokemonMessage} from './discord-pokemon.js';
 export const commands=[{name:'pokemon',description:'Look up a main-series Pokémon by name or National Dex ID',type:1,options:[{name:'name',description:'Pokémon name or ID',type:3,required:true}]},...['location','events'].map(name=>({name,description:name==='location'?'Find Pokémon encounters by game':'Find historical Pokémon events by game',type:1,options:[{name:'pokemon',description:'Pokémon name or ID',type:3,required:true}]}))];
 commands.push({name:'search',description:'Search Pokémon encyclopedia names across categories',type:1,options:[{name:'query',description:'Name or partial name',type:3,required:true}]},{name:'lookup',description:'Look up any supported resource by category and name or ID',type:1,options:[{name:'category',description:'Resource category, e.g. item or evolution-chain',type:3,required:true},{name:'name',description:'Name or numeric ID',type:3,required:true}]},...Object.keys(shortcuts).filter(name=>name!=='game').map(name=>({name,description:'Look up '+label(shortcuts[name])+' data by name or ID',type:1,options:[{name:'name',description:'Name or numeric ID',type:3,required:true}]})));
 commands.push(...['map','place','encounters','trainer'].map(name=>({name,description:({map:'View an in-game map',place:'Read a game location guide',encounters:'View wild encounters in a location area',trainer:'Look up a trainer and browse their battles'})[name],type:1,options:[{name:'name',description:'Location, area or trainer name',type:3,required:true}]})),{name:'game',description:'Choose a game to view its encyclopedia record',type:1},{name:'team',description:'Open the RotoDex team builder',type:1});
-commands.push(radioCommand);
+commands.push(radioCommand,radioPlayCommand);
 for(const command of commands){
   command.integration_types=[0,1];
   command.contexts=[0,1,2];
@@ -82,6 +82,7 @@ export async function handleDiscord(request,env,ctx,api) {
   if(i.type===1) return Response.json({type:1});
   if(i.type===4){
     const command=i.data?.name,options=i.data?.options;
+    if(command==='play'||command==='radio')return Response.json({type:8,data:{choices:radioPlayChoices(i)}});
     const usesTrainerDirectory=command==='trainer'&&options?.some(option=>option.focused&&option.name==='name')&&!options.some(option=>option.name==='game');
     const directory=usesTrainerDirectory?await readTrainerDirectory(env.ASSETS):undefined;
     const choices=command==='region'?regionChoices(options?.find(option=>option.focused)?.value)
@@ -98,7 +99,7 @@ export async function handleDiscord(request,env,ctx,api) {
   const name=i.data.options?.find(o=>o.name==='name'||o.name==='pokemon'||o.name==='query')?.value;
   const game=i.data.options?.find(o=>o.name==='game')?.value;
   const page=i.data.options?.find(o=>o.name==='page')?.value;
-  const radio=i.data.name==='radio'||radioControl;
+  const radio=i.data.name==='radio'||i.data.name==='play'||radioControl;
   ctx.waitUntil((async()=>{
     let payload;
     try { const origin=new URL(request.url).origin; const cmd=i.data.name;

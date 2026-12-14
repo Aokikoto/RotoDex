@@ -4,7 +4,8 @@ import {mkdir,mkdtemp,rm,symlink,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {RadioVoiceBridge,voiceBridgePath,voiceSignatureMessage,voiceTrack} from '../src/radio-voice.js';
-import {RadioPlaylist,stationLibrary} from '../voice-player/playlist.mjs';
+import {RadioPlaylist,playlistTracks,stationLibrary} from '../voice-player/playlist.mjs';
+import {spotifySelection} from '../voice-player/selection.mjs';
 
 const guildId = '111111111111111111';
 const channelId = '222222222222222222';
@@ -83,23 +84,92 @@ test('the station catalog lists unique supported local audio files in order',asy
   }
 });
 
-test('the rotation loops in order and shuffle visits the other tracks without repeating',() => {
+test('an ordered or shuffled queue plays each track once and manual skip bypasses repeat',() => {
   const rotation = new RadioPlaylist(['a','b','c'],'b',true);
   assert.equal(rotation.advance(),'b');
-  assert.equal(rotation.advance(true),'c');
+  assert.equal(rotation.advance(true),'a');
   rotation.repeat = false;
-  assert.equal(rotation.advance(),'a');
-  rotation.setShuffle(true);
-  assert.deepEqual(new Set([rotation.advance(),rotation.advance()]),new Set(['b','c']));
-  const last = rotation.current;
-  assert.notEqual(rotation.advance(),last);
-  rotation.setShuffle(false);
-  const nextInOrder = {a:'b',b:'c',c:'a'};
-  const current = rotation.current;
-  assert.equal(rotation.advance(),nextInOrder[current]);
+  assert.equal(rotation.advance(),'c');
+  assert.equal(rotation.advance(),undefined);
+  const shuffled = new RadioPlaylist(['a','b','c','d'],undefined,false,true);
+  assert.deepEqual(new Set([shuffled.current,shuffled.advance(),shuffled.advance(),shuffled.advance()]),new Set(['a','b','c','d']));
+  assert.equal(shuffled.advance(),undefined);
   const single = new RadioPlaylist(['test'],undefined,false);
   assert.equal(single.advance(),undefined);
   single.repeat = true;
   assert.equal(single.advance(),'test');
   assert.equal(single.advance(true),undefined);
+});
+
+test('Spotify links resolve to local selections and playlist files cannot introduce other sources',async () => {
+  const id = '0123456789abcdefghijKL';
+  const playlist = 'spotify-playlist-'+id;
+  assert.equal(spotifySelection('https://open.spotify.com/intl-en/track/'+id+'?si=sample'),'spotify-'+id);
+  assert.equal(spotifySelection('spotify:playlist:'+id),playlist);
+  for (const link of ['https://example.com/track/'+id,'https://open.spotify.com/album/'+id,'https://open.spotify.com/track/'+id+'/other']) {
+    assert.equal(spotifySelection(link),undefined);
+  }
+  const directory = await mkdtemp(join(tmpdir(),'rotodex-radio-'));
+  try {
+    await writeFile(join(directory,'spotify-'+id+'.ogg'),'');
+    await writeFile(join(directory,'known.ogg'),'');
+    await writeFile(join(directory,playlist+'.m3u'),'#EXTM3U\nknown\nhttps://example.org/file.ogg\n../private\nspotify-'+id+'\nknown\n');
+    const library = await stationLibrary(directory);
+    assert.deepEqual(await playlistTracks(directory,library,playlist),['known','spotify-'+id]);
+    assert.deepEqual(await playlistTracks(directory,library,'../anything'),[]);
+  } finally {
+    await rm(directory,{recursive:true,force:true});
+  }
+});
+
+function connectedStation(t,withListener) {
+  t.mock.timers.enable({apis:['setTimeout','Date']});
+  const bridge = new RadioVoiceBridge('',() => true);
+  const commands = [];
+  bridge.socket = {send:data => commands.push(JSON.parse(data)),close() {}};
+  bridge.message(JSON.stringify({type:'hello',version:3}));
+  const voice = (id,channel) => bridge.gatewayEvent({
+    t:'VOICE_STATE_UPDATE',d:{guild_id:guildId,user_id:id,channel_id:channel},
+  },userId);
+  bridge.gatewayEvent({t:'GUILD_CREATE',d:{id:guildId,voice_states:withListener ? [{user_id:elsewhere,channel_id:channelId}] : []}},userId);
+  const play = () => bridge.control({action:'play',guildId,channelId});
+  assert.deepEqual(play(),{state:'connecting'});
+  const {id} = commands[0];
+  const event = type => bridge.message(JSON.stringify({type,id}));
+  event('join');
+  voice(userId,channelId);
+  event('playing');
+  return {bridge,commands,play,voice,event};
+}
+
+test('queue exhaustion waits for five minutes and playing again reuses the voice session',t => {
+  const {bridge,commands,play,event} = connectedStation(t,true);
+  event('waiting');
+  t.mock.timers.tick(299999);
+  assert.equal(bridge.control(read()).state,'waiting');
+  assert.deepEqual(play(),{state:'connecting'});
+  assert.equal(commands.at(-1).id,commands[0].id);
+  event('playing');
+  t.mock.timers.tick(300000);
+  assert.equal(bridge.control(read()).state,'playing');
+  bridge.control({action:'pause',guildId});
+  t.mock.timers.tick(299999);
+  assert.equal(bridge.control(read()).state,'paused');
+  t.mock.timers.tick(1);
+  assert.equal(bridge.control(read()).state,'left-idle');
+  assert.equal(commands.at(-1).type,'stop');
+});
+
+test('five continuous minutes alone ends active playback and a returning listener resets the clock',t => {
+  const {bridge,commands,voice} = connectedStation(t,false);
+  t.mock.timers.tick(299999);
+  voice(elsewhere,channelId);
+  t.mock.timers.tick(300000);
+  assert.equal(bridge.control(read()).state,'playing');
+  voice(elsewhere,null);
+  t.mock.timers.tick(299999);
+  assert.equal(bridge.control(read()).state,'playing');
+  t.mock.timers.tick(1);
+  assert.equal(bridge.control(read()).state,'left-alone');
+  assert.equal(commands.at(-1).type,'stop');
 });

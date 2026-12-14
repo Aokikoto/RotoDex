@@ -67,6 +67,8 @@ test('radio registers the catalog and voice subcommands for both installs and al
   assert.deepEqual(spec.contexts,[0,1,2]);
   assert.deepEqual(spec.options.map(sub => sub.name),['status','artist','configure','test','play','stop']);
   assert.ok(spec.options.every(sub => sub.type === 1 && !sub.autocomplete));
+  const play = commands.find(command => command.name === 'play');
+  assert.deepEqual(play.options,spec.options.find(sub => sub.name === 'play').options);
 });
 
 test('the ID exception applies to every signed interaction before any work starts',async t => {
@@ -214,7 +216,7 @@ test('public radio status cards embed working voice controls and enforce the sig
   const events = [];
   const bridge = new RadioVoiceBridge('',() => true);
   bridge.socket = {send:data => events.push(JSON.parse(data)),close() {}};
-  bridge.message(JSON.stringify({type:'hello',version:2}));
+  bridge.message(JSON.stringify({type:'hello',version:3}));
   const env = {
     RADIO:binding,DALE_USER_ID:denied,
     PRESENCE:{idFromName:name => name,get:() => ({fetch:(url,options) => bridge.fetch(new Request(url,options))})},
@@ -257,8 +259,8 @@ test('public radio status cards embed working voice controls and enforce the sig
   assert.equal((await press(denied,'shuffle')).data.data.flags,64);
   await press(member,'shuffle');
   assert.equal(events.at(-1).type,'shuffle');
-  assert.equal(events.at(-1).enabled,true);
-  assert.equal(getButtons()[5].label,'Shuffle on');
+  assert.equal(events.at(-1).enabled,false);
+  assert.equal(getButtons()[5].label,'Shuffle');
   assert.equal(getButtons()[2].disabled,false);
   await press(guest,'skip');
   assert.equal(events.at(-1).type,'skip');
@@ -268,4 +270,15 @@ test('public radio status cards embed working voice controls and enforce the sig
   await press(member,'stop');
   assert.equal(events.at(-1).type,'stop');
   assert.equal(bridge.session,null);
+  const track = '0123456789abcdefghijKL';
+  const autocomplete = await interaction(env,{...guildUser(guest),type:4,data:{
+    name:'play',options:[{type:3,name:'track',focused:true,value:'https://open.spotify.com/track/'+track+'?si=fixture'}],
+  }});
+  assert.deepEqual(autocomplete.data,{type:8,data:{choices:[{name:'Use this Spotify track',value:'spotify-'+track}]}});
+  const direct = await interaction(env,{...guildUser(guest),type:2,data:{
+    name:'play',options:[{type:3,name:'track',value:'https://open.spotify.com/track/'+track+'?si=fixture'}],
+  }});
+  assert.deepEqual(direct.data,{type:5,data:{flags:64}});
+  assert.equal(events.at(-1).track,'spotify-'+track);
+  await press(member,'stop');
 });

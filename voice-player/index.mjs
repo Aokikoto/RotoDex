@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs';
 import {realpath} from 'node:fs/promises';
 import {AudioPlayerStatus,createAudioPlayer,createAudioResource,entersState,joinVoiceChannel,StreamType,VoiceConnectionStatus} from '@discordjs/voice';
 import WebSocket from 'ws';
-import {RadioPlaylist,stationLibrary} from './playlist.mjs';
+import {RadioPlaylist,playlistTracks,stationLibrary} from './playlist.mjs';
+import {linkedPlaylist} from './selection.mjs';
 
 const endpoint = new URL(process.env.RADIO_WORKER_URL ?? 'wss://rotodex.aokikoto.workers.dev/api/radio/voice');
 if (endpoint.protocol !== 'wss:' || endpoint.pathname !== '/api/radio/voice') throw Error('Set RADIO_WORKER_URL to the Worker’s secure radio voice URL.');
@@ -52,45 +53,73 @@ function playAudio(session) {
   session.player.play(createAudioResource(source.stdout,{inputType:StreamType.OggOpus,metadata:source}));
 }
 
+function nextTrack(session,skip) {
+  if (playback !== session) return;
+  if (session.playlist.advance(skip)) {
+    playAudio(session);
+    return;
+  }
+  const source = session.source;
+  session.source = undefined;
+  source?.kill();
+  session.player.stop(true);
+  send({type:'waiting',id:session.id});
+}
+
+async function join(session) {
+  session.connection = joinVoiceChannel({
+    guildId:session.guildId,channelId:session.channelId,selfDeaf:true,selfMute:false,
+    adapterCreator(methods) {
+      session.adapter = methods;
+      return {
+        sendPayload(payload) {
+          if (playback !== session || socket?.readyState !== WebSocket.OPEN) return false;
+          if (payload.d?.channel_id === session.channelId) send({type:'join',id:session.id});
+          return true;
+        },
+        destroy() { session.adapter = undefined; },
+      };
+    },
+  });
+  session.connection.on('error',() => finish(session,'join-failed'));
+  await entersState(session.connection,VoiceConnectionStatus.Ready,20_000);
+  if (playback !== session) return;
+  session.player = createAudioPlayer();
+  session.player.on('error',error => {
+    if (error.resource.metadata === session.source) finish(session,'play-failed');
+  });
+  session.player.on(AudioPlayerStatus.Playing,() => send({
+    type:'playing',id:session.id,track:session.playlist.current,trackCount:session.playlist.tracks.length,
+  }));
+  session.player.on(AudioPlayerStatus.Idle,() => { if (session.source) nextTrack(session,false); });
+  session.connection.subscribe(session.player);
+}
+
 async function start(message) {
-  finish(playback);
-  const session = playback = {id:message.id,guildId:message.guildId,channelId:message.channelId,repeat:message.repeat === true};
+  if (playback?.id !== message.id) finish(playback);
+  const session = playback ??= {id:message.id,guildId:message.guildId,channelId:message.channelId};
+  session.repeat = message.repeat === true;
+  session.playlist = undefined;
   try {
     session.library = await stationLibrary(mediaDir);
     if (playback !== session) return;
-    const tracks = message.track === 'test' || !session.library.size ? ['test'] : [...session.library.keys()];
-    if (message.track !== undefined && !tracks.includes(message.track)) return finish(session,'track-missing');
-    session.playlist = new RadioPlaylist(tracks,message.track,session.repeat);
-    session.connection = joinVoiceChannel({
-      guildId:session.guildId,channelId:session.channelId,selfDeaf:true,selfMute:false,
-      adapterCreator(methods) {
-        session.adapter = methods;
-        return {
-          sendPayload(payload) {
-            if (playback !== session || socket?.readyState !== WebSocket.OPEN) return false;
-            if (payload.d?.channel_id === session.channelId) send({type:'join',id:session.id});
-            return true;
-          },
-          destroy() { session.adapter = undefined; },
-        };
-      },
-    });
-    session.connection.on('error',() => finish(session,'join-failed'));
-    await entersState(session.connection,VoiceConnectionStatus.Ready,20_000);
+    let tracks;
+    let empty;
+    if (linkedPlaylist(message.track)) {
+      tracks = await playlistTracks(mediaDir,session.library,message.track);
+      empty = 'playlist-missing';
+    } else if (message.track !== undefined) {
+      tracks = message.track === 'test' || session.library.has(message.track) ? [message.track] : [];
+      empty = 'track-missing';
+    } else {
+      tracks = [...session.library.keys()];
+      empty = 'library-empty';
+    }
     if (playback !== session) return;
-    session.player = createAudioPlayer();
-    session.player.on('error',error => {
-      if (error.resource.metadata === session.source) finish(session,'play-failed');
-    });
-    session.player.on(AudioPlayerStatus.Playing,() => send({
-      type:'playing',id:session.id,track:session.playlist.current,trackCount:tracks.length,
-    }));
-    session.player.on(AudioPlayerStatus.Idle,() => {
-      if (playback !== session) return;
-      if (session.playlist.advance()) playAudio(session);
-      else finish(session,'idle');
-    });
-    session.connection.subscribe(session.player);
+    if (!tracks.length) return finish(session,empty);
+    session.playlist = new RadioPlaylist(tracks,undefined,session.repeat,message.track === undefined);
+    if (!session.connection) await join(session);
+    if (playback !== session) return;
     playAudio(session);
   } catch {
     finish(session,'join-failed');
@@ -110,7 +139,7 @@ function messageReceived(raw) {
     if (playback.playlist) playback.playlist.repeat = playback.repeat;
   }
   else if (message.type === 'shuffle') playback.playlist?.setShuffle(message.enabled === true);
-  else if (message.type === 'skip' && playback.player && playback.playlist.advance(true)) playAudio(playback);
+  else if (message.type === 'skip' && playback.source) nextTrack(playback,true);
   else if (message.type === 'voice-state') playback.adapter?.onVoiceStateUpdate(message.data);
   else if (message.type === 'voice-server') playback.adapter?.onVoiceServerUpdate(message.data);
 }
@@ -127,7 +156,7 @@ function connect() {
   connection.on('open',() => {
     console.log('Connected to RotoDex Radio');
     delay = 2000;
-    send({type:'hello',version:2});
+    send({type:'hello',version:3});
   });
   connection.on('error',() => console.warn('Radio bridge connection failed'));
   connection.on('close',() => {

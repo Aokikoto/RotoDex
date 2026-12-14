@@ -5,8 +5,8 @@ test('presence requests minimal intents and online status',()=>{
  const p=identifyPayload('test-secret');assert.equal(p.op,2);assert.equal(p.d.intents,0);assert.equal(p.d.presence.status,'online');assert.equal(p.d.presence.activities[0].name,'Pokémon | /pokemon');
 });
 
-test('presence requests guild voice-state events when a voice player is configured',()=>{
- assert.equal(identifyPayload('test-secret',true).d.intents,128);
+test('presence requests guild snapshots and voice-state events when a voice player is configured',()=>{
+ assert.equal(identifyPayload('test-secret',true).d.intents,129);
 });
 test('resume URL is restricted to Discord gateway',()=>{
  assert.equal(resumeURL('wss://gateway-us-east1-b.discord.gg'),'https://gateway-us-east1-b.discord.gg/?v=10&encoding=json');

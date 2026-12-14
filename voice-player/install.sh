@@ -41,7 +41,7 @@ sha256sum -c check
 tar -xJf "$archive" -C /opt/rotodex-voice/node --strip-components=1
 
 base="https://raw.githubusercontent.com/Aokikoto/RotoDex/$ref/voice-player"
-for file in index.mjs playlist.mjs package.json package-lock.json; do
+for file in index.mjs playlist.mjs selection.mjs package.json package-lock.json; do
   curl -fsS --retry 3 "$base/$file" -o "$file"
   install -m 644 "$file" "/opt/rotodex-voice/$file"
 done
