@@ -24,6 +24,8 @@ Install Node.js 22 or newer. Run `npm test` for dependency-free mocked unit test
 
 Never commit or send your Discord bot token in chat. The deployed Worker does not require the bot token; registration does. HTTP interactions do not provide persistent Gateway presence or legacy prefix commands. The bot may appear offline while slash commands work. Free hosting is subject to Cloudflare limits; deployment is not automatic until connected. 
 
+RotoDex Radio’s Spotify setup and Discord commands are documented in the [radio guide](docs/rotodex-radio.md).
+
 ## Structure
 
 - src/pokeapi.js — data retrieval, normalization and evolution handling

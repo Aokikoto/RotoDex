@@ -1,0 +1,186 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {commands,handleDiscord} from '../src/discord.js';
+import {RotoDexRadio} from '../src/radio.js';
+
+const origin = 'https://example.com';
+const denied = '111111111111111111';
+const member = '222222222222222222';
+const guest = '333333333333333333';
+const guild = '444444444444444444';
+const channel = '555555555555555555';
+const app = '666666666666666666';
+const artist = 'A'.repeat(22);
+const otherArtist = 'B'.repeat(22);
+const album = 'C'.repeat(22);
+const track = 'D'.repeat(22);
+
+function station(catalog) {
+  const values = new Map();
+  let last = Promise.resolve();
+  const storage = {
+    get:async key => structuredClone(values.get(key)),
+    put:async (key,value) => values.set(key,structuredClone(value)),
+    delete:async key => values.delete(key),
+    transaction:callback => {
+      const work = last.then(() => callback(storage));
+      last = work.catch(() => {});
+      return work;
+    },
+  };
+  const instance = new RotoDexRadio({storage},{},catalog);
+  return {
+    storage,instance,
+    binding:{
+      idFromName:name => name,
+      get:() => ({fetch:(url,options) => instance.fetch(new Request(url,options))}),
+    },
+  };
+}
+
+const keys = await crypto.subtle.generateKey('Ed25519',true,['sign','verify']);
+const hex = value => Buffer.from(value).toString('hex');
+const publicKey = hex(await crypto.subtle.exportKey('raw',keys.publicKey));
+
+async function interaction(env, input) {
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const body = JSON.stringify({application_id:app,token:'test-token',...input});
+  const signature = await crypto.subtle.sign('Ed25519',keys.privateKey,new TextEncoder().encode(timestamp + body));
+  const waits = [];
+  const result = await handleDiscord(new Request(origin + '/discord/interactions',{
+    method:'POST',body,headers:{'X-Signature-Timestamp':timestamp,'X-Signature-Ed25519':hex(signature)},
+  }),{DISCORD_PUBLIC_KEY:publicKey,...env},{waitUntil:task => waits.push(task)},{});
+  const data = await result.json();
+  await Promise.all(waits);
+  return {data,deferred:waits.length};
+}
+
+const subcommand = (name,options = []) => ({name:'radio',options:[{type:1,name,options}]});
+const option = (name,value) => ({name,value});
+const privateUser = id => ({user:{id},context:2});
+const guildUser = (id,permissions = '0') => ({member:{user:{id},permissions},context:0,guild_id:guild});
+
+test('radio registers all four subcommands for both installs and all three contexts',() => {
+  const spec = commands.find(command => command.name === 'radio');
+  assert.deepEqual(spec.integration_types,[0,1]);
+  assert.deepEqual(spec.contexts,[0,1,2]);
+  assert.deepEqual(spec.options.map(sub => sub.name),['status','artist','configure','test']);
+  assert.ok(spec.options.every(sub => sub.type === 1 && !sub.autocomplete));
+});
+
+test('the ID exception applies to every signed interaction before any work starts',async t => {
+  const fetch = t.mock.method(globalThis,'fetch',async () => assert.fail('Unexpected outbound request'));
+  const env = {
+    DALE_USER_ID:denied,
+    RADIO:{idFromName:() => assert.fail('Unexpected radio access')},
+    ASSETS:{fetch:() => assert.fail('Unexpected autocomplete or asset access')},
+  };
+  const expected = {type:4,data:{
+    content:'You are not authorized to use RotoDex.',flags:64,allowed_mentions:{parse:[]},
+  }};
+  for (const [type,data] of [
+    [2,{name:'pokemon',options:[option('name','rotom')]}],
+    [2,subcommand('configure',[option('artist',artist)])],
+    [3,{custom_id:'any-button',component_type:2}],
+    [3,{custom_id:'rd-radio:releases:0',component_type:3,values:[album]}],
+    [5,{custom_id:'any-modal',components:[]}],
+  ]) {
+    for (const actor of [guildUser(denied,'8'),privateUser(denied)]) {
+      const result = await interaction(env,{...actor,type,data});
+      assert.deepEqual(result,{data:expected,deferred:0});
+    }
+  }
+  const autocomplete = await interaction(env,{...guildUser(denied,'8'),type:4,data:{
+    name:'trainer',options:[{name:'name',value:'brock',focused:true}],
+  }});
+  assert.deepEqual(autocomplete,{data:{type:8,data:{choices:[]}},deferred:0});
+  assert.equal(fetch.mock.callCount(),0);
+  assert.deepEqual((await interaction(env,{type:1})).data,{type:1});
+});
+
+test('ordinary users can configure and browse radio in guilds and private channels',async t => {
+  const network = {
+    configured:true,
+    findDefaultArtist:async () => artist,
+    artist:async id => ({id,name:id === artist ? 'The Zame' : 'Other Artist',url:'https://open.spotify.com/artist/' + id}),
+    releases:async () => ({
+      items:[{id:album,name:'Radio Album',url:'https://open.spotify.com/album/' + album,date:'2025',image:'https://i.scdn.co/image/cover'}],
+      previous:null,next:10,
+    }),
+    tracks:async () => ({
+      items:[{id:track,name:'Opening Theme',url:'https://open.spotify.com/track/' + track,durationMs:185000}],
+      previous:null,next:8,
+    }),
+  };
+  const {binding,storage} = station(network);
+  const env = {DALE_USER_ID:denied,RADIO:binding};
+  const replies = [];
+  t.mock.method(globalThis,'fetch',async (url,options) => {
+    assert.match(url,/^https:\/\/discord\.com\/api\/v10\/webhooks\//);
+    replies.push(JSON.parse(options.body));
+    return new Response(null,{status:204});
+  });
+
+  const configured = await interaction(env,{
+    ...guildUser(member),type:2,data:{
+      ...subcommand('configure',[option('artist','https://open.spotify.com/artist/' + artist),option('voice_channel',channel)]),
+      resolved:{channels:{[channel]:{type:2}}},
+    },
+  });
+  assert.deepEqual(configured.data,{type:5,data:{flags:64}});
+  assert.match(replies.at(-1).embeds[0].description,new RegExp(channel));
+  assert.deepEqual(await storage.get('radio-station:guild:' + guild),{artistId:artist,voiceChannelId:channel});
+
+  await interaction(env,{...guildUser(guest),type:2,data:subcommand('status')});
+  assert.match(replies.at(-1).embeds[0].description,new RegExp(channel));
+  const art = await interaction(env,{...guildUser(guest),type:2,data:subcommand('artist')});
+  assert.deepEqual(art.data,{type:5});
+  const {embeds,components} = replies.at(-1);
+  assert.equal(embeds[0].title,'Radio Album');
+  assert.equal(embeds[0].thumbnail.url,'https://i.scdn.co/image/cover');
+  assert.equal(embeds[0].author.icon_url,origin + '/radio/spotify-icon-white.png');
+  assert.equal(embeds[0].url,'https://open.spotify.com/album/' + album);
+  assert.match(embeds[0].description,/Opening Theme.*3:05/);
+  assert.match(embeds[0].description,new RegExp('open.spotify.com/track/' + track));
+  assert.equal(components.length,2);
+
+  const menu = await interaction(env,{...guildUser(member),type:3,data:{
+    custom_id:components[1].components[0].custom_id,component_type:3,values:['offset-8'],
+  }});
+  assert.deepEqual(menu.data,{type:6});
+  assert.equal(replies.at(-1).embeds[0].title,'Radio Album');
+
+  const privateConfig = await interaction(env,{...privateUser(guest),type:2,data:subcommand('configure',[option('artist',otherArtist)])});
+  assert.deepEqual(privateConfig.data,{type:5,data:{flags:64}});
+  assert.deepEqual(await storage.get('radio-station:user:' + guest),{artistId:otherArtist});
+  assert.deepEqual(await storage.get('radio-station:guild:' + guild),{artistId:artist,voiceChannelId:channel});
+  const diagnostic = await interaction(env,{...privateUser(member),type:2,data:subcommand('test')});
+  assert.deepEqual(diagnostic.data,{type:5,data:{flags:64}});
+  assert.match(replies.at(-1).embeds[0].description,/Artist search available[\s\S]*Album tracks available/);
+
+  await interaction(env,{...guildUser(guest),type:2,data:subcommand('configure',[option('clear_voice',true)])});
+  assert.deepEqual(await storage.get('radio-station:guild:' + guild),{artistId:artist});
+  await interaction(env,{...privateUser(guest),type:2,data:subcommand('configure',[option('artist','default')])});
+  assert.equal(await storage.get('radio-station:user:' + guest),undefined);
+});
+
+test('radio rejects a stale album selection without requesting unrelated tracks, and merges simultaneous edits',async () => {
+  let trackCalls = 0;
+  const {instance,storage} = station({
+    artist:async () => ({id:artist}),
+    releases:async () => ({items:[{id:album}]}),
+    tracks:async () => { trackCalls++; },
+  });
+  const scope = 'guild:' + guild;
+  const send = async data => (await instance.fetch(new Request('https://radio.internal/station',{
+    method:'POST',body:JSON.stringify({scope,...data}),
+  }))).json();
+  await Promise.all([
+    send({action:'configure',voiceChannelId:channel}),
+    send({action:'configure',artistId:artist}),
+  ]);
+  assert.deepEqual(await storage.get('radio-station:' + scope),{artistId:artist,voiceChannelId:channel});
+  assert.deepEqual(await send({action:'artist',albumId:otherArtist}),{error:'stale_release'});
+  assert.deepEqual(await send({action:'artist',trackOffset:1}),{error:'invalid'});
+  assert.equal(trackCalls,0);
+});

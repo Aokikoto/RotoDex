@@ -3,6 +3,7 @@ import { handleDiscord } from './discord.js';
 import {createEncyclopedia} from './encyclopedia.js';
 export {DiscordPresence} from './discord-presence.js';
 export {DiscordEditionEmojiRegistry} from './discord-edition-emojis.js';
+export {RotoDexRadio} from './radio.js';
 import {editionEmojiStatus,syncEditionEmojis} from './discord-edition-emojis.js';
 import {worldDirectory} from '../public/world-directory.js';
 import {placesFor} from './discord-autocomplete.js';
