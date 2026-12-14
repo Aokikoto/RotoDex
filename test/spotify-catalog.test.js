@@ -14,6 +14,16 @@ const store = () => {
 };
 const token = (access_token,expires_in = 3600) => Response.json({access_token,expires_in});
 
+test('Spotify’s default fetch keeps the Cloudflare global receiver',async t => {
+  const fetch = t.mock.method(globalThis,'fetch',async function(url) {
+    assert.equal(this,globalThis);
+    assert.equal(url,'https://accounts.spotify.com/api/token');
+    return token('fixture-access');
+  });
+  await new SpotifyCatalog(credentials,store()).checkAuthentication();
+  assert.equal(fetch.mock.callCount(),1);
+});
+
 test('Spotify catalog uses the official credential flow, caches live data, and renews expired tokens',async () => {
   const calls = [];
   const storage = store();

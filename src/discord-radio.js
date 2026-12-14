@@ -15,6 +15,10 @@ const errors = {
   invalid:'Choose a valid Spotify artist and a voice channel in this server.',
   stale_release:'The artist or release list has changed. Open a fresh `/radio artist` card.',
   storage:'Radio configuration is temporarily unavailable.',
+  network:'The Worker could not reach Spotify.',
+  timeout:'Spotify’s request timed out. Try again in a moment.',
+  upstream:'Spotify returned a service error. Try again in a moment.',
+  response:'Spotify returned an unexpected response.',
 };
 const actions = ['status','artist','configure','test'];
 
@@ -161,7 +165,11 @@ export async function radioResult(interaction, env, userId, origin, control) {
   if (action === 'test') {
     const title = 'RotoDex Radio — Spotify test';
     const checked = data.steps?.map(step => '- ' + step + ' available').join('\n');
-    if (data.error) return response(title,[checked,reason(data)].filter(Boolean).join('\n\n'));
+    if (data.error) {
+      const status = Number.isInteger(data.status) ? ' · HTTP ' + data.status : '';
+      const failed = data.failedStage ? '**Failed check** · ' + data.failedStage + status : '';
+      return response(title,[checked,failed,reason(data)].filter(Boolean).join('\n\n'));
+    }
     return response(title,[checked,data.albumAvailable ? '' : 'No release is available to test album tracks in this market.'].filter(Boolean).join('\n\n'),{
       url:data.artist.url,author:spotifyBrand(origin,data.artist.url),
     });

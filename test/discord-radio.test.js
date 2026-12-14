@@ -15,7 +15,7 @@ const otherArtist = 'B'.repeat(22);
 const album = 'C'.repeat(22);
 const track = 'D'.repeat(22);
 
-function station(catalog) {
+function station(catalog,env = {}) {
   const values = new Map();
   let last = Promise.resolve();
   const storage = {
@@ -28,7 +28,7 @@ function station(catalog) {
       return work;
     },
   };
-  const instance = new RotoDexRadio({storage},{},catalog);
+  const instance = new RotoDexRadio({storage},env,catalog);
   return {
     storage,instance,
     binding:{
@@ -101,6 +101,7 @@ test('the ID exception applies to every signed interaction before any work start
 test('ordinary users can configure and browse radio in guilds and private channels',async t => {
   const network = {
     configured:true,
+    checkAuthentication:async () => {},
     findDefaultArtist:async () => artist,
     artist:async id => ({id,name:id === artist ? 'The Zame' : 'Other Artist',url:'https://open.spotify.com/artist/' + id}),
     releases:async () => ({
@@ -183,4 +184,24 @@ test('radio rejects a stale album selection without requesting unrelated tracks,
   assert.deepEqual(await send({action:'artist',albumId:otherArtist}),{error:'stale_release'});
   assert.deepEqual(await send({action:'artist',trackOffset:1}),{error:'invalid'});
   assert.equal(trackCalls,0);
+});
+
+test('the private radio test identifies the failing Spotify endpoint without forwarding its response body',async t => {
+  const {binding} = station(undefined,{SPOTIFY_CLIENT_ID:'fixture-id',SPOTIFY_CLIENT_SECRET:'fixture-secret'});
+  let reply;
+  t.mock.method(globalThis,'fetch',async (url,options) => {
+    if (url === 'https://accounts.spotify.com/api/token') {
+      return Response.json({access_token:'fixture-token',expires_in:3600});
+    }
+    if (url.startsWith('https://api.spotify.com/v1/search?')) {
+      return new Response('private upstream response',{status:503});
+    }
+    assert.match(url,/^https:\/\/discord\.com\/api\/v10\/webhooks\//);
+    reply = JSON.parse(options.body);
+    return new Response(null,{status:204});
+  });
+  const result = await interaction({RADIO:binding},{...guildUser(member),type:2,data:subcommand('test')});
+  assert.deepEqual(result.data,{type:5,data:{flags:64}});
+  assert.match(reply.embeds[0].description,/Spotify authentication available[\s\S]*Failed check\*\* · Artist search · HTTP 503/);
+  assert.doesNotMatch(JSON.stringify(reply),/private upstream response|fixture-(?:id|secret|token)/);
 });

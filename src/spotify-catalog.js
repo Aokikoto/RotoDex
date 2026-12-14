@@ -26,7 +26,7 @@ export function spotifyArtistId(value) {
 export const spotifyLink = (kind, id) => 'https://open.spotify.com/' + kind + '/' + id;
 
 function imageURL(images) {
-  for (const image of images ?? []) {
+  for (const image of Array.isArray(images) ? images : []) {
     try {
       const url = new URL(image.url);
       if (url.protocol === 'https:' && /(?:^|\.)(?:scdn\.co|spotifycdn\.com)$/.test(url.hostname)) return url.href;
@@ -35,10 +35,12 @@ function imageURL(images) {
 }
 
 export class SpotifyError extends Error {
-  constructor(code, retryAt) {
+  constructor(code, {retryAt,status,stage} = {}) {
     super(code);
     this.code = code;
     this.retryAt = retryAt;
+    this.status = status;
+    this.stage = stage;
   }
 }
 
@@ -66,7 +68,8 @@ export class SpotifyCatalog {
   #backoff;
   #backoffRead;
 
-  constructor(env, storage, fetcher = globalThis.fetch, now = Date.now) {
+  // Cloudflare's global fetch must be called with the global receiver.
+  constructor(env, storage, fetcher = (url,options) => globalThis.fetch(url,options), now = Date.now) {
     this.env = env;
     this.storage = storage;
     this.fetcher = fetcher;
@@ -78,23 +81,27 @@ export class SpotifyCatalog {
     return Boolean(this.env.SPOTIFY_CLIENT_ID && this.env.SPOTIFY_CLIENT_SECRET);
   }
 
+  async checkAuthentication() {
+    await this.#accessToken();
+  }
+
   async #checkBackoff() {
     this.#backoffRead ??= this.storage.get('spotify-backoff')
       .then(value => { this.#backoff = value; })
       .catch(error => { this.#backoffRead = undefined; throw error; });
     await this.#backoffRead;
     if (this.#backoff?.retryAt > this.now()) {
-      throw new SpotifyError(this.#backoff.code,this.#backoff.retryAt);
+      throw new SpotifyError(this.#backoff.code,{retryAt:this.#backoff.retryAt,status:429});
     }
   }
 
-  async #request(url, options) {
+  async #request(url, options, stage) {
     await this.#checkBackoff();
     let response;
     try {
       response = await this.fetcher(url,{...options,redirect:'manual',signal:AbortSignal.timeout(requestTimeout)});
-    } catch {
-      throw new SpotifyError('network');
+    } catch (error) {
+      throw new SpotifyError(error?.name === 'TimeoutError' ? 'timeout' : 'network',{stage});
     }
     if (response.status === 429) {
       const body = await response.json().catch(() => null);
@@ -107,29 +114,33 @@ export class SpotifyCatalog {
         this.#backoff = {code:quota ? 'quota' : 'rate',retryAt};
         await this.storage.put('spotify-backoff',this.#backoff);
       }
-      throw new SpotifyError(this.#backoff.code,this.#backoff.retryAt);
+      throw new SpotifyError(this.#backoff.code,{retryAt:this.#backoff.retryAt,status:429,stage});
     }
     return response;
   }
 
   async #accessToken() {
-    if (!this.configured) throw new SpotifyError('unconfigured');
+    if (!this.configured) throw new SpotifyError('unconfigured',{stage:'Spotify authentication'});
     if (this.#token?.expires > this.now()) return this.#token;
     this.#refresh ??= this.#authenticate().finally(() => { this.#refresh = undefined; });
     return this.#refresh;
   }
 
   async #authenticate() {
+    const stage = 'Spotify authentication';
     const credentials = btoa(this.env.SPOTIFY_CLIENT_ID + ':' + this.env.SPOTIFY_CLIENT_SECRET);
     const response = await this.#request(accounts,{
       method:'POST',
       headers:{Authorization:'Basic '+credentials,'Content-Type':'application/x-www-form-urlencoded'},
       body:'grant_type=client_credentials',
-    });
-    if (!response.ok) throw new SpotifyError(response.status >= 500 ? 'upstream' : 'auth');
+    },stage);
+    if (!response.ok) {
+      const code = {400:'auth',401:'auth',403:'forbidden'}[response.status] ?? 'upstream';
+      throw new SpotifyError(code,{stage,status:response.status});
+    }
     const data = await response.json().catch(() => null);
     if (typeof data?.access_token !== 'string' || !data.access_token || !Number.isFinite(data.expires_in) || data.expires_in <= 0) {
-      throw new SpotifyError('response');
+      throw new SpotifyError('response',{stage,status:response.status});
     }
     const lifetime = data.expires_in * 1000;
     this.#token = {value:data.access_token,expires:this.now() + lifetime - Math.min(lifetime / 2,60_000)};
@@ -146,9 +157,9 @@ export class SpotifyCatalog {
     }
     if (!response.ok) {
       const code = {400:'bad_request',401:'auth',403:'forbidden',404:'not_found'}[response.status];
-      throw new SpotifyError(code ?? 'upstream');
+      throw new SpotifyError(code ?? 'upstream',{status:response.status});
     }
-    return response.json().catch(() => { throw new SpotifyError('response'); });
+    return response.json().catch(() => { throw new SpotifyError('response',{status:response.status}); });
   }
 
   #remember(key, retrieve) {
@@ -170,9 +181,9 @@ export class SpotifyCatalog {
     return this.#remember('default-artist',async () => {
       const search = new URLSearchParams({q:defaultArtist,type:'artist',limit:'10',market:this.market});
       const data = await this.#api('/search?' + search);
-      if (!Array.isArray(data.artists?.items)) throw new SpotifyError('response');
+      if (!Array.isArray(data?.artists?.items)) throw new SpotifyError('response');
       return [...new Set(data.artists.items.filter(artist =>
-        typeof artist.name === 'string' && normalizeArtist(artist.name) === normalizeArtist(defaultArtist)
+        typeof artist?.name === 'string' && normalizeArtist(artist.name) === normalizeArtist(defaultArtist)
         && isSpotifyId(artist.id)).map(artist => artist.id))];
     }).then(matches => {
       if (matches.length !== 1) throw new SpotifyError(matches.length ? 'ambiguous_artist' : 'artist_unresolved');

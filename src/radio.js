@@ -97,23 +97,33 @@ export class RotoDexRadio {
 
   async #test(config) {
     const steps = [];
+    let stage = 'Spotify authentication';
     try {
+      await this.catalog.checkAuthentication();
+      steps.push(stage);
       const configuredId = config.artistId ?? this.defaultArtistId;
-      const id = configuredId ?? await this.catalog.findDefaultArtist();
-      if (!configuredId) steps.push('Artist search');
+      let id = configuredId;
+      if (!id) {
+        stage = 'Artist search';
+        id = await this.catalog.findDefaultArtist();
+        steps.push(stage);
+      }
+      stage = 'Artist lookup';
       const artist = await this.catalog.artist(id);
-      steps.push('Artist lookup');
+      steps.push(stage);
+      stage = 'Artist releases';
       const releases = await this.catalog.releases(id,0);
-      steps.push('Artist releases');
+      steps.push(stage);
       const album = releases.items[0];
       if (album) {
+        stage = 'Album tracks';
         await this.catalog.tracks(album.id,0);
-        steps.push('Album tracks');
+        steps.push(stage);
       }
       return {steps,artist,albumAvailable:Boolean(album)};
     } catch (error) {
       if (!(error instanceof SpotifyError)) throw error;
-      return {steps,error:error.code,retryAt:error.retryAt};
+      return {steps,failedStage:error.stage ?? stage,status:error.status,error:error.code,retryAt:error.retryAt};
     }
   }
 }

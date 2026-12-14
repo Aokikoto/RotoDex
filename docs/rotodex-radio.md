@@ -1,6 +1,6 @@
 # RotoDex Radio
 
-`/radio status` shows the station settings. `/radio artist` opens the station artist’s catalog, with release and track menus, album artwork, track lengths, and links to Spotify. `/radio configure` saves station settings. `/radio test` checks Spotify catalog access for the current station. The configure and test replies are visible to the person who ran them.
+`/radio status` shows the station settings. `/radio artist` opens the station artist’s catalog, with release and track menus, album artwork, track lengths, and links to Spotify. `/radio configure` saves station settings. `/radio test` checks Spotify authentication and catalog access for the current station. It identifies the failed check and includes the HTTP status when Spotify returns one. The configure and test replies are visible to the person who ran them.
 
 ## Cloudflare setup
 
