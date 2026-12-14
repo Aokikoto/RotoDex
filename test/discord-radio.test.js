@@ -211,12 +211,16 @@ test('the private radio test identifies the failing Spotify endpoint without for
 });
 
 test('public radio status cards embed working voice controls and enforce the signed actor check',async t => {
-  const {binding,storage} = station({configured:false});
+  const track = '0123456789abcdefghijKL';
+  const {binding,storage} = station({configured:true,async playback(selection) {
+    assert.equal(selection,'spotify-'+track);
+    return [{id:track,title:'A track by The Zame',seconds:120}];
+  }});
   await storage.put('radio-station:guild:'+guild,{voiceChannelId:channel});
   const events = [];
   const bridge = new RadioVoiceBridge('',() => true);
   bridge.socket = {send:data => events.push(JSON.parse(data)),close() {}};
-  bridge.message(JSON.stringify({type:'hello',version:3}));
+  bridge.message(JSON.stringify({type:'hello',version:4}));
   const env = {
     RADIO:binding,DALE_USER_ID:denied,
     PRESENCE:{idFromName:name => name,get:() => ({fetch:(url,options) => bridge.fetch(new Request(url,options))})},
@@ -270,7 +274,6 @@ test('public radio status cards embed working voice controls and enforce the sig
   await press(member,'stop');
   assert.equal(events.at(-1).type,'stop');
   assert.equal(bridge.session,null);
-  const track = '0123456789abcdefghijKL';
   const autocomplete = await interaction(env,{...guildUser(guest),type:4,data:{
     name:'play',options:[{type:3,name:'track',focused:true,value:'https://open.spotify.com/track/'+track+'?si=fixture'}],
   }});
@@ -280,5 +283,17 @@ test('public radio status cards embed working voice controls and enforce the sig
   }});
   assert.deepEqual(direct.data,{type:5,data:{flags:64}});
   assert.equal(events.at(-1).track,'spotify-'+track);
+  assert.deepEqual(events.at(-1).tracks,[{id:track,title:'A track by The Zame',seconds:120}]);
+  bridge.message(JSON.stringify({
+    type:'playing',id:events.at(-1).id,track:'spotify-'+track,video:'AbCd1234_-Z',title:'The Zame — A song',trackCount:1,
+  }));
+  await press(guest,'status');
+  assert.match(reply.components[0].components[0].content,/The Zame — A song.*youtube\.com\/watch\?v=AbCd1234_-Z.*open\.spotify\.com\/track/);
+  await press(member,'stop');
+  await interaction(env,{...guildUser(guest),type:2,data:{
+    name:'play',options:[{type:3,name:'track',value:'https://music.youtube.com/watch?v=AbCd1234_-Z'}],
+  }});
+  assert.equal(events.at(-1).track,'yt-AbCd1234_-Z');
+  assert.equal(events.at(-1).tracks,undefined);
   await press(member,'stop');
 });

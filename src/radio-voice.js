@@ -1,4 +1,4 @@
-import {linkedPlaylist,voiceTrack} from '../voice-player/selection.mjs';
+import {linkedPlaylist,spotifyReference,validVideoId,voiceTrack,youtubeReference} from '../voice-player/selection.mjs';
 
 const voicePath = '/api/radio/voice';
 const controlPath = '/radio-voice/control';
@@ -46,11 +46,11 @@ export function connectRadioVoice(request,env) {
   return presence(env)?.fetch(request) ?? new Response(null,{status:503});
 }
 
-export async function radioVoiceAction(env,action,guildId,channelId,track,repeat) {
+export async function radioVoiceAction(env,action,guildId,channelId,track,repeat,tracks) {
   try {
     const response = await presence(env)?.fetch('https://presence.internal' + controlPath,{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action,guildId,channelId,track,repeat}),
+      body:JSON.stringify({action,guildId,channelId,track,repeat,tracks}),
     });
     return response?.ok ? await response.json() : {state:'offline'};
   } catch {
@@ -116,8 +116,8 @@ export class RadioVoiceBridge {
     if (input.action === 'status') {
       const controls = this.playerVersion >= 2;
       if (this.session?.guildId === input.guildId) {
-        const {state,track,repeat,shuffle,trackCount} = this.session;
-        return {state,track,repeat,shuffle,trackCount,controls};
+        const {state,track,video,title,repeat,shuffle,trackCount} = this.session;
+        return {state,track,video,title,repeat,shuffle,trackCount,controls};
       }
       if (this.last?.guildId === input.guildId && Date.now() < this.last.expires) {
         return {state:this.last.state,controls};
@@ -141,7 +141,7 @@ export class RadioVoiceBridge {
       const session = this.session;
       if (!this.socket || this.playerVersion < 2) return {state:'unavailable'};
       if (session?.guildId !== input.guildId || session.state === 'waiting' ||
-        (session.state === 'connecting' && input.action !== 'repeat')) return {state:'idle'};
+        (['connecting','loading'].includes(session.state) && input.action !== 'repeat')) return {state:'idle'};
       if (input.action !== 'repeat' && session.trackCount < 2) return {state:'no-next-track'};
       const enabled = input.action === 'skip' ? undefined : !session[input.action];
       if (!this.send({type:input.action,id:session.id,enabled})) return {state:'offline'};
@@ -152,7 +152,8 @@ export class RadioVoiceBridge {
       return {state:'invalid'};
     }
     if (!this.socket) return {state:'offline'};
-    if ((input.track === undefined || input.track.startsWith('spotify-')) && this.playerVersion < 3) {
+    const online = input.track === undefined || spotifyReference(input.track) || youtubeReference(input.track);
+    if (online && this.playerVersion < 4) {
       return {state:'update-required'};
     }
     const {guildId,channelId} = input;
@@ -163,10 +164,11 @@ export class RadioVoiceBridge {
     const track = input.track;
     const repeat = input.repeat === true;
     this.last = undefined;
-    Object.assign(session,{track:linkedPlaylist(track) ? undefined : track,repeat,shuffle:track === undefined,trackCount:1,state:'connecting'});
+    Object.assign(session,{track:linkedPlaylist(track) ? undefined : track,video:undefined,title:undefined,
+      repeat,shuffle:track === undefined,trackCount:1,state:'connecting'});
     this.trackInactivity(session);
-    session.joinTimer = setTimeout(() => this.finish('join-failed',true),25000);
-    if (!this.send({type:'play',id,guildId,channelId,track,repeat})) return {state:'offline'};
+    session.joinTimer = setTimeout(() => this.finish(online ? 'youtube-unavailable' : 'join-failed',true),online ? 80000 : 25000);
+    if (!this.send({type:'play',id,guildId,channelId,track,repeat,tracks:input.tracks})) return {state:'offline'};
     return {state:'connecting'};
   }
 
@@ -174,7 +176,7 @@ export class RadioVoiceBridge {
     if (typeof raw !== 'string' || raw.length > 512) return;
     let data;
     try { data = JSON.parse(raw); } catch { return; }
-    if (data?.type === 'hello' && [2,3].includes(data.version)) {
+    if (data?.type === 'hello' && [2,3,4].includes(data.version)) {
       this.playerVersion = data.version;
       return;
     }
@@ -182,17 +184,23 @@ export class RadioVoiceBridge {
     if (!session || data?.id !== session.id) return;
     if (data.type === 'join') {
       if (!this.updateGateway(session.guildId,session.channelId)) this.finish('gateway-offline',true);
+    } else if (data.type === 'loading' && session.joined) {
+      session.state = 'loading';
+      this.trackInactivity(session);
     } else if (data.type === 'playing') {
       clearTimeout(session.joinTimer);
       session.state = 'playing';
       this.trackInactivity(session);
       if (voiceTrack(data.track)) session.track = data.track;
+      session.video = validVideoId(data.video) ? data.video : undefined;
+      session.title = typeof data.title === 'string' ? data.title.replace(/[\x00-\x1f]/g,' ').slice(0,140) : undefined;
       if (Number.isSafeInteger(data.trackCount) && data.trackCount > 0) session.trackCount = data.trackCount;
     } else if (data.type === 'waiting' && session.joined) {
       clearTimeout(session.joinTimer);
       session.state = 'waiting';
       this.trackInactivity(session);
-    } else if (['idle','join-failed','library-empty','track-missing','playlist-missing','play-failed'].includes(data.type)) {
+    } else if (['idle','join-failed','library-empty','track-missing','playlist-missing','play-failed',
+      'youtube-no-match','youtube-unavailable'].includes(data.type)) {
       this.finish(data.type);
     }
   }

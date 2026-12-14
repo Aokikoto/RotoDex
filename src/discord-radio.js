@@ -1,7 +1,7 @@
 import {isDiscordId,radioRequest,radioStationScope,stationArtistLink} from './radio.js';
 import {spotifyArtistId} from './spotify-catalog.js';
 import {radioVoiceAction,voiceTrack} from './radio-voice.js';
-import {linkedPlaylist,spotifySelection} from '../voice-player/selection.mjs';
+import {linkedPlaylist,spotifyReference,spotifySelection,youtubeSelection} from '../voice-player/selection.mjs';
 
 const color = 0x27C7E8;
 const clip = (text,limit) => text.length > limit ? text.slice(0,limit-1) + '…' : text;
@@ -26,7 +26,8 @@ const actions = ['status','artist','configure','test','play','stop'];
 const voiceStatus = {
   offline:'Player offline',
   idle:'Ready',
-  connecting:'Joining voice',
+  connecting:'Preparing playback',
+  loading:'Opening the next track',
   playing:'Playing',
   paused:'Paused',
   waiting:'Waiting for a new queue',
@@ -38,10 +39,12 @@ const voiceStatus = {
   'track-missing':'Audio file unavailable',
   'playlist-missing':'No recordings are installed for this Spotify playlist',
   'library-empty':'No recordings are installed on the station',
+  'youtube-no-match':'No matching track from The Zame on YouTube',
+  'youtube-unavailable':'The voice player could not open the YouTube stream',
 };
 
 const playOptions = [
-  {name:'track',description:'Audio file name or Spotify track or playlist link. Leave blank to shuffle the library.',type:3,max_length:250,autocomplete:true},
+  {name:'track',description:'YouTube or Spotify link. Leave blank to shuffle The Zame’s releases.',type:3,max_length:250,autocomplete:true},
   {name:'repeat',description:'Loop the current track until Repeat is turned off',type:5},
 ];
 
@@ -95,8 +98,10 @@ export function radioPlayChoices(interaction) {
   const command = selected(interaction);
   const track = command?.options?.find(option => option.name === 'track' && option.focused)?.value;
   if (command?.name !== 'play' || typeof track !== 'string') return [];
-  const link = spotifySelection(track);
-  if (link) return [{name:linkedPlaylist(link) ? 'Use this Spotify playlist' : 'Use this Spotify track',value:link}];
+  const spotify = spotifySelection(track);
+  if (spotify) return [{name:linkedPlaylist(spotify) ? 'Use this Spotify playlist' : 'Use this Spotify track',value:spotify}];
+  const youtube = youtubeSelection(track);
+  if (youtube && youtube.length <= 100) return [{name:linkedPlaylist(youtube) ? 'Use this YouTube playlist' : 'Use this YouTube track',value:youtube}];
   const prefix = track.trim().toLowerCase();
   return prefix && 'test'.startsWith(prefix) ? [{name:'Test tone',value:'test'}] : [];
 }
@@ -182,11 +187,14 @@ function configuration(data, prefix = '',voiceState) {
 function voiceCard(station,live,notice) {
   const state = live?.state;
   const ready = state === 'playing' || state === 'paused';
-  const active = ready || state === 'connecting';
+  const active = ready || state === 'connecting' || state === 'loading';
   const canRepeat = active && live?.controls;
   const canAdvance = ready && live.controls && live.trackCount > 1;
   const spotifyTrack = live?.track?.match(/^spotify-([A-Za-z0-9]{22})$/)?.[1];
-  const trackLabel = spotifyTrack ? '[Track on Spotify](https://open.spotify.com/track/' + spotifyTrack + ')'
+  const trackLabel = live?.video ? (live.title ? escape(live.title) + ' · ' : '') +
+    '[YouTube](https://www.youtube.com/watch?v=' + live.video + ')' +
+    (spotifyTrack ? ' · [Spotify](https://open.spotify.com/track/' + spotifyTrack + ')' : '')
+    : spotifyTrack ? '[Track on Spotify](https://open.spotify.com/track/' + spotifyTrack + ')'
     : live?.track === 'test' ? 'Test tone' : live?.track ? escape(live.track) : '';
   const button = (action,label,style,disabled) => ({type:2,custom_id:'rd-radio:voice:'+action,label,style,disabled});
   const summary = [configuration(station,'',state),
@@ -221,8 +229,8 @@ function voiceNotice(state) {
     idle:'There’s no active radio playback in this server.',
     skipping:'Skipping to the next track.',
     unavailable:'These controls need the current voice player.',
-    'no-next-track':'Add another audio file to use Skip or Shuffle.',
-    'update-required':'Update the voice player to start a shuffled queue or use Spotify links.',
+    'no-next-track':'This queue has one track.',
+    'update-required':'Update the Droplet’s voice player to stream music.',
   };
   return messages[state] ?? '';
 }
@@ -235,15 +243,27 @@ async function voiceResult(interaction,env,userId,command) {
     const result = await radioVoiceAction(env,'stop',guildId);
     return response(title,voiceNotice(result.state));
   }
-  const station = await radioRequest(env,radioStationScope(interaction,userId),'status');
+  const scope = radioStationScope(interaction,userId);
+  const station = await radioRequest(env,scope,'status');
   if (station.error) return response(title,reason(station));
   if (!station.voiceChannelId) return response(title,'Choose a voice channel with `/radio configure` first.');
   const selection = command.options?.find(option => option.name === 'track')?.value;
-  const track = spotifySelection(selection) ?? selection;
+  const track = spotifySelection(selection) ?? youtubeSelection(selection) ?? selection;
   const repeat = command.options?.find(option => option.name === 'repeat')?.value === true;
-  if (track !== undefined && !voiceTrack(track)) return response(title,'Enter a station file name or paste an open.spotify.com track or playlist link.');
-  const result = await radioVoiceAction(env,'play',guildId,station.voiceChannelId,track,repeat);
-  if (result.state === 'connecting') return response(title,'Preparing playback in <#'+station.voiceChannelId+'>. Use `/radio status` to see the queue or check for missing recordings.');
+  if (track !== undefined && !voiceTrack(track)) return response(title,'Paste a YouTube or Spotify track or playlist link.');
+  let tracks;
+  const spotify = spotifyReference(track);
+  if (spotify) {
+    const queue = await radioRequest(env,scope,'playback',{selection:track});
+    if (queue.error) {
+      const restricted = spotify.kind === 'playlist' && ['forbidden','not_found'].includes(queue.error);
+      return response(title,restricted ? 'Spotify didn’t give the app access to that playlist. A YouTube playlist or an individual Spotify track will work where a matching recording is available.' : reason(queue));
+    }
+    if (!queue.tracks?.length) return response(title,'This link has no tracks by The Zame.');
+    tracks = queue.tracks;
+  }
+  const result = await radioVoiceAction(env,'play',guildId,station.voiceChannelId,track,repeat,tracks);
+  if (result.state === 'connecting') return response(title,'Preparing playback in <#'+station.voiceChannelId+'>. Open `/radio status` to see the current track.');
   return response(title,voiceNotice(result.state));
 }
 

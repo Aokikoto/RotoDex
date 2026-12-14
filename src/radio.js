@@ -52,6 +52,8 @@ export class RotoDexRadio {
           return Response.json(await this.#configure(key,input));
         case 'artist':
           return Response.json(await this.#catalog(config,input));
+        case 'playback':
+          return Response.json({tracks:await this.catalog.playback(input.selection)});
         case 'test':
           return Response.json(await this.#test(config));
         default:

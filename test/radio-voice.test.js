@@ -5,7 +5,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {RadioVoiceBridge,voiceBridgePath,voiceSignatureMessage,voiceTrack} from '../src/radio-voice.js';
 import {RadioPlaylist,playlistTracks,stationLibrary} from '../voice-player/playlist.mjs';
-import {spotifySelection} from '../voice-player/selection.mjs';
+import {spotifySelection,youtubeSelection} from '../voice-player/selection.mjs';
+import {buildYoutubeQueue,matchArtistVideo,resolveYoutubeAudio} from '../voice-player/youtube.mjs';
 
 const guildId = '111111111111111111';
 const channelId = '222222222222222222';
@@ -127,7 +128,7 @@ function connectedStation(t,withListener) {
   const bridge = new RadioVoiceBridge('',() => true);
   const commands = [];
   bridge.socket = {send:data => commands.push(JSON.parse(data)),close() {}};
-  bridge.message(JSON.stringify({type:'hello',version:3}));
+  bridge.message(JSON.stringify({type:'hello',version:4}));
   const voice = (id,channel) => bridge.gatewayEvent({
     t:'VOICE_STATE_UPDATE',d:{guild_id:guildId,user_id:id,channel_id:channel},
   },userId);
@@ -141,6 +142,34 @@ function connectedStation(t,withListener) {
   event('playing');
   return {bridge,commands,play,voice,event};
 }
+
+test('YouTube queues resolve public The Zame streams and verify the uploader and media host',async () => {
+  const id = 'AbCd1234_-Z';
+  const official = 'UCKKKbeAhjKYJfOy5Opg8lcQ';
+  const song = {id,title:'Pokémon HGSS - Ecruteak City Remix',channel_id:official,duration:151};
+  const other = {id:'VideoFork00',title:'Ecruteak City',channel_id:'different-uploader',duration:151};
+  const track = {id:'0123456789abcdefghijKL',title:'Ecruteak City (From Pokémon HeartGold)',seconds:150};
+  assert.equal(youtubeSelection('https://youtu.be/'+id+'?si=test'),'yt-'+id);
+  assert.equal(youtubeSelection('https://music.youtube.com/watch?v='+id),'yt-'+id);
+  assert.equal(youtubeSelection('https://www.youtube.com/playlist?list=PLExample12345678'),'yt-list-PLExample12345678');
+  assert.equal(youtubeSelection('https://www.youtube.com@elsewhere.example/watch?v='+id),undefined);
+  assert.equal(matchArtistVideo(track,[other,song]),song);
+  assert.equal(matchArtistVideo(track,[other,{...song,duration:600}]),undefined);
+  const calls = [];
+  const catalog = async args => {
+    calls.push(args.at(-1));
+    if (args.includes('--flat-playlist')) return {entries:[other,song]};
+    return {...song,url:'https://rr.googlevideo.com/videoplayback?fixture=1'};
+  };
+  const queue = await buildYoutubeQueue(undefined,undefined,undefined,catalog);
+  assert.deepEqual([...queue.keys()],['yt-'+id]);
+  const spotify = await buildYoutubeQueue('spotify-'+track.id,[track],undefined,catalog);
+  const stream = await resolveYoutubeAudio(spotify.get('spotify-'+track.id),undefined,catalog);
+  assert.equal(stream.url,'https://rr.googlevideo.com/videoplayback?fixture=1');
+  assert.ok(calls.some(url => url.startsWith('ytsearch15:Ecruteak City The Zame')));
+  assert.equal(await resolveYoutubeAudio({id},undefined,async () => ({...other,id,url:stream.url})),undefined);
+  assert.equal(await resolveYoutubeAudio({id},undefined,async () => ({...song,url:'http://127.0.0.1/fixture'})),undefined);
+});
 
 test('queue exhaustion waits for five minutes and playing again reuses the voice session',t => {
   const {bridge,commands,play,event} = connectedStation(t,true);

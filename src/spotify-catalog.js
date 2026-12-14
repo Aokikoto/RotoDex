@@ -1,3 +1,5 @@
+import {spotifyReference,stationSpotifyArtist} from '../voice-player/selection.mjs';
+
 const accounts = 'https://accounts.spotify.com/api/token';
 const api = 'https://api.spotify.com/v1';
 const defaultArtist = 'The Zame';
@@ -219,6 +221,38 @@ export class SpotifyCatalog {
         const track = item(row,'track');
         if (track) return {...track,durationMs:Number.isSafeInteger(row.duration_ms) && row.duration_ms >= 0 ? row.duration_ms : null};
       });
+    });
+  }
+
+  playback(selection) {
+    const reference = spotifyReference(selection);
+    if (!reference) throw new SpotifyError('invalid');
+    return this.#remember('playback:' + selection,async () => {
+      const tracks = [];
+      const seen = new Set();
+      const add = row => {
+        if (!isSpotifyId(row?.id) || row.is_local || !row.artists?.some(artist => artist.id === stationSpotifyArtist) ||
+          typeof row.name !== 'string' || !row.name.trim() || seen.has(row.id)) return;
+        seen.add(row.id);
+        tracks.push({id:row.id,title:row.name.replace(/[\x00-\x1f]/g,' ').trim().slice(0,180),
+          seconds:Number.isFinite(row.duration_ms) ? Math.round(row.duration_ms / 1000) : undefined});
+      };
+      if (reference.kind === 'track') {
+        add(await this.#api('/tracks/' + reference.id + '?' + new URLSearchParams({market:this.market})));
+      } else {
+        const limit = 50;
+        for (let offset = 0; offset < 200 && tracks.length < 100; offset += limit) {
+          const query = new URLSearchParams({limit:String(limit),offset:String(offset),market:this.market});
+          const page = await this.#api('/playlists/' + reference.id + '/items?' + query);
+          if (!Array.isArray(page?.items)) throw new SpotifyError('response');
+          for (const row of page.items) {
+            if (tracks.length === 100) break;
+            if (!row?.is_local) add(row?.item ?? row?.track);
+          }
+          if (!page.next) break;
+        }
+      }
+      return tracks;
     });
   }
 }

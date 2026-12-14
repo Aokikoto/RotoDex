@@ -1,8 +1,26 @@
 const localName = /^[a-z0-9][a-z0-9-]{0,47}$/;
-const spotifyName = /^spotify-(?:playlist-)?[A-Za-z0-9]{22}$/;
+const spotifyName = /^spotify-(playlist-)?([A-Za-z0-9]{22})$/;
+const videoId = /^[A-Za-z0-9_-]{11}$/;
+const playlistId = /^[A-Za-z0-9_-]{12,100}$/;
+const youtubeName = /^yt-(list-)?([A-Za-z0-9_-]{11,100})$/;
+const youtubeHosts = new Set(['youtube.com','www.youtube.com','music.youtube.com','m.youtube.com','youtu.be']);
 
-export const voiceTrack = value => typeof value === 'string' && (localName.test(value) || spotifyName.test(value));
-export const linkedPlaylist = value => typeof value === 'string' && /^spotify-playlist-[A-Za-z0-9]{22}$/.test(value);
+export const stationSpotifyArtist = '5fG4nxyGNoxSIITDgr4AgM';
+export const validVideoId = value => typeof value === 'string' && videoId.test(value);
+export const spotifyReference = value => {
+  const match = typeof value === 'string' && spotifyName.exec(value);
+  if (match) return {kind:match[1] ? 'playlist' : 'track',id:match[2]};
+};
+export const youtubeReference = value => {
+  const match = typeof value === 'string' && youtubeName.exec(value);
+  if (match && (match[1] ? playlistId : videoId).test(match[2])) {
+    return {kind:match[1] ? 'playlist' : 'video',id:match[2]};
+  }
+};
+export const voiceTrack = value => typeof value === 'string' && (
+  value.startsWith('yt-') ? Boolean(youtubeReference(value)) : localName.test(value) || spotifyName.test(value)
+);
+export const linkedPlaylist = value => (spotifyReference(value) ?? youtubeReference(value))?.kind === 'playlist';
 
 export function spotifySelection(value) {
   if (typeof value !== 'string') return;
@@ -15,4 +33,18 @@ export function spotifySelection(value) {
     match = /^\/(?:intl-[a-z-]+\/)?(track|playlist)\/([A-Za-z0-9]{22})\/?$/.exec(url.pathname);
   }
   if (match) return 'spotify-' + (match[1] === 'playlist' ? 'playlist-' : '') + match[2];
+}
+
+export function youtubeSelection(value) {
+  if (typeof value !== 'string') return;
+  let url;
+  try { url = new URL(value.trim()); } catch { return; }
+  if (url.protocol !== 'https:' || url.port || url.username || url.password || !youtubeHosts.has(url.hostname)) return;
+  if (url.pathname === '/playlist') {
+    const id = url.searchParams.get('list');
+    if (id && playlistId.test(id)) return 'yt-list-' + id;
+    return;
+  }
+  const id = url.hostname === 'youtu.be' ? url.pathname.slice(1) : url.pathname === '/watch' ? url.searchParams.get('v') : null;
+  if (validVideoId(id)) return 'yt-' + id;
 }

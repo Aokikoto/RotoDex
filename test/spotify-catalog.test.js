@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SpotifyCatalog,spotifyArtistId} from '../src/spotify-catalog.js';
+import {stationSpotifyArtist} from '../voice-player/selection.mjs';
 
 const artist = 'A'.repeat(22);
 const other = 'B'.repeat(22);
@@ -119,4 +120,25 @@ test('Spotify never guesses between exact artist matches or accepts arbitrary ar
     'https://open.spotify.com@elsewhere.example/artist/' + artist,'https://x@open.spotify.com/artist/' + artist]) {
     assert.equal(spotifyArtistId(value),undefined);
   }
+});
+
+test('Spotify playback selections use track and playlist metadata and keep only The Zame',async () => {
+  const requests = [];
+  const song = {id:track,name:'Ecruteak City',artists:[{id:stationSpotifyArtist}],duration_ms:151123};
+  const unrelated = {id:other,name:'Ecruteak City',artists:[{id:artist}],duration_ms:151123};
+  const catalog = new SpotifyCatalog(credentials,store(),async url => {
+    if (url.includes('accounts.spotify.com')) return token('fixture-token');
+    const parsed = new URL(url);
+    requests.push(parsed);
+    if (parsed.pathname === '/v1/tracks/'+track) return Response.json(song);
+    if (parsed.pathname === '/v1/playlists/'+album+'/items' && parsed.searchParams.get('offset') === '0') {
+      return Response.json({items:[{item:unrelated},{item:song}],next:'https://api.spotify.com/next'});
+    }
+    if (parsed.pathname === '/v1/playlists/'+album+'/items') return Response.json({items:[{track:song}]});
+    assert.fail('Unexpected Spotify endpoint');
+  });
+  const expected = [{id:track,title:'Ecruteak City',seconds:151}];
+  assert.deepEqual(await catalog.playback('spotify-'+track),expected);
+  assert.deepEqual(await catalog.playback('spotify-playlist-'+album),expected);
+  assert.equal(requests.length,3);
 });
