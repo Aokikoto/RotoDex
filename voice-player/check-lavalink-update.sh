@@ -2,6 +2,12 @@
 # Try the upstream build on loopback before changing the running service.
 set -euo pipefail
 
+mode=${1:-update}
+if [[ $mode != update && $mode != --diagnose ]]; then
+  printf 'Run with --diagnose for a read-only test, or without arguments to check the update.\n' >&2
+  exit 2
+fi
+
 plugin=/var/lib/rotodex-lavalink/plugins/youtube-plugin.jar
 lavalink=/opt/rotodex-voice/Lavalink.jar
 node=/opt/rotodex-voice/node/bin/node
@@ -75,6 +81,16 @@ plugins:
     allowDirectVideoIds: true
 YAML
 
+if [[ $mode == --diagnose ]]; then
+  cat >> "$work/application.yml" <<'YAML'
+    clients:
+      - ANDROID_VR
+      - WEB
+      - WEBEMBEDDED
+      - IOS
+YAML
+fi
+
 cat > "$work/probe.mjs" <<'JS'
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -100,27 +116,45 @@ async function ready() {
 }
 
 function reason(detail,status) {
-  if (/sign in to confirm|LOGIN_REQUIRED|confirm you.re not a bot/i.test(detail)) return 'YouTube requested sign-in.';
+  if (/sign in to confirm|LOGIN_REQUIRED|confirm you.re not a bot|requires (?:login|sign.?in)|cannot be viewed anonymously/i.test(detail)) {
+    return 'YouTube requires a signed-in session for this stream.';
+  }
+  if (/requires age verification|inappropriate for some users/i.test(detail)) return 'YouTube requires age verification.';
+  if (/non-embeddable|playback on other websites has been disabled/i.test(detail)) return 'The video cannot be played by the embedded player.';
+  if (/not available on this app|unavailable on this app|this client is not supported/i.test(detail)) return 'YouTube rejected this playback client.';
+  if (/missing videoDetails|incorrect video response|failed_precondition/i.test(detail)) return 'YouTube returned an unexpected player response.';
+  if (/this video is unavailable|this video is unplayable/i.test(detail)) return 'YouTube marked the video unavailable to this client.';
   if (/status code[: ]+429|too many requests/i.test(detail)) return 'YouTube rate-limited this host.';
   if (/decipher|cipher|find sig|player script/i.test(detail)) return 'The plugin could not process the YouTube player script.';
   if (/no (suitable )?formats|could not find formats/i.test(detail)) return 'The plugin did not return an audio format.';
   if (/sockettimeout|timed out/i.test(detail)) return 'The upstream audio request timed out.';
+  try {
+    const {trace} = JSON.parse(detail);
+    const friendly = /^Caused by: [\w.$]+\.FriendlyException: (.+)$/m.exec(trace)?.[1].trim();
+    if (friendly && /^[A-Za-z0-9 .,?!'’-]{3,140}$/.test(friendly) && !/[A-Za-z0-9_-]{20,}/.test(friendly)) return friendly;
+  } catch {}
   const exception = /Caused by: ([\w.$]+(?:Exception|Error))/.exec(detail);
   return `Lavalink returned HTTP ${status}${exception ? ' ('+exception[1]+')' : ''}.`;
 }
 
-async function sample(id) {
+async function sample(id,client) {
   if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return false;
   const signal = AbortSignal.timeout(17000);
+  const query = new URLSearchParams({trace:'true'});
+  if (client) query.set('withClient',client);
+  const label = client ? `${client} (${id})` : id;
   try {
-    const response = await fetch(base+'/youtube/stream/'+id+'?trace=true',{headers,signal});
+    const response = await fetch(base+'/youtube/stream/'+id+'?'+query,{headers,signal});
     if (!response.ok) {
-      console.error(id+' '+reason(await response.text(),response.status));
+      console.error(label+' '+reason(await response.text(),response.status));
       return false;
     }
-    if (!response.body || !/^audio\//i.test(response.headers.get('Content-Type') ?? '')) {
+    const content = response.headers.get('Content-Type') ?? '';
+    const audio = /^audio\//i.test(content);
+    const video = mode === 'diagnose' && /^video\/(mp4|webm)(?:;|$)/i.test(content);
+    if (!response.body || !(audio || video)) {
       await response.body?.cancel();
-      console.error(id+' The plugin returned an unsupported audio format.');
+      console.error(label+' The plugin returned an unsupported audio format.');
       return false;
     }
     const decoder = spawn('ffmpeg',['-nostdin','-hide_banner','-loglevel','error','-protocol_whitelist','pipe',
@@ -130,17 +164,20 @@ async function sample(id) {
     pipeline(Readable.fromWeb(response.body),decoder.stdin,() => {});
     const [code] = await once(decoder,'close');
     if (code === 0 && bytes >= 96000) {
-      console.log(id+' Audio decoded successfully.');
+      console.log(label+(audio ? ' Audio decoded successfully.' : ' Audio decoded successfully from the video stream.'));
       return true;
     }
-    console.error(id+' The audio stream could not be decoded.');
+    console.error(label+' The audio stream could not be decoded.');
   } catch {
-    console.error(id+(signal.aborted ? ' Audio check timed out.' : ' Audio check could not reach the stream.'));
+    console.error(label+(signal.aborted ? ' Audio check timed out.' : ' Audio check could not reach the stream.'));
   }
   return false;
 }
 
 if (mode === 'ready') process.exitCode = await ready() ? 0 : 1;
+else if (mode === 'diagnose') {
+  for (const client of ['ANDROID_VR','WEB','WEB_EMBEDDED_PLAYER','IOS']) await sample(videos[0],client);
+}
 else {
   let passed = false;
   for (const id of videos) {
@@ -168,6 +205,10 @@ probe_pid=$!
 if ! ROTODEX_PROBE_PASSWORD="$probe_password" "$node" "$work/probe.mjs" ready 32333 "$build"; then
   awk '/(ERROR|Exception:)/ { print; exit }' "$work/startup.log" | sed -E 's#https?://[^[:space:]]+#<url>#g' >&2
   exit 1
+fi
+if [[ $mode == --diagnose ]]; then
+  ROTODEX_PROBE_PASSWORD="$probe_password" "$node" "$work/probe.mjs" diagnose 32333 "$build" "${videos[@]}"
+  exit 0
 fi
 if ! ROTODEX_PROBE_PASSWORD="$probe_password" "$node" "$work/probe.mjs" audio 32333 "$build" "${videos[@]}"; then
   printf 'The live service was left running with its previous plugin.\n' >&2
