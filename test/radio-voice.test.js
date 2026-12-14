@@ -7,7 +7,7 @@ import {RadioVoiceBridge,voiceBridgePath,voiceSignatureMessage,voiceTrack} from 
 import {RadioPlaylist,playlistTracks,stationLibrary} from '../voice-player/playlist.mjs';
 import {spotifySelection,youtubeSelection} from '../voice-player/selection.mjs';
 import {buildYoutubeQueue,matchArtistVideo,resolveYoutubeAudio} from '../voice-player/youtube.mjs';
-import {createLavalinkStream} from '../voice-player/lavalink.mjs';
+import {createLavalinkStream,createLavalinkUploads} from '../voice-player/lavalink.mjs';
 
 const guildId = '111111111111111111';
 const channelId = '222222222222222222';
@@ -203,6 +203,36 @@ test('the Lavalink player opens matched artist audio on loopback with protected 
     new Response(JSON.stringify({message:"Sign in to confirm you're not a bot."}),{status:400}));
   await assert.rejects(challenge(id),/YouTube asked this host to sign in/);
   assert.equal(createLavalinkStream(undefined),undefined);
+});
+
+test('Lavalink resolves a Spotify selection from the station upload catalog before using yt-dlp',async () => {
+  const artist = 'UCKKKbeAhjKYJfOy5Opg8lcQ';
+  const id = 'AbCd1234_-Z';
+  const track = {id:'0123456789abcdefghijKL',title:'Ecruteak City',seconds:151};
+  const requests = [];
+  const uploads = createLavalinkUploads('fixture-password',async (url,{headers,redirect}) => {
+    assert.equal(headers.Authorization,'fixture-password');
+    assert.equal(redirect,'error');
+    assert.equal(url.origin,'http://127.0.0.1:2333');
+    assert.equal(url.pathname,'/v4/loadtracks');
+    const playlist = url.searchParams.get('identifier');
+    requests.push(playlist);
+    return Response.json({loadType:'playlist',data:{tracks:playlist.endsWith('UU'+artist.slice(2)) ? [{
+      info:{identifier:id,sourceName:'youtube',isStream:false,title:'Ecruteak City',length:151000},
+    }] : []}});
+  });
+  const audio = await resolveYoutubeAudio({spotify:track},undefined,async () => assert.fail('Legacy yt-dlp should not be needed'),
+    async video => {
+      assert.equal(video,id);
+      return new Response('fixture-audio').body;
+    },uploads);
+  assert.equal(audio.id,id);
+  assert.equal(requests.length,2);
+  assert.equal(await new Response(audio.body).text(),'fixture-audio');
+  const station = await buildYoutubeQueue(undefined,undefined,undefined,
+    async () => assert.fail('Legacy yt-dlp should not be needed'),uploads);
+  assert.deepEqual([...station], [['yt-'+id,{id,title:'Ecruteak City',official:true}]]);
+  assert.equal(requests.length,2);
 });
 
 test('queue exhaustion waits for five minutes and playing again reuses the voice session',t => {

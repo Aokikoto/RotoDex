@@ -41,6 +41,9 @@ const voiceStatus = {
   'library-empty':'No recordings are installed on the station',
   'youtube-no-match':'No matching track from The Zame on YouTube',
   'youtube-unavailable':'The voice player could not open the YouTube stream',
+  'youtube-sign-in':'YouTube asked the voice host to sign in',
+  'youtube-lookup-unavailable':'Could not search YouTube for a matching upload',
+  'lavalink-unavailable':'The voice player could not connect to Lavalink',
 };
 
 const playOptions = [
@@ -191,6 +194,8 @@ function voiceCard(station,live,notice) {
   const canRepeat = active && live?.controls;
   const canAdvance = ready && live.controls && live.trackCount > 1;
   const spotifyTrack = live?.track?.match(/^spotify-([A-Za-z0-9]{22})$/)?.[1];
+  const spotifyInput = spotifyReference(live?.selection);
+  const spotifyFailed = spotifyInput && ['youtube-no-match','youtube-unavailable','youtube-sign-in','youtube-lookup-unavailable','lavalink-unavailable'].includes(state);
   const trackLabel = live?.video ? (live.title ? escape(live.title) + ' · ' : '') +
     '[YouTube](https://www.youtube.com/watch?v=' + live.video + ')' +
     (spotifyTrack ? ' · [Spotify](https://open.spotify.com/track/' + spotifyTrack + ')' : '')
@@ -199,6 +204,8 @@ function voiceCard(station,live,notice) {
   const button = (action,label,style,disabled) => ({type:2,custom_id:'rd-radio:voice:'+action,label,style,disabled});
   const summary = [configuration(station,'',state),
     trackLabel && active ? '**Track** · ' + trackLabel : '',
+    spotifyFailed ? '**Requested** · Spotify ' + spotifyInput.kind : '',
+    spotifyFailed ? '**Audio source** · YouTube' : '',
     notice,
   ].filter(Boolean).join('\n');
   return {
@@ -263,7 +270,11 @@ async function voiceResult(interaction,env,userId,command) {
     tracks = queue.tracks;
   }
   const result = await radioVoiceAction(env,'play',guildId,station.voiceChannelId,track,repeat,tracks);
-  if (result.state === 'connecting') return response(title,'Preparing playback in <#'+station.voiceChannelId+'>. Open `/radio status` to see the current track.');
+  if (result.state === 'connecting') {
+    const details = spotify ? 'Spotify link accepted. Looking for matching YouTube audio for <#'+station.voiceChannelId+'>.'
+      : 'Preparing playback in <#'+station.voiceChannelId+'>.';
+    return response(title,details+' Open `/radio status` to see the current track.');
+  }
   return response(title,voiceNotice(result.state));
 }
 

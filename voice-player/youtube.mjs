@@ -50,13 +50,30 @@ export function matchArtistVideo(track,rows) {
   return best;
 }
 
-export async function buildYoutubeQueue(selection,spotifyTracks,signal,read = lookup) {
+export async function buildYoutubeQueue(selection,spotifyTracks,signal,read = lookup,loadLavalinkUploads) {
   if (spotifyTracks) return new Map(spotifyTracks.map(track => ['spotify-' + track.id,{spotify:track}]));
   const youtube = youtubeReference(selection);
   if (youtube?.kind === 'video') return new Map([[selection,{id:youtube.id}]]);
+  let uploads;
+  let catalogError;
+  if (!youtube && loadLavalinkUploads) {
+    try {
+      uploads = await loadLavalinkUploads(mainChannel,signal);
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      catalogError = error;
+    }
+  }
   const url = youtube ? 'https://www.youtube.com/playlist?list=' + youtube.id : 'https://www.youtube.com/channel/' + mainChannel + '/videos';
-  const result = await read(['--flat-playlist','--playlist-end','50','--',url],signal);
-  return new Map((result.entries ?? []).filter(playableRow).map(row => ['yt-' + row.id,{
+  if (!uploads?.length) {
+    try {
+      const result = await read(['--flat-playlist','--playlist-end','50','--',url],signal);
+      uploads = result.entries ?? [];
+    } catch (error) {
+      throw catalogError?.playbackState ? catalogError : error;
+    }
+  }
+  return new Map(uploads.filter(playableRow).slice(0,50).map(row => ['yt-' + row.id,{
     id:row.id,title:row.title,official:!youtube || artistChannels.has(row.channel_id),
   }]));
 }
@@ -74,13 +91,30 @@ async function publicVideoTitle(id,signal) {
     (artistChannels.has(channel) || /^\/@the_zame\/?$/i.test(url.pathname))) return data.title;
 }
 
-export async function resolveYoutubeAudio(entry,signal,read = lookup,openLavalinkStream) {
+export async function resolveYoutubeAudio(entry,signal,read = lookup,openLavalinkStream,loadLavalinkUploads) {
   let id = entry.id;
   let title = entry.title;
   if (entry.spotify && !id) {
-    const terms = withoutGame(entry.spotify.title);
-    const result = await read(['--flat-playlist','--','ytsearch15:' + terms + ' The Zame'],signal);
-    const match = matchArtistVideo(entry.spotify,result.entries ?? []);
+    let match;
+    let signIn;
+    if (loadLavalinkUploads) {
+      const catalogues = await Promise.allSettled([...artistChannels].map(channel => loadLavalinkUploads(channel,signal)));
+      const rows = catalogues.flatMap(result => result.status === 'fulfilled' ? result.value : []);
+      signIn = catalogues.find(result => result.status === 'rejected' && result.reason?.playbackState === 'youtube-sign-in')?.reason;
+      match = matchArtistVideo(entry.spotify,rows);
+    }
+    if (!match) {
+      try {
+        const terms = withoutGame(entry.spotify.title);
+        const result = await read(['--flat-playlist','--','ytsearch15:' + terms + ' The Zame'],signal);
+        match = matchArtistVideo(entry.spotify,result.entries ?? []);
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        if (signIn) throw signIn;
+        const playbackState = /sign in to confirm|login_required/i.test(error?.stderr ?? '') ? 'youtube-sign-in' : 'youtube-lookup-unavailable';
+        throw Object.assign(new Error('Could not search YouTube for this Spotify track.'),{playbackState});
+      }
+    }
     if (match) {
       id = match.id;
       title = match.title;

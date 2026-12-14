@@ -5,6 +5,7 @@ const controlPath = '/radio-voice/control';
 const encode = new TextEncoder();
 const maxSkew = 30_000;
 const leaveDelay = 5 * 60_000;
+const detailedAudioErrors = new Set(['youtube-sign-in','youtube-lookup-unavailable','lavalink-unavailable']);
 const requestId = value => typeof value === 'string' && /^[0-9a-f-]{36}$/.test(value);
 const discordId = value => typeof value === 'string' && /^[1-9]\d{16,19}$/.test(value);
 export {voiceTrack};
@@ -87,6 +88,7 @@ export class RadioVoiceBridge {
     const [client,server] = Object.values(new WebSocketPair());
     this.socket = server;
     this.playerVersion = 1;
+    this.audioBackend = undefined;
     if (this.last?.state === 'offline') this.last = undefined;
     server.accept();
     server.addEventListener('message',event => {
@@ -116,11 +118,12 @@ export class RadioVoiceBridge {
     if (input.action === 'status') {
       const controls = this.playerVersion >= 2;
       if (this.session?.guildId === input.guildId) {
-        const {state,track,video,title,repeat,shuffle,trackCount} = this.session;
-        return {state,track,video,title,repeat,shuffle,trackCount,controls};
+        const {state,selection,track,video,title,repeat,shuffle,trackCount} = this.session;
+        return {state,selection,track,video,title,repeat,shuffle,trackCount,controls};
       }
       if (this.last?.guildId === input.guildId && Date.now() < this.last.expires) {
-        return {state:this.last.state,controls};
+        const {state,selection} = this.last;
+        return {state,selection,controls};
       }
       return {state:this.socket ? 'idle' : 'offline',controls};
     }
@@ -164,7 +167,7 @@ export class RadioVoiceBridge {
     const track = input.track;
     const repeat = input.repeat === true;
     this.last = undefined;
-    Object.assign(session,{track:linkedPlaylist(track) ? undefined : track,video:undefined,title:undefined,
+    Object.assign(session,{selection:track,track:linkedPlaylist(track) ? undefined : track,video:undefined,title:undefined,
       repeat,shuffle:track === undefined,trackCount:1,state:'connecting'});
     this.trackInactivity(session);
     session.joinTimer = setTimeout(() => this.finish(online ? 'youtube-unavailable' : 'join-failed',true),online ? 80000 : 25000);
@@ -178,6 +181,7 @@ export class RadioVoiceBridge {
     try { data = JSON.parse(raw); } catch { return; }
     if (data?.type === 'hello' && [2,3,4].includes(data.version)) {
       this.playerVersion = data.version;
+      this.audioBackend = ['lavalink','yt-dlp'].includes(data.audioBackend) ? data.audioBackend : undefined;
       return;
     }
     const session = this.session;
@@ -201,7 +205,7 @@ export class RadioVoiceBridge {
       this.trackInactivity(session);
     } else if (['idle','join-failed','library-empty','track-missing','playlist-missing','play-failed',
       'youtube-no-match','youtube-unavailable'].includes(data.type)) {
-      this.finish(data.type);
+      this.finish(data.type === 'youtube-unavailable' && detailedAudioErrors.has(data.detail) ? data.detail : data.type);
     }
   }
 
@@ -262,7 +266,7 @@ export class RadioVoiceBridge {
     const session = this.session;
     if (!session) return;
     this.session = null;
-    this.last = {guildId:session.guildId,state,expires:Date.now() + 120_000};
+    this.last = {guildId:session.guildId,state,selection:session.selection,expires:Date.now() + 120_000};
     clearTimeout(session.joinTimer);
     clearTimeout(session.idleTimer);
     clearTimeout(session.aloneTimer);
@@ -274,6 +278,7 @@ export class RadioVoiceBridge {
     if (!socket || this.socket !== socket) return;
     this.socket = null;
     this.playerVersion = 0;
+    this.audioBackend = undefined;
     this.finish('offline');
     try { socket.close(1000,'Voice player disconnected'); } catch {}
   }

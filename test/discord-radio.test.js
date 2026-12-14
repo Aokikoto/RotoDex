@@ -284,12 +284,18 @@ test('public radio status cards embed working voice controls and enforce the sig
   assert.deepEqual(direct.data,{type:5,data:{flags:64}});
   assert.equal(events.at(-1).track,'spotify-'+track);
   assert.deepEqual(events.at(-1).tracks,[{id:track,title:'A track by The Zame',seconds:120}]);
+  assert.match(reply.embeds[0].description,/Spotify link accepted/);
   bridge.message(JSON.stringify({
     type:'playing',id:events.at(-1).id,track:'spotify-'+track,video:'AbCd1234_-Z',title:'The Zame — A song',trackCount:1,
   }));
   await press(guest,'status');
   assert.match(reply.components[0].components[0].content,/The Zame — A song.*youtube\.com\/watch\?v=AbCd1234_-Z.*open\.spotify\.com\/track/);
-  await press(member,'stop');
+  bridge.message(JSON.stringify({type:'youtube-unavailable',detail:'youtube-sign-in',id:events.at(-1).id}));
+  await press(guest,'status');
+  const failure = reply.components[0].components[0].content;
+  assert.match(failure,/YouTube asked the voice host to sign in/);
+  assert.match(failure,/Requested\*\* · Spotify track/);
+  assert.match(failure,/Audio source\*\* · YouTube/);
   await interaction(env,{...guildUser(guest),type:2,data:{
     name:'play',options:[{type:3,name:'track',value:'https://music.youtube.com/watch?v=AbCd1234_-Z'}],
   }});

@@ -8,18 +8,26 @@ import WebSocket from 'ws';
 import {RadioPlaylist,playlistTracks,stationLibrary} from './playlist.mjs';
 import {linkedPlaylist,youtubeReference} from './selection.mjs';
 import {buildYoutubeQueue,resolveYoutubeAudio} from './youtube.mjs';
-import {createLavalinkStream} from './lavalink.mjs';
+import {createLavalinkStream,createLavalinkUploads} from './lavalink.mjs';
 
 const endpoint = new URL(process.env.RADIO_WORKER_URL ?? 'wss://rotodex.aokikoto.workers.dev/api/radio/voice');
 if (endpoint.protocol !== 'wss:' || endpoint.pathname !== '/api/radio/voice') throw Error('Set RADIO_WORKER_URL to the Worker’s secure radio voice URL.');
 const key = createPrivateKey(readFileSync(process.env.RADIO_VOICE_PRIVATE_KEY ?? '/etc/rotodex-voice/voice.pem'));
 const mediaDir = await realpath(process.env.RADIO_AUDIO_DIR ?? '/var/lib/rotodex-voice/audio');
 const openLavalinkStream = createLavalinkStream(process.env.RADIO_LAVALINK_PASSWORD);
+const loadLavalinkUploads = createLavalinkUploads(process.env.RADIO_LAVALINK_PASSWORD);
 let playback;
 let socket;
 let retry;
 let delay = 2000;
 let shuttingDown = false;
+const detailedAudioErrors = new Set(['youtube-sign-in','youtube-lookup-unavailable','lavalink-unavailable']);
+
+function audioFailure(error) {
+  if (detailedAudioErrors.has(error?.playbackState)) return error.playbackState;
+  if (/sign in to confirm|login_required/i.test(error?.stderr ?? '')) return 'youtube-sign-in';
+  return 'youtube-unavailable';
+}
 
 function send(message) {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
@@ -34,7 +42,8 @@ function finish(session,result) {
   if (session.connection?.state.status !== VoiceConnectionStatus.Destroyed) session.connection?.destroy();
   if (result) {
     console.log('Radio playback',result);
-    send({type:result,id:session.id});
+    const detail = detailedAudioErrors.has(result) ? result : undefined;
+    send({type:detail ? 'youtube-unavailable' : result,id:session.id,detail});
   }
 }
 
@@ -90,7 +99,7 @@ function nextTrack(session,skip,reason) {
 
 async function startTrack(session) {
   const {signal} = session.abort;
-  let unavailable = false;
+  let failure;
   try {
     if (session.youtube) {
       if (session.connection) send({type:'loading',id:session.id});
@@ -98,15 +107,16 @@ async function startTrack(session) {
       for (let attempt = 0; attempt < 3; attempt++) {
         const entry = session.youtube.get(session.playlist.current);
         try {
-          session.audio = await resolveYoutubeAudio(entry,signal,undefined,openLavalinkStream);
-        } catch {
+          session.audio = await resolveYoutubeAudio(entry,signal,undefined,openLavalinkStream,loadLavalinkUploads);
+        } catch (error) {
           if (signal.aborted) return;
-          unavailable = true;
+          failure = audioFailure(error);
+          if (failure !== 'youtube-unavailable') break;
         }
         if (session.audio || !session.playlist.advance(true)) break;
       }
       if (signal.aborted) return;
-      if (!session.audio) return finish(session,unavailable ? 'youtube-unavailable' : 'youtube-no-match');
+      if (!session.audio) return finish(session,failure ?? 'youtube-no-match');
     }
     if (!session.connection) await join(session);
     if (playback === session) playAudio(session);
@@ -157,7 +167,7 @@ async function start(message) {
   const online = message.track === undefined || youtubeReference(message.track) || Array.isArray(message.tracks);
   try {
     if (online) {
-      session.youtube = await buildYoutubeQueue(message.track,message.tracks,session.abort.signal);
+      session.youtube = await buildYoutubeQueue(message.track,message.tracks,session.abort.signal,undefined,loadLavalinkUploads);
       if (playback !== session) return;
       if (!session.youtube.size) return finish(session,'youtube-no-match');
       session.playlist = new RadioPlaylist([...session.youtube.keys()],undefined,session.repeat,message.track === undefined);
@@ -181,8 +191,8 @@ async function start(message) {
     if (!tracks.length) return finish(session,empty);
     session.playlist = new RadioPlaylist(tracks,undefined,session.repeat,message.track === undefined);
     void startTrack(session);
-  } catch {
-    finish(session,online ? 'youtube-unavailable' : 'join-failed');
+  } catch (error) {
+    if (playback === session) finish(session,online ? audioFailure(error) : 'join-failed');
   }
 }
 
@@ -216,7 +226,7 @@ function connect() {
   connection.on('open',() => {
     console.log('Connected to RotoDex Radio');
     delay = 2000;
-    send({type:'hello',version:4});
+    send({type:'hello',version:4,audioBackend:openLavalinkStream ? 'lavalink' : 'yt-dlp'});
   });
   connection.on('error',() => console.warn('Radio bridge connection failed'));
   connection.on('close',() => {

@@ -222,17 +222,20 @@ import {once} from 'node:events';
 import {existsSync,readFileSync} from 'node:fs';
 import {Readable,pipeline} from 'node:stream';
 import {buildYoutubeQueue,resolveYoutubeAudio} from '/opt/rotodex-voice/youtube.mjs';
-import {createLavalinkStream} from '/opt/rotodex-voice/lavalink.mjs';
+import {createLavalinkStream,createLavalinkUploads} from '/opt/rotodex-voice/lavalink.mjs';
 const envFile = '/etc/rotodex-lavalink.env';
 const password = existsSync(envFile) ? /^RADIO_LAVALINK_PASSWORD=([0-9a-f]{64})$/m.exec(readFileSync(envFile,'utf8'))?.[1] : undefined;
 const openLavalinkStream = createLavalinkStream(password);
+const loadLavalinkUploads = createLavalinkUploads(password);
 const label = openLavalinkStream ? 'Lavalink YouTube' : 'YouTube';
 let passed = false;
 let detail = '';
 
 function report(error) {
-  if (error.message === 'YouTube asked this host to sign in.' || /sign in to confirm/i.test(error.stderr ?? '')) {
+  if (error.playbackState === 'youtube-sign-in' || /sign in to confirm|login_required/i.test(error.stderr ?? '')) {
     detail = ' YouTube asked this host to sign in.';
+  } else if (error.playbackState === 'lavalink-unavailable' && !detail) {
+    detail = ' The local Lavalink connection failed.';
   } else if (/^Lavalink could not open YouTube audio \(HTTP \d{3}\)$/.test(error.message) && !detail) {
     detail = ' '+error.message+'.';
   }
@@ -250,7 +253,7 @@ async function decode(stream,signal) {
 
 try {
   const signal = AbortSignal.timeout(55000);
-  const queue = await buildYoutubeQueue(undefined,undefined,signal);
+  const queue = await buildYoutubeQueue(undefined,undefined,signal,undefined,loadLavalinkUploads);
   for (const track of [...queue.values()].slice(0,2)) {
     try {
       const audio = await resolveYoutubeAudio(track,signal,undefined,openLavalinkStream);
