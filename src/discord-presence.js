@@ -1,19 +1,23 @@
 // One outbound Discord Gateway session, independent of HTTP slash-command processing.
 import {discordCommandRevision,registerDiscordCommands} from './discord-registration.js';
+import {RadioVoiceBridge,isRadioVoicePath} from './radio-voice.js';
 
 const DEFAULT_GATEWAY='https://gateway.discord.gg/?v=10&encoding=json';
 const commandStateKey='global-command-registration';
 const fatal=new Set([4004,4010,4011,4012,4013,4014]);
 const invalidSession=new Set([4007,4009]);
-export const identifyPayload=token=>({op:2,d:{token,intents:0,properties:{os:'linux',browser:'RotoDex',device:'RotoDex'},presence:{since:null,activities:[{name:'Pokémon | /pokemon',type:0}],status:'online',afk:false}}});
+export const identifyPayload=(token,voice=false)=>({op:2,d:{token,intents:voice?128:0,properties:{os:'linux',browser:'RotoDex',device:'RotoDex'},presence:{since:null,activities:[{name:'Pokémon | /pokemon',type:0}],status:'online',afk:false}}});
 export function resumeURL(value){
  try{const u=new URL(value);if(u.protocol==='wss:'&&(u.hostname==='gateway.discord.gg'||u.hostname.endsWith('.discord.gg'))){u.protocol='https:';u.search='?v=10&encoding=json';return u.href;}}catch{}
  return DEFAULT_GATEWAY;
 }
 export class DiscordPresence {
- constructor(state,env){this.state=state;this.env=env;this.socket=null;this.connecting=null;this.seq=null;this.session=null;this.resume=DEFAULT_GATEWAY;this.ready=false;this.ack=true;this.timer=null;this.helloTimer=null;this.retryAt=0;this.failures=0;this.phase='idle';this.closeCode=null;this.upgradeStatus=null;}
+ constructor(state,env){this.state=state;this.env=env;this.socket=null;this.connecting=null;this.seq=null;this.session=null;this.resume=DEFAULT_GATEWAY;this.ready=false;this.ack=true;this.timer=null;this.helloTimer=null;this.retryAt=0;this.failures=0;this.phase='idle';this.closeCode=null;this.upgradeStatus=null;
+  this.voice=new RadioVoiceBridge(env.RADIO_VOICE_PUBLIC_KEY,payload=>Boolean(this.ready&&this.socket&&this.send(this.socket,payload)));
+ }
  async fetch(request){
   const path=new URL(request.url).pathname;
+  if(isRadioVoicePath(path))return this.voice.fetch(request);
   if(path==='/status'){
    if(this.env.DISCORD_BOT_TOKEN)await this.ensure();
    return Response.json(this.status());
@@ -85,12 +89,13 @@ export class DiscordPresence {
     if(!Number.isFinite(interval)||interval<1000){this.reconnect(ws);return;}
     const tick=()=>{if(this.socket!==ws)return;this.heartbeat(ws);if(this.socket===ws)this.timer=setTimeout(tick,interval);};
     this.timer=setTimeout(tick,Math.random()*interval);
-    this.phase=this.session?'resuming':'identifying';this.send(ws,this.session?{op:6,d:{token:this.env.DISCORD_BOT_TOKEN,session_id:this.session,seq:this.seq}}:identifyPayload(this.env.DISCORD_BOT_TOKEN));
+    this.phase=this.session?'resuming':'identifying';this.send(ws,this.session?{op:6,d:{token:this.env.DISCORD_BOT_TOKEN,session_id:this.session,seq:this.seq}}:identifyPayload(this.env.DISCORD_BOT_TOKEN,Boolean(this.env.RADIO_VOICE_PUBLIC_KEY)));
     break;
    }
    case 0:
-    if(p.t==='READY'){this.session=p.d.session_id;this.resume=resumeURL(p.d.resume_gateway_url);this.ready=true;this.phase='ready';this.closeCode=null;this.failures=0;this.retryAt=0;}
+    if(p.t==='READY'){this.session=p.d.session_id;this.userId=p.d.user?.id;this.resume=resumeURL(p.d.resume_gateway_url);this.ready=true;this.phase='ready';this.closeCode=null;this.failures=0;this.retryAt=0;}
     if(p.t==='RESUMED'){this.ready=true;this.phase='ready';this.closeCode=null;this.failures=0;this.retryAt=0;}
+    if(p.t==='VOICE_STATE_UPDATE'||p.t==='VOICE_SERVER_UPDATE')this.voice.gatewayEvent(p,this.userId);
     break;
    case 1:this.send(ws,{op:1,d:this.seq});break;
    case 7:this.reconnect(ws);break;
@@ -101,6 +106,7 @@ export class DiscordPresence {
  disconnected(ws,code){
   if(this.socket!==ws)return;
   clearTimeout(this.timer);clearTimeout(this.helloTimer);this.socket=null;this.ready=false;this.phase='disconnected';this.closeCode=code??null;
+  this.voice.finish('gateway-offline',true);
   if(invalidSession.has(code)||fatal.has(code)){this.session=null;this.seq=null;this.resume=DEFAULT_GATEWAY;}
   this.retryAt=Date.now()+(fatal.has(code)?600000:Math.min(300000,1000*2**Math.min(this.failures++,8)));
  }

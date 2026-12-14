@@ -9,6 +9,7 @@ import {worldDirectory} from '../public/world-directory.js';
 import {placesFor} from './discord-autocomplete.js';
 import {encounterGame,gameVersions} from './discord-locations.js';
 import {worldEncounters} from './world-encounters.js';
+import {connectRadioVoice,voiceBridgePath} from './radio-voice.js';
 const api=createPokeAPI();
 api.dex=createEncyclopedia(api.get);
 const commandRegistrar=env=>env.PRESENCE.get(env.PRESENCE.idFromName('rotodex-global-commands'));
@@ -23,6 +24,7 @@ export default {
   },
   async fetch(request,env,ctx) {
     const url=new URL(request.url);
+    if(url.pathname===voiceBridgePath)return connectRadioVoice(request,env);
     if(url.pathname==='/discord/interactions') return handleDiscord(request,env,ctx,api);
     if(url.pathname==='/api/presence'){
       const headers={'Cache-Control':'no-store'};

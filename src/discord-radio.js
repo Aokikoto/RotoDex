@@ -1,5 +1,6 @@
 import {isDiscordId,radioRequest,radioStationScope,stationArtistLink} from './radio.js';
 import {spotifyArtistId} from './spotify-catalog.js';
+import {radioVoiceAction,voiceTrack} from './radio-voice.js';
 
 const color = 0x27C7E8;
 const clip = (text,limit) => text.length > limit ? text.slice(0,limit-1) + '…' : text;
@@ -20,7 +21,18 @@ const errors = {
   upstream:'Spotify returned a service error. Try again in a moment.',
   response:'Spotify returned an unexpected response.',
 };
-const actions = ['status','artist','configure','test'];
+const actions = ['status','artist','configure','test','play','stop'];
+const voiceStatus = {
+  offline:'Player offline',
+  idle:'Ready',
+  connecting:'Joining voice',
+  playing:'Playing',
+  paused:'Paused',
+  'gateway-offline':'Discord Gateway unavailable',
+  'join-failed':'Could not join voice',
+  'play-failed':'Could not play the audio',
+  'track-missing':'Audio file unavailable',
+};
 
 export const radioCommand = {
   name:'radio',
@@ -29,12 +41,17 @@ export const radioCommand = {
   options:[
     {name:'status',description:'Show radio configuration and playback status',type:1},
     {name:'artist',description:'Browse the station artist’s Spotify releases and tracks',type:1},
-    {name:'configure',description:'Save the Spotify artist or a future voice channel',type:1,options:[
+    {name:'configure',description:'Save the Spotify artist or the station voice channel',type:1,options:[
       {name:'artist',description:'Spotify artist link, URI, ID, or “default” to reset',type:3,max_length:150},
-      {name:'voice_channel',description:'Voice channel to save for future playback',type:7,channel_types:[2]},
+      {name:'voice_channel',description:'Voice channel to use for playback',type:7,channel_types:[2]},
       {name:'clear_voice',description:'Remove the saved voice channel',type:5},
     ]},
     {name:'test',description:'Check access to Spotify artist, release, and track data',type:1},
+    {name:'play',description:'Play a station audio file in the configured voice channel',type:1,options:[
+      {name:'track',description:'Station audio file name. Defaults to the generated test clip.',type:3,max_length:48},
+      {name:'repeat',description:'Loop the same track until stopped',type:5},
+    ]},
+    {name:'stop',description:'Stop radio playback and leave the voice channel',type:1},
   ],
 };
 
@@ -64,10 +81,12 @@ function reason(data) {
 
 const selected = interaction => interaction.data?.options?.find(option => option.type === 1);
 
-export const isRadioPrivateResponse = interaction => ['configure','test'].includes(selected(interaction)?.name);
+export const isRadioPrivateResponse = interaction => ['configure','test','play','stop'].includes(selected(interaction)?.name);
 
 export function readRadioControl(data) {
   if (typeof data?.custom_id !== 'string' || !data.custom_id.startsWith('rd-radio:')) return undefined;
+  const voice = data.custom_id.match(/^rd-radio:voice:(play|pause|resume|stop|status)$/);
+  if (voice && data.component_type === 2) return {voiceAction:voice[1]};
   const releases = data.custom_id.match(/^rd-radio:releases:(\d{1,5})$/);
   const tracks = data.custom_id.match(/^rd-radio:tracks:(\d{1,5}):([A-Za-z0-9]{22})$/);
   if (data.component_type !== 3 || data.values?.length !== 1) return {invalid:true};
@@ -128,16 +147,80 @@ function artistCard(data, origin) {
   },components);
 }
 
-function configuration(data, prefix = '') {
+function configuration(data, prefix = '',voiceState) {
   const artist = stationArtistLink(data.artistId);
   const lines = [
     prefix,
     data.spotifyConfigured === undefined ? '' : '**Spotify credentials** · ' + (data.spotifyConfigured ? 'Configured' : 'Missing'),
     '**Catalog artist** · ' + (artist ? '[Configured Spotify artist](' + artist + ')' : 'The Zame'),
     '**Voice channel** · ' + (data.voiceChannelId ? '<#' + data.voiceChannelId + '>' : 'None saved'),
-    '**Voice playback** · Planned',
+    voiceState ? '**Voice playback** · ' + (voiceStatus[voiceState] ?? 'Unavailable') : '',
   ];
   return lines.filter(Boolean).join('\n');
+}
+
+function voiceCard(station,live,notice) {
+  const state = live?.state;
+  const active = ['connecting','playing','paused'].includes(state);
+  const button = (action,label,style,disabled) => ({type:2,custom_id:'rd-radio:voice:'+action,label,style,disabled});
+  const summary = [configuration(station,'',state),
+    live?.track && active ? '**Track** · ' + (live.track === 'test' ? 'Test tone' : escape(live.track)) : '',
+    notice,
+  ].filter(Boolean).join('\n');
+  return {
+    flags:32768,content:null,embeds:null,allowed_mentions:{parse:[]},
+    components:[{type:17,accent_color:color,components:[
+      {type:10,content:'## RotoDex Radio\n'+summary},
+      {type:1,components:[
+        button('play','Play',1,active || state === 'offline' || !station.voiceChannelId),
+        state === 'paused' ? button('resume','Resume',2,false) : button('pause','Pause',2,state !== 'playing'),
+        button('stop','Stop',4,!active),
+        button('status','Refresh',2,false),
+      ]},
+    ]}],
+  };
+}
+
+function voiceNotice(state) {
+  const messages = {
+    connecting:'Joining the configured voice channel.',
+    stopped:'Stopped playback and left the channel.',
+    busy:'The voice player is already in use.',
+    offline:'The voice player is offline.',
+    idle:'There’s no active radio playback in this server.',
+  };
+  return messages[state] ?? '';
+}
+
+async function voiceResult(interaction,env,userId,command) {
+  const title = 'RotoDex Radio — Voice';
+  const guildId = interaction.guild_id;
+  if (!isDiscordId(guildId)) return response(title,'Run this command in the Discord server with the voice channel.');
+  if (command.name === 'stop') {
+    const result = await radioVoiceAction(env,'stop',guildId);
+    return response(title,voiceNotice(result.state));
+  }
+  const station = await radioRequest(env,radioStationScope(interaction,userId),'status');
+  if (station.error) return response(title,reason(station));
+  if (!station.voiceChannelId) return response(title,'Choose a voice channel with `/radio configure` first.');
+  const track = command.options?.find(option => option.name === 'track')?.value ?? 'test';
+  const repeat = command.options?.find(option => option.name === 'repeat')?.value === true;
+  if (!voiceTrack(track)) return response(title,'Enter a station file name using letters a–z, numbers, and hyphens.');
+  const result = await radioVoiceAction(env,'play',guildId,station.voiceChannelId,track,repeat);
+  if (result.state === 'connecting') return response(title,'Joining <#'+station.voiceChannelId+'>. Use `/radio status` to check playback.');
+  return response(title,voiceNotice(result.state));
+}
+
+async function voiceButtonResult(interaction,env,userId,action) {
+  const guildId = interaction.guild_id;
+  if (!isDiscordId(guildId)) return response('RotoDex Radio','Open the radio controls in a Discord server.');
+  const station = await radioRequest(env,radioStationScope(interaction,userId),'status');
+  if (station.error) return voiceCard(station,{state:'offline'},reason(station));
+  const before = await radioVoiceAction(env,'status',guildId);
+  if (action === 'status') return voiceCard(station,before);
+  if (action === 'play' && !station.voiceChannelId) return voiceCard(station,before,'Choose a voice channel with `/radio configure` first.');
+  const result = await radioVoiceAction(env,action,guildId,station.voiceChannelId,before.track ?? 'test',before.repeat);
+  return voiceCard(station,await radioVoiceAction(env,'status',guildId),voiceNotice(result.state));
 }
 
 function configOptions(interaction, command) {
@@ -154,9 +237,11 @@ function configOptions(interaction, command) {
 }
 
 export async function radioResult(interaction, env, userId, origin, control) {
+  if (control?.voiceAction) return voiceButtonResult(interaction,env,userId,control.voiceAction);
   const command = selected(interaction);
   const action = control ? 'artist' : command?.name;
   if (!actions.includes(action) || control?.invalid) return response('RotoDex Radio','Choose a radio command or open a fresh artist card.');
+  if (action === 'play' || action === 'stop') return voiceResult(interaction,env,userId,command);
   const options = action === 'configure' ? configOptions(interaction,command) : control;
   if (action === 'configure' && (!options || (options.artistId === undefined && options.voiceChannelId === undefined))) {
     return response('RotoDex Radio — Configuration','Supply a Spotify artist link or choose a voice channel in this server. Use “default” to restore the station artist.');
@@ -176,6 +261,8 @@ export async function radioResult(interaction, env, userId, origin, control) {
   }
   if (data.error) return response('RotoDex Radio',reason(data));
   if (action === 'artist') return artistCard(data,origin);
+  const live = isDiscordId(interaction.guild_id) ? await radioVoiceAction(env,'status',interaction.guild_id) : null;
+  if (action === 'status' && live) return voiceCard(data,live);
   return response('RotoDex Radio — ' + (action === 'configure' ? 'Configuration' : 'Status'),
-    configuration(data,action === 'configure' ? 'Station settings saved.' : ''));
+    configuration(data,action === 'configure' ? 'Station settings saved.' : '',live?.state));
 }
