@@ -2,16 +2,19 @@ import {spawn} from 'node:child_process';
 import {createPrivateKey,randomUUID,sign} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {realpath} from 'node:fs/promises';
+import {Readable,pipeline} from 'node:stream';
 import {AudioPlayerStatus,createAudioPlayer,createAudioResource,entersState,joinVoiceChannel,StreamType,VoiceConnectionStatus} from '@discordjs/voice';
 import WebSocket from 'ws';
 import {RadioPlaylist,playlistTracks,stationLibrary} from './playlist.mjs';
 import {linkedPlaylist,youtubeReference} from './selection.mjs';
 import {buildYoutubeQueue,resolveYoutubeAudio} from './youtube.mjs';
+import {createLavalinkStream} from './lavalink.mjs';
 
 const endpoint = new URL(process.env.RADIO_WORKER_URL ?? 'wss://rotodex.aokikoto.workers.dev/api/radio/voice');
 if (endpoint.protocol !== 'wss:' || endpoint.pathname !== '/api/radio/voice') throw Error('Set RADIO_WORKER_URL to the Worker’s secure radio voice URL.');
 const key = createPrivateKey(readFileSync(process.env.RADIO_VOICE_PRIVATE_KEY ?? '/etc/rotodex-voice/voice.pem'));
 const mediaDir = await realpath(process.env.RADIO_AUDIO_DIR ?? '/var/lib/rotodex-voice/audio');
+const openLavalinkStream = createLavalinkStream(process.env.RADIO_LAVALINK_PASSWORD);
 let playback;
 let socket;
 let retry;
@@ -36,6 +39,7 @@ function finish(session,result) {
 }
 
 function audioInput(session) {
+  if (session.audio?.body) return ['-protocol_whitelist','pipe','-i','pipe:0'];
   if (session.audio) {
     const agent = session.audio.userAgent ? ['-user_agent',session.audio.userAgent] : [];
     return ['-protocol_whitelist','https,tls,tcp','-rw_timeout','10000000',...agent,'-i',session.audio.url];
@@ -49,8 +53,9 @@ function audioInput(session) {
 
 function playAudio(session) {
   const previous = session.source;
+  const body = session.audio?.body;
   const source = spawn('ffmpeg',['-nostdin','-hide_banner','-loglevel','error',...audioInput(session),
-    '-vn','-ac','2','-ar','48000','-c:a','libopus','-f','ogg','pipe:1'],{stdio:['ignore','pipe','ignore']});
+    '-vn','-ac','2','-ar','48000','-c:a','libopus','-f','ogg','pipe:1'],{stdio:[body ? 'pipe' : 'ignore','pipe','ignore']});
   session.source = source;
   previous?.kill();
   const failed = () => {
@@ -61,6 +66,7 @@ function playAudio(session) {
   session.sourceFailed = failed;
   source.once('error',failed);
   source.once('exit',code => { if (code !== 0 && code !== null) failed(); });
+  if (body) pipeline(Readable.fromWeb(body),source.stdin,error => { if (error) failed(); });
   session.player.play(createAudioResource(source.stdout,{inputType:StreamType.OggOpus,metadata:source}));
 }
 
@@ -92,7 +98,7 @@ async function startTrack(session) {
       for (let attempt = 0; attempt < 3; attempt++) {
         const entry = session.youtube.get(session.playlist.current);
         try {
-          session.audio = await resolveYoutubeAudio(entry,signal);
+          session.audio = await resolveYoutubeAudio(entry,signal,undefined,openLavalinkStream);
         } catch {
           if (signal.aborted) return;
           unavailable = true;

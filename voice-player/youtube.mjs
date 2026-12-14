@@ -56,17 +56,49 @@ export async function buildYoutubeQueue(selection,spotifyTracks,signal,read = lo
   if (youtube?.kind === 'video') return new Map([[selection,{id:youtube.id}]]);
   const url = youtube ? 'https://www.youtube.com/playlist?list=' + youtube.id : 'https://www.youtube.com/channel/' + mainChannel + '/videos';
   const result = await read(['--flat-playlist','--playlist-end','50','--',url],signal);
-  return new Map((result.entries ?? []).filter(playableRow).map(row => ['yt-' + row.id,{id:row.id}]));
+  return new Map((result.entries ?? []).filter(playableRow).map(row => ['yt-' + row.id,{
+    id:row.id,title:row.title,official:!youtube || artistChannels.has(row.channel_id),
+  }]));
 }
 
-export async function resolveYoutubeAudio(entry,signal,read = lookup) {
+async function publicVideoTitle(id,signal) {
+  const endpoint = 'https://www.youtube.com/oembed?' + new URLSearchParams({url:watchURL(id),format:'json'});
+  const deadline = AbortSignal.timeout(8000);
+  const response = await fetch(endpoint,{signal:signal ? AbortSignal.any([signal,deadline]) : deadline,redirect:'error'});
+  if (!response.ok) return;
+  const data = await response.json();
+  if (typeof data.author_url !== 'string') return;
+  const url = new URL(data.author_url);
+  const channel = /^\/channel\/([^/]+)\/?$/.exec(url.pathname)?.[1];
+  if (url.origin === 'https://www.youtube.com' &&
+    (artistChannels.has(channel) || /^\/@the_zame\/?$/i.test(url.pathname))) return data.title;
+}
+
+export async function resolveYoutubeAudio(entry,signal,read = lookup,openLavalinkStream) {
   let id = entry.id;
+  let title = entry.title;
   if (entry.spotify && !id) {
     const terms = withoutGame(entry.spotify.title);
     const result = await read(['--flat-playlist','--','ytsearch15:' + terms + ' The Zame'],signal);
-    id = matchArtistVideo(entry.spotify,result.entries ?? [])?.id;
+    const match = matchArtistVideo(entry.spotify,result.entries ?? []);
+    if (match) {
+      id = match.id;
+      title = match.title;
+      entry.official = true;
+    }
   }
   if (!validVideoId(id)) return;
+  if (openLavalinkStream) {
+    if (!entry.official) {
+      title = await publicVideoTitle(id,signal);
+      if (typeof title !== 'string') return;
+      entry.official = true;
+    }
+    const body = await openLavalinkStream(id,signal);
+    entry.id = id;
+    entry.title = title;
+    return {body,id,title:typeof title === 'string' ? title.slice(0,140) : undefined};
+  }
   const row = await read(['--no-playlist','--format','bestaudio[protocol=https]','--',watchURL(id)],signal);
   if (!playableRow(row) || row.id !== id || !artistChannels.has(row.channel_id) || typeof row.url !== 'string') return;
   const stream = new URL(row.url);

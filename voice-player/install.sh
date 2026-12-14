@@ -3,8 +3,9 @@ set -euo pipefail
 umask 077
 
 ref=${1:-}
-if [[ ! $ref =~ ^[0-9a-f]{40}$ || $EUID != 0 ]]; then
-  printf 'Run as root with the tested RotoDex commit SHA.\n' >&2
+backend=${2:-}
+if [[ ! $ref =~ ^[0-9a-f]{40}$ || $EUID != 0 || ( -n $backend && $backend != --lavalink ) ]]; then
+  printf 'Run as root with the tested RotoDex commit SHA and optional --lavalink.\n' >&2
   exit 2
 fi
 case "$(uname -m)" in
@@ -23,7 +24,11 @@ esac
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq ca-certificates curl ffmpeg openssl xz-utils
+packages=(ca-certificates curl ffmpeg openssl xz-utils)
+if [[ $backend == --lavalink ]]; then
+  packages+=(openjdk-21-jre-headless)
+fi
+apt-get install -y -qq "${packages[@]}"
 
 if ! id rotodex-voice >/dev/null 2>&1; then
   useradd --system --home-dir /var/lib/rotodex-voice --shell /usr/sbin/nologin rotodex-voice
@@ -40,26 +45,128 @@ temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 cd "$temp"
 node_base=https://nodejs.org/dist/latest-v22.x
-curl -fsS --retry 3 "$node_base/SHASUMS256.txt" -o checksums
-awk -v platform="$platform" '$2 ~ ("^node-v22[.][0-9.]+-" platform "[.]tar[.]xz$") {print}' checksums > check
-archive=$(awk '{print $2}' check)
-[[ $archive =~ ^node-v22\.[0-9.]+-linux-(x64|arm64)\.tar\.xz$ ]]
-curl -fsS --retry 3 "$node_base/$archive" -o "$archive"
-sha256sum -c check
-tar -xJf "$archive" -C /opt/rotodex-voice/node --strip-components=1
+if ! /opt/rotodex-voice/node/bin/node -e 'if (!process.version.startsWith("v22.")) process.exit(1)' 2>/dev/null; then
+  curl -fsS --retry 3 "$node_base/SHASUMS256.txt" -o checksums
+  awk -v platform="$platform" '$2 ~ ("^node-v22[.][0-9.]+-" platform "[.]tar[.]xz$") {print}' checksums > check
+  archive=$(awk '{print $2}' check)
+  [[ $archive =~ ^node-v22\.[0-9.]+-linux-(x64|arm64)\.tar\.xz$ ]]
+  curl -fsS --retry 3 "$node_base/$archive" -o "$archive"
+  sha256sum -c check
+  tar -xJf "$archive" -C /opt/rotodex-voice/node --strip-components=1
+fi
 
 youtube_release=https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12
-curl -fsSL --retry 3 "$youtube_release/$youtube_binary" -o "$youtube_binary"
-printf '%s  %s\n' "$youtube_sha" "$youtube_binary" | sha256sum -c -
-install -m 755 "$youtube_binary" /opt/rotodex-voice/yt-dlp
+if ! printf '%s  %s\n' "$youtube_sha" /opt/rotodex-voice/yt-dlp | sha256sum -c --status - 2>/dev/null; then
+  curl -fsSL --retry 3 "$youtube_release/$youtube_binary" -o "$youtube_binary"
+  printf '%s  %s\n' "$youtube_sha" "$youtube_binary" | sha256sum -c -
+  install -m 755 "$youtube_binary" /opt/rotodex-voice/yt-dlp
+fi
 
 base="https://raw.githubusercontent.com/Aokikoto/RotoDex/$ref/voice-player"
-for file in index.mjs playlist.mjs selection.mjs youtube.mjs package.json package-lock.json; do
+for file in index.mjs playlist.mjs selection.mjs youtube.mjs lavalink.mjs package.json package-lock.json; do
   curl -fsS --retry 3 "$base/$file" -o "$file"
   install -m 644 "$file" "/opt/rotodex-voice/$file"
 done
 PATH="/opt/rotodex-voice/node/bin:$PATH" npm ci --prefix /opt/rotodex-voice --omit=dev --ignore-scripts
 chmod -R a+rX /opt/rotodex-voice/node_modules
+
+if [[ $backend == --lavalink ]]; then
+  if ! id rotodex-lavalink >/dev/null 2>&1; then
+    useradd --system --home-dir /var/lib/rotodex-lavalink --shell /usr/sbin/nologin rotodex-lavalink
+  fi
+  install -d -m 755 -o rotodex-lavalink -g rotodex-lavalink /var/lib/rotodex-lavalink
+  install -d -m 755 /var/lib/rotodex-lavalink/plugins
+  lavalink=https://github.com/lavalink-devs/Lavalink/releases/download/4.3.0/Lavalink.jar
+  youtube_plugin=https://github.com/lavalink-devs/youtube-source/releases/download/1.18.2/youtube-plugin-1.18.2.jar
+  curl -fsSL --retry 3 "$lavalink" -o Lavalink.jar
+  curl -fsSL --retry 3 "$youtube_plugin" -o youtube-plugin.jar
+  sha256sum -c - <<'CHECKSUMS'
+bb1f0deb2439fa61d13fd7ac2eaf30ce4efa1f4d8cc622d5cacebdae019219ca  Lavalink.jar
+dd4b3bce50dbc7582c80776bad47bad87bef1dc683c69d66ab4a084aa3006238  youtube-plugin.jar
+CHECKSUMS
+  install -m 644 Lavalink.jar /opt/rotodex-voice/Lavalink.jar
+  install -m 644 youtube-plugin.jar /var/lib/rotodex-lavalink/plugins/youtube-plugin.jar
+  if [[ ! -f /etc/rotodex-lavalink.env ]]; then
+    printf 'RADIO_LAVALINK_PASSWORD=%s\n' "$(openssl rand -hex 32)" |
+      install -m 640 -o root -g rotodex-voice /dev/stdin /etc/rotodex-lavalink.env
+  fi
+  if [[ ! -f /var/lib/rotodex-lavalink/application.yml ]]; then
+    install -m 644 /dev/stdin /var/lib/rotodex-lavalink/application.yml <<'YAML'
+server:
+  address: 127.0.0.1
+  port: 2333
+  error:
+    include-message: always
+spring:
+  mvc:
+    async:
+      request-timeout: 0
+lavalink:
+  server:
+    password: ${RADIO_LAVALINK_PASSWORD}
+    sources:
+      youtube: false
+      bandcamp: false
+      soundcloud: false
+      twitch: false
+      vimeo: false
+      nico: false
+      http: false
+      local: false
+plugins:
+  youtube:
+    enabled: true
+    allowSearch: true
+    allowDirectVideoIds: true
+    allowDirectPlaylistIds: true
+YAML
+  fi
+  install -m 644 /dev/stdin /etc/systemd/system/rotodex-lavalink.service <<'UNIT'
+[Unit]
+Description=RotoDex local Lavalink audio source
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=rotodex-lavalink
+Group=rotodex-lavalink
+EnvironmentFile=/etc/rotodex-lavalink.env
+WorkingDirectory=/var/lib/rotodex-lavalink
+ExecStart=/usr/bin/java -Xms64m -Xmx288m -XX:+UseSerialGC -jar /opt/rotodex-voice/Lavalink.jar
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/rotodex-lavalink
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable rotodex-lavalink.service
+  systemctl restart rotodex-lavalink.service
+  IFS= read -r lavalink_setting < /etc/rotodex-lavalink.env
+  if [[ ! $lavalink_setting =~ ^RADIO_LAVALINK_PASSWORD=[0-9a-f]{64}$ ]]; then
+    printf 'Invalid local Lavalink password setting.\n' >&2
+    exit 1
+  fi
+  if ! printf 'header = "Authorization: %s"\n' "${lavalink_setting#*=}" |
+      curl -fsS --config - --retry 10 --retry-delay 2 --retry-connrefused --max-time 4 +        http://127.0.0.1:2333/v4/info -o lavalink-info.json; then
+    printf '\nLavalink startup failed. Check systemctl status rotodex-lavalink.\n' >&2
+    exit 1
+  fi
+  if ! /opt/rotodex-voice/node/bin/node -e '
+    const info = require("./lavalink-info.json");
+    if (!info.sourceManagers.includes("youtube")) process.exit(1);
+    console.log("Lavalink " + info.version.semver + " is ready on loopback.");
+  '; then
+    printf 'Lavalink started without the YouTube source plugin.\n' >&2
+    exit 1
+  fi
+fi
+
 install -m 644 /dev/stdin /etc/systemd/system/rotodex-voice.service <<'UNIT'
 [Unit]
 Description=RotoDex Radio Discord voice player
@@ -69,6 +176,7 @@ Wants=network-online.target
 [Service]
 User=rotodex-voice
 Group=rotodex-voice
+EnvironmentFile=-/etc/rotodex-lavalink.env
 WorkingDirectory=/opt/rotodex-voice
 ExecStart=/opt/rotodex-voice/node/bin/node /opt/rotodex-voice/index.mjs
 Restart=on-failure
@@ -88,29 +196,64 @@ systemctl restart rotodex-voice.service
 
 cd /opt/rotodex-voice
 runuser -u rotodex-voice -- /opt/rotodex-voice/node/bin/node --input-type=module <<'CHECK'
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+import {existsSync,readFileSync} from 'node:fs';
+import {Readable,pipeline} from 'node:stream';
 import {buildYoutubeQueue,resolveYoutubeAudio} from '/opt/rotodex-voice/youtube.mjs';
+import {createLavalinkStream} from '/opt/rotodex-voice/lavalink.mjs';
+const envFile = '/etc/rotodex-lavalink.env';
+const password = existsSync(envFile) ? /^RADIO_LAVALINK_PASSWORD=([0-9a-f]{64})$/m.exec(readFileSync(envFile,'utf8'))?.[1] : undefined;
+const openLavalinkStream = createLavalinkStream(password);
+const label = openLavalinkStream ? 'Lavalink YouTube' : 'YouTube';
+let passed = false;
+let detail = '';
+
+function report(error) {
+  if (error.message === 'YouTube asked this host to sign in.' || /sign in to confirm/i.test(error.stderr ?? '')) {
+    detail = ' YouTube asked this host to sign in.';
+  } else if (/^Lavalink could not open YouTube audio \(HTTP \d{3}\)$/.test(error.message) && !detail) {
+    detail = ' '+error.message+'.';
+  }
+}
+
+async function decode(stream,signal) {
+  const process = spawn('ffmpeg',['-nostdin','-hide_banner','-loglevel','error','-protocol_whitelist','pipe','-i','pipe:0',
+    '-t','2','-vn','-c:a','libopus','-f','ogg','pipe:1'],{stdio:['pipe','pipe','ignore'],signal});
+  let bytes = 0;
+  process.stdout.on('data',chunk => { bytes += chunk.length; });
+  pipeline(Readable.fromWeb(stream),process.stdin,() => {});
+  const [code] = await once(process,'close');
+  return code === 0 && bytes > 1000;
+}
+
 try {
-  const signal = AbortSignal.timeout(42000);
+  const signal = AbortSignal.timeout(55000);
   const queue = await buildYoutubeQueue(undefined,undefined,signal);
   for (const track of [...queue.values()].slice(0,2)) {
-    const audio = await resolveYoutubeAudio(track,signal);
-    if (!audio) continue;
-    const headers = {Range:'bytes=0-1023',...(audio.userAgent ? {'User-Agent':audio.userAgent} : {})};
-    const response = await fetch(audio.url,{signal,headers,redirect:'error'});
-    if (!response.ok || !response.body) continue;
-    const body = response.body.getReader();
-    const {value} = await body.read();
-    await body.cancel();
-    if (value?.length) {
-      console.log('YouTube audio check passed on this host.');
-      process.exitCode = 0;
-      break;
+    try {
+      const audio = await resolveYoutubeAudio(track,signal,undefined,openLavalinkStream);
+      if (!audio) continue;
+      let stream = audio.body;
+      if (!stream) {
+        const headers = audio.userAgent ? {'User-Agent':audio.userAgent} : {};
+        const response = await fetch(audio.url,{signal,headers,redirect:'error'});
+        if (!response.ok || !response.body) continue;
+        stream = response.body;
+      }
+      if (await decode(stream,signal)) {
+        passed = true;
+        break;
+      }
+    } catch (error) {
+      report(error);
+      if (signal.aborted) break;
     }
   }
-} catch {
-  // Playback can still be retried through Discord.
+} catch (error) {
+  report(error);
 }
-if (process.exitCode !== 0) console.log('YouTube audio check could not open a stream on this host.');
+console.log(label+(passed ? ' audio check passed on this host.' : ' audio check could not open a stream on this host.'+detail));
 CHECK
 
 printf '\nRADIO_VOICE_PUBLIC_KEY\n'

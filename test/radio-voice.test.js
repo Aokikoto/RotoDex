@@ -7,6 +7,7 @@ import {RadioVoiceBridge,voiceBridgePath,voiceSignatureMessage,voiceTrack} from 
 import {RadioPlaylist,playlistTracks,stationLibrary} from '../voice-player/playlist.mjs';
 import {spotifySelection,youtubeSelection} from '../voice-player/selection.mjs';
 import {buildYoutubeQueue,matchArtistVideo,resolveYoutubeAudio} from '../voice-player/youtube.mjs';
+import {createLavalinkStream} from '../voice-player/lavalink.mjs';
 
 const guildId = '111111111111111111';
 const channelId = '222222222222222222';
@@ -169,6 +170,39 @@ test('YouTube queues resolve public The Zame streams and verify the uploader and
   assert.ok(calls.some(url => url.startsWith('ytsearch15:Ecruteak City The Zame')));
   assert.equal(await resolveYoutubeAudio({id},undefined,async () => ({...other,id,url:stream.url})),undefined);
   assert.equal(await resolveYoutubeAudio({id},undefined,async () => ({...song,url:'http://127.0.0.1/fixture'})),undefined);
+});
+
+test('the Lavalink player opens matched artist audio on loopback with protected credentials',async () => {
+  const id = 'AbCd1234_-Z';
+  const official = 'UCKKKbeAhjKYJfOy5Opg8lcQ';
+  const song = {id,title:'Ecruteak City',channel_id:official,duration:151};
+  const track = {id:'0123456789abcdefghijKL',title:'Ecruteak City',seconds:151};
+  let calls = 0;
+  const open = createLavalinkStream('fixture-password',async (url,options) => {
+    calls++;
+    assert.equal(url,'http://127.0.0.1:2333/youtube/stream/'+id);
+    assert.equal(options.redirect,'error');
+    assert.equal(options.headers.Authorization,'fixture-password');
+    return new Response('audio data',{headers:{'Content-Type':'audio/webm'}});
+  });
+  const audio = await resolveYoutubeAudio({spotify:track},undefined,async args => {
+    assert.ok(args.includes('--flat-playlist'));
+    return {entries:[song]};
+  },open);
+  assert.equal(audio.id,id);
+  assert.equal(audio.title,'Ecruteak City');
+  assert.equal(await new Response(audio.body).text(),'audio data');
+  assert.equal(calls,1);
+  await assert.rejects(open('../not-a-video'),/Invalid YouTube video ID/);
+  assert.equal(calls,1);
+
+  const requireSignIn = createLavalinkStream('fixture-password',async () =>
+    new Response('not an audio stream',{status:403,headers:{'Content-Type':'application/json'}}));
+  await assert.rejects(requireSignIn(id),/HTTP 403/);
+  const challenge = createLavalinkStream('fixture-password',async () =>
+    new Response(JSON.stringify({message:"Sign in to confirm you're not a bot."}),{status:400}));
+  await assert.rejects(challenge(id),/YouTube asked this host to sign in/);
+  assert.equal(createLavalinkStream(undefined),undefined);
 });
 
 test('queue exhaustion waits for five minutes and playing again reuses the voice session',t => {
