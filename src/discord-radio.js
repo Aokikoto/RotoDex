@@ -48,7 +48,7 @@ export const radioCommand = {
     ]},
     {name:'test',description:'Check access to Spotify artist, release, and track data',type:1},
     {name:'play',description:'Play a station audio file in the configured voice channel',type:1,options:[
-      {name:'track',description:'Station audio file name. Defaults to the generated test clip.',type:3,max_length:48},
+      {name:'track',description:'Start with this track. Leave blank to play the station library.',type:3,max_length:48},
       {name:'repeat',description:'Loop the same track until stopped',type:5},
     ]},
     {name:'stop',description:'Stop radio playback and leave the voice channel',type:1},
@@ -85,7 +85,7 @@ export const isRadioPrivateResponse = interaction => ['configure','test','play',
 
 export function readRadioControl(data) {
   if (typeof data?.custom_id !== 'string' || !data.custom_id.startsWith('rd-radio:')) return undefined;
-  const voice = data.custom_id.match(/^rd-radio:voice:(play|pause|resume|stop|status)$/);
+  const voice = data.custom_id.match(/^rd-radio:voice:(play|pause|resume|skip|stop|repeat|shuffle|status)$/);
   if (voice && data.component_type === 2) return {voiceAction:voice[1]};
   const releases = data.custom_id.match(/^rd-radio:releases:(\d{1,5})$/);
   const tracks = data.custom_id.match(/^rd-radio:tracks:(\d{1,5}):([A-Za-z0-9]{22})$/);
@@ -161,7 +161,10 @@ function configuration(data, prefix = '',voiceState) {
 
 function voiceCard(station,live,notice) {
   const state = live?.state;
-  const active = ['connecting','playing','paused'].includes(state);
+  const ready = state === 'playing' || state === 'paused';
+  const active = ready || state === 'connecting';
+  const canRepeat = active && live?.controls;
+  const canAdvance = ready && live.controls && live.trackCount > 1;
   const button = (action,label,style,disabled) => ({type:2,custom_id:'rd-radio:voice:'+action,label,style,disabled});
   const summary = [configuration(station,'',state),
     live?.track && active ? '**Track** · ' + (live.track === 'test' ? 'Test tone' : escape(live.track)) : '',
@@ -174,7 +177,12 @@ function voiceCard(station,live,notice) {
       {type:1,components:[
         button('play','Play',1,active || state === 'offline' || !station.voiceChannelId),
         state === 'paused' ? button('resume','Resume',2,false) : button('pause','Pause',2,state !== 'playing'),
+        button('skip','Skip',2,!canAdvance),
         button('stop','Stop',4,!active),
+      ]},
+      {type:1,components:[
+        button('repeat',live?.repeat ? 'Repeat on' : 'Repeat',live?.repeat ? 1 : 2,!canRepeat),
+        button('shuffle',live?.shuffle ? 'Shuffle on' : 'Shuffle',live?.shuffle ? 1 : 2,!canAdvance),
         button('status','Refresh',2,false),
       ]},
     ]}],
@@ -188,6 +196,9 @@ function voiceNotice(state) {
     busy:'The voice player is already in use.',
     offline:'The voice player is offline.',
     idle:'There’s no active radio playback in this server.',
+    skipping:'Skipping to the next track.',
+    unavailable:'These controls need the current voice player.',
+    'no-next-track':'Add another audio file to use Skip or Shuffle.',
   };
   return messages[state] ?? '';
 }
@@ -203,9 +214,9 @@ async function voiceResult(interaction,env,userId,command) {
   const station = await radioRequest(env,radioStationScope(interaction,userId),'status');
   if (station.error) return response(title,reason(station));
   if (!station.voiceChannelId) return response(title,'Choose a voice channel with `/radio configure` first.');
-  const track = command.options?.find(option => option.name === 'track')?.value ?? 'test';
+  const track = command.options?.find(option => option.name === 'track')?.value;
   const repeat = command.options?.find(option => option.name === 'repeat')?.value === true;
-  if (!voiceTrack(track)) return response(title,'Enter a station file name using letters a–z, numbers, and hyphens.');
+  if (track !== undefined && !voiceTrack(track)) return response(title,'Enter a station file name using letters a–z, numbers, and hyphens.');
   const result = await radioVoiceAction(env,'play',guildId,station.voiceChannelId,track,repeat);
   if (result.state === 'connecting') return response(title,'Joining <#'+station.voiceChannelId+'>. Use `/radio status` to check playback.');
   return response(title,voiceNotice(result.state));
@@ -219,7 +230,7 @@ async function voiceButtonResult(interaction,env,userId,action) {
   const before = await radioVoiceAction(env,'status',guildId);
   if (action === 'status') return voiceCard(station,before);
   if (action === 'play' && !station.voiceChannelId) return voiceCard(station,before,'Choose a voice channel with `/radio configure` first.');
-  const result = await radioVoiceAction(env,action,guildId,station.voiceChannelId,before.track ?? 'test',before.repeat);
+  const result = await radioVoiceAction(env,action,guildId,station.voiceChannelId);
   return voiceCard(station,await radioVoiceAction(env,'status',guildId),voiceNotice(result.state));
 }
 

@@ -1,10 +1,10 @@
 import {spawn} from 'node:child_process';
 import {createPrivateKey,randomUUID,sign} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {realpath,stat} from 'node:fs/promises';
-import {dirname,join} from 'node:path';
+import {realpath} from 'node:fs/promises';
 import {AudioPlayerStatus,createAudioPlayer,createAudioResource,entersState,joinVoiceChannel,StreamType,VoiceConnectionStatus} from '@discordjs/voice';
 import WebSocket from 'ws';
+import {RadioPlaylist,stationLibrary} from './playlist.mjs';
 
 const endpoint = new URL(process.env.RADIO_WORKER_URL ?? 'wss://rotodex.aokikoto.workers.dev/api/radio/voice');
 if (endpoint.protocol !== 'wss:' || endpoint.pathname !== '/api/radio/voice') throw Error('Set RADIO_WORKER_URL to the Worker’s secure radio voice URL.');
@@ -32,39 +32,35 @@ function finish(session,result) {
   }
 }
 
-async function audioInput(track) {
-  if (track === 'test') {
+function audioInput(session) {
+  if (session.playlist.current === 'test') {
     return ['-f','lavfi','-i','sine=frequency=523:sample_rate=48000:duration=4',
       '-af','afade=t=in:d=0.08,afade=t=out:st=3.5:d=0.5,volume=0.65'];
   }
-  if (typeof track !== 'string' || !/^[a-z0-9][a-z0-9-]{0,47}$/.test(track)) return;
-  for (const extension of ['ogg','opus','mp3','wav','flac','m4a']) {
-    try {
-      const path = await realpath(join(mediaDir,track+'.'+extension));
-      if (dirname(path) === mediaDir && (await stat(path)).isFile()) return ['-i',path];
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-    }
-  }
+  return ['-protocol_whitelist','file,pipe','-i',session.library.get(session.playlist.current)];
 }
 
-function playAudio(session,input) {
-  const source = spawn('ffmpeg',['-nostdin','-hide_banner','-loglevel','error',...input,
+function playAudio(session) {
+  const previous = session.source;
+  const source = spawn('ffmpeg',['-nostdin','-hide_banner','-loglevel','error',...audioInput(session),
     '-vn','-ac','2','-ar','48000','-c:a','libopus','-f','ogg','pipe:1'],{stdio:['ignore','pipe','ignore']});
   session.source = source;
+  previous?.kill();
   const failed = () => { if (session.source === source) finish(session,'play-failed'); };
   source.once('error',failed);
   source.once('exit',code => { if (code !== 0 && code !== null) failed(); });
-  session.player.play(createAudioResource(source.stdout,{inputType:StreamType.OggOpus}));
+  session.player.play(createAudioResource(source.stdout,{inputType:StreamType.OggOpus,metadata:source}));
 }
 
 async function start(message) {
   finish(playback);
-  const session = playback = {id:message.id,guildId:message.guildId,channelId:message.channelId};
+  const session = playback = {id:message.id,guildId:message.guildId,channelId:message.channelId,repeat:message.repeat === true};
   try {
-    const input = await audioInput(message.track);
+    session.library = await stationLibrary(mediaDir);
     if (playback !== session) return;
-    if (!input) return finish(session,'track-missing');
+    const tracks = message.track === 'test' || !session.library.size ? ['test'] : [...session.library.keys()];
+    if (message.track !== undefined && !tracks.includes(message.track)) return finish(session,'track-missing');
+    session.playlist = new RadioPlaylist(tracks,message.track,session.repeat);
     session.connection = joinVoiceChannel({
       guildId:session.guildId,channelId:session.channelId,selfDeaf:true,selfMute:false,
       adapterCreator(methods) {
@@ -83,15 +79,19 @@ async function start(message) {
     await entersState(session.connection,VoiceConnectionStatus.Ready,20_000);
     if (playback !== session) return;
     session.player = createAudioPlayer();
-    session.player.on('error',() => finish(session,'play-failed'));
-    session.player.on(AudioPlayerStatus.Playing,() => send({type:'playing',id:session.id}));
+    session.player.on('error',error => {
+      if (error.resource.metadata === session.source) finish(session,'play-failed');
+    });
+    session.player.on(AudioPlayerStatus.Playing,() => send({
+      type:'playing',id:session.id,track:session.playlist.current,trackCount:tracks.length,
+    }));
     session.player.on(AudioPlayerStatus.Idle,() => {
       if (playback !== session) return;
-      if (message.repeat === true) playAudio(session,input);
+      if (session.playlist.advance()) playAudio(session);
       else finish(session,'idle');
     });
     session.connection.subscribe(session.player);
-    playAudio(session,input);
+    playAudio(session);
   } catch {
     finish(session,'join-failed');
   }
@@ -105,6 +105,12 @@ function messageReceived(raw) {
   if (message.type === 'stop') finish(playback);
   else if (message.type === 'pause') playback.player?.pause();
   else if (message.type === 'resume') playback.player?.unpause();
+  else if (message.type === 'repeat') {
+    playback.repeat = message.enabled === true;
+    if (playback.playlist) playback.playlist.repeat = playback.repeat;
+  }
+  else if (message.type === 'shuffle') playback.playlist?.setShuffle(message.enabled === true);
+  else if (message.type === 'skip' && playback.player && playback.playlist.advance(true)) playAudio(playback);
   else if (message.type === 'voice-state') playback.adapter?.onVoiceStateUpdate(message.data);
   else if (message.type === 'voice-server') playback.adapter?.onVoiceServerUpdate(message.data);
 }
@@ -121,6 +127,7 @@ function connect() {
   connection.on('open',() => {
     console.log('Connected to RotoDex Radio');
     delay = 2000;
+    send({type:'hello',version:2});
   });
   connection.on('error',() => console.warn('Radio bridge connection failed'));
   connection.on('close',() => {

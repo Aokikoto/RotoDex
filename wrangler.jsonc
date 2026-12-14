@@ -3,6 +3,9 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-04",
   "keep_vars": true,
+  "vars": {
+    "RADIO_VOICE_PUBLIC_KEY": "46acfdd72ef0ce69bddce0b151f16e3d83bf147fe659dbbde416b8ed59ca8c27"
+  },
   "minify": true,
   "build": {
     "command": "node scripts/build-discord-trainer-index.mjs"

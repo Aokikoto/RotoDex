@@ -214,6 +214,7 @@ test('public radio status cards embed working voice controls and enforce the sig
   const events = [];
   const bridge = new RadioVoiceBridge('',() => true);
   bridge.socket = {send:data => events.push(JSON.parse(data)),close() {}};
+  bridge.message(JSON.stringify({type:'hello',version:2}));
   const env = {
     RADIO:binding,DALE_USER_ID:denied,
     PRESENCE:{idFromName:name => name,get:() => ({fetch:(url,options) => bridge.fetch(new Request(url,options))})},
@@ -227,9 +228,10 @@ test('public radio status cards embed working voice controls and enforce the sig
   await interaction(env,{...guildUser(guest),type:2,data:subcommand('status')});
   assert.equal(reply.flags,32768);
   assert.equal(reply.components[0].type,17);
-  const getButtons = () => reply.components[0].components[1].components;
+  const getButtons = () => reply.components[0].components.slice(1).flatMap(row => row.components);
   assert.deepEqual(getButtons().map(button => [button.label,button.disabled]),[
-    ['Play',false],['Pause',true],['Stop',true],['Refresh',false],
+    ['Play',false],['Pause',true],['Skip',true],['Stop',true],
+    ['Repeat',true],['Shuffle',true],['Refresh',false],
   ]);
   const press = (id,action) => interaction(env,{...guildUser(id),type:3,data:{component_type:2,custom_id:'rd-radio:voice:'+action}});
   assert.equal((await press(denied,'play')).data.data.flags,64);
@@ -237,13 +239,32 @@ test('public radio status cards embed working voice controls and enforce the sig
   assert.equal((await press(guest,'play')).data.type,6);
   assert.equal(events[0].type,'play');
   assert.equal(events[0].channelId,channel);
-  bridge.message(JSON.stringify({type:'playing',id:events[0].id}));
+  bridge.message(JSON.stringify({type:'playing',id:events[0].id,track:'test',trackCount:1}));
   await press(member,'pause');
   assert.equal(events.at(-1).type,'pause');
   assert.equal(getButtons()[1].label,'Resume');
   await press(guest,'resume');
   assert.equal(events.at(-1).type,'resume');
   assert.equal(getButtons()[1].label,'Pause');
+  assert.equal(getButtons()[2].disabled,true);
+  assert.equal(getButtons()[5].disabled,true);
+  assert.equal(getButtons()[4].disabled,false);
+  await press(guest,'repeat');
+  assert.equal(events.at(-1).type,'repeat');
+  assert.equal(events.at(-1).enabled,true);
+  assert.equal(getButtons()[4].label,'Repeat on');
+  bridge.message(JSON.stringify({type:'playing',id:events[0].id,track:'one',trackCount:3}));
+  assert.equal((await press(denied,'shuffle')).data.data.flags,64);
+  await press(member,'shuffle');
+  assert.equal(events.at(-1).type,'shuffle');
+  assert.equal(events.at(-1).enabled,true);
+  assert.equal(getButtons()[5].label,'Shuffle on');
+  assert.equal(getButtons()[2].disabled,false);
+  await press(guest,'skip');
+  assert.equal(events.at(-1).type,'skip');
+  bridge.message(JSON.stringify({type:'playing',id:events[0].id,track:'two',trackCount:3}));
+  await press(guest,'status');
+  assert.match(reply.components[0].components[0].content,/\*\*Track\*\* · two/);
   await press(member,'stop');
   assert.equal(events.at(-1).type,'stop');
   assert.equal(bridge.session,null);

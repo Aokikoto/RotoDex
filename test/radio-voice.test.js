@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {mkdir,mkdtemp,rm,symlink,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {RadioVoiceBridge,voiceBridgePath,voiceSignatureMessage,voiceTrack} from '../src/radio-voice.js';
+import {RadioPlaylist,stationLibrary} from '../voice-player/playlist.mjs';
 
 const guildId = '111111111111111111';
 const channelId = '222222222222222222';
@@ -61,4 +65,41 @@ test('the voice upgrade rejects missing, expired, and wrongly signed requests',a
   const signature = hex(await crypto.subtle.sign('Ed25519',keys.privateKey,new TextEncoder().encode(voiceSignatureMessage(stamp,nonce))));
   assert.equal((await bridge.fetch(request({'X-Radio-Timestamp':stamp,'X-Radio-Nonce':nonce,'X-Radio-Signature':signature}))).status,401);
   assert.equal((await bridge.fetch(request({'X-Radio-Timestamp':String(Date.now()),'X-Radio-Nonce':nonce,'X-Radio-Signature':signature}))).status,401);
+});
+
+test('the station catalog lists unique supported local audio files in order',async () => {
+  const directory = await mkdtemp(join(tmpdir(),'rotodex-radio-'));
+  try {
+    for (const name of ['z-song.ogg','a-song.mp3','a-song.wav','test.ogg','bad name.mp3','notes.txt']) {
+      await writeFile(join(directory,name),'');
+    }
+    await mkdir(join(directory,'folder.ogg'));
+    await symlink(join(directory,'a-song.mp3'),join(directory,'linked.ogg'));
+    assert.deepEqual([...await stationLibrary(directory)],[
+      ['a-song',join(directory,'a-song.mp3')],['z-song',join(directory,'z-song.ogg')],
+    ]);
+  } finally {
+    await rm(directory,{recursive:true,force:true});
+  }
+});
+
+test('the rotation loops in order and shuffle visits the other tracks without repeating',() => {
+  const rotation = new RadioPlaylist(['a','b','c'],'b',true);
+  assert.equal(rotation.advance(),'b');
+  assert.equal(rotation.advance(true),'c');
+  rotation.repeat = false;
+  assert.equal(rotation.advance(),'a');
+  rotation.setShuffle(true);
+  assert.deepEqual(new Set([rotation.advance(),rotation.advance()]),new Set(['b','c']));
+  const last = rotation.current;
+  assert.notEqual(rotation.advance(),last);
+  rotation.setShuffle(false);
+  const nextInOrder = {a:'b',b:'c',c:'a'};
+  const current = rotation.current;
+  assert.equal(rotation.advance(),nextInOrder[current]);
+  const single = new RadioPlaylist(['test'],undefined,false);
+  assert.equal(single.advance(),undefined);
+  single.repeat = true;
+  assert.equal(single.advance(),'test');
+  assert.equal(single.advance(true),undefined);
 });
