@@ -78,14 +78,20 @@ if [[ $backend == --lavalink ]]; then
   install -d -m 755 /var/lib/rotodex-lavalink/plugins
   lavalink=https://github.com/lavalink-devs/Lavalink/releases/download/4.3.0/Lavalink.jar
   youtube_plugin=https://github.com/lavalink-devs/youtube-source/releases/download/1.18.2/youtube-plugin-1.18.2.jar
-  curl -fsSL --retry 3 "$lavalink" -o Lavalink.jar
-  curl -fsSL --retry 3 "$youtube_plugin" -o youtube-plugin.jar
-  sha256sum -c - <<'CHECKSUMS'
+  if ! sha256sum -c --status - 2>/dev/null <<'INSTALLED'
+bb1f0deb2439fa61d13fd7ac2eaf30ce4efa1f4d8cc622d5cacebdae019219ca  /opt/rotodex-voice/Lavalink.jar
+dd4b3bce50dbc7582c80776bad47bad87bef1dc683c69d66ab4a084aa3006238  /var/lib/rotodex-lavalink/plugins/youtube-plugin.jar
+INSTALLED
+  then
+    curl -fsSL --retry 3 "$lavalink" -o Lavalink.jar
+    curl -fsSL --retry 3 "$youtube_plugin" -o youtube-plugin.jar
+    sha256sum -c - <<'CHECKSUMS'
 bb1f0deb2439fa61d13fd7ac2eaf30ce4efa1f4d8cc622d5cacebdae019219ca  Lavalink.jar
 dd4b3bce50dbc7582c80776bad47bad87bef1dc683c69d66ab4a084aa3006238  youtube-plugin.jar
 CHECKSUMS
-  install -m 644 Lavalink.jar /opt/rotodex-voice/Lavalink.jar
-  install -m 644 youtube-plugin.jar /var/lib/rotodex-lavalink/plugins/youtube-plugin.jar
+    install -m 644 Lavalink.jar /opt/rotodex-voice/Lavalink.jar
+    install -m 644 youtube-plugin.jar /var/lib/rotodex-lavalink/plugins/youtube-plugin.jar
+  fi
   if [[ ! -f /etc/rotodex-lavalink.env ]]; then
     printf 'RADIO_LAVALINK_PASSWORD=%s\n' "$(openssl rand -hex 32)" |
       install -m 640 -o root -g rotodex-voice /dev/stdin /etc/rotodex-lavalink.env
@@ -152,11 +158,26 @@ UNIT
     printf 'Invalid local Lavalink password setting.\n' >&2
     exit 1
   fi
-  if ! printf 'header = "Authorization: %s"\n' "${lavalink_setting#*=}" |
-      curl -fsS --config - --retry 10 --retry-delay 2 --retry-connrefused --max-time 4 +        http://127.0.0.1:2333/v4/info -o lavalink-info.json; then
-    printf '\nLavalink startup failed. Check systemctl status rotodex-lavalink.\n' >&2
-    exit 1
-  fi
+  lavalink_probe=(--config - --silent --connect-timeout 2 --max-time 4
+    --output lavalink-info.json --write-out '%{http_code}' http://127.0.0.1:2333/v4/info)
+  deadline=$((SECONDS + 75))
+  printf 'Waiting for Lavalink to start.\n'
+  while true; do
+    status=$(printf 'header = "Authorization: %s"\n' "${lavalink_setting#*=}" | curl "${lavalink_probe[@]}" || true)
+    if [[ $status == 200 ]]; then
+      break
+    fi
+    if [[ $status == 401 || $status == 403 ]]; then
+      printf 'Lavalink answered but rejected its local password (HTTP %s).\n' "$status" >&2
+      exit 1
+    fi
+    if (( SECONDS >= deadline )) || systemctl is-failed --quiet rotodex-lavalink; then
+      printf 'Lavalink did not become ready. Run journalctl -u rotodex-lavalink -n 35 --no-pager -o cat for the startup error.\n' >&2
+      systemctl show rotodex-lavalink -p ActiveState -p SubState -p ExecMainStatus >&2
+      exit 1
+    fi
+    sleep 2
+  done
   if ! /opt/rotodex-voice/node/bin/node -e '
     const info = require("./lavalink-info.json");
     if (!info.sourceManagers.includes("youtube")) process.exit(1);
