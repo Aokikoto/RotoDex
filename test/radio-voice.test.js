@@ -151,6 +151,9 @@ test('The station shuffle stays with The Zame and requested YouTube streams veri
   const other = {id:'VideoFork00',title:'Ecruteak City',channel_id:'different-uploader',duration:151};
   const track = {id:'0123456789abcdefghijKL',title:'Ecruteak City (From Pokémon HeartGold)',seconds:150};
   assert.equal(youtubeSelection('https://youtu.be/'+id+'?si=test'),'yt-'+id);
+  assert.equal(youtubeSelection('http://youtu.be/KLDjj4DhRo0'),'yt-KLDjj4DhRo0');
+  assert.equal(youtubeSelection('http://youtu.be:1234/KLDjj4DhRo0'),undefined);
+  assert.equal(youtubeSelection('http://youtu.be.example/KLDjj4DhRo0'),undefined);
   assert.equal(youtubeSelection('https://music.youtube.com/watch?v='+id),'yt-'+id);
   assert.equal(youtubeSelection('https://www.youtube.com/playlist?list=PLExample12345678'),'yt-list-PLExample12345678');
   assert.equal(youtubeSelection('https://www.youtube.com@elsewhere.example/watch?v='+id),undefined);

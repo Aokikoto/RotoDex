@@ -41,7 +41,8 @@ export function youtubeSelection(value) {
   if (typeof value !== 'string') return;
   let url;
   try { url = new URL(value.trim()); } catch { return; }
-  if (url.protocol !== 'https:' || url.port || url.username || url.password || !youtubeHosts.has(url.hostname)) return;
+  // Accept shared HTTP links as identifiers. Playback builds its own HTTPS URL.
+  if (!['https:','http:'].includes(url.protocol) || url.port || url.username || url.password || !youtubeHosts.has(url.hostname)) return;
   const id = url.hostname === 'youtu.be' ? url.pathname.slice(1) : url.pathname === '/watch' ? url.searchParams.get('v') : null;
   const list = url.searchParams.get('list');
   if (list && playlistId.test(list) && (url.pathname === '/playlist' || validVideoId(id) && !list.startsWith('RD'))) {

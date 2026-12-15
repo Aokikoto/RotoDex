@@ -309,10 +309,15 @@ test('public radio status cards embed working voice controls and enforce the sig
   assert.match(failure,/YouTube asked the voice host to sign in/);
   assert.match(failure,/Requested\*\* · Spotify track/);
   assert.match(failure,/Audio source\*\* · YouTube/);
-  await interaction(env,{...guildUser(guest),type:2,data:{
-    name:'play',options:[{type:3,name:'track',value:'https://music.youtube.com/watch?v=AbCd1234_-Z'}],
+  const shortLink = 'http://youtu.be/KLDjj4DhRo0';
+  const shortLinkChoice = await interaction(env,{...guildUser(guest),type:4,data:{
+    name:'play',options:[{type:3,name:'track',value:shortLink,focused:true}],
   }});
-  assert.equal(events.at(-1).track,'yt-AbCd1234_-Z');
+  assert.deepEqual(shortLinkChoice.data,{type:8,data:{choices:[{name:'Use this YouTube track',value:'yt-KLDjj4DhRo0'}]}});
+  await interaction(env,{...guildUser(guest),type:2,data:{
+    name:'play',options:[{type:3,name:'track',value:shortLink}],
+  }});
+  assert.equal(events.at(-1).track,'yt-KLDjj4DhRo0');
   assert.equal(events.at(-1).tracks,undefined);
   for (const data of [{name:'queue'},subcommand('queue'),{custom_id:'rd-radio:voice:queue',component_type:2}]) {
     const opened = await interaction(env,{...guildUser(guest),type:data.component_type ? 3 : 2,data});
