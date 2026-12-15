@@ -85,6 +85,7 @@ export class RadioVoiceBridge {
     this.timing = false;
     this.queueShuffle = false;
     this.anyArtist = false;
+    this.audioProgress = false;
     this.session = null;
     this.nonces = new Map();
     this.guildVoices = new Map();
@@ -112,6 +113,7 @@ export class RadioVoiceBridge {
     this.timing = false;
     this.queueShuffle = false;
     this.anyArtist = false;
+    this.audioProgress = false;
     this.audioBackend = undefined;
     if (this.last?.state === 'offline') this.last = undefined;
     server.accept();
@@ -142,9 +144,9 @@ export class RadioVoiceBridge {
     if (input.action === 'status') {
       const controls = this.playerVersion >= 2;
       if (this.session?.guildId === input.guildId) {
-        const {state,selection,track,video,title,repeat,trackCount,upNext,upcoming,pending,queueNotice,requesterId,duration} = this.session;
+        const {state,selection,track,video,title,repeat,trackCount,upNext,upcoming,pending,queueNotice,requesterId,duration,audioProcessedMs} = this.session;
         return {state,selection,track,video,title,repeat,trackCount,controls,upNext,upcoming,pending,queueNotice,
-          requesterId,duration,queueShuffle:this.queueShuffle,elapsed:elapsedSeconds(this.session)};
+          requesterId,duration,audioProcessedMs,queueShuffle:this.queueShuffle,elapsed:elapsedSeconds(this.session)};
       }
       if (this.last?.guildId === input.guildId && Date.now() < this.last.expires) {
         const {state,selection} = this.last;
@@ -223,7 +225,7 @@ export class RadioVoiceBridge {
     const repeat = input.repeat === true;
     this.last = undefined;
     Object.assign(session,{selection:track,track:linkedPlaylist(track) ? undefined : track,video:undefined,title:undefined,
-      requesterId,duration:undefined,elapsedMs:0,clockStartedAt:undefined,playbackRun:undefined,
+      requesterId,duration:undefined,elapsedMs:0,clockStartedAt:undefined,playbackRun:undefined,audioProcessedMs:undefined,
       repeat,trackCount:1,state:'connecting'});
     this.trackInactivity(session);
     session.joinTimer = setTimeout(() => this.finish(online ? 'youtube-unavailable' : 'join-failed',true),online ? 80000 : 25000);
@@ -242,6 +244,7 @@ export class RadioVoiceBridge {
       this.timing = this.queues && data.timing === true;
       this.queueShuffle = this.queues && data.queueShuffle === true;
       this.anyArtist = this.queues && data.anyArtist === true;
+      this.audioProgress = this.queues && data.audioProgress === true;
       this.audioBackend = ['lavalink','yt-dlp'].includes(data.audioBackend) ? data.audioBackend : undefined;
       return;
     }
@@ -280,6 +283,7 @@ export class RadioVoiceBridge {
         session.elapsedMs = 0;
         session.clockStartedAt = Date.now();
         session.playbackRun = run;
+        session.audioProcessedMs = undefined;
         session.duration = trackDuration(data.duration);
         if (requestId(data.entry)) session.requesterId = discordId(data.requesterId) ? data.requesterId : undefined;
       }
@@ -291,6 +295,9 @@ export class RadioVoiceBridge {
       session.duration = trackDuration(data.duration) ?? session.duration;
       session.title = trackTitle(data.title) ?? session.title;
       this.updateNowPlaying(session,true);
+    } else if (data.type === 'audio-progress' && this.audioProgress && requestId(data.run) && data.run === session.playbackRun &&
+      Number.isSafeInteger(data.processedMs) && data.processedMs >= 0) {
+      session.audioProcessedMs = data.processedMs;
     } else if (data.type === 'waiting' && session.joined) {
       clearTimeout(session.joinTimer);
       clearTimeout(session.cardTimer);
@@ -390,6 +397,7 @@ export class RadioVoiceBridge {
     this.timing = false;
     this.queueShuffle = false;
     this.anyArtist = false;
+    this.audioProgress = false;
     this.audioBackend = undefined;
     this.finish('offline');
     try { socket.close(1000,'Voice player disconnected'); } catch {}

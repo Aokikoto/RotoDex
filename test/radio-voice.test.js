@@ -342,12 +342,16 @@ test('the Now Playing timer updates the same card and pauses with playback',t =>
   const cards = [];
   const bridge = new RadioVoiceBridge('',() => true,event => cards.push(event));
   bridge.socket = {send(){},close(){}};
-  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,timing:true}));
+  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,timing:true,audioProgress:true}));
   bridge.control({action:'play',guildId,channelId,textChannelId:elsewhere,track:'yt-AbCd1234_-Z',requesterId:userId});
   const entry = crypto.randomUUID();
   const playing = {type:'playing',id:bridge.session.id,entry,run:crypto.randomUUID(),track:'yt-AbCd1234_-Z',
     video:'AbCd1234_-Z',requesterId:userId,duration:180};
   bridge.message(JSON.stringify(playing));
+  bridge.message(JSON.stringify({type:'audio-progress',id:playing.id,run:crypto.randomUUID(),processedMs:5000}));
+  assert.equal(bridge.control(read()).audioProcessedMs,undefined);
+  bridge.message(JSON.stringify({type:'audio-progress',id:playing.id,run:playing.run,processedMs:4800}));
+  assert.equal(bridge.control(read()).audioProcessedMs,4800);
   assert.equal(cards.at(-1).elapsed,0);
   t.mock.timers.tick(15000);
   assert.equal(cards.at(-1).elapsed,15);

@@ -25,6 +25,7 @@ let retry;
 let delay = 2000;
 let shuttingDown = false;
 const detailedAudioErrors = new Set(['youtube-sign-in','youtube-lookup-unavailable','lavalink-unavailable']);
+const musicOutput = ['-af','volume=8dB,alimiter=limit=0.8:level=false:latency=true','-page_duration','100000'];
 
 function audioFailure(error) {
   if (detailedAudioErrors.has(error?.playbackState)) return error.playbackState;
@@ -48,6 +49,7 @@ function finish(session,result) {
   if (!session || session !== playback) return;
   playback = undefined;
   session.abort.abort();
+  clearTimeout(session.audioTimer);
   session.source?.kill();
   session.player?.stop(true);
   if (session.connection?.state.status !== VoiceConnectionStatus.Destroyed) session.connection?.destroy();
@@ -75,7 +77,8 @@ function playAudio(session) {
   const previous = session.source;
   const body = session.audio?.body;
   const source = spawn('ffmpeg',['-nostdin','-hide_banner','-loglevel','error',...audioInput(session),
-    '-vn','-ac','2','-ar','48000','-c:a','libopus','-f','ogg','pipe:1'],{stdio:[body ? 'pipe' : 'ignore','pipe','ignore']});
+    '-vn','-ac','2','-ar','48000','-c:a','libopus',...(session.audio ? musicOutput : []),'-f','ogg','pipe:1'],
+  {stdio:[body ? 'pipe' : 'ignore','pipe','ignore']});
   session.source = source;
   session.playbackRun = randomUUID();
   previous?.kill();
@@ -92,6 +95,7 @@ function playAudio(session) {
 }
 
 function clearSource(session) {
+  clearTimeout(session.audioTimer);
   const source = session.source;
   session.source = undefined;
   source?.kill();
@@ -175,6 +179,16 @@ async function join(session) {
     const duration = current.online?.duration ?? current.online?.spotify?.seconds;
     send({type:'playing',id:session.id,entry:current.id,run,track:current.track,trackCount:session.playlist.remaining.length+1,
       video,title:session.audio?.title,requesterId:current.requesterId,duration});
+    clearTimeout(session.audioTimer);
+    if (video) {
+      // AudioResource counts the track's Opus packets without the player's filler silence.
+      session.audioTimer = setTimeout(() => {
+        const {status,resource} = session.player.state;
+        if (playback === session && session.playbackRun === run && status === AudioPlayerStatus.Playing) {
+          send({type:'audio-progress',id:session.id,run,processedMs:resource.playbackDuration});
+        }
+      },5000);
+    }
     if ((!duration || !session.audio?.title) && video && loadTrackInfo && !current.checkingInfo) {
       current.checkingInfo = loadTrackInfo(video,session.abort.signal).then(info => {
         if (!info) return;
@@ -271,7 +285,8 @@ function connect() {
   connection.on('open',() => {
     console.log('Connected to RotoDex Radio');
     delay = 2000;
-    send({type:'hello',version:4,queues:true,timing:true,queueShuffle:true,anyArtist:true,audioBackend:openLavalinkStream ? 'lavalink' : 'yt-dlp'});
+    send({type:'hello',version:4,queues:true,timing:true,queueShuffle:true,anyArtist:true,audioProgress:true,
+      audioBackend:openLavalinkStream ? 'lavalink' : 'yt-dlp'});
   });
   connection.on('error',() => console.warn('Radio bridge connection failed'));
   connection.on('close',() => {

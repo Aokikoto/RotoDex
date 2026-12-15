@@ -259,6 +259,8 @@ function voiceCard(station,live,notice) {
   const label = trackLabel(live?.track,live?.video,live?.title);
   const summary = [configuration(station,'',state),
     label && active ? '**Track** · ' + label : '',
+    ['playing','paused'].includes(state) && Number.isSafeInteger(live.audioProcessedMs)
+      ? '**Audio processed** · ' + (live.audioProcessedMs / 1000).toFixed(1) + ' s at last check' : '',
     live?.upcoming === undefined ? '' : '**Upcoming** · ' + live.upcoming,
     spotifyFailed ? '**Requested** · Spotify ' + spotifyInput.kind : '',
     spotifyFailed ? '**Audio source** · YouTube' : '',
