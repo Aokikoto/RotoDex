@@ -1,6 +1,6 @@
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {validVideoId,youtubeReference} from './selection.mjs';
+import {radioQueueLimit,validVideoId,youtubeReference} from './selection.mjs';
 
 const run = promisify(execFile);
 const mainChannel = 'UCKKKbeAhjKYJfOy5Opg8lcQ';
@@ -50,30 +50,33 @@ export function matchArtistVideo(track,rows) {
   return best;
 }
 
-export async function buildYoutubeQueue(selection,spotifyTracks,signal,read = lookup,loadLavalinkUploads) {
+export async function buildYoutubeQueue(selection,spotifyTracks,signal,read = lookup,loadLavalinkUploads,loadLavalinkPlaylist) {
   if (spotifyTracks) return new Map(spotifyTracks.map(track => ['spotify-' + track.id,{spotify:track}]));
   const youtube = youtubeReference(selection);
   if (youtube?.kind === 'video') return new Map([[selection,{id:youtube.id}]]);
   let uploads;
   let catalogError;
-  if (!youtube && loadLavalinkUploads) {
+  const loadPlaylist = youtube && loadLavalinkPlaylist ? () => loadLavalinkPlaylist(youtube.id,signal)
+    : !youtube && loadLavalinkUploads ? () => loadLavalinkUploads(mainChannel,signal) : undefined;
+  if (loadPlaylist) {
     try {
-      uploads = await loadLavalinkUploads(mainChannel,signal);
+      uploads = await loadPlaylist();
     } catch (error) {
       if (signal?.aborted) throw error;
       catalogError = error;
     }
   }
   const url = youtube ? 'https://www.youtube.com/playlist?list=' + youtube.id : 'https://www.youtube.com/channel/' + mainChannel + '/videos';
+  const limit = youtube ? radioQueueLimit+2 : 50;
   if (!uploads?.length) {
     try {
-      const result = await read(['--flat-playlist','--playlist-end','50','--',url],signal);
+      const result = await read(['--flat-playlist','--playlist-end',String(limit),'--',url],signal);
       uploads = result.entries ?? [];
     } catch (error) {
       throw catalogError?.playbackState ? catalogError : error;
     }
   }
-  return new Map(uploads.filter(playableRow).slice(0,50).map(row => ['yt-' + row.id,{
+  return new Map(uploads.filter(playableRow).slice(0,limit).map(row => ['yt-' + row.id,{
     id:row.id,title:row.title,official:!youtube || artistChannels.has(row.channel_id),
   }]));
 }

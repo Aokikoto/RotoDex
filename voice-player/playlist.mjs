@@ -1,7 +1,7 @@
 import {randomInt} from 'node:crypto';
 import {lstat,readdir,readFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {linkedPlaylist,voiceTrack} from './selection.mjs';
+import {linkedPlaylist,radioQueueLimit,voiceTrack} from './selection.mjs';
 
 const audioFile = /^([A-Za-z0-9-]+)\.(ogg|opus|mp3|wav|flac|m4a)$/;
 
@@ -33,11 +33,17 @@ export async function playlistTracks(directory,library,selection) {
 
 export class RadioPlaylist {
   constructor(tracks,requested,repeat,shuffle = false) {
-    this.tracks = tracks;
-    this.current = requested ?? tracks[shuffle && tracks.length ? randomInt(tracks.length) : 0];
+    const index = requested !== undefined ? tracks.indexOf(requested) : shuffle && tracks.length ? randomInt(tracks.length) : 0;
+    this.current = requested ?? tracks[index];
     this.repeat = repeat;
     this.shuffle = shuffle;
-    this.remaining = tracks.filter(track => track !== this.current);
+    this.remaining = tracks.filter((_,position) => position !== index).slice(0,radioQueueLimit);
+  }
+
+  append(tracks) {
+    const added = tracks.slice(0,radioQueueLimit - this.remaining.length);
+    this.remaining.push(...added);
+    return added.length;
   }
 
   setShuffle(enabled) {
