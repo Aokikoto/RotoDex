@@ -194,7 +194,8 @@ function trackLabel(track,video,title) {
   const id = video ?? (youtube?.kind === 'video' ? youtube.id : undefined);
   const label = title ? escape(title) : id ? 'YouTube track' : spotify ? 'Spotify track'
     : track === 'test' ? 'Test tone' : track ? escape(track) : '';
-  if (id) return '[' + label + '](https://www.youtube.com/watch?v=' + id + ')';
+  if (id) return '[' + label + '](https://www.youtube.com/watch?v=' + id + ')' +
+    (spotify?.kind === 'track' ? ' · [Spotify](https://open.spotify.com/track/' + spotify.id + ')' : '');
   if (spotify?.kind === 'track') return '[' + label + '](https://open.spotify.com/track/' + spotify.id + ')';
   return label;
 }
