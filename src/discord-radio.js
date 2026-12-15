@@ -39,7 +39,7 @@ const voiceStatus = {
   'track-missing':'Audio file unavailable',
   'playlist-missing':'No recordings are installed for this Spotify playlist',
   'library-empty':'No recordings are installed on the station',
-  'youtube-no-match':'No matching track from The Zame on YouTube',
+  'youtube-no-match':'No matching playable audio on YouTube',
   'youtube-unavailable':'The voice player could not open the YouTube stream',
   'youtube-sign-in':'YouTube asked the voice host to sign in',
   'youtube-lookup-unavailable':'Could not search YouTube for a matching upload',
@@ -311,6 +311,7 @@ function voiceNotice(state) {
     unavailable:'These controls need the current voice player.',
     'no-next-track':'There are no upcoming tracks.',
     'too-few-to-shuffle':'Add at least two upcoming tracks to shuffle the queue.',
+    'music-update-required':'Update the voice player to queue music from other artists.',
     'shuffle-update-required':'Update the voice player to shuffle the queue.',
     'queue-update-required':'Update the Droplet’s voice player to use the live queue.',
     'queue-adding':'Adding to the queue. Check `/queue` for the imported tracks.',
@@ -346,7 +347,7 @@ async function voiceResult(interaction,env,userId,command) {
       const restricted = spotify.kind === 'playlist' && ['forbidden','not_found'].includes(queue.error);
       return response(title,restricted ? 'Spotify didn’t give the app access to that playlist. A YouTube playlist or an individual Spotify track will work where a matching recording is available.' : reason(queue));
     }
-    if (!queue.tracks?.length) return response(title,'This link has no tracks by The Zame.');
+    if (!queue.tracks?.length) return response(title,'Spotify returned no playable music tracks for this link.');
     tracks = queue.tracks;
   }
   const result = await radioVoiceAction(env,'play',guildId,station.voiceChannelId,track,repeat,tracks,{

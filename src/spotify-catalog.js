@@ -231,10 +231,16 @@ export class SpotifyCatalog {
       const tracks = [];
       const seen = new Set();
       const add = row => {
-        if (!isSpotifyId(row?.id) || row.is_local || !row.artists?.some(artist => artist.id === stationSpotifyArtist) ||
-          typeof row.name !== 'string' || !row.name.trim() || seen.has(row.id)) return;
+        if (!isSpotifyId(row?.id) || row.is_local || typeof row.name !== 'string' || !row.name.trim() ||
+          seen.has(row.id) || !Array.isArray(row.artists)) return;
+        const artists = row.artists.slice(0,8).flatMap(artist => {
+          const name = typeof artist?.name === 'string' ? artist.name.replace(/[\x00-\x1f]/g,' ').trim().slice(0,100) : '';
+          return name ? [name] : [];
+        });
+        const stationArtist = row.artists.some(artist => artist?.id === stationSpotifyArtist);
+        if (!artists.length && !stationArtist) return;
         seen.add(row.id);
-        tracks.push({id:row.id,title:row.name.replace(/[\x00-\x1f]/g,' ').trim().slice(0,180),
+        tracks.push({id:row.id,title:row.name.replace(/[\x00-\x1f]/g,' ').trim().slice(0,180),artists,stationArtist,
           seconds:Number.isFinite(row.duration_ms) ? Math.round(row.duration_ms / 1000) : undefined});
       };
       if (reference.kind === 'track') {

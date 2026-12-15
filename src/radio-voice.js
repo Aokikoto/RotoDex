@@ -84,6 +84,7 @@ export class RadioVoiceBridge {
     this.queues = false;
     this.timing = false;
     this.queueShuffle = false;
+    this.anyArtist = false;
     this.session = null;
     this.nonces = new Map();
     this.guildVoices = new Map();
@@ -110,6 +111,7 @@ export class RadioVoiceBridge {
     this.queues = false;
     this.timing = false;
     this.queueShuffle = false;
+    this.anyArtist = false;
     this.audioBackend = undefined;
     if (this.last?.state === 'offline') this.last = undefined;
     server.accept();
@@ -194,6 +196,9 @@ export class RadioVoiceBridge {
     if (online && this.playerVersion < 4) {
       return {state:'update-required'};
     }
+    if (!this.anyArtist && Array.isArray(input.tracks) && input.tracks.some(track => track?.stationArtist === false)) {
+      return {state:'music-update-required'};
+    }
     const {guildId,channelId} = input;
     const requesterId = discordId(input.requesterId) ? input.requesterId : undefined;
     const active = this.session;
@@ -236,6 +241,7 @@ export class RadioVoiceBridge {
       this.queues = data.version === 4 && data.queues === true;
       this.timing = this.queues && data.timing === true;
       this.queueShuffle = this.queues && data.queueShuffle === true;
+      this.anyArtist = this.queues && data.anyArtist === true;
       this.audioBackend = ['lavalink','yt-dlp'].includes(data.audioBackend) ? data.audioBackend : undefined;
       return;
     }
@@ -267,6 +273,7 @@ export class RadioVoiceBridge {
       session.title = trackTitle(data.title);
       if (Number.isSafeInteger(data.trackCount) && data.trackCount > 0) session.trackCount = data.trackCount;
       const entry = requestId(data.entry) ? data.entry : session.video ?? session.track;
+      session.currentEntry = entry;
       const run = requestId(data.run) ? data.run : entry;
       const newRun = run !== session.playbackRun || session.clockStartedAt === undefined;
       if (newRun) {
@@ -280,8 +287,9 @@ export class RadioVoiceBridge {
         session.announced = entry;
         this.updateNowPlaying(session,false);
       } else if (newRun && session.announced === entry) this.updateNowPlaying(session,true);
-    } else if (data.type === 'timing' && requestId(data.entry) && data.entry === session.announced) {
-      session.duration = trackDuration(data.duration);
+    } else if (data.type === 'timing' && requestId(data.entry) && data.entry === session.currentEntry) {
+      session.duration = trackDuration(data.duration) ?? session.duration;
+      session.title = trackTitle(data.title) ?? session.title;
       this.updateNowPlaying(session,true);
     } else if (data.type === 'waiting' && session.joined) {
       clearTimeout(session.joinTimer);
@@ -381,6 +389,7 @@ export class RadioVoiceBridge {
     this.queues = false;
     this.timing = false;
     this.queueShuffle = false;
+    this.anyArtist = false;
     this.audioBackend = undefined;
     this.finish('offline');
     try { socket.close(1000,'Voice player disconnected'); } catch {}
