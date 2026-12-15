@@ -7,7 +7,7 @@ import {RadioVoiceBridge,voiceBridgePath,voiceSignatureMessage,voiceTrack} from 
 import {RadioPlaylist,playlistTracks,stationLibrary} from '../voice-player/playlist.mjs';
 import {spotifySelection,youtubeSelection} from '../voice-player/selection.mjs';
 import {buildYoutubeQueue,matchArtistVideo,resolveYoutubeAudio} from '../voice-player/youtube.mjs';
-import {createLavalinkPlaylists,createLavalinkStream,createLavalinkUploads} from '../voice-player/lavalink.mjs';
+import {createLavalinkPlaylists,createLavalinkSearch,createLavalinkStream,createLavalinkTrackInfo,createLavalinkUploads} from '../voice-player/lavalink.mjs';
 
 const guildId = '111111111111111111';
 const channelId = '222222222222222222';
@@ -144,7 +144,7 @@ function connectedStation(t,withListener) {
   return {bridge,commands,play,voice,event};
 }
 
-test('YouTube queues resolve public The Zame streams and verify the uploader and media host',async () => {
+test('The station shuffle stays with The Zame and requested YouTube streams verify their media host',async () => {
   const id = 'AbCd1234_-Z';
   const official = 'UCKKKbeAhjKYJfOy5Opg8lcQ';
   const song = {id,title:'Pokémon HGSS - Ecruteak City Remix',channel_id:official,duration:151};
@@ -168,7 +168,7 @@ test('YouTube queues resolve public The Zame streams and verify the uploader and
   const stream = await resolveYoutubeAudio(spotify.get('spotify-'+track.id),undefined,catalog);
   assert.equal(stream.url,'https://rr.googlevideo.com/videoplayback?fixture=1');
   assert.ok(calls.some(url => url.startsWith('ytsearch15:Ecruteak City The Zame')));
-  assert.equal(await resolveYoutubeAudio({id},undefined,async () => ({...other,id,url:stream.url})),undefined);
+  assert.equal((await resolveYoutubeAudio({id},undefined,async () => ({...other,id,url:stream.url}))).url,stream.url);
   assert.equal(await resolveYoutubeAudio({id},undefined,async () => ({...song,url:'http://127.0.0.1/fixture'})),undefined);
 });
 
@@ -231,7 +231,7 @@ test('Lavalink resolves a Spotify selection from the station upload catalog befo
   assert.equal(await new Response(audio.body).text(),'fixture-audio');
   const station = await buildYoutubeQueue(undefined,undefined,undefined,
     async () => assert.fail('Legacy yt-dlp should not be needed'),uploads);
-  assert.deepEqual([...station], [['yt-'+id,{id,title:'Ecruteak City',duration:151,official:true}]]);
+  assert.deepEqual([...station], [['yt-'+id,{id,title:'Ecruteak City',duration:151}]]);
   assert.equal(requests.length,2);
 });
 
@@ -285,7 +285,7 @@ test('explicit video links from YouTube playlists import the list through Lavali
   const result = await buildYoutubeQueue('yt-list-'+list,undefined,undefined,
     async () => assert.fail('Lavalink should load the list first'),undefined,loadPlaylist);
   assert.deepEqual([...result.keys()],['yt-'+first,'yt-'+next]);
-  assert.equal(result.get('yt-'+first).official,false,'playlist membership must not bypass uploader checks');
+  assert.equal(result.get('yt-'+next).duration,150);
 });
 
 test('appending preserves order and allows the same track to be requested again',() => {
@@ -358,5 +358,59 @@ test('the Now Playing timer updates the same card and pauses with playback',t =>
   t.mock.timers.tick(15000);
   assert.equal(cards.at(-1).elapsed,30);
   assert.equal(cards.filter(card => !card.refresh).length,1);
+  bridge.control({action:'stop',guildId});
+});
+
+test('the signed-in player accepts explicit YouTube tracks from any artist',async () => {
+  const id = 'VideoFork00';
+  const audio = await resolveYoutubeAudio({id},undefined,async () => assert.fail('No uploader lookup required'),async video => {
+    assert.equal(video,id);
+    return new Response('audio data').body;
+  });
+  assert.equal(audio.id,id);
+  assert.equal(await new Response(audio.body).text(),'audio data');
+  const catalog = async args => {
+    assert.ok(args.at(-1).endsWith('list=PLExample12345678'));
+    return {entries:[{id,title:'Another Artist',channel_id:'different-uploader'},
+      {id:'AbCd1234_-Z',title:'The Zame',channel_id:'UCKKKbeAhjKYJfOy5Opg8lcQ'}]};
+  };
+  assert.equal((await buildYoutubeQueue('yt-list-PLExample12345678',undefined,undefined,catalog)).size,2);
+});
+
+test('Spotify links from another artist use an artist and title match from Lavalink',async () => {
+  const wrong = 'AbCd1234_-Z';
+  const right = 'VideoFork00';
+  const spotify = {title:'An Ordinary Track',id:'0123456789abcdefghijKL',seconds:150,artists:['Different Artist'],stationArtist:false};
+  const lookup = async (url,{headers}) => {
+    assert.equal(url.origin,'http://127.0.0.1:2333');
+    assert.equal(headers.Authorization,'fixture');
+    const info = {title:spotify.title,length:150000,sourceName:'youtube'};
+    const identifier = url.searchParams.get('identifier');
+    if (identifier === 'ytsearch:An Ordinary Track Different Artist') {
+      return Response.json({loadType:'search',data:[
+        {info:{...info,identifier:wrong,author:'Someone Else'}},
+        {info:{...info,identifier:right,author:'Different Artist - Topic'}},
+      ]});
+    }
+    assert.equal(identifier,'https://www.youtube.com/watch?v='+right);
+    return Response.json({loadType:'track',data:{info:{...info,identifier:right,author:'Different Artist'}}});
+  };
+  const audio = await resolveYoutubeAudio({spotify},undefined,async () => assert.fail('Lavalink has a matching track'),
+    async id => {assert.equal(id,right);return new Response('audio').body;},
+    async () => assert.fail('Artist matching must not use The Zame catalog'),createLavalinkSearch('fixture',lookup));
+  assert.equal(audio.id,right);
+  assert.deepEqual(await createLavalinkTrackInfo('fixture',lookup)(right),
+    {id:right,title:spotify.title,author:'Different Artist',duration:150});
+});
+
+test('older voice players cannot try to match another artist against The Zame',() => {
+  const bridge = new RadioVoiceBridge('',() => true);
+  bridge.socket = {send(){},close(){}};
+  const track = '0123456789abcdefghijKL';
+  const request = {action:'play',guildId,channelId,track:'spotify-'+track,tracks:[{id:track,stationArtist:false}]};
+  bridge.message(JSON.stringify({type:'hello',version:4,queues:true}));
+  assert.deepEqual(bridge.control(request),{state:'music-update-required'});
+  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,anyArtist:true}));
+  assert.deepEqual(bridge.control(request),{state:'connecting'});
   bridge.control({action:'stop',guildId});
 });
