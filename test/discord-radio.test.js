@@ -69,7 +69,11 @@ test('radio registers the catalog and voice subcommands for both installs and al
   assert.deepEqual(spec.options.map(sub => sub.name),['status','queue','artist','configure','test','play','stop']);
   assert.ok(spec.options.every(sub => sub.type === 1 && !sub.autocomplete));
   const play = commands.find(command => command.name === 'play');
-  assert.deepEqual(play.options,spec.options.find(sub => sub.name === 'play').options);
+  assert.equal(play.options.find(option => option.name === 'track').required,true);
+  const soundtrack = spec.options.find(sub => sub.name === 'play').options;
+  assert.deepEqual(soundtrack.map(option => [option.name,Boolean(option.required),option.autocomplete]),[
+    ['game',false,true],['track',false,true],
+  ]);
   assert.ok(commands.some(command => command.name === 'queue'));
 });
 
@@ -222,7 +226,7 @@ test('public radio status cards embed working voice controls and enforce the sig
   const events = [];
   const bridge = new RadioVoiceBridge('',() => true);
   bridge.socket = {send:data => events.push(JSON.parse(data)),close() {}};
-  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,queueShuffle:true}));
+  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,queueShuffle:true,soundtracks:true}));
   const env = {
     RADIO:binding,DALE_USER_ID:denied,
     PRESENCE:{idFromName:name => name,get:() => ({fetch:(url,options) => bridge.fetch(new Request(url,options))})},
@@ -248,6 +252,7 @@ test('public radio status cards embed working voice controls and enforce the sig
   assert.equal((await press(guest,'play')).data.type,6);
   assert.equal(events[0].type,'play');
   assert.equal(events[0].channelId,channel);
+  assert.deepEqual(events[0].soundtrack,{});
   bridge.message(JSON.stringify({type:'playing',id:events[0].id,track:'test',trackCount:1}));
   await press(member,'pause');
   assert.equal(events.at(-1).type,'pause');
@@ -287,6 +292,33 @@ test('public radio status cards embed working voice controls and enforce the sig
   await press(member,'stop');
   assert.equal(events.at(-1).type,'stop');
   assert.equal(bridge.session,null);
+  const game = 'game-'+'a'.repeat(32);
+  const song = 'ost-'+'b'.repeat(32);
+  bridge.socket.send = raw => {
+    const command = JSON.parse(raw);
+    events.push(command);
+    if (command.type === 'soundtrack-choices') {
+      bridge.message(JSON.stringify({type:command.type,id:command.id,choices:[
+        {name:'Littleroot Town',value:song},
+      ]}));
+    }
+  };
+  const soundtrackChoice = await interaction(env,{...guildUser(guest),type:4,data:subcommand('play',[
+    option('game',game),{name:'track',value:'littleroot',focused:true},
+  ])});
+  assert.deepEqual(soundtrackChoice.data,{type:8,data:{choices:[{name:'Littleroot Town',value:song}]}});
+  assert.equal(events.at(-1).game,game);
+  await interaction(env,{...guildUser(guest),type:2,data:{name:'play'}});
+  assert.match(reply.embeds[0].description,/Paste a YouTube or Spotify/);
+  assert.equal(events.at(-1).type,'soundtrack-choices');
+  await interaction(env,{...guildUser(guest),type:2,data:subcommand('play')});
+  assert.deepEqual(events.at(-1).soundtrack,{});
+  await interaction(env,{...guildUser(guest),type:2,data:subcommand('play',[option('game',game)])});
+  assert.equal(events.at(-1).type,'enqueue');
+  assert.deepEqual(events.at(-1).soundtrack,{game});
+  await interaction(env,{...guildUser(guest),type:2,data:subcommand('play',[option('game',game),option('track',song)])});
+  assert.deepEqual(events.at(-1).soundtrack,{game,track:song});
+  await press(member,'stop');
   const autocomplete = await interaction(env,{...guildUser(guest),type:4,data:{
     name:'play',options:[{type:3,name:'track',focused:true,value:'https://open.spotify.com/track/'+track+'?si=fixture'}],
   }});

@@ -1,7 +1,7 @@
 import {isDiscordId,radioRequest,radioStationScope,stationArtistLink} from './radio.js';
 import {spotifyArtistId} from './spotify-catalog.js';
-import {radioVoiceAction,voiceTrack} from './radio-voice.js';
-import {linkedPlaylist,spotifyReference,spotifySelection,youtubeReference,youtubeSelection} from '../voice-player/selection.mjs';
+import {radioSoundtrackChoices,radioVoiceAction,voiceTrack} from './radio-voice.js';
+import {linkedPlaylist,soundtrackSelection,spotifyReference,spotifySelection,youtubeReference,youtubeSelection} from '../voice-player/selection.mjs';
 
 const color = 0x27C7E8;
 const clip = (text,limit) => text.length > limit ? text.slice(0,limit-1) + '…' : text;
@@ -38,7 +38,9 @@ const voiceStatus = {
   'play-failed':'Could not play the audio',
   'track-missing':'Audio file unavailable',
   'playlist-missing':'No recordings are installed for this Spotify playlist',
-  'library-empty':'No recordings are installed on the station',
+  'library-empty':'No game soundtrack folders with audio files are installed on the voice player',
+  'soundtrack-game-missing':'That game’s soundtrack is unavailable. Choose a game from the suggestions',
+  'soundtrack-track-ambiguous':'Several soundtrack tracks have that name. Choose a track from the suggestions',
   'youtube-no-match':'No matching playable audio on YouTube',
   'youtube-unavailable':'The voice player could not open the YouTube stream',
   'youtube-sign-in':'YouTube asked the voice host to sign in',
@@ -46,12 +48,12 @@ const voiceStatus = {
   'lavalink-unavailable':'The voice player could not connect to Lavalink',
 };
 
-const playOptions = [
-  {name:'track',description:'Track or playlist link from YouTube or Spotify. Leave blank to shuffle The Zame’s releases.',type:3,max_length:250,autocomplete:true},
+const linkPlayOptions = [
+  {name:'track',description:'Track or playlist link from YouTube or Spotify',type:3,max_length:250,autocomplete:true,required:true},
   {name:'repeat',description:'Loop the playback queue',type:5},
 ];
 
-export const radioPlayCommand = {name:'play',description:'Start RotoDex Radio or add to the queue',type:1,options:playOptions};
+export const radioPlayCommand = {name:'play',description:'Play a music link or add it to the queue',type:1,options:linkPlayOptions};
 export const radioQueueCommand = {name:'queue',description:'Show the track playing and the upcoming radio queue',type:1};
 
 export const radioCommand = {
@@ -68,7 +70,10 @@ export const radioCommand = {
       {name:'clear_voice',description:'Remove the saved voice channel',type:5},
     ]},
     {name:'test',description:'Check access to Spotify artist, release, and track data',type:1},
-    {name:'play',description:'Start radio or add to the queue',type:1,options:playOptions},
+    {name:'play',description:'Queue game soundtracks. Leave both options blank to shuffle all games.',type:1,options:[
+      {name:'game',description:'Soundtrack to shuffle. Leave blank for all games.',type:3,max_length:100,autocomplete:true},
+      {name:'track',description:'Specific soundtrack track to play',type:3,max_length:100,autocomplete:true},
+    ]},
     {name:'stop',description:'Stop radio playback and leave the voice channel',type:1},
   ],
 };
@@ -99,10 +104,15 @@ function reason(data) {
 
 const selected = ({data}) => ['play','queue'].includes(data?.name) ? data : data?.options?.find(option => option.type === 1);
 
-export function radioPlayChoices(interaction) {
+export function radioPlayChoices(interaction,env) {
   const command = selected(interaction);
-  const track = command?.options?.find(option => option.name === 'track' && option.focused)?.value;
-  if (command?.name !== 'play' || typeof track !== 'string') return [];
+  const focus = command?.options?.find(option => option.focused);
+  if (command?.name !== 'play' || typeof focus?.value !== 'string') return [];
+  if (interaction.data.name === 'radio') {
+    const game = command.options.find(option => option.name === 'game' && !option.focused)?.value;
+    return radioSoundtrackChoices(env,interaction.guild_id,focus.name,focus.value,game);
+  }
+  const track = focus.value;
   const spotify = spotifySelection(track);
   if (spotify) return [{name:linkedPlaylist(spotify) ? 'Use this Spotify playlist' : 'Use this Spotify track',value:spotify}];
   const youtube = youtubeSelection(track);
@@ -279,7 +289,7 @@ function queueCard(live) {
   if (!live.upNext && !live.pending) {
     const message = live.state === 'offline' ? voiceNotice(live.state)
       : ['playing','paused','connecting','loading'].includes(live.state) ? voiceNotice('queue-update-required')
-      : 'The queue is empty. Use `/play` with a YouTube track or playlist link.';
+      : 'The queue is empty. Use `/play` with a music link or `/radio play` for game soundtracks.';
     return response('RotoDex Radio · Queue',message);
   }
   const lines = [];
@@ -320,6 +330,7 @@ function voiceNotice(state) {
     'queue-loading':'Several playlists or tracks are loading. Check `/queue` in a moment.',
     'queue-full':'The queue is full. Try again after some tracks have played.',
     'update-required':'Update the Droplet’s voice player to stream music.',
+    'soundtrack-update-required':'Update the Droplet’s voice player to play game soundtracks.',
   };
   return messages[state] ?? '';
 }
@@ -337,10 +348,14 @@ async function voiceResult(interaction,env,userId,command) {
   const station = await radioRequest(env,scope,'status');
   if (station.error) return response(title,reason(station));
   if (!station.voiceChannelId) return response(title,'Choose a voice channel with `/radio configure` first.');
-  const selection = command.options?.find(option => option.name === 'track')?.value;
-  const track = spotifySelection(selection) ?? youtubeSelection(selection) ?? selection;
-  const repeat = command.options?.find(option => option.name === 'repeat')?.value === true;
-  if (track !== undefined && !voiceTrack(track)) return response(title,'Paste a YouTube or Spotify track or playlist link.');
+  const option = name => command.options?.find(option => option.name === name)?.value;
+  const selection = option('track');
+  const soundtrack = interaction.data.name === 'radio' ? {game:option('game'),track:selection} : undefined;
+  const track = soundtrack ? undefined : spotifySelection(selection) ?? youtubeSelection(selection) ?? selection;
+  const repeat = option('repeat') === true;
+  if (soundtrack ? !soundtrackSelection(soundtrack) : !voiceTrack(track)) {
+    return response(title,soundtrack ? 'Choose a game or track from the soundtrack suggestions.' : 'Paste a YouTube or Spotify track or playlist link.');
+  }
   let tracks;
   const spotify = spotifyReference(track);
   if (spotify) {
@@ -353,7 +368,7 @@ async function voiceResult(interaction,env,userId,command) {
     tracks = queue.tracks;
   }
   const result = await radioVoiceAction(env,'play',guildId,station.voiceChannelId,track,repeat,tracks,{
-    textChannelId:interaction.channel_id ?? interaction.channel?.id,requesterId:userId,
+    textChannelId:interaction.channel_id ?? interaction.channel?.id,requesterId:userId,soundtrack,
   });
   if (result.state === 'connecting') {
     const details = spotify ? 'Spotify link accepted. Looking for matching YouTube audio for <#'+station.voiceChannelId+'>.'
@@ -377,7 +392,7 @@ async function voiceButtonResult(interaction,env,userId,action) {
   if (action === 'status') return card(before);
   if (action === 'play' && !station.voiceChannelId) return card(before,'Choose a voice channel with `/radio configure` first.');
   const result = await radioVoiceAction(env,action,guildId,station.voiceChannelId,undefined,undefined,undefined,{
-    textChannelId:interaction.channel_id ?? interaction.channel?.id,requesterId:userId,
+    textChannelId:interaction.channel_id ?? interaction.channel?.id,requesterId:userId,soundtrack:action === 'play' ? {} : undefined,
   });
   return card(await radioVoiceAction(env,'status',guildId),voiceNotice(result.state));
 }

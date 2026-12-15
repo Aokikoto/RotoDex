@@ -21,8 +21,16 @@ Use an always-on Debian or Ubuntu host that can reach the Worker and YouTube ove
 
 Pass `--lavalink` after the commit SHA to install Lavalink and the `youtube-source` plugin on the same host. Lavalink listens on loopback. RotoDex uses it to open the audio for matched YouTube uploads. The existing Spotify catalog lookup stays on Cloudflare, and RotoDex still handles the Discord voice connection. The installer tests whether the host can decode audio through Lavalink before the Discord playback test. [YouTube source plugin](https://github.com/lavalink-devs/youtube-source#plugin)
 
-In the Discord server, choose the destination with `/radio configure voice_channel`, then run `/play track:test` to hear a four-second test tone. The Discord bot needs **Connect** and **Speak** access to that voice channel. The player handles one active voice channel. The `/radio status` card includes Play, Pause or Resume, Skip, Stop, Repeat, Shuffle, and Refresh. `/radio stop` also ends playback.
+In the Discord server, choose the destination with `/radio configure voice_channel`, then run `/play track:test` to hear a four-second test tone. The Discord bot needs **Connect** and **Speak** access to that voice channel. The player handles one active voice channel. The `/radio status` card includes Play, Pause or Resume, Skip, Stop, Repeat Queue, Shuffle, and Refresh. `/radio stop` also ends playback.
 
-`/play`, `/radio play`, and the card’s Play button shuffle up to 50 recent uploads from The Zame’s main YouTube channel. The `track` option accepts a public YouTube, YouTube Music, or Spotify track or playlist link. YouTube playlists load up to 50 entries. The player verifies the uploader before opening each stream. Spotify links use the available Spotify track information to match an upload. Use `/radio status` to see the title, source link, and playback status.
+`/play track:<link>` accepts a public YouTube, YouTube Music, or Spotify track or playlist link. Spotify links use the available track information to match a YouTube upload. Use `/radio status` to see playback status.
 
-Each track plays once by default. Skip advances, Repeat loops the current track, and Shuffle changes the order of the remaining tracks. The bot leaves after five minutes with no playback or five minutes with no human listeners in the voice channel. An explicitly chosen local track name still plays a file from `/var/lib/rotodex-voice/audio`.
+## Game soundtracks
+
+Upload each game’s folder directly into `/var/lib/rotodex-voice/audio/` on the voice host. For example, put `01 - Title Screen.mp3` in `/var/lib/rotodex-voice/audio/Pokémon Emerald/`. Disc subfolders work too. The `rotodex-voice` service account needs read access to the files and access through their parent folders.
+
+- `/radio play` and the card’s Play button queue a random mix across the installed games.
+- `/radio play game:<game>` shuffles one soundtrack.
+- `/radio play game:<game> track:<song>` queues one song. Leave `game` blank to search for a song across all soundtracks.
+
+The queue holds up to 200 upcoming tracks. Each track plays once by default. Repeat Queue cycles the active queue, and Shuffle changes the order of its upcoming tracks. The bot leaves after five minutes with no playback or five minutes with no human listeners.

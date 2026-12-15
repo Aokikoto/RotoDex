@@ -82,7 +82,7 @@ export async function handleDiscord(request,env,ctx,api) {
   if(i.type===1) return Response.json({type:1});
   if(i.type===4){
     const command=i.data?.name,options=i.data?.options;
-    if(command==='play'||command==='radio')return Response.json({type:8,data:{choices:radioPlayChoices(i)}});
+    if(command==='play'||command==='radio')return Response.json({type:8,data:{choices:await radioPlayChoices(i,env)}});
     const usesTrainerDirectory=command==='trainer'&&options?.some(option=>option.focused&&option.name==='name')&&!options.some(option=>option.name==='game');
     const directory=usesTrainerDirectory?await readTrainerDirectory(env.ASSETS):undefined;
     const choices=command==='region'?regionChoices(options?.find(option=>option.focused)?.value)

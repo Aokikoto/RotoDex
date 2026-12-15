@@ -1,4 +1,4 @@
-import {linkedPlaylist,radioQueueLimit,radioQueuePreview,spotifyReference,validVideoId,voiceTrack,youtubeReference} from '../voice-player/selection.mjs';
+import {linkedPlaylist,radioQueueLimit,radioQueuePreview,soundtrackSelection,soundtrackText,spotifyReference,validVideoId,voiceTrack,youtubeReference} from '../voice-player/selection.mjs';
 
 const voicePath = '/api/radio/voice';
 const controlPath = '/radio-voice/control';
@@ -7,7 +7,8 @@ const maxSkew = 30_000;
 const leaveDelay = 5 * 60_000;
 const cardRefreshInterval = 15_000;
 const detailedAudioErrors = new Set(['youtube-sign-in','youtube-lookup-unavailable','lavalink-unavailable']);
-const queueErrors = new Set(['track-missing','playlist-missing','play-failed','youtube-no-match','youtube-unavailable',...detailedAudioErrors]);
+const soundtrackErrors = ['library-empty','soundtrack-game-missing','soundtrack-track-ambiguous'];
+const queueErrors = new Set(['track-missing','playlist-missing','play-failed','youtube-no-match','youtube-unavailable',...soundtrackErrors,...detailedAudioErrors]);
 const requestId = value => typeof value === 'string' && /^[0-9a-f-]{36}$/.test(value);
 const discordId = value => typeof value === 'string' && /^[1-9]\d{16,19}$/.test(value);
 export {voiceTrack};
@@ -49,17 +50,25 @@ export function connectRadioVoice(request,env) {
   return presence(env)?.fetch(request) ?? new Response(null,{status:503});
 }
 
-export async function radioVoiceAction(env,action,guildId,channelId,track,repeat,tracks,request) {
+async function voiceRequest(env,input,fallback) {
   try {
-    const {textChannelId,requesterId} = request ?? {};
     const response = await presence(env)?.fetch('https://presence.internal' + controlPath,{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action,guildId,channelId,track,repeat,tracks,textChannelId,requesterId}),
+      body:JSON.stringify(input),
     });
-    return response?.ok ? await response.json() : {state:'offline'};
+    return response?.ok ? await response.json() : fallback;
   } catch {
-    return {state:'offline'};
+    return fallback;
   }
+}
+
+export function radioVoiceAction(env,action,guildId,channelId,track,repeat,tracks,request) {
+  const {textChannelId,requesterId,soundtrack} = request ?? {};
+  return voiceRequest(env,{action,guildId,channelId,track,repeat,tracks,textChannelId,requesterId,soundtrack},{state:'offline'});
+}
+
+export function radioSoundtrackChoices(env,guildId,field,query,game) {
+  return voiceRequest(env,{action:'soundtrack-choices',guildId,field,query,game},[]);
 }
 
 function trackTitle(value) {
@@ -86,6 +95,8 @@ export class RadioVoiceBridge {
     this.queueShuffle = false;
     this.anyArtist = false;
     this.audioProgress = false;
+    this.soundtracks = false;
+    this.choiceRequests = new Map();
     this.session = null;
     this.nonces = new Map();
     this.guildVoices = new Map();
@@ -94,7 +105,8 @@ export class RadioVoiceBridge {
   async fetch(request) {
     const path = new URL(request.url).pathname;
     if (path === controlPath && request.method === 'POST') {
-      return Response.json(this.control(await request.json().catch(() => null)));
+      const input = await request.json().catch(() => null);
+      return Response.json(input?.action === 'soundtrack-choices' ? await this.soundtrackChoices(input) : this.control(input));
     }
     if (path !== voicePath || request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
       return new Response(null,{status:404});
@@ -114,6 +126,7 @@ export class RadioVoiceBridge {
     this.queueShuffle = false;
     this.anyArtist = false;
     this.audioProgress = false;
+    this.soundtracks = false;
     this.audioBackend = undefined;
     if (this.last?.state === 'offline') this.last = undefined;
     server.accept();
@@ -133,6 +146,22 @@ export class RadioVoiceBridge {
       this.disconnect(this.socket);
       return false;
     }
+  }
+
+  soundtrackChoices({guildId,field,game,query}) {
+    if (!this.soundtracks || !discordId(guildId) || !['game','track'].includes(field) ||
+      !soundtrackText(query) || (game !== undefined && !soundtrackText(game)) || this.choiceRequests.size >= 32) return [];
+    const id = crypto.randomUUID();
+    return new Promise(resolve => {
+      const finish = choices => {
+        clearTimeout(timer);
+        this.choiceRequests.delete(id);
+        resolve(choices);
+      };
+      const timer = setTimeout(() => finish([]),1000);
+      this.choiceRequests.set(id,finish);
+      if (!this.send({type:'soundtrack-choices',id,field,game,query})) finish([]);
+    });
   }
 
   updateGateway(guildId,channelId) {
@@ -190,11 +219,14 @@ export class RadioVoiceBridge {
       }
       return {state:input.action === 'skip' ? 'skipping' : session.state};
     }
-    if (input.action !== 'play' || !discordId(input.channelId) || (input.track !== undefined && !voiceTrack(input.track))) {
+    const soundtrack = input.soundtrack;
+    if (input.action !== 'play' || !discordId(input.channelId) || (input.track !== undefined && !voiceTrack(input.track)) ||
+      (soundtrack !== undefined && (!soundtrackSelection(soundtrack) || input.track !== undefined || input.tracks !== undefined))) {
       return {state:'invalid'};
     }
     if (!this.socket) return {state:'offline'};
-    const online = input.track === undefined || spotifyReference(input.track) || youtubeReference(input.track);
+    if (soundtrack && !this.soundtracks) return {state:'soundtrack-update-required'};
+    const online = !soundtrack && (input.track === undefined || spotifyReference(input.track) || youtubeReference(input.track));
     if (online && this.playerVersion < 4) {
       return {state:'update-required'};
     }
@@ -204,7 +236,7 @@ export class RadioVoiceBridge {
     const {guildId,channelId} = input;
     const requesterId = discordId(input.requesterId) ? input.requesterId : undefined;
     const active = this.session;
-    if (active?.guildId === guildId && active.channelId === channelId && (input.track !== undefined || active.state === 'waiting')) {
+    if (active?.guildId === guildId && active.channelId === channelId && (soundtrack || input.track !== undefined || active.state === 'waiting')) {
       if (!this.queues && active.state !== 'waiting') return {state:'queue-update-required'};
       if (this.queues) {
         if (active.upcoming >= radioQueueLimit) return {state:'queue-full'};
@@ -212,7 +244,7 @@ export class RadioVoiceBridge {
         active.pending = (active.pending ?? 0) + 1;
         active.queueNotice = undefined;
         this.trackInactivity(active);
-        if (!this.send({type:'enqueue',id:active.id,track:input.track,tracks:input.tracks,requesterId})) return {state:'offline'};
+        if (!this.send({type:'enqueue',id:active.id,track:input.track,tracks:input.tracks,requesterId,soundtrack})) return {state:'offline'};
         return {state:'queue-adding'};
       }
     }
@@ -229,15 +261,24 @@ export class RadioVoiceBridge {
       repeat,trackCount:1,state:'connecting'});
     this.trackInactivity(session);
     session.joinTimer = setTimeout(() => this.finish(online ? 'youtube-unavailable' : 'join-failed',true),online ? 80000 : 25000);
-    if (!this.send({type:'play',id,guildId,channelId,track,repeat,tracks:input.tracks,requesterId})) return {state:'offline'};
+    if (!this.send({type:'play',id,guildId,channelId,track,repeat,tracks:input.tracks,requesterId,soundtrack})) return {state:'offline'};
     return {state:'connecting'};
   }
 
   message(raw) {
-    if (typeof raw !== 'string' || raw.length > 4096) return;
+    if (typeof raw !== 'string' || raw.length > 8192) return;
     let data;
     try { data = JSON.parse(raw); } catch { return; }
-    if (raw.length > 512 && data?.type !== 'queue') return;
+    if (data?.type === 'soundtrack-choices') {
+      const finish = this.choiceRequests.get(data.id);
+      if (finish && Array.isArray(data.choices)) {
+        finish(data.choices.slice(0,25).filter(choice =>
+          soundtrackText(choice?.name) && choice.name.length > 0 && typeof choice.value === 'string' &&
+          /^(game|ost)-[0-9a-f]{32}$/.test(choice.value)));
+      }
+      return;
+    }
+    if (raw.length > 4096 || (raw.length > 512 && !['queue','playing'].includes(data?.type))) return;
     if (data?.type === 'hello' && [2,3,4].includes(data.version)) {
       this.playerVersion = data.version;
       this.queues = data.version === 4 && data.queues === true;
@@ -245,6 +286,7 @@ export class RadioVoiceBridge {
       this.queueShuffle = this.queues && data.queueShuffle === true;
       this.anyArtist = this.queues && data.anyArtist === true;
       this.audioProgress = this.queues && data.audioProgress === true;
+      this.soundtracks = this.queues && data.soundtracks === true;
       this.audioBackend = ['lavalink','yt-dlp'].includes(data.audioBackend) ? data.audioBackend : undefined;
       return;
     }
@@ -303,7 +345,7 @@ export class RadioVoiceBridge {
       clearTimeout(session.cardTimer);
       session.state = 'waiting';
       this.trackInactivity(session);
-    } else if (['idle','join-failed','library-empty','track-missing','playlist-missing','play-failed',
+    } else if (['idle','join-failed','track-missing','playlist-missing','play-failed',...soundtrackErrors,
       'youtube-no-match','youtube-unavailable'].includes(data.type)) {
       this.finish(data.type === 'youtube-unavailable' && detailedAudioErrors.has(data.detail) ? data.detail : data.type);
     }
@@ -398,6 +440,8 @@ export class RadioVoiceBridge {
     this.queueShuffle = false;
     this.anyArtist = false;
     this.audioProgress = false;
+    this.soundtracks = false;
+    for (const finish of this.choiceRequests.values()) finish([]);
     this.audioBackend = undefined;
     this.finish('offline');
     try { socket.close(1000,'Voice player disconnected'); } catch {}

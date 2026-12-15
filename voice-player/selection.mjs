@@ -24,6 +24,10 @@ export const voiceTrack = value => typeof value === 'string' && (
 );
 export const linkedPlaylist = value => (spotifyReference(value) ?? youtubeReference(value))?.kind === 'playlist';
 
+export const soundtrackText = value => typeof value === 'string' && value.length <= 100 && !/[\x00-\x1f\x7f]/.test(value);
+export const soundtrackSelection = value => value && typeof value === 'object' && !Array.isArray(value) &&
+  [value.game,value.track].every(part => part === undefined || soundtrackText(part) && Boolean(part.trim()));
+
 export function spotifySelection(value) {
   if (typeof value !== 'string') return;
   const text = value.trim();
