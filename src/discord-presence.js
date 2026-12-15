@@ -1,6 +1,7 @@
 // One outbound Discord Gateway session, independent of HTTP slash-command processing.
 import {discordCommandRevision,registerDiscordCommands} from './discord-registration.js';
 import {RadioVoiceBridge,isRadioVoicePath} from './radio-voice.js';
+import {createRadioAnnouncer} from './radio-announcement.js';
 
 const DEFAULT_GATEWAY='https://gateway.discord.gg/?v=10&encoding=json';
 const commandStateKey='global-command-registration';
@@ -13,7 +14,8 @@ export function resumeURL(value){
 }
 export class DiscordPresence {
  constructor(state,env){this.state=state;this.env=env;this.socket=null;this.connecting=null;this.seq=null;this.session=null;this.resume=DEFAULT_GATEWAY;this.ready=false;this.ack=true;this.timer=null;this.helloTimer=null;this.retryAt=0;this.failures=0;this.phase='idle';this.closeCode=null;this.upgradeStatus=null;
-  this.voice=new RadioVoiceBridge(env.RADIO_VOICE_PUBLIC_KEY,payload=>Boolean(this.ready&&this.socket&&this.send(this.socket,payload)));
+  const announce=createRadioAnnouncer(state.storage,env.DISCORD_BOT_TOKEN,work=>state.waitUntil?.(work));
+  this.voice=new RadioVoiceBridge(env.RADIO_VOICE_PUBLIC_KEY,payload=>Boolean(this.ready&&this.socket&&this.send(this.socket,payload)),announce);
  }
  async fetch(request){
   const path=new URL(request.url).pathname;
