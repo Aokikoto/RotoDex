@@ -5,6 +5,8 @@ const playlistId = /^[A-Za-z0-9_-]{12,100}$/;
 const youtubeName = /^yt-(list-)?([A-Za-z0-9_-]{11,100})$/;
 const youtubeHosts = new Set(['youtube.com','www.youtube.com','music.youtube.com','m.youtube.com','youtu.be']);
 
+export const radioQueueLimit = 200;
+export const radioQueuePreview = 10;
 export const stationSpotifyArtist = '5fG4nxyGNoxSIITDgr4AgM';
 export const validVideoId = value => typeof value === 'string' && videoId.test(value);
 export const spotifyReference = value => {
@@ -40,11 +42,10 @@ export function youtubeSelection(value) {
   let url;
   try { url = new URL(value.trim()); } catch { return; }
   if (url.protocol !== 'https:' || url.port || url.username || url.password || !youtubeHosts.has(url.hostname)) return;
-  if (url.pathname === '/playlist') {
-    const id = url.searchParams.get('list');
-    if (id && playlistId.test(id)) return 'yt-list-' + id;
-    return;
-  }
   const id = url.hostname === 'youtu.be' ? url.pathname.slice(1) : url.pathname === '/watch' ? url.searchParams.get('v') : null;
+  const list = url.searchParams.get('list');
+  if (list && playlistId.test(list) && (url.pathname === '/playlist' || validVideoId(id) && !list.startsWith('RD'))) {
+    return 'yt-list-' + list;
+  }
   if (validVideoId(id)) return 'yt-' + id;
 }
