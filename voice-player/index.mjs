@@ -25,7 +25,11 @@ let retry;
 let delay = 2000;
 let shuttingDown = false;
 const detailedAudioErrors = new Set(['youtube-sign-in','youtube-lookup-unavailable','lavalink-unavailable']);
-const musicOutput = ['-af','volume=8dB,alimiter=limit=0.8:level=false:latency=true','-page_duration','100000'];
+const musicOutput = [
+  '-af','dynaudnorm=framelen=100:gausssize=7:peak=0.8:maxgain=2.511886:altboundary=true,' +
+    'alimiter=limit=0.8:level=false:latency=true',
+  '-application','audio','-b:a','128k','-vbr','constrained','-cutoff','20000','-page_duration','100000',
+];
 
 function audioFailure(error) {
   if (detailedAudioErrors.has(error?.playbackState)) return error.playbackState;
