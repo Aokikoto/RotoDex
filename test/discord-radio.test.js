@@ -226,7 +226,7 @@ test('public radio status cards embed working voice controls and enforce the sig
   const events = [];
   const bridge = new RadioVoiceBridge('',() => true);
   bridge.socket = {send:data => events.push(JSON.parse(data)),close() {}};
-  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,queueShuffle:true,soundtracks:true}));
+  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,queueShuffle:true}));
   const env = {
     RADIO:binding,DALE_USER_ID:denied,
     PRESENCE:{idFromName:name => name,get:() => ({fetch:(url,options) => bridge.fetch(new Request(url,options))})},
@@ -248,7 +248,10 @@ test('public radio status cards embed working voice controls and enforce the sig
   ]);
   const press = (id,action) => interaction(env,{...guildUser(id),type:3,data:{component_type:2,custom_id:'rd-radio:voice:'+action}});
   assert.equal((await press(denied,'play')).data.data.flags,64);
+  await interaction(env,{...guildUser(guest),type:2,data:subcommand('play')});
+  assert.match(reply.embeds[0].description,/Update the Droplet’s voice player/);
   assert.deepEqual(events,[]);
+  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,queueShuffle:true,soundtracks:true}));
   assert.equal((await press(guest,'play')).data.type,6);
   assert.equal(events[0].type,'play');
   assert.equal(events[0].channelId,channel);
@@ -390,4 +393,29 @@ test('a new Now Playing card posts before the bot removes its previous card',asy
   assert.match(JSON.parse(calls.at(-1).body).embeds[0].description,/0:20.*3:00/);
   await announce({guildId:guild,clear:true});
   assert.match(calls.at(-1).url,/733333333333333333$/);
+});
+
+test('soundtrack artwork is uploaded with the Now Playing embed and retained on refresh',async () => {
+  const {storage} = station({});
+  const calls = [];
+  const url = 'https://cdn.discordapp.com/attachments/'+app+'/123/coverart.jpg';
+  const announce = createRadioAnnouncer(storage,'fixture',undefined,async (route,options) => {
+    calls.push(options);
+    return Response.json({id:'733333333333333333',attachments:[{url,filename:'coverart.jpg'}]});
+  });
+  const event = {guildId:guild,channelId:channel,textChannelId:app,track:'ost-'+'a'.repeat(32),
+    title:'Opening Movie',album:'Pokemon Red, Green, Blue & Yellow',entry:'soundtrack-entry'};
+  const coverArt = Uint8Array.of(255,216,255,217);
+  await announce({...event,coverArt});
+  const posted = calls[0].body;
+  assert.ok(posted instanceof FormData);
+  assert.equal(calls[0].headers['Content-Type'],undefined);
+  assert.deepEqual(new Uint8Array(await posted.get('files[0]').arrayBuffer()),coverArt);
+  const payload = JSON.parse(posted.get('payload_json'));
+  assert.equal(payload.embeds[0].thumbnail.url,'attachment://coverart.jpg');
+  assert.equal(payload.embeds[0].title,'Opening Movie');
+  assert.match(payload.embeds[0].description,/Pokemon Red, Green, Blue & Yellow/);
+  await announce({...event,refresh:true});
+  assert.equal(calls[1].method,'PATCH');
+  assert.equal(JSON.parse(calls[1].body).embeds[0].thumbnail.url,url);
 });

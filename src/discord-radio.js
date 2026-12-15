@@ -1,7 +1,7 @@
 import {isDiscordId,radioRequest,radioStationScope,stationArtistLink} from './radio.js';
 import {spotifyArtistId} from './spotify-catalog.js';
 import {radioSoundtrackChoices,radioVoiceAction,voiceTrack} from './radio-voice.js';
-import {linkedPlaylist,soundtrackSelection,spotifyReference,spotifySelection,youtubeReference,youtubeSelection} from '../voice-player/selection.mjs';
+import {linkedPlaylist,soundtrackCoverFilename,soundtrackSelection,spotifyReference,spotifySelection,youtubeReference,youtubeSelection} from '../voice-player/selection.mjs';
 
 const color = 0x27C7E8;
 const clip = (text,limit) => text.length > limit ? text.slice(0,limit-1) + '…' : text;
@@ -252,13 +252,15 @@ export function radioNowPlayingCard(station,live,notice) {
   const filled = length > 0 ? Math.floor(12*elapsed/length) : 0;
   const progress = length > 0 ? '`'+timecode(elapsed)+'  '+'━'.repeat(filled)+'┄'.repeat(12-filled)+'  '+timecode(length)+'`' : '';
   const details = [
+    live.album ? escape(live.album) : '',
     isDiscordId(live.requesterId) ? 'Queued by <@'+live.requesterId+'>' : '',
     isDiscordId(station.voiceChannelId) ? 'Voice channel <#'+station.voiceChannelId+'>' : '',
   ].filter(Boolean).join('\n');
   const modes = ['**Queue** '+upcoming,live.repeat ? 'Queue repeat on' : ''].filter(Boolean).join(' · ');
+  const thumbnail = live.coverUrl ?? (live.video ? 'https://i.ytimg.com/vi/'+live.video+'/hqdefault.jpg' : undefined);
   return response(clip(track,256),[details,progress,modes,notice].filter(Boolean).join('\n\n'),{
     author:{name:live.state === 'paused' ? 'Paused' : 'Now playing'},url,
-    ...(live.video ? {thumbnail:{url:'https://i.ytimg.com/vi/'+live.video+'/hqdefault.jpg'}} : {}),
+    ...(thumbnail ? {thumbnail:{url:thumbnail}} : {}),
   },voiceButtons(station,live,false));
 }
 
@@ -332,6 +334,7 @@ function voiceNotice(state) {
     'queue-full':'The queue is full. Try again after some tracks have played.',
     'update-required':'Update the Droplet’s voice player to stream music.',
     'soundtrack-update-required':'Update the Droplet’s voice player to play game soundtracks.',
+    'soundtrack-bridge-update-required':'The Discord voice bridge is still waiting for the soundtrack update.',
   };
   return messages[state] ?? '';
 }
@@ -372,7 +375,8 @@ async function voiceResult(interaction,env,userId,command) {
     textChannelId:interaction.channel_id ?? interaction.channel?.id,requesterId:userId,soundtrack,
   });
   if (result.state === 'connecting') {
-    const details = spotify ? 'Spotify link accepted. Looking for matching YouTube audio for <#'+station.voiceChannelId+'>.'
+    const details = soundtrack ? 'Preparing game soundtrack playback in <#'+station.voiceChannelId+'>.'
+      : spotify ? 'Spotify link accepted. Looking for matching YouTube audio for <#'+station.voiceChannelId+'>.'
       : 'Preparing playback in <#'+station.voiceChannelId+'>.';
     return response(title,details+' Open `/radio status` to see the current track.');
   }
@@ -388,8 +392,11 @@ async function voiceButtonResult(interaction,env,userId,action) {
   const before = await radioVoiceAction(env,'status',guildId);
   const isNowPlaying = interaction.message?.embeds?.some(embed => embed.footer?.text === 'RotoDex • Radio' &&
     (['Now playing','Paused'].includes(embed.author?.name) || embed.title === 'RotoDex Radio · Now playing'));
+  const currentTitle = interaction.message?.embeds?.[0]?.title;
+  const attachedCover = interaction.message?.attachments?.find(file => file.filename === soundtrackCoverFilename)?.url;
   const card = (live,notice) => isNowPlaying && ['playing','paused','loading'].includes(live.state)
-    ? radioNowPlayingCard(station,live,notice) : voiceCard(station,live,notice);
+    ? radioNowPlayingCard(station,{...live,coverUrl:live.title === currentTitle ? attachedCover : undefined},notice)
+    : voiceCard(station,live,notice);
   if (action === 'status') return card(before);
   if (action === 'play' && !station.voiceChannelId) return card(before,'Choose a voice channel with `/radio configure` first.');
   const result = await radioVoiceAction(env,action,guildId,station.voiceChannelId,undefined,undefined,undefined,{

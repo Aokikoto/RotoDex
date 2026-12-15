@@ -29,7 +29,8 @@ In the Discord server, choose the destination with `/radio configure voice_chann
 
 Upload each game’s folder directly into `/var/lib/rotodex-voice/audio/` on the voice host. For example, put `01 - Title Screen.mp3` in `/var/lib/rotodex-voice/audio/Pokémon Emerald/`. Disc subfolders work too. The `rotodex-voice` service account needs read access to the files and access through their parent folders.
 
-- `/radio play` and the card’s Play button queue a random mix across the installed games.
+- The game picker uses folder names as labels. Track names omit the extension and leading track number. Add `coverart.jpg` to a game folder to show it on the Now Playing card.
+- `/radio play` and the card’s Play button shuffle all installed audio, including files directly inside `audio/`.
 - `/radio play game:<game>` plays the soundtrack from the beginning. The track picker shows songs from the selected game.
 - `/radio play game:<game> track:<song>` plays from that track through the end of the soundtrack. Leave `game` blank to search across all soundtracks.
 

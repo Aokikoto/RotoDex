@@ -40,9 +40,9 @@ export class RadioPlaylist {
     if (shuffle) this.shuffleUpcoming();
   }
 
-  append(tracks,{orderedAlbum = false} = {}) {
+  append(tracks,{completeSoundtrack = false} = {}) {
     const capacity = Math.max(0,radioQueueLimit - this.remaining.length);
-    const added = orderedAlbum && capacity > 0 ? tracks : tracks.slice(0,capacity);
+    const added = completeSoundtrack && capacity > 0 ? tracks : tracks.slice(0,capacity);
     this.remaining.push(...added);
     return added.length;
   }

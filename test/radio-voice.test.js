@@ -22,6 +22,8 @@ test('the voice bridge joins only the configured guild channel and relays only r
   const bridge = new RadioVoiceBridge('',payload => { gateway.push(payload); return true; });
   bridge.socket = {send:value => messages.push(JSON.parse(value)),close() {}};
 
+  assert.deepEqual(bridge.control({action:'play',guildId,channelId}),{state:'invalid'});
+  assert.equal(messages.length,0);
   assert.deepEqual(bridge.control({action:'play',guildId,channelId,track:'test'}),{state:'connecting'});
   const play = messages[0];
   bridge.message(JSON.stringify({type:'join',id:'unrelated'}));
@@ -97,50 +99,50 @@ test('soundtrack selection follows numbered discs and tracks from the selected s
     await mkdir(platinum);
     await mkdir(join(directory,'Empty album'));
     const orderedFiles = [
-      join(emerald,'Disc 1','1 - Title Screen.MP3'),
+      join(emerald,'Disc 1','01. Opening Movie.MP3'),
       join(emerald,'Disc 1','2 - Littleroot Town.mp3'),
       join(emerald,'Disc 1','10 - Petalburg City.mp3'),
       join(emerald,'Disc 2','1 - Battle Frontier.mp3'),
     ];
     for (const file of [...orderedFiles].reverse()) await writeFile(file,'');
-    const platinumTitle = join(platinum,'1 - Title Screen.mp3');
+    const platinumTitle = join(platinum,'01. Opening Movie.mp3');
     await writeFile(platinumTitle,'');
-    await writeFile(join(directory,'test.mp3'),'');
+    const standalone = join(directory,'Another Song.mp3');
+    await writeFile(standalone,'');
     await symlink(platinum,join(emerald,'Linked album'));
     const library = await soundtrackLibrary(directory);
     const games = soundtrackChoices(library,{field:'game',query:'pokemon'});
     assert.deepEqual(games.map(game => game.name),['Pokémon Emerald','Pokémon Platinum']);
     const mix = selectSoundtracks(library,{});
-    assert.equal(mix.orderedAlbum,undefined);
-    assert.deepEqual(new Set(mix.items.map(item => item.file)),new Set([...orderedFiles,platinumTitle]));
+    assert.deepEqual(new Set(mix.items.map(item => item.file)),new Set([...orderedFiles,platinumTitle,standalone]));
     const game = games[0].value;
     const found = soundtrackChoices(library,{field:'track',game,query:''});
     assert.deepEqual(found.map(track => track.name),[
-      '1 - Title Screen · Disc 1','2 - Littleroot Town · Disc 1','10 - Petalburg City · Disc 1','1 - Battle Frontier · Disc 2',
+      'Opening Movie','Littleroot Town','Petalburg City','Battle Frontier',
     ]);
     const album = selectSoundtracks(library,{game});
-    assert.equal(album.orderedAlbum,true);
     assert.deepEqual(album.items.map(item => item.file),orderedFiles);
-    assert.ok(album.items.every(item => item.title.endsWith(' · Pokémon Emerald')));
+    assert.ok(album.items.every(item => item.album === 'Pokémon Emerald' && item.coverFile === join(emerald,'coverart.jpg')));
+    assert.equal(album.items[0].title,'Opening Movie');
     const track = found[1].value;
     const exact = selectSoundtracks(library,{game,track});
     assert.deepEqual(exact.items.map(item => item.file),orderedFiles.slice(1));
     assert.deepEqual(selectSoundtracks(library,{track}),exact);
     assert.equal(selectSoundtracks(library,{game:games[1].value,track:found[0].value}).empty,'track-missing');
-    assert.equal(selectSoundtracks(library,{track:'1 - Title Screen'}).empty,'soundtrack-track-ambiguous');
+    assert.equal(selectSoundtracks(library,{track:'Opening Movie'}).empty,'soundtrack-track-ambiguous');
     assert.equal(selectSoundtracks(library,{game:'Unknown game'}).empty,'soundtrack-game-missing');
   } finally {
     await rm(directory,{recursive:true,force:true});
   }
 });
 
-test('a selected album can play through the end beyond the normal queue capacity',() => {
+test('a soundtrack queue can play through the end beyond the normal queue capacity',() => {
   const album = Array.from({length:radioQueueLimit+5},(_,index) => 'track-'+index);
   const playing = new RadioPlaylist(album,undefined,false,false,album.length);
   assert.equal(playing.current,album[0]);
   assert.deepEqual(playing.remaining,album.slice(1));
   const queued = new RadioPlaylist(['current'],undefined,false);
-  assert.equal(queued.append(album,{orderedAlbum:true}),album.length);
+  assert.equal(queued.append(album,{completeSoundtrack:true}),album.length);
   assert.equal(queued.append(['later']),0);
   assert.deepEqual(queued.remaining,album);
 });
@@ -202,7 +204,7 @@ function connectedStation(t,withListener) {
     t:'VOICE_STATE_UPDATE',d:{guild_id:guildId,user_id:id,channel_id:channel},
   },userId);
   bridge.gatewayEvent({t:'GUILD_CREATE',d:{id:guildId,voice_states:withListener ? [{user_id:elsewhere,channel_id:channelId}] : []}},userId);
-  const play = () => bridge.control({action:'play',guildId,channelId});
+  const play = () => bridge.control({action:'play',guildId,channelId,track:'yt-AbCd1234_-Z'});
   assert.deepEqual(play(),{state:'connecting'});
   const {id} = commands[0];
   const event = type => bridge.message(JSON.stringify({type,id}));

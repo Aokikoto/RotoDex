@@ -225,6 +225,7 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {existsSync,readFileSync} from 'node:fs';
 import {Readable,pipeline} from 'node:stream';
+import {soundtrackLibrary} from '/opt/rotodex-voice/soundtracks.mjs';
 import {buildYoutubeQueue,resolveYoutubeAudio} from '/opt/rotodex-voice/youtube.mjs';
 import {createLavalinkStream,createLavalinkUploads} from '/opt/rotodex-voice/lavalink.mjs';
 const envFile = '/etc/rotodex-lavalink.env';
@@ -232,6 +233,14 @@ const password = existsSync(envFile) ? /^RADIO_LAVALINK_PASSWORD=([0-9a-f]{64})$
 const openLavalinkStream = createLavalinkStream(password);
 const loadLavalinkUploads = createLavalinkUploads(password);
 const label = openLavalinkStream ? 'Lavalink YouTube' : 'YouTube';
+try {
+  const library = await soundtrackLibrary('/var/lib/rotodex-voice/audio');
+  const games = library.filter(game => game.id).length;
+  const tracks = library.reduce((count,game) => count+game.tracks.length,0);
+  console.log('Soundtrack library: '+games+' game folders, '+tracks+' audio files.');
+} catch {
+  console.log('Soundtrack library could not be scanned.');
+}
 let passed = false;
 let detail = '';
 
