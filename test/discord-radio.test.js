@@ -70,6 +70,7 @@ test('radio registers the catalog and voice subcommands for both installs and al
   assert.ok(spec.options.every(sub => sub.type === 1 && !sub.autocomplete));
   const play = commands.find(command => command.name === 'play');
   assert.deepEqual(play.options,spec.options.find(sub => sub.name === 'play').options);
+  assert.ok(commands.some(command => command.name === 'queue'));
 });
 
 test('the ID exception applies to every signed interaction before any work starts',async t => {
@@ -302,6 +303,11 @@ test('public radio status cards embed working voice controls and enforce the sig
   }});
   assert.equal(events.at(-1).track,'yt-AbCd1234_-Z');
   assert.equal(events.at(-1).tracks,undefined);
+  for (const data of [{name:'queue'},subcommand('queue'),{custom_id:'rd-radio:voice:queue',component_type:2}]) {
+    const opened = await interaction(env,{...guildUser(guest),type:data.component_type ? 3 : 2,data});
+    assert.deepEqual(opened.data,{type:5,data:{flags:64}});
+    assert.match(reply.embeds[0].title,/Queue/);
+  }
   await press(member,'stop');
 });
 
@@ -311,7 +317,7 @@ test('a new Now Playing card posts before the bot removes its previous card',asy
   const ids = ['711111111111111111','722222222222222222','733333333333333333'];
   const announce = createRadioAnnouncer(storage,'fixture',undefined,async (url,options) => {
     calls.push({url,...options});
-    if (options.method === 'DELETE') return new Response(null,{status:204});
+    if (['DELETE','PATCH'].includes(options.method)) return new Response(null,{status:204});
     const id = ids.shift();
     return id === '722222222222222222' ? new Response(null,{status:403}) : Response.json({id});
   });
@@ -319,12 +325,20 @@ test('a new Now Playing card posts before the bot removes its previous card',asy
   await announce({...card,title:'First song'});
   await announce({...card,title:'Could not post'});
   assert.deepEqual(calls.map(call => call.method),['POST','POST']);
-  await announce({...card,title:'Next song'});
+  await announce({...card,title:'Next song',entry:'current-entry',requesterId:guest,duration:180,elapsed:5});
   assert.deepEqual(calls.map(call => call.method),['POST','POST','POST','DELETE']);
   assert.match(calls[3].url,new RegExp('/channels/'+app+'/messages/711111111111111111$'));
   const posted = JSON.parse(calls[2].body);
-  assert.match(posted.embeds[0].description,/Next song/);
+  assert.equal(posted.embeds[0].title,'Next song');
+  assert.equal(posted.embeds[0].author.name,'Now playing');
+  assert.match(posted.embeds[0].description,/Queued by <@333333333333333333>/);
+  assert.match(posted.embeds[0].description,/0:05.*3:00/);
+  assert.ok(posted.components[0].components.some(button => button.label === 'Queue'));
   assert.deepEqual(posted.allowed_mentions,{parse:[]});
+  await announce({...card,title:'Next song',entry:'current-entry',duration:180,elapsed:20,refresh:true});
+  assert.equal(calls.at(-1).method,'PATCH');
+  assert.match(calls.at(-1).url,/733333333333333333$/);
+  assert.match(JSON.parse(calls.at(-1).body).embeds[0].description,/0:20.*3:00/);
   await announce({guildId:guild,clear:true});
   assert.match(calls.at(-1).url,/733333333333333333$/);
 });

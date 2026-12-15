@@ -77,7 +77,7 @@ export async function buildYoutubeQueue(selection,spotifyTracks,signal,read = lo
     }
   }
   return new Map(uploads.filter(playableRow).slice(0,limit).map(row => ['yt-' + row.id,{
-    id:row.id,title:row.title,official:!youtube || artistChannels.has(row.channel_id),
+    id:row.id,title:row.title,duration:row.duration,official:!youtube || artistChannels.has(row.channel_id),
   }]));
 }
 
@@ -121,6 +121,7 @@ export async function resolveYoutubeAudio(entry,signal,read = lookup,openLavalin
     if (match) {
       id = match.id;
       title = match.title;
+      entry.duration = match.duration;
       entry.official = true;
     }
   }
@@ -143,6 +144,7 @@ export async function resolveYoutubeAudio(entry,signal,read = lookup,openLavalin
     !/(?:^|\.)googlevideo\.com$/.test(stream.hostname)) return;
   const userAgent = row.http_headers?.['User-Agent'];
   entry.id = id;
+  entry.duration = row.duration;
   return {
     url:stream.href,id,title:typeof row.title === 'string' ? row.title.slice(0,140) : undefined,
     userAgent:typeof userAgent === 'string' && /^[\x20-\x7e]{1,400}$/.test(userAgent) ? userAgent : undefined,

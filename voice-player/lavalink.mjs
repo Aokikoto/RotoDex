@@ -44,12 +44,11 @@ export function createLavalinkStream(password,fetcher = globalThis.fetch) {
   };
 }
 
-export function createLavalinkPlaylists(password,fetcher = globalThis.fetch) {
+function createLavalinkLookup(password,fetcher) {
   if (!password) return;
-  return async (playlist,signal) => {
-    if (youtubeReference('yt-list-'+playlist)?.id !== playlist) throw Error('Invalid YouTube playlist ID');
+  return async (identifier,signal) => {
     const endpoint = new URL('http://127.0.0.1:2333/v4/loadtracks');
-    endpoint.searchParams.set('identifier','https://www.youtube.com/playlist?list='+playlist);
+    endpoint.searchParams.set('identifier',identifier);
     const timeout = AbortSignal.timeout(14000);
     const response = await fetcher(endpoint,{
       headers:{Authorization:password},
@@ -67,11 +66,34 @@ export function createLavalinkPlaylists(password,fetcher = globalThis.fetch) {
       }
       throw Error('Lavalink could not load the YouTube playlist');
     }
+    return result;
+  };
+}
+
+export function createLavalinkPlaylists(password,fetcher = globalThis.fetch) {
+  const lookup = createLavalinkLookup(password,fetcher);
+  if (!lookup) return;
+  return async (playlist,signal) => {
+    if (typeof playlist !== 'string' || youtubeReference('yt-list-'+playlist)?.id !== playlist) throw Error('Invalid YouTube playlist ID');
+    const result = await lookup('https://www.youtube.com/playlist?list='+playlist,signal);
     return (result.loadType === 'playlist' && Array.isArray(result.data?.tracks) ? result.data.tracks : [])
       .map(track => track?.info)
       .filter(info => info?.sourceName === 'youtube' && !info.isStream && validVideoId(info.identifier))
       .slice(0,radioQueueLimit+2)
       .map(info => ({id:info.identifier,title:info.title,duration:info.length / 1000}));
+  };
+}
+
+export function createLavalinkDuration(password,fetcher = globalThis.fetch) {
+  const lookup = createLavalinkLookup(password,fetcher);
+  if (!lookup) return;
+  return async (id,signal) => {
+    if (!validVideoId(id)) return;
+    const result = await lookup('https://www.youtube.com/watch?v='+id,signal);
+    const info = result.loadType === 'track' ? result.data?.info : undefined;
+    if (info?.sourceName === 'youtube' && info.identifier === id && !info.isStream && Number.isFinite(info.length) && info.length > 0) {
+      return info.length / 1000;
+    }
   };
 }
 

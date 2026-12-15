@@ -52,7 +52,7 @@ export class DiscordPresence {
    return status;
   }
  }
- status(){return {configured:!!this.env.DISCORD_BOT_TOKEN,connected:!!(this.ready&&this.socket?.readyState===1),phase:this.phase,closeCode:this.closeCode,upgradeStatus:this.upgradeStatus,retryAt:this.retryAt?new Date(this.retryAt).toISOString():null,radioVoicePlayerVersion:this.voice.playerVersion,radioAudioBackend:this.voice.audioBackend};}
+ status(){return {configured:!!this.env.DISCORD_BOT_TOKEN,connected:!!(this.ready&&this.socket?.readyState===1),phase:this.phase,closeCode:this.closeCode,upgradeStatus:this.upgradeStatus,retryAt:this.retryAt?new Date(this.retryAt).toISOString():null,radioVoicePlayerVersion:this.voice.playerVersion,radioAudioBackend:this.voice.audioBackend,radioQueueAvailable:this.voice.queues,radioTimingAvailable:this.voice.timing};}
  async ensure(){
   if(this.socket?.readyState===1||Date.now()<this.retryAt)return;
   if(this.connecting)return this.connecting;

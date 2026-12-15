@@ -40,12 +40,19 @@ export function createRadioAnnouncer(storage,token,keepAlive,fetcher = fetch) {
       let current;
       if (!event.clear) {
         if (!isDiscordId(event.textChannelId)) return;
-        const card = radioNowPlayingCard({voiceChannelId:event.channelId},{...event,state:'playing',controls:true});
+        const card = radioNowPlayingCard({voiceChannelId:event.channelId},{...event,state:event.state ?? 'playing',controls:true});
+        if (event.refresh) {
+          const message = previous[0];
+          if (message?.entry === event.entry && isDiscordId(message?.id) && message.channelId === event.textChannelId && isCurrent()) {
+            await request('/channels/'+message.channelId+'/messages/'+message.id,'PATCH',JSON.stringify(card));
+          }
+          return;
+        }
         const response = await request('/channels/'+event.textChannelId+'/messages','POST',JSON.stringify(card));
         if (!response.ok) return;
         const {id} = await response.json();
         if (!isDiscordId(id)) return;
-        current = {channelId:event.textChannelId,id};
+        current = {channelId:event.textChannelId,id,entry:event.entry};
         try {
           await storage.put(key,[current,...previous].slice(0,6));
         } catch (error) {

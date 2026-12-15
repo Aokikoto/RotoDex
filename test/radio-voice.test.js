@@ -231,7 +231,7 @@ test('Lavalink resolves a Spotify selection from the station upload catalog befo
   assert.equal(await new Response(audio.body).text(),'fixture-audio');
   const station = await buildYoutubeQueue(undefined,undefined,undefined,
     async () => assert.fail('Legacy yt-dlp should not be needed'),uploads);
-  assert.deepEqual([...station], [['yt-'+id,{id,title:'Ecruteak City',official:true}]]);
+  assert.deepEqual([...station], [['yt-'+id,{id,title:'Ecruteak City',duration:151,official:true}]]);
   assert.equal(requests.length,2);
 });
 
@@ -317,8 +317,36 @@ test('the bridge appends requests in the same channel and announces each track o
   message({type:'queue',count:1,items:[{track:'yt-VideoFork00',title:'Next song'}],result:{added:1}});
   assert.equal(bridge.control(read()).pending,0);
   assert.equal(bridge.control(read()).upNext[0].title,'Next song');
+  assert.equal(cards.at(-1).refresh,true);
   message({...track,entry:crypto.randomUUID()});
-  assert.equal(cards.length,2);
+  assert.equal(cards.filter(card => !card.refresh).length,2);
   bridge.control({action:'stop',guildId});
   assert.deepEqual(cards.at(-1),{guildId,clear:true});
+});
+
+test('the Now Playing timer updates the same card and pauses with playback',t => {
+  t.mock.timers.enable({apis:['setTimeout','Date']});
+  const cards = [];
+  const bridge = new RadioVoiceBridge('',() => true,event => cards.push(event));
+  bridge.socket = {send(){},close(){}};
+  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,timing:true}));
+  bridge.control({action:'play',guildId,channelId,textChannelId:elsewhere,track:'yt-AbCd1234_-Z',requesterId:userId});
+  const entry = crypto.randomUUID();
+  const playing = {type:'playing',id:bridge.session.id,entry,run:crypto.randomUUID(),track:'yt-AbCd1234_-Z',
+    video:'AbCd1234_-Z',requesterId:userId,duration:180};
+  bridge.message(JSON.stringify(playing));
+  assert.equal(cards.at(-1).elapsed,0);
+  t.mock.timers.tick(15000);
+  assert.equal(cards.at(-1).elapsed,15);
+  assert.equal(cards.at(-1).refresh,true);
+  bridge.control({action:'pause',guildId});
+  t.mock.timers.tick(30000);
+  assert.equal(bridge.control(read()).elapsed,15);
+  assert.equal(cards.at(-1).state,'paused');
+  bridge.control({action:'resume',guildId});
+  bridge.message(JSON.stringify(playing));
+  t.mock.timers.tick(15000);
+  assert.equal(cards.at(-1).elapsed,30);
+  assert.equal(cards.filter(card => !card.refresh).length,1);
+  bridge.control({action:'stop',guildId});
 });

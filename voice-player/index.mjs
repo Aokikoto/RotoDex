@@ -8,7 +8,7 @@ import WebSocket from 'ws';
 import {RadioPlaylist,playlistTracks,stationLibrary} from './playlist.mjs';
 import {linkedPlaylist,radioQueueLimit,radioQueuePreview,youtubeReference} from './selection.mjs';
 import {buildYoutubeQueue,resolveYoutubeAudio} from './youtube.mjs';
-import {createLavalinkPlaylists,createLavalinkStream,createLavalinkUploads} from './lavalink.mjs';
+import {createLavalinkDuration,createLavalinkPlaylists,createLavalinkStream,createLavalinkUploads} from './lavalink.mjs';
 
 const endpoint = new URL(process.env.RADIO_WORKER_URL ?? 'wss://rotodex.aokikoto.workers.dev/api/radio/voice');
 if (endpoint.protocol !== 'wss:' || endpoint.pathname !== '/api/radio/voice') throw Error('Set RADIO_WORKER_URL to the Worker’s secure radio voice URL.');
@@ -17,6 +17,7 @@ const mediaDir = await realpath(process.env.RADIO_AUDIO_DIR ?? '/var/lib/rotodex
 const openLavalinkStream = createLavalinkStream(process.env.RADIO_LAVALINK_PASSWORD);
 const loadLavalinkUploads = createLavalinkUploads(process.env.RADIO_LAVALINK_PASSWORD);
 const loadLavalinkPlaylist = createLavalinkPlaylists(process.env.RADIO_LAVALINK_PASSWORD);
+const loadDuration = createLavalinkDuration(process.env.RADIO_LAVALINK_PASSWORD);
 let playback;
 let socket;
 let retry;
@@ -75,6 +76,7 @@ function playAudio(session) {
   const source = spawn('ffmpeg',['-nostdin','-hide_banner','-loglevel','error',...audioInput(session),
     '-vn','-ac','2','-ar','48000','-c:a','libopus','-f','ogg','pipe:1'],{stdio:[body ? 'pipe' : 'ignore','pipe','ignore']});
   session.source = source;
+  session.playbackRun = randomUUID();
   previous?.kill();
   const failed = () => {
     if (session.source !== source || playback !== session) return;
@@ -167,8 +169,20 @@ async function join(session) {
     session.streamFailures = 0;
     const current = session.playlist.current;
     current.id ??= randomUUID();
-    send({type:'playing',id:session.id,entry:current.id,track:current.track,trackCount:session.playlist.remaining.length+1,
-      video:session.audio?.id,title:session.audio?.title});
+    const run = session.playbackRun;
+    const video = session.audio?.id;
+    const duration = current.online?.duration ?? current.online?.spotify?.seconds;
+    send({type:'playing',id:session.id,entry:current.id,run,track:current.track,trackCount:session.playlist.remaining.length+1,
+      video,title:session.audio?.title,requesterId:current.requesterId,duration});
+    if (!duration && video && loadDuration && !current.checkingDuration) {
+      current.checkingDuration = loadDuration(video,session.abort.signal).then(seconds => {
+        if (!seconds) return;
+        current.online.duration = seconds;
+        if (playback === session && session.playlist.current === current) {
+          send({type:'timing',id:session.id,entry:current.id,duration:seconds});
+        }
+      }).catch(() => {});
+    }
   });
   session.player.on(AudioPlayerStatus.Idle,() => { if (session.source) nextTrack(session,false); });
   session.connection.subscribe(session.player);
@@ -179,14 +193,15 @@ function onlineSelection(message) {
 }
 
 async function loadSelection(session,message) {
+  const requesterId = message.requesterId;
   if (onlineSelection(message)) {
     const tracks = await buildYoutubeQueue(message.track,message.tracks,session.abort.signal,undefined,loadLavalinkUploads,loadLavalinkPlaylist);
-    return {items:[...tracks].map(([track,online]) => ({track,online})),empty:'youtube-no-match'};
+    return {items:[...tracks].map(([track,online]) => ({track,online,requesterId})),empty:'youtube-no-match'};
   }
   const library = await stationLibrary(mediaDir);
   const tracks = linkedPlaylist(message.track) ? await playlistTracks(mediaDir,library,message.track)
     : message.track === 'test' || library.has(message.track) ? [message.track] : [];
-  return {items:tracks.map(track => ({track,file:library.get(track)})),empty:linkedPlaylist(message.track) ? 'playlist-missing' : 'track-missing'};
+  return {items:tracks.map(track => ({track,file:library.get(track),requesterId})),empty:linkedPlaylist(message.track) ? 'playlist-missing' : 'track-missing'};
 }
 
 function start(message) {
@@ -250,7 +265,7 @@ function connect() {
   connection.on('open',() => {
     console.log('Connected to RotoDex Radio');
     delay = 2000;
-    send({type:'hello',version:4,queues:true,audioBackend:openLavalinkStream ? 'lavalink' : 'yt-dlp'});
+    send({type:'hello',version:4,queues:true,timing:true,audioBackend:openLavalinkStream ? 'lavalink' : 'yt-dlp'});
   });
   connection.on('error',() => console.warn('Radio bridge connection failed'));
   connection.on('close',() => {
