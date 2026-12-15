@@ -31,8 +31,17 @@ if [[ ! $setting =~ ^RADIO_LAVALINK_PASSWORD=[a-f0-9]{64}$ ]]; then
   exit 1
 fi
 live_password=${setting#*=}
-if [[ $mode == --sign-in ]] && ! ss -H -ltn '( sport = :2333 )' |
-  awk '$4 != "127.0.0.1:2333" {bad=1} END {exit (NR == 0 || bad)}'; then
+
+is_loopback_listener() {
+  local port=$1
+  ss -H -ltn "( sport = :$port )" | awk -v port="$port" '
+    $4 != "127.0.0.1:" port && $4 != "[::ffff:127.0.0.1]:" port &&
+      $4 != "[::ffff:7f00:1]:" port && $4 != "[::1]:" port { bad=1 }
+    END { exit (NR == 0 || bad) }
+  '
+}
+
+if [[ $mode == --sign-in ]] && ! is_loopback_listener 2333; then
   printf 'The live Lavalink listener must be bound to localhost before storing a YouTube token.\n' >&2
   exit 1
 fi
@@ -298,10 +307,14 @@ install -d -m 755 -o rotodex-lavalink -g rotodex-lavalink "$work/logs"
 chmod 755 "$work"
 chmod 755 "$work/plugins"
 chmod 644 "$work/application.yml" "$work/plugins/youtube-plugin.jar"
-printf 'Testing the updated plugin beside the live service.\n'
+if [[ $mode == --sign-in ]]; then
+  printf 'Starting the YouTube sign-in test. Watch this console for the activation address and code.\n'
+else
+  printf 'Testing the updated plugin beside the live service.\n'
+fi
 (
   cd "$work"
-  exec env ROTODEX_PROBE_PASSWORD="$probe_password" runuser -u rotodex-lavalink -- \
+  exec env ROTODEX_PROBE_PASSWORD="$probe_password" SERVER_ADDRESS=127.0.0.1 SERVER_PORT=32333 runuser -u rotodex-lavalink -- \
     /usr/bin/java -Xms32m -Xmx192m -XX:+UseSerialGC -jar "$lavalink"
 ) > "$work/startup.log" 2>&1 &
 probe_pid=$!
@@ -318,6 +331,10 @@ if [[ $mode == --diagnose ]]; then
   exit 0
 fi
 if [[ $mode == --sign-in ]]; then
+  if ! is_loopback_listener 32333; then
+    printf 'The sign-in test requires a localhost listener. The live service was left running.\n' >&2
+    exit 1
+  fi
   ROTODEX_PROBE_PASSWORD="$probe_password" "$node" "$work/probe.mjs" authorize 32333 "$build" "$work/startup.log" "$work/youtube.env"
 fi
 if ! ROTODEX_PROBE_PASSWORD="$probe_password" "$node" "$work/probe.mjs" audio 32333 "$build" "${videos[@]}"; then
@@ -339,6 +356,7 @@ if [[ $mode == --sign-in ]]; then
   cat >> "$work/youtube.env" <<'ENV'
 PLUGINS_YOUTUBE_OAUTH_ENABLED=true
 PLUGINS_YOUTUBE_OAUTH_VR_SKIPINITIALIZATION=true
+SERVER_ADDRESS=127.0.0.1
 ENV
   install -m 600 "$work/youtube.env" "$oauth_settings"
   install -d -m 755 "$(dirname "$oauth_unit")"
@@ -350,6 +368,10 @@ UNIT
 fi
 systemctl restart rotodex-lavalink
 ROTODEX_PROBE_PASSWORD="$live_password" "$node" "$work/probe.mjs" ready 2333 "$build"
+if [[ $mode == --sign-in ]] && ! is_loopback_listener 2333; then
+  printf 'The updated Lavalink service did not restrict its listener to localhost.\n' >&2
+  exit 1
+fi
 ROTODEX_PROBE_PASSWORD="$live_password" "$node" "$work/probe.mjs" audio 2333 "$build" "${videos[@]}"
 switched=0
 printf 'Lavalink update installed and decoded audio on the live service.\n'
