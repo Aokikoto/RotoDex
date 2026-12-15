@@ -7,7 +7,7 @@ import {RadioVoiceBridge,voiceBridgePath,voiceSignatureMessage,voiceTrack} from 
 import {RadioPlaylist,playlistTracks,stationLibrary} from '../voice-player/playlist.mjs';
 import {spotifySelection,youtubeSelection} from '../voice-player/selection.mjs';
 import {buildYoutubeQueue,matchArtistVideo,resolveYoutubeAudio} from '../voice-player/youtube.mjs';
-import {createLavalinkStream,createLavalinkUploads} from '../voice-player/lavalink.mjs';
+import {createLavalinkPlaylists,createLavalinkStream,createLavalinkUploads} from '../voice-player/lavalink.mjs';
 
 const guildId = '111111111111111111';
 const channelId = '222222222222222222';
@@ -265,4 +265,60 @@ test('five continuous minutes alone ends active playback and a returning listene
   t.mock.timers.tick(1);
   assert.equal(bridge.control(read()).state,'left-alone');
   assert.equal(commands.at(-1).type,'stop');
+});
+
+test('explicit video links from YouTube playlists import the list through Lavalink',async () => {
+  const first = 'AbCd1234_-Z';
+  const next = 'VideoFork00';
+  const list = 'PLExample12345678';
+  const videoUrl = 'https://music.youtube.com/watch?v='+first;
+  assert.equal(youtubeSelection(videoUrl+'&list='+list),'yt-list-'+list);
+  assert.equal(youtubeSelection(videoUrl+'&list=RDExample12345678'),'yt-'+first);
+  const loadPlaylist = createLavalinkPlaylists('local-test',async (url,{headers}) => {
+    assert.equal(url.origin,'http://127.0.0.1:2333');
+    assert.equal(headers.Authorization,'local-test');
+    assert.equal(url.searchParams.get('identifier'),'https://www.youtube.com/playlist?list='+list);
+    return Response.json({loadType:'playlist',data:{tracks:[first,next].map(identifier => ({
+      info:{identifier,sourceName:'youtube',title:identifier,length:150000},
+    }))}});
+  });
+  const result = await buildYoutubeQueue('yt-list-'+list,undefined,undefined,
+    async () => assert.fail('Lavalink should load the list first'),undefined,loadPlaylist);
+  assert.deepEqual([...result.keys()],['yt-'+first,'yt-'+next]);
+  assert.equal(result.get('yt-'+first).official,false,'playlist membership must not bypass uploader checks');
+});
+
+test('appending preserves order and allows the same track to be requested again',() => {
+  const queue = new RadioPlaylist(['one','two'],undefined,false);
+  assert.equal(queue.append(['three','one']),2);
+  assert.equal(queue.current,'one');
+  assert.deepEqual([queue.advance(),queue.advance(),queue.advance(),queue.advance()],['two','three','one',undefined]);
+  assert.equal(queue.append(['later']),1);
+  assert.equal(queue.advance(true),'later');
+});
+
+test('the bridge appends requests in the same channel and announces each track once',() => {
+  const commands = [];
+  const cards = [];
+  const bridge = new RadioVoiceBridge('',() => true,event => cards.push(event));
+  bridge.socket = {send:raw => commands.push(JSON.parse(raw)),close() {}};
+  const message = data => bridge.message(JSON.stringify({...data,id:commands[0]?.id}));
+  message({type:'hello',version:4,queues:true});
+  assert.deepEqual(bridge.control({action:'play',guildId,channelId,textChannelId:elsewhere,track:'yt-AbCd1234_-Z'}),{state:'connecting'});
+  const track = {type:'playing',track:'yt-AbCd1234_-Z',video:'AbCd1234_-Z',entry:crypto.randomUUID()};
+  message(track);
+  message(track);
+  assert.equal(cards.length,1);
+  assert.equal(cards[0].textChannelId,elsewhere);
+  assert.deepEqual(bridge.control({action:'play',guildId:elsewhere,channelId,track:'yt-VideoFork00'}),{state:'busy'});
+  assert.deepEqual(bridge.control({action:'play',guildId,channelId,track:'yt-list-PLExample12345678'}),{state:'queue-adding'});
+  assert.equal(commands.at(-1).type,'enqueue');
+  assert.equal(bridge.control(read()).pending,1);
+  message({type:'queue',count:1,items:[{track:'yt-VideoFork00',title:'Next song'}],result:{added:1}});
+  assert.equal(bridge.control(read()).pending,0);
+  assert.equal(bridge.control(read()).upNext[0].title,'Next song');
+  message({...track,entry:crypto.randomUUID()});
+  assert.equal(cards.length,2);
+  bridge.control({action:'stop',guildId});
+  assert.deepEqual(cards.at(-1),{guildId,clear:true});
 });
