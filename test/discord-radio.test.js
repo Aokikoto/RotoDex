@@ -222,7 +222,7 @@ test('public radio status cards embed working voice controls and enforce the sig
   const events = [];
   const bridge = new RadioVoiceBridge('',() => true);
   bridge.socket = {send:data => events.push(JSON.parse(data)),close() {}};
-  bridge.message(JSON.stringify({type:'hello',version:4}));
+  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,queueShuffle:true}));
   const env = {
     RADIO:binding,DALE_USER_ID:denied,
     PRESENCE:{idFromName:name => name,get:() => ({fetch:(url,options) => bridge.fetch(new Request(url,options))})},
@@ -237,9 +237,10 @@ test('public radio status cards embed working voice controls and enforce the sig
   assert.equal(reply.flags,32768);
   assert.equal(reply.components[0].type,17);
   const getButtons = () => reply.components[0].components.slice(1).flatMap(row => row.components);
+  const getButton = action => getButtons().find(button => button.custom_id === 'rd-radio:voice:'+action);
   assert.deepEqual(getButtons().map(button => [button.label,button.disabled]),[
     ['Play',false],['Pause',true],['Skip',true],['Stop',true],
-    ['Repeat',true],['Shuffle',true],['Refresh',false],
+    ['Shuffle',true],['Queue',false],['Repeat',true],['Refresh',false],
   ]);
   const press = (id,action) => interaction(env,{...guildUser(id),type:3,data:{component_type:2,custom_id:'rd-radio:voice:'+action}});
   assert.equal((await press(denied,'play')).data.data.flags,64);
@@ -250,24 +251,34 @@ test('public radio status cards embed working voice controls and enforce the sig
   bridge.message(JSON.stringify({type:'playing',id:events[0].id,track:'test',trackCount:1}));
   await press(member,'pause');
   assert.equal(events.at(-1).type,'pause');
-  assert.equal(getButtons()[1].label,'Resume');
+  assert.equal(getButton('resume').label,'Resume');
   await press(guest,'resume');
   assert.equal(events.at(-1).type,'resume');
-  assert.equal(getButtons()[1].label,'Pause');
-  assert.equal(getButtons()[2].disabled,true);
-  assert.equal(getButtons()[5].disabled,true);
-  assert.equal(getButtons()[4].disabled,false);
+  assert.equal(getButton('pause').label,'Pause');
+  assert.equal(getButton('skip').disabled,true);
+  assert.equal(getButton('shuffle').disabled,true);
+  assert.equal(getButton('repeat').disabled,false);
   await press(guest,'repeat');
   assert.equal(events.at(-1).type,'repeat');
   assert.equal(events.at(-1).enabled,true);
-  assert.equal(getButtons()[4].label,'Repeat on');
+  assert.equal(getButton('repeat').label,'Repeat on');
+  bridge.message(JSON.stringify({type:'queue',id:events[0].id,count:1,items:[{track:'only'}]}));
+  await press(guest,'status');
+  assert.equal(getButton('shuffle').disabled,true);
+  assert.equal(getButton('skip').disabled,false);
+  assert.deepEqual(bridge.control({action:'shuffle',guildId:guild}),{state:'too-few-to-shuffle'});
+  bridge.message(JSON.stringify({type:'queue',id:events[0].id,count:2,items:[{track:'two'},{track:'three'}]}));
   bridge.message(JSON.stringify({type:'playing',id:events[0].id,track:'one',trackCount:3}));
   assert.equal((await press(denied,'shuffle')).data.data.flags,64);
   await press(member,'shuffle');
   assert.equal(events.at(-1).type,'shuffle');
-  assert.equal(events.at(-1).enabled,false);
-  assert.equal(getButtons()[5].label,'Shuffle');
-  assert.equal(getButtons()[2].disabled,false);
+  assert.equal(events.at(-1).enabled,undefined);
+  assert.equal(getButton('shuffle').label,'Shuffle');
+  assert.equal(getButton('shuffle').disabled,false);
+  assert.equal(getButton('skip').disabled,false);
+  bridge.message(JSON.stringify({type:'queue',id:events[0].id,count:2,items:[{track:'three'},{track:'two'}]}));
+  await press(guest,'queue');
+  assert.match(reply.embeds[0].description,/1\. three\n2\. two/);
   await press(guest,'skip');
   assert.equal(events.at(-1).type,'skip');
   bridge.message(JSON.stringify({type:'playing',id:events[0].id,track:'two',trackCount:3}));
@@ -333,7 +344,8 @@ test('a new Now Playing card posts before the bot removes its previous card',asy
   assert.equal(posted.embeds[0].author.name,'Now playing');
   assert.match(posted.embeds[0].description,/Queued by <@333333333333333333>/);
   assert.match(posted.embeds[0].description,/0:05.*3:00/);
-  assert.ok(posted.components[0].components.some(button => button.label === 'Queue'));
+  assert.deepEqual(posted.components[0].components.map(button => button.label),['Pause','Skip','Stop','Shuffle','Queue']);
+  assert.ok(posted.components[0].components.every(button => typeof button.emoji?.name === 'string'));
   assert.deepEqual(posted.allowed_mentions,{parse:[]});
   await announce({...card,title:'Next song',entry:'current-entry',duration:180,elapsed:20,refresh:true});
   assert.equal(calls.at(-1).method,'PATCH');

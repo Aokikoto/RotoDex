@@ -247,7 +247,10 @@ function messageReceived(raw) {
     playback.repeat = message.enabled === true;
     if (playback.playlist) playback.playlist.repeat = playback.repeat;
   }
-  else if (message.type === 'shuffle') playback.playlist?.setShuffle(message.enabled === true);
+  else if (message.type === 'shuffle' && playback.playlist) {
+    playback.playlist.shuffleUpcoming();
+    sendQueue(playback);
+  }
   else if (message.type === 'skip' && playback.source) nextTrack(playback,true);
   else if (message.type === 'voice-state') playback.adapter?.onVoiceStateUpdate(message.data);
   else if (message.type === 'voice-server') playback.adapter?.onVoiceServerUpdate(message.data);
@@ -265,7 +268,7 @@ function connect() {
   connection.on('open',() => {
     console.log('Connected to RotoDex Radio');
     delay = 2000;
-    send({type:'hello',version:4,queues:true,timing:true,audioBackend:openLavalinkStream ? 'lavalink' : 'yt-dlp'});
+    send({type:'hello',version:4,queues:true,timing:true,queueShuffle:true,audioBackend:openLavalinkStream ? 'lavalink' : 'yt-dlp'});
   });
   connection.on('error',() => console.warn('Radio bridge connection failed'));
   connection.on('close',() => {

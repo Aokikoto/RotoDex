@@ -36,8 +36,8 @@ export class RadioPlaylist {
     const index = requested !== undefined ? tracks.indexOf(requested) : shuffle && tracks.length ? randomInt(tracks.length) : 0;
     this.current = requested ?? tracks[index];
     this.repeat = repeat;
-    this.shuffle = shuffle;
     this.remaining = tracks.filter((_,position) => position !== index).slice(0,radioQueueLimit);
+    if (shuffle) this.shuffleUpcoming();
   }
 
   append(tracks) {
@@ -46,15 +46,23 @@ export class RadioPlaylist {
     return added.length;
   }
 
-  setShuffle(enabled) {
-    this.shuffle = enabled;
+  shuffleUpcoming() {
+    const queue = this.remaining;
+    let reordered = false;
+    for (let end = queue.length-1; end > 0; end--) {
+      const chosen = randomInt(end+1);
+      if (chosen === end) continue;
+      [queue[end],queue[chosen]] = [queue[chosen],queue[end]];
+      reordered = true;
+    }
+    // A button press should visibly reorder even a two-track queue.
+    if (!reordered && queue.length > 1) [queue[0],queue[1]] = [queue[1],queue[0]];
   }
 
   advance(skip = false) {
     if (this.repeat && !skip) return this.current;
     if (!this.remaining.length) return;
-    const next = this.shuffle ? randomInt(this.remaining.length) : 0;
-    this.current = this.remaining.splice(next,1)[0];
+    this.current = this.remaining.shift();
     return this.current;
   }
 }

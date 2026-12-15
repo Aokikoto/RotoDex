@@ -204,26 +204,31 @@ function trackLabel(track,video,title) {
   return label;
 }
 
+const radioControlIcons = {
+  play:'▶️',pause:'⏸️',resume:'▶️',skip:'⏭️',stop:'⏹️',shuffle:'🔀',repeat:'🔁',queue:'📋',status:'🔄',
+};
+
 function voiceButtons(station,live,includePlay) {
   const state = live?.state;
   const ready = state === 'playing' || state === 'paused';
   const active = ready || state === 'connecting' || state === 'loading';
-  const advance = ready && live.controls && (live.upcoming ?? live.trackCount-1) > 0;
-  const button = (action,label,style,disabled) => ({type:2,custom_id:'rd-radio:voice:'+action,label,style,disabled});
-  return [
-    {type:1,components:[
-      ...(includePlay ? [button('play','Play',1,active || state === 'offline' || !station.voiceChannelId)] : []),
-      state === 'paused' ? button('resume','Resume',2,false) : button('pause','Pause',2,state !== 'playing'),
-      button('skip','Skip',2,!advance),
-      ...(!includePlay ? [button('queue','Queue',1,false)] : []),
-      button('stop','Stop',4,!active && state !== 'waiting'),
-    ]},
-    {type:1,components:[
-      button('repeat',live?.repeat ? 'Repeat on' : 'Repeat',live?.repeat ? 1 : 2,!(active && live?.controls)),
-      button('shuffle',live?.shuffle ? 'Shuffle on' : 'Shuffle',live?.shuffle ? 1 : 2,!advance),
-      button('status','Refresh',2,false),
-    ]},
+  const upcoming = live?.upcoming ?? Math.max(0,(live?.trackCount ?? 1)-1);
+  const button = (action,label,style,disabled) => ({
+    type:2,custom_id:'rd-radio:voice:'+action,label,style,disabled,emoji:{name:radioControlIcons[action]},
+  });
+  const transport = [
+    state === 'paused' ? button('resume','Resume',2,false) : button('pause','Pause',2,state !== 'playing'),
+    button('skip','Skip',2,!(ready && live.controls && upcoming > 0)),
+    button('stop','Stop',4,!active && state !== 'waiting'),
   ];
+  const shuffle = button('shuffle','Shuffle',2,!(ready && live.queueShuffle && upcoming > 1));
+  const queue = button('queue','Queue',1,false);
+  const repeat = button('repeat',live?.repeat ? 'Repeat on' : 'Repeat',live?.repeat ? 1 : 2,!(active && live?.controls));
+  const refresh = button('status','Refresh',2,false);
+  const rows = includePlay
+    ? [[button('play','Play',1,active || state === 'offline' || !station.voiceChannelId),...transport],[shuffle,queue,repeat,refresh]]
+    : [[...transport,shuffle,queue],[repeat,refresh]];
+  return rows.map(components => ({type:1,components}));
 }
 
 export function radioNowPlayingCard(station,live,notice) {
@@ -239,7 +244,7 @@ export function radioNowPlayingCard(station,live,notice) {
     isDiscordId(live.requesterId) ? 'Queued by <@'+live.requesterId+'>' : '',
     isDiscordId(station.voiceChannelId) ? 'Voice channel <#'+station.voiceChannelId+'>' : '',
   ].filter(Boolean).join('\n');
-  const modes = ['**Queue** '+upcoming,live.repeat ? 'Repeat on' : '',live.shuffle ? 'Shuffle on' : ''].filter(Boolean).join(' · ');
+  const modes = ['**Queue** '+upcoming,live.repeat ? 'Repeat on' : ''].filter(Boolean).join(' · ');
   return response(clip(track,256),[details,progress,modes,notice].filter(Boolean).join('\n\n'),{
     author:{name:live.state === 'paused' ? 'Paused' : 'Now playing'},url,
     ...(live.video ? {thumbnail:{url:'https://i.ytimg.com/vi/'+live.video+'/hqdefault.jpg'}} : {}),
@@ -281,7 +286,6 @@ function queueCard(live) {
   const upcoming = live.upcoming ?? 0;
   if (upcoming) {
     lines.push('', '**Upcoming · '+upcoming+'**');
-    if (live.shuffle) lines.push('Shuffle is on.');
     for (const [i,item] of (live.upNext ?? []).entries()) lines.push((i+1)+'. '+trackLabel(item.track,undefined,item.title));
     if (upcoming > (live.upNext?.length ?? 0)) lines.push('…and '+(upcoming-(live.upNext?.length ?? 0))+' more');
   } else lines.push('No tracks are waiting in the queue.');
@@ -303,8 +307,11 @@ function voiceNotice(state) {
     offline:'The voice player is offline.',
     idle:'There’s no active radio playback in this server.',
     skipping:'Skipping to the next track.',
+    shuffling:'Shuffling the upcoming tracks. Open `/queue` to see the new order.',
     unavailable:'These controls need the current voice player.',
     'no-next-track':'There are no upcoming tracks.',
+    'too-few-to-shuffle':'Add at least two upcoming tracks to shuffle the queue.',
+    'shuffle-update-required':'Update the voice player to shuffle the queue.',
     'queue-update-required':'Update the Droplet’s voice player to use the live queue.',
     'queue-adding':'Adding to the queue. Check `/queue` for the imported tracks.',
     'queue-loading':'Several playlists or tracks are loading. Check `/queue` in a moment.',

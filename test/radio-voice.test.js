@@ -297,6 +297,16 @@ test('appending preserves order and allows the same track to be requested again'
   assert.equal(queue.advance(true),'later');
 });
 
+test('shuffle immediately changes the upcoming order and future additions go to the end',() => {
+  const queue = new RadioPlaylist(['current','first','second'],undefined,true);
+  queue.shuffleUpcoming();
+  assert.equal(queue.current,'current');
+  assert.deepEqual(queue.remaining,['second','first']);
+  assert.equal(queue.advance(),'current');
+  assert.equal(queue.append(['added later']),1);
+  assert.deepEqual([queue.advance(true),queue.advance(true),queue.advance(true)],['second','first','added later']);
+});
+
 test('the bridge appends requests in the same channel and announces each track once',() => {
   const commands = [];
   const cards = [];
