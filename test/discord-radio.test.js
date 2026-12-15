@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {commands,handleDiscord} from '../src/discord.js';
 import {RotoDexRadio} from '../src/radio.js';
 import {RadioVoiceBridge} from '../src/radio-voice.js';
+import {createRadioAnnouncer} from '../src/radio-announcement.js';
 
 const origin = 'https://example.com';
 const denied = '111111111111111111';
@@ -65,7 +66,7 @@ test('radio registers the catalog and voice subcommands for both installs and al
   const spec = commands.find(command => command.name === 'radio');
   assert.deepEqual(spec.integration_types,[0,1]);
   assert.deepEqual(spec.contexts,[0,1,2]);
-  assert.deepEqual(spec.options.map(sub => sub.name),['status','artist','configure','test','play','stop']);
+  assert.deepEqual(spec.options.map(sub => sub.name),['status','queue','artist','configure','test','play','stop']);
   assert.ok(spec.options.every(sub => sub.type === 1 && !sub.autocomplete));
   const play = commands.find(command => command.name === 'play');
   assert.deepEqual(play.options,spec.options.find(sub => sub.name === 'play').options);
@@ -302,4 +303,28 @@ test('public radio status cards embed working voice controls and enforce the sig
   assert.equal(events.at(-1).track,'yt-AbCd1234_-Z');
   assert.equal(events.at(-1).tracks,undefined);
   await press(member,'stop');
+});
+
+test('a new Now Playing card posts before the bot removes its previous card',async () => {
+  const {storage} = station({});
+  const calls = [];
+  const ids = ['711111111111111111','722222222222222222','733333333333333333'];
+  const announce = createRadioAnnouncer(storage,'fixture',undefined,async (url,options) => {
+    calls.push({url,...options});
+    if (options.method === 'DELETE') return new Response(null,{status:204});
+    const id = ids.shift();
+    return id === '722222222222222222' ? new Response(null,{status:403}) : Response.json({id});
+  });
+  const card = {guildId:guild,channelId:channel,textChannelId:app,track:'yt-AbCd1234_-Z',video:'AbCd1234_-Z',upcoming:2};
+  await announce({...card,title:'First song'});
+  await announce({...card,title:'Could not post'});
+  assert.deepEqual(calls.map(call => call.method),['POST','POST']);
+  await announce({...card,title:'Next song'});
+  assert.deepEqual(calls.map(call => call.method),['POST','POST','POST','DELETE']);
+  assert.match(calls[3].url,new RegExp('/channels/'+app+'/messages/711111111111111111$'));
+  const posted = JSON.parse(calls[2].body);
+  assert.match(posted.embeds[0].description,/Next song/);
+  assert.deepEqual(posted.allowed_mentions,{parse:[]});
+  await announce({guildId:guild,clear:true});
+  assert.match(calls.at(-1).url,/733333333333333333$/);
 });
