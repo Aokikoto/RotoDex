@@ -1,4 +1,4 @@
-import {linkedPlaylist,spotifyReference,validVideoId,voiceTrack,youtubeReference} from '../voice-player/selection.mjs';
+import {linkedPlaylist,radioQueueLimit,radioQueuePreview,spotifyReference,validVideoId,voiceTrack,youtubeReference} from '../voice-player/selection.mjs';
 
 const voicePath = '/api/radio/voice';
 const controlPath = '/radio-voice/control';
@@ -6,6 +6,7 @@ const encode = new TextEncoder();
 const maxSkew = 30_000;
 const leaveDelay = 5 * 60_000;
 const detailedAudioErrors = new Set(['youtube-sign-in','youtube-lookup-unavailable','lavalink-unavailable']);
+const queueErrors = new Set(['track-missing','playlist-missing','play-failed','youtube-no-match','youtube-unavailable',...detailedAudioErrors]);
 const requestId = value => typeof value === 'string' && /^[0-9a-f-]{36}$/.test(value);
 const discordId = value => typeof value === 'string' && /^[1-9]\d{16,19}$/.test(value);
 export {voiceTrack};
@@ -47,11 +48,11 @@ export function connectRadioVoice(request,env) {
   return presence(env)?.fetch(request) ?? new Response(null,{status:503});
 }
 
-export async function radioVoiceAction(env,action,guildId,channelId,track,repeat,tracks) {
+export async function radioVoiceAction(env,action,guildId,channelId,track,repeat,tracks,textChannelId) {
   try {
     const response = await presence(env)?.fetch('https://presence.internal' + controlPath,{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({action,guildId,channelId,track,repeat,tracks}),
+      body:JSON.stringify({action,guildId,channelId,track,repeat,tracks,textChannelId}),
     });
     return response?.ok ? await response.json() : {state:'offline'};
   } catch {
@@ -59,12 +60,18 @@ export async function radioVoiceAction(env,action,guildId,channelId,track,repeat
   }
 }
 
+function trackTitle(value) {
+  return typeof value === 'string' ? value.replace(/[\x00-\x1f]/g,' ').slice(0,140) : undefined;
+}
+
 export class RadioVoiceBridge {
-  constructor(publicKey,sendGateway) {
+  constructor(publicKey,sendGateway,announce) {
     this.publicKey = publicKey;
     this.sendGateway = sendGateway;
+    this.announce = announce;
     this.socket = null;
     this.playerVersion = 0;
+    this.queues = false;
     this.session = null;
     this.nonces = new Map();
     this.guildVoices = new Map();
@@ -88,6 +95,7 @@ export class RadioVoiceBridge {
     const [client,server] = Object.values(new WebSocketPair());
     this.socket = server;
     this.playerVersion = 1;
+    this.queues = false;
     this.audioBackend = undefined;
     if (this.last?.state === 'offline') this.last = undefined;
     server.accept();
@@ -118,8 +126,8 @@ export class RadioVoiceBridge {
     if (input.action === 'status') {
       const controls = this.playerVersion >= 2;
       if (this.session?.guildId === input.guildId) {
-        const {state,selection,track,video,title,repeat,shuffle,trackCount} = this.session;
-        return {state,selection,track,video,title,repeat,shuffle,trackCount,controls};
+        const {state,selection,track,video,title,repeat,shuffle,trackCount,upNext,upcoming,pending,queueNotice} = this.session;
+        return {state,selection,track,video,title,repeat,shuffle,trackCount,controls,upNext,upcoming,pending,queueNotice};
       }
       if (this.last?.guildId === input.guildId && Date.now() < this.last.expires) {
         const {state,selection} = this.last;
@@ -145,7 +153,7 @@ export class RadioVoiceBridge {
       if (!this.socket || this.playerVersion < 2) return {state:'unavailable'};
       if (session?.guildId !== input.guildId || session.state === 'waiting' ||
         (['connecting','loading'].includes(session.state) && input.action !== 'repeat')) return {state:'idle'};
-      if (input.action !== 'repeat' && session.trackCount < 2) return {state:'no-next-track'};
+      if (input.action !== 'repeat' && (session.upcoming ?? session.trackCount-1) < 1) return {state:'no-next-track'};
       const enabled = input.action === 'skip' ? undefined : !session[input.action];
       if (!this.send({type:input.action,id:session.id,enabled})) return {state:'offline'};
       if (enabled !== undefined) session[input.action] = enabled;
@@ -160,9 +168,23 @@ export class RadioVoiceBridge {
       return {state:'update-required'};
     }
     const {guildId,channelId} = input;
+    const active = this.session;
+    if (active?.guildId === guildId && active.channelId === channelId && (input.track !== undefined || active.state === 'waiting')) {
+      if (!this.queues && active.state !== 'waiting') return {state:'queue-update-required'};
+      if (this.queues) {
+        if (active.upcoming >= radioQueueLimit) return {state:'queue-full'};
+        if (active.pending >= 5) return {state:'queue-loading'};
+        active.pending = (active.pending ?? 0) + 1;
+        active.queueNotice = undefined;
+        this.trackInactivity(active);
+        if (!this.send({type:'enqueue',id:active.id,track:input.track,tracks:input.tracks})) return {state:'offline'};
+        return {state:'queue-adding'};
+      }
+    }
     if (this.session && (this.session.guildId !== guildId || this.session.state !== 'waiting')) return {state:'busy'};
     if (this.session && this.session.channelId !== channelId) this.finish('idle',true);
     const session = this.session ??= {id:crypto.randomUUID(),guildId,channelId};
+    if (discordId(input.textChannelId)) session.textChannelId ??= input.textChannelId;
     const {id} = session;
     const track = input.track;
     const repeat = input.repeat === true;
@@ -176,11 +198,13 @@ export class RadioVoiceBridge {
   }
 
   message(raw) {
-    if (typeof raw !== 'string' || raw.length > 512) return;
+    if (typeof raw !== 'string' || raw.length > 4096) return;
     let data;
     try { data = JSON.parse(raw); } catch { return; }
+    if (raw.length > 512 && data?.type !== 'queue') return;
     if (data?.type === 'hello' && [2,3,4].includes(data.version)) {
       this.playerVersion = data.version;
+      this.queues = data.version === 4 && data.queues === true;
       this.audioBackend = ['lavalink','yt-dlp'].includes(data.audioBackend) ? data.audioBackend : undefined;
       return;
     }
@@ -191,14 +215,31 @@ export class RadioVoiceBridge {
     } else if (data.type === 'loading' && session.joined) {
       session.state = 'loading';
       this.trackInactivity(session);
+    } else if (data.type === 'queue' && this.queues) {
+      if (!Number.isInteger(data.count) || data.count < 0 || data.count > radioQueueLimit || !Array.isArray(data.items)) return;
+      session.upcoming = data.count;
+      session.upNext = data.items.slice(0,radioQueuePreview).filter(item => voiceTrack(item?.track) && !linkedPlaylist(item.track))
+        .map(({track,title}) => ({track,title:trackTitle(title)}));
+      if (data.result && (Number.isInteger(data.result.added) || queueErrors.has(data.result.error))) {
+        if (!data.result.initial) session.pending = Math.max(0,(session.pending ?? 0)-1);
+        session.queueNotice = queueErrors.has(data.result.error) ? {error:data.result.error}
+          : {added:Math.max(0,Math.min(data.result.added,radioQueueLimit+1)),limited:data.result.limited === true};
+      }
     } else if (data.type === 'playing') {
       clearTimeout(session.joinTimer);
       session.state = 'playing';
       this.trackInactivity(session);
       if (voiceTrack(data.track)) session.track = data.track;
       session.video = validVideoId(data.video) ? data.video : undefined;
-      session.title = typeof data.title === 'string' ? data.title.replace(/[\x00-\x1f]/g,' ').slice(0,140) : undefined;
+      session.title = trackTitle(data.title);
       if (Number.isSafeInteger(data.trackCount) && data.trackCount > 0) session.trackCount = data.trackCount;
+      const entry = requestId(data.entry) ? data.entry : session.video ?? session.track;
+      if (entry && entry !== session.announced && session.textChannelId && session.track !== 'test') {
+        session.announced = entry;
+        const {guildId,channelId,textChannelId,track,video,title,upcoming,repeat,shuffle,trackCount} = session;
+        this.announce?.({guildId,channelId,textChannelId,track,video,title,upcoming:upcoming ?? trackCount-1,repeat,shuffle},
+          () => this.session === session && session.announced === entry);
+      }
     } else if (data.type === 'waiting' && session.joined) {
       clearTimeout(session.joinTimer);
       session.state = 'waiting';
@@ -272,12 +313,14 @@ export class RadioVoiceBridge {
     clearTimeout(session.aloneTimer);
     if (notify) this.send({type:'stop',id:session.id});
     this.updateGateway(session.guildId,null);
+    if (session.announced) this.announce?.({guildId:session.guildId,clear:true});
   }
 
   disconnect(socket) {
     if (!socket || this.socket !== socket) return;
     this.socket = null;
     this.playerVersion = 0;
+    this.queues = false;
     this.audioBackend = undefined;
     this.finish('offline');
     try { socket.close(1000,'Voice player disconnected'); } catch {}
