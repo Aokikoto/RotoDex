@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Try the upstream build on loopback before changing the running service.
 set -euo pipefail
+umask 077
 
 mode=${1:-update}
-if [[ $mode != update && $mode != --diagnose ]]; then
-  printf 'Run with --diagnose for a read-only test, or without arguments to check the update.\n' >&2
+if [[ $mode != update && $mode != --diagnose && $mode != --sign-in ]]; then
+  printf 'Use --diagnose to check clients or --sign-in to try YouTube device sign-in.\n' >&2
   exit 2
 fi
 
@@ -12,8 +13,15 @@ plugin=/var/lib/rotodex-lavalink/plugins/youtube-plugin.jar
 lavalink=/opt/rotodex-voice/Lavalink.jar
 node=/opt/rotodex-voice/node/bin/node
 settings=/etc/rotodex-lavalink.env
+oauth_settings=/etc/rotodex-lavalink-youtube.env
+oauth_unit=/etc/systemd/system/rotodex-lavalink.service.d/60-rotodex-youtube-auth.conf
 if [[ $EUID != 0 || ! -f $plugin || ! -f $lavalink || ! -x $node || ! -f $settings ]]; then
   printf 'Run this as root on the Droplet with RotoDex Lavalink installed.\n' >&2
+  exit 1
+fi
+exec 9>/run/lock/rotodex-lavalink-check.lock
+if ! flock -n 9; then
+  printf 'A RotoDex Lavalink check is already running.\n' >&2
   exit 1
 fi
 
@@ -23,6 +31,11 @@ if [[ ! $setting =~ ^RADIO_LAVALINK_PASSWORD=[a-f0-9]{64}$ ]]; then
   exit 1
 fi
 live_password=${setting#*=}
+if [[ $mode == --sign-in ]] && ! ss -H -ltn '( sport = :2333 )' |
+  awk '$4 != "127.0.0.1:2333" {bad=1} END {exit (NR == 0 || bad)}'; then
+  printf 'The live Lavalink listener must be bound to localhost before storing a YouTube token.\n' >&2
+  exit 1
+fi
 # The last stream requests are the same recordings already selected by RotoDex.
 mapfile -t videos < <(journalctl -u rotodex-lavalink -n 300 --no-pager -o cat |
   sed -nE 's@.*GET /youtube/stream/([A-Za-z0-9_-]{11})([^A-Za-z0-9_-].*|$)@\1@p' |
@@ -32,9 +45,10 @@ if (( ${#videos[@]} == 0 )); then
   exit 1
 fi
 
-work=$(mktemp -d -t rotodex-lavalink-probe.XXXXXXXX)
+work=$(mktemp -d -p /run rotodex-lavalink-probe.XXXXXXXX)
 probe_pid=
 switched=0
+oauth_switched=0
 cleanup() {
   if [[ -n $probe_pid ]]; then
     kill "$probe_pid" 2>/dev/null || true
@@ -44,6 +58,19 @@ cleanup() {
     printf 'Restoring the previous YouTube plugin.\n' >&2
     install -m 644 "$work/previous.jar" "$plugin.next"
     mv -f "$plugin.next" "$plugin"
+    if (( oauth_switched )); then
+      if [[ -f $work/previous-oauth.env ]]; then
+        install -m 600 "$work/previous-oauth.env" "$oauth_settings"
+      else
+        rm -f "$oauth_settings"
+      fi
+      if [[ -f $work/previous-oauth.conf ]]; then
+        install -m 644 "$work/previous-oauth.conf" "$oauth_unit"
+      else
+        rm -f "$oauth_unit"
+      fi
+      systemctl daemon-reload
+    fi
     systemctl restart rotodex-lavalink
   fi
   rm -rf "$work"
@@ -91,10 +118,32 @@ if [[ $mode == --diagnose ]]; then
 YAML
 fi
 
+if [[ $mode == --sign-in ]]; then
+  cat >> "$work/application.yml" <<'YAML'
+    oauth:
+      enabled: true
+      vr:
+        skipInitialization: false
+logging:
+  config: file:./probe-logback.xml
+YAML
+  cat > "$work/probe-logback.xml" <<'XML'
+<configuration>
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder><pattern>%msg%ex%n</pattern></encoder>
+  </appender>
+  <root level="INFO"><appender-ref ref="CONSOLE"/></root>
+</configuration>
+XML
+  chmod 644 "$work/probe-logback.xml"
+fi
+
 cat > "$work/probe.mjs" <<'JS'
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
+import {readFile,writeFile} from 'node:fs/promises';
 import {Readable,pipeline} from 'node:stream';
+import {setTimeout as sleep} from 'node:timers/promises';
 
 const [mode,port,build,...videos] = process.argv.slice(2);
 const base = 'http://127.0.0.1:' + port;
@@ -109,9 +158,62 @@ async function ready() {
         if (info.plugins.some(plugin => plugin.name === 'youtube-plugin' && plugin.version === build)) return true;
       }
     } catch {}
-    await new Promise(resolve => setTimeout(resolve,1800));
+    await sleep(1800);
   }
   console.error('Lavalink did not become ready with the expected plugin.');
+  return false;
+}
+
+async function authorize(log,target) {
+  const unauthenticated = await fetch(base+'/youtube/vr',{signal:AbortSignal.timeout(3000)});
+  if (unauthenticated.status !== 401) {
+    console.error('The test token endpoint was not protected. The live service was left running.');
+    return false;
+  }
+  const deadline = Date.now()+300000;
+  let prompted = false;
+  while (Date.now() < deadline) {
+    const recent = await readFile(log,'utf8');
+    if (!prompted) {
+      const device = /OAUTH INTEGRATION \(VR\): To give youtube-source access to your account, go to (\S+) and enter code ([A-Z0-9-]{4,16})/i.exec(recent);
+      if (device) {
+        const url = new URL(device[1]);
+        const approved = ['https://www.google.com/device','https://google.com/device',
+          'https://www.youtube.com/activate','https://youtube.com/activate','https://www.youtube.com/tv/activate'];
+        if (!approved.includes(url.href)) {
+          console.error('YouTube provided an unexpected sign-in address. The live service was left running.');
+          return false;
+        }
+        console.log('On your own device, open '+url.href+' and enter '+device[2]+'. Keep this console open.');
+        prompted = true;
+      }
+    }
+    if (/device token has expired|account linking was denied|Unhandled OAuth2 error/i.test(recent)) {
+      console.error('YouTube declined or expired the sign-in. The live service was left running.');
+      return false;
+    }
+    if (prompted && /OAUTH INTEGRATION \(VR\): Token retrieved successfully\./.test(recent)) {
+      const response = await fetch(base+'/youtube/vr',{headers,signal:AbortSignal.timeout(3000)});
+      if (!response.ok) {
+        console.error('Lavalink could not load the signed-in session. The live service was left running.');
+        return false;
+      }
+      const {refreshToken} = await response.json();
+      if (typeof refreshToken === 'string' && /^[A-Za-z0-9_.~+/=-]{16,4096}$/.test(refreshToken)) {
+        await writeFile(target,'PLUGINS_YOUTUBE_OAUTH_VR_REFRESHTOKEN="'+refreshToken+'"\n',{mode:0o600,flag:'wx'});
+        console.log('YouTube sign-in completed. Checking audio before applying it to the live service.');
+        return true;
+      }
+      console.error('The sign-in completed without a usable token. The live service was left running.');
+      return false;
+    }
+    if (!prompted && /device code fetch returned an invalid status code|failed to start|Application run failed/i.test(recent)) {
+      console.error('YouTube could not start device sign-in. The live service was left running.');
+      return false;
+    }
+    await sleep(1200);
+  }
+  console.error('The sign-in test timed out. The live service was left running.');
   return false;
 }
 
@@ -175,6 +277,7 @@ async function sample(id,client) {
 }
 
 if (mode === 'ready') process.exitCode = await ready() ? 0 : 1;
+else if (mode === 'authorize') process.exitCode = await authorize(...videos) ? 0 : 1;
 else if (mode === 'diagnose') {
   for (const client of ['ANDROID_VR','WEB','WEB_EMBEDDED_PLAYER','IOS']) await sample(videos[0],client);
 }
@@ -203,12 +306,19 @@ printf 'Testing the updated plugin beside the live service.\n'
 ) > "$work/startup.log" 2>&1 &
 probe_pid=$!
 if ! ROTODEX_PROBE_PASSWORD="$probe_password" "$node" "$work/probe.mjs" ready 32333 "$build"; then
-  awk '/(ERROR|Exception:)/ { print; exit }' "$work/startup.log" | sed -E 's#https?://[^[:space:]]+#<url>#g' >&2
+  if [[ $mode == --sign-in ]]; then
+    printf 'Lavalink could not start the sign-in test. Its private log was not printed.\n' >&2
+  else
+    awk '/(ERROR|Exception:)/ { print; exit }' "$work/startup.log" | sed -E 's#https?://[^[:space:]]+#<url>#g' >&2
+  fi
   exit 1
 fi
 if [[ $mode == --diagnose ]]; then
   ROTODEX_PROBE_PASSWORD="$probe_password" "$node" "$work/probe.mjs" diagnose 32333 "$build" "${videos[@]}"
   exit 0
+fi
+if [[ $mode == --sign-in ]]; then
+  ROTODEX_PROBE_PASSWORD="$probe_password" "$node" "$work/probe.mjs" authorize 32333 "$build" "$work/startup.log" "$work/youtube.env"
 fi
 if ! ROTODEX_PROBE_PASSWORD="$probe_password" "$node" "$work/probe.mjs" audio 32333 "$build" "${videos[@]}"; then
   printf 'The live service was left running with its previous plugin.\n' >&2
@@ -222,6 +332,22 @@ cp "$plugin" "$work/previous.jar"
 install -m 644 "$work/plugins/youtube-plugin.jar" "$plugin.next"
 switched=1
 mv -f "$plugin.next" "$plugin"
+if [[ $mode == --sign-in ]]; then
+  [[ ! -f $oauth_settings ]] || cp "$oauth_settings" "$work/previous-oauth.env"
+  [[ ! -f $oauth_unit ]] || cp "$oauth_unit" "$work/previous-oauth.conf"
+  oauth_switched=1
+  cat >> "$work/youtube.env" <<'ENV'
+PLUGINS_YOUTUBE_OAUTH_ENABLED=true
+PLUGINS_YOUTUBE_OAUTH_VR_SKIPINITIALIZATION=true
+ENV
+  install -m 600 "$work/youtube.env" "$oauth_settings"
+  install -d -m 755 "$(dirname "$oauth_unit")"
+  install -m 644 /dev/stdin "$oauth_unit" <<'UNIT'
+[Service]
+EnvironmentFile=/etc/rotodex-lavalink-youtube.env
+UNIT
+  systemctl daemon-reload
+fi
 systemctl restart rotodex-lavalink
 ROTODEX_PROBE_PASSWORD="$live_password" "$node" "$work/probe.mjs" ready 2333 "$build"
 ROTODEX_PROBE_PASSWORD="$live_password" "$node" "$work/probe.mjs" audio 2333 "$build" "${videos[@]}"

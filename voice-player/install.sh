@@ -77,19 +77,23 @@ if [[ $backend == --lavalink ]]; then
   install -d -m 755 -o rotodex-lavalink -g rotodex-lavalink /var/lib/rotodex-lavalink
   install -d -m 755 /var/lib/rotodex-lavalink/plugins
   lavalink=https://github.com/lavalink-devs/Lavalink/releases/download/4.3.0/Lavalink.jar
+  lavalink_sha=bb1f0deb2439fa61d13fd7ac2eaf30ce4efa1f4d8cc622d5cacebdae019219ca
   youtube_plugin=https://github.com/lavalink-devs/youtube-source/releases/download/1.18.2/youtube-plugin-1.18.2.jar
-  if ! sha256sum -c --status - 2>/dev/null <<'INSTALLED'
-bb1f0deb2439fa61d13fd7ac2eaf30ce4efa1f4d8cc622d5cacebdae019219ca  /opt/rotodex-voice/Lavalink.jar
-dd4b3bce50dbc7582c80776bad47bad87bef1dc683c69d66ab4a084aa3006238  /var/lib/rotodex-lavalink/plugins/youtube-plugin.jar
-INSTALLED
-  then
+  youtube_plugin_sha=dd4b3bce50dbc7582c80776bad47bad87bef1dc683c69d66ab4a084aa3006238
+  if [[ -f /etc/rotodex-lavalink-youtube.env && -f /etc/systemd/system/rotodex-lavalink.service.d/60-rotodex-youtube-auth.conf ]]; then
+    # The signed-in Android VR client requires the pinned upstream build.
+    youtube_ref=7e11ffa8e378047f92cf6f61306be769d3bddb80
+    youtube_plugin=https://maven.lavalink.dev/snapshots/dev/lavalink/youtube/youtube-plugin/$youtube_ref/youtube-plugin-$youtube_ref.jar
+    youtube_plugin_sha=47529702b4ea77fefc272ccfb2dfc698d42d0339fd0766505cd781adc0d3098a
+  fi
+  if ! printf '%s  %s\n' "$lavalink_sha" /opt/rotodex-voice/Lavalink.jar | sha256sum -c --status - 2>/dev/null; then
     curl -fsSL --retry 3 "$lavalink" -o Lavalink.jar
-    curl -fsSL --retry 3 "$youtube_plugin" -o youtube-plugin.jar
-    sha256sum -c - <<'CHECKSUMS'
-bb1f0deb2439fa61d13fd7ac2eaf30ce4efa1f4d8cc622d5cacebdae019219ca  Lavalink.jar
-dd4b3bce50dbc7582c80776bad47bad87bef1dc683c69d66ab4a084aa3006238  youtube-plugin.jar
-CHECKSUMS
+    printf '%s  %s\n' "$lavalink_sha" Lavalink.jar | sha256sum -c -
     install -m 644 Lavalink.jar /opt/rotodex-voice/Lavalink.jar
+  fi
+  if ! printf '%s  %s\n' "$youtube_plugin_sha" /var/lib/rotodex-lavalink/plugins/youtube-plugin.jar | sha256sum -c --status - 2>/dev/null; then
+    curl -fsSL --retry 3 "$youtube_plugin" -o youtube-plugin.jar
+    printf '%s  %s\n' "$youtube_plugin_sha" youtube-plugin.jar | sha256sum -c -
     install -m 644 youtube-plugin.jar /var/lib/rotodex-lavalink/plugins/youtube-plugin.jar
   fi
   if [[ ! -f /etc/rotodex-lavalink.env ]]; then
