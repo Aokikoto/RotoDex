@@ -30,7 +30,7 @@ In the Discord server, choose the destination with `/radio configure voice_chann
 Upload each game’s folder directly into `/var/lib/rotodex-voice/audio/` on the voice host. For example, put `01 - Title Screen.mp3` in `/var/lib/rotodex-voice/audio/Pokémon Emerald/`. Disc subfolders work too. The `rotodex-voice` service account needs read access to the files and access through their parent folders.
 
 - `/radio play` and the card’s Play button queue a random mix across the installed games.
-- `/radio play game:<game>` shuffles one soundtrack.
-- `/radio play game:<game> track:<song>` queues one song. Leave `game` blank to search for a song across all soundtracks.
+- `/radio play game:<game>` plays the soundtrack from the beginning. The track picker shows songs from the selected game.
+- `/radio play game:<game> track:<song>` plays from that track through the end of the soundtrack. Leave `game` blank to search across all soundtracks.
 
-The queue holds up to 200 upcoming tracks. Each track plays once by default. Repeat Queue cycles the active queue, and Shuffle changes the order of its upcoming tracks. The bot leaves after five minutes with no playback or five minutes with no human listeners.
+The player sorts numbered disc folders and filenames in sequence. A selected soundtrack plays through its last track. New requests can join the queue while fewer than 200 tracks are upcoming. Repeat Queue cycles the active queue, and Shuffle changes the order of upcoming tracks. The bot leaves after five minutes with no playback or five minutes with no human listeners.

@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {RadioVoiceBridge,voiceBridgePath,voiceSignatureMessage,voiceTrack} from '../src/radio-voice.js';
 import {RadioPlaylist,playlistTracks,stationLibrary} from '../voice-player/playlist.mjs';
 import {selectSoundtracks,soundtrackChoices,soundtrackLibrary} from '../voice-player/soundtracks.mjs';
-import {spotifySelection,youtubeSelection} from '../voice-player/selection.mjs';
+import {radioQueueLimit,spotifySelection,youtubeSelection} from '../voice-player/selection.mjs';
 import {buildYoutubeQueue,matchArtistVideo,resolveYoutubeAudio} from '../voice-player/youtube.mjs';
 import {createLavalinkPlaylists,createLavalinkSearch,createLavalinkStream,createLavalinkTrackInfo,createLavalinkUploads} from '../voice-player/lavalink.mjs';
 
@@ -87,37 +87,62 @@ test('the station catalog lists unique supported local audio files in order',asy
   }
 });
 
-test('soundtrack folders support random playback and game-scoped track selection',async () => {
+test('soundtrack selection follows numbered discs and tracks from the selected starting point',async () => {
   const directory = await mkdtemp(join(tmpdir(),'rotodex-soundtracks-'));
   try {
     const emerald = join(directory,'Pokémon Emerald');
     const platinum = join(directory,'Pokémon Platinum');
     await mkdir(join(emerald,'Disc 1'),{recursive:true});
+    await mkdir(join(emerald,'Disc 2'));
     await mkdir(platinum);
     await mkdir(join(directory,'Empty album'));
-    await writeFile(join(emerald,'Disc 1','01 - Title Screen.MP3'),'');
-    await writeFile(join(emerald,'Littleroot Town.mp3'),'');
-    await writeFile(join(platinum,'01 - Title Screen.mp3'),'');
+    const orderedFiles = [
+      join(emerald,'Disc 1','1 - Title Screen.MP3'),
+      join(emerald,'Disc 1','2 - Littleroot Town.mp3'),
+      join(emerald,'Disc 1','10 - Petalburg City.mp3'),
+      join(emerald,'Disc 2','1 - Battle Frontier.mp3'),
+    ];
+    for (const file of [...orderedFiles].reverse()) await writeFile(file,'');
+    const platinumTitle = join(platinum,'1 - Title Screen.mp3');
+    await writeFile(platinumTitle,'');
     await writeFile(join(directory,'test.mp3'),'');
     await symlink(platinum,join(emerald,'Linked album'));
     const library = await soundtrackLibrary(directory);
     const games = soundtrackChoices(library,{field:'game',query:'pokemon'});
     assert.deepEqual(games.map(game => game.name),['Pokémon Emerald','Pokémon Platinum']);
-    assert.equal(selectSoundtracks(library,{}).items.length,3);
+    const mix = selectSoundtracks(library,{});
+    assert.equal(mix.orderedAlbum,undefined);
+    assert.deepEqual(new Set(mix.items.map(item => item.file)),new Set([...orderedFiles,platinumTitle]));
     const game = games[0].value;
-    const found = soundtrackChoices(library,{field:'track',game,query:'title'});
-    assert.deepEqual(found.map(track => track.name),['01 - Title Screen']);
+    const found = soundtrackChoices(library,{field:'track',game,query:''});
+    assert.deepEqual(found.map(track => track.name),[
+      '1 - Title Screen · Disc 1','2 - Littleroot Town · Disc 1','10 - Petalburg City · Disc 1','1 - Battle Frontier · Disc 2',
+    ]);
     const album = selectSoundtracks(library,{game});
-    assert.equal(album.items.length,2);
+    assert.equal(album.orderedAlbum,true);
+    assert.deepEqual(album.items.map(item => item.file),orderedFiles);
     assert.ok(album.items.every(item => item.title.endsWith(' · Pokémon Emerald')));
-    const exact = selectSoundtracks(library,{game,track:found[0].value});
-    assert.deepEqual(exact.items.map(item => item.file),[join(emerald,'Disc 1','01 - Title Screen.MP3')]);
+    const track = found[1].value;
+    const exact = selectSoundtracks(library,{game,track});
+    assert.deepEqual(exact.items.map(item => item.file),orderedFiles.slice(1));
+    assert.deepEqual(selectSoundtracks(library,{track}),exact);
     assert.equal(selectSoundtracks(library,{game:games[1].value,track:found[0].value}).empty,'track-missing');
-    assert.equal(selectSoundtracks(library,{track:'01 - Title Screen'}).empty,'soundtrack-track-ambiguous');
+    assert.equal(selectSoundtracks(library,{track:'1 - Title Screen'}).empty,'soundtrack-track-ambiguous');
     assert.equal(selectSoundtracks(library,{game:'Unknown game'}).empty,'soundtrack-game-missing');
   } finally {
     await rm(directory,{recursive:true,force:true});
   }
+});
+
+test('a selected album can play through the end beyond the normal queue capacity',() => {
+  const album = Array.from({length:radioQueueLimit+5},(_,index) => 'track-'+index);
+  const playing = new RadioPlaylist(album,undefined,false,false,album.length);
+  assert.equal(playing.current,album[0]);
+  assert.deepEqual(playing.remaining,album.slice(1));
+  const queued = new RadioPlaylist(['current'],undefined,false);
+  assert.equal(queued.append(album,{orderedAlbum:true}),album.length);
+  assert.equal(queued.append(['later']),0);
+  assert.deepEqual(queued.remaining,album);
 });
 
 test('a shuffled queue plays each track once with repeat off',() => {
@@ -374,6 +399,9 @@ test('the bridge appends requests in the same channel and announces each track o
   assert.equal(bridge.control(read()).pending,0);
   assert.equal(bridge.control(read()).upNext[0].title,'Next song');
   assert.equal(cards.at(-1).refresh,true);
+  message({type:'queue',count:radioQueueLimit+5,items:[{track:'ost-example',title:'Start of an album'}],result:{added:radioQueueLimit+5}});
+  assert.equal(bridge.control(read()).upcoming,radioQueueLimit+5);
+  assert.equal(bridge.control(read()).queueNotice.added,radioQueueLimit+5);
   message({...track,entry:crypto.randomUUID()});
   assert.equal(cards.filter(card => !card.refresh).length,2);
   bridge.control({action:'stop',guildId});

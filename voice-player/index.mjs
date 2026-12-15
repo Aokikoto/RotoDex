@@ -229,8 +229,8 @@ function onlineSelection(message) {
 async function loadSelection(session,message) {
   const requesterId = message.requesterId;
   if (message.soundtrack) {
-    const {items,empty} = selectSoundtracks(await readSoundtracks(),message.soundtrack);
-    return {items:items.map(item => ({...item,requesterId})),empty};
+    const {items,empty,orderedAlbum} = selectSoundtracks(await readSoundtracks(),message.soundtrack);
+    return {items:items.map(item => ({...item,requesterId})),empty,orderedAlbum};
   }
   if (onlineSelection(message)) {
     const tracks = await buildYoutubeQueue(message.track,message.tracks,session.abort.signal,undefined,loadLavalinkUploads,loadLavalinkPlaylist);
@@ -248,12 +248,13 @@ function start(message) {
   session.repeat = message.repeat === true;
   session.playlist = undefined;
   session.streamFailures = 0;
-  session.requests = loadSelection(session,message).then(({items,empty}) => {
+  session.requests = loadSelection(session,message).then(({items,empty,orderedAlbum}) => {
     if (playback !== session) return;
     if (!items.length) return finish(session,empty);
-    session.playlist = new RadioPlaylist(items.slice(0,radioQueueLimit+1),undefined,session.repeat,
-      !message.soundtrack && message.track === undefined);
-    if (items.length > radioQueueLimit+1) sendQueue(session,{added:radioQueueLimit+1,limited:true,initial:true});
+    const limit = orderedAlbum ? items.length : radioQueueLimit;
+    session.playlist = new RadioPlaylist(items.slice(0,limit+1),undefined,session.repeat,
+      !message.soundtrack && message.track === undefined,limit);
+    if (items.length > limit+1) sendQueue(session,{added:limit+1,limited:true,initial:true});
     void startTrack(session);
   }).catch(error => finish(session,onlineSelection(message) ? audioFailure(error) : 'join-failed'));
 }
@@ -261,11 +262,11 @@ function start(message) {
 function enqueue(session,message) {
   session.requests = session.requests.then(async () => {
     if (playback !== session) return;
-    if (session.playlist.remaining.length === radioQueueLimit) return sendQueue(session,{added:0,limited:true});
-    const {items,empty} = await loadSelection(session,message);
+    if (session.playlist.remaining.length >= radioQueueLimit) return sendQueue(session,{added:0,limited:true});
+    const {items,empty,orderedAlbum} = await loadSelection(session,message);
     if (playback !== session) return;
     if (!items.length) return sendQueue(session,{error:empty});
-    const added = session.playlist.append(items);
+    const added = session.playlist.append(items,{orderedAlbum});
     sendQueue(session,{added,limited:added < items.length});
     if (added && session.waiting && session.playlist.advance()) void startTrack(session);
   }).catch(error => {

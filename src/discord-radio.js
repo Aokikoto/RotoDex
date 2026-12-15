@@ -40,6 +40,7 @@ const voiceStatus = {
   'playlist-missing':'No recordings are installed for this Spotify playlist',
   'library-empty':'No game soundtrack folders with audio files are installed on the voice player',
   'soundtrack-game-missing':'That game’s soundtrack is unavailable. Choose a game from the suggestions',
+  'soundtrack-game-ambiguous':'Several soundtracks have that name. Choose a game from the suggestions',
   'soundtrack-track-ambiguous':'Several soundtrack tracks have that name. Choose a track from the suggestions',
   'youtube-no-match':'No matching playable audio on YouTube',
   'youtube-unavailable':'The voice player could not open the YouTube stream',
@@ -71,8 +72,8 @@ export const radioCommand = {
     ]},
     {name:'test',description:'Check access to Spotify artist, release, and track data',type:1},
     {name:'play',description:'Queue game soundtracks. Leave both options blank to shuffle all games.',type:1,options:[
-      {name:'game',description:'Soundtrack to shuffle. Leave blank for all games.',type:3,max_length:100,autocomplete:true},
-      {name:'track',description:'Specific soundtrack track to play',type:3,max_length:100,autocomplete:true},
+      {name:'game',description:'Soundtrack to play in album order',type:3,max_length:100,autocomplete:true},
+      {name:'track',description:'Start the soundtrack at this track',type:3,max_length:100,autocomplete:true},
     ]},
     {name:'stop',description:'Stop radio playback and leave the voice channel',type:1},
   ],

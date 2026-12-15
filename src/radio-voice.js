@@ -7,7 +7,7 @@ const maxSkew = 30_000;
 const leaveDelay = 5 * 60_000;
 const cardRefreshInterval = 15_000;
 const detailedAudioErrors = new Set(['youtube-sign-in','youtube-lookup-unavailable','lavalink-unavailable']);
-const soundtrackErrors = ['library-empty','soundtrack-game-missing','soundtrack-track-ambiguous'];
+const soundtrackErrors = ['library-empty','soundtrack-game-missing','soundtrack-game-ambiguous','soundtrack-track-ambiguous'];
 const queueErrors = new Set(['track-missing','playlist-missing','play-failed','youtube-no-match','youtube-unavailable',...soundtrackErrors,...detailedAudioErrors]);
 const requestId = value => typeof value === 'string' && /^[0-9a-f-]{36}$/.test(value);
 const discordId = value => typeof value === 'string' && /^[1-9]\d{16,19}$/.test(value);
@@ -299,14 +299,14 @@ export class RadioVoiceBridge {
       clearTimeout(session.cardTimer);
       this.trackInactivity(session);
     } else if (data.type === 'queue' && this.queues) {
-      if (!Number.isInteger(data.count) || data.count < 0 || data.count > radioQueueLimit || !Array.isArray(data.items)) return;
+      if (!Number.isSafeInteger(data.count) || data.count < 0 || !Array.isArray(data.items)) return;
       session.upcoming = data.count;
       session.upNext = data.items.slice(0,radioQueuePreview).filter(item => voiceTrack(item?.track) && !linkedPlaylist(item.track))
         .map(({track,title}) => ({track,title:trackTitle(title)}));
-      if (data.result && (Number.isInteger(data.result.added) || queueErrors.has(data.result.error))) {
+      if (data.result && (Number.isSafeInteger(data.result.added) || queueErrors.has(data.result.error))) {
         if (!data.result.initial) session.pending = Math.max(0,(session.pending ?? 0)-1);
         session.queueNotice = queueErrors.has(data.result.error) ? {error:data.result.error}
-          : {added:Math.max(0,Math.min(data.result.added,radioQueueLimit+1)),limited:data.result.limited === true};
+          : {added:Math.max(0,data.result.added),limited:data.result.limited === true};
         if (data.result.added > 0) this.updateNowPlaying(session,true);
       }
     } else if (data.type === 'playing') {

@@ -32,16 +32,17 @@ export async function playlistTracks(directory,library,selection) {
 }
 
 export class RadioPlaylist {
-  constructor(tracks,requested,repeat,shuffle = false) {
+  constructor(tracks,requested,repeat,shuffle = false,limit = radioQueueLimit) {
     const index = requested !== undefined ? tracks.indexOf(requested) : shuffle && tracks.length ? randomInt(tracks.length) : 0;
     this.current = requested ?? tracks[index];
     this.repeat = repeat;
-    this.remaining = tracks.filter((_,position) => position !== index).slice(0,radioQueueLimit);
+    this.remaining = tracks.filter((_,position) => position !== index).slice(0,limit);
     if (shuffle) this.shuffleUpcoming();
   }
 
-  append(tracks) {
-    const added = tracks.slice(0,radioQueueLimit - this.remaining.length);
+  append(tracks,{orderedAlbum = false} = {}) {
+    const capacity = Math.max(0,radioQueueLimit - this.remaining.length);
+    const added = orderedAlbum && capacity > 0 ? tracks : tracks.slice(0,capacity);
     this.remaining.push(...added);
     return added.length;
   }
