@@ -59,9 +59,8 @@ export class RadioPlaylist {
     if (!reordered && queue.length > 1) [queue[0],queue[1]] = [queue[1],queue[0]];
   }
 
-  advance(skip = false) {
-    if (this.repeat && !skip) return this.current;
-    if (!this.remaining.length) return;
+  advance({requeue = true} = {}) {
+    if (this.repeat && requeue && this.current !== undefined) this.remaining.push(this.current);
     this.current = this.remaining.shift();
     return this.current;
   }

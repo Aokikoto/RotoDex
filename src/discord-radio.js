@@ -48,7 +48,7 @@ const voiceStatus = {
 
 const playOptions = [
   {name:'track',description:'Track or playlist link from YouTube or Spotify. Leave blank to shuffle The Zame’s releases.',type:3,max_length:250,autocomplete:true},
-  {name:'repeat',description:'Loop the current track until Repeat is turned off',type:5},
+  {name:'repeat',description:'Loop the playback queue',type:5},
 ];
 
 export const radioPlayCommand = {name:'play',description:'Start RotoDex Radio or add to the queue',type:1,options:playOptions};
@@ -223,7 +223,7 @@ function voiceButtons(station,live,includePlay) {
   ];
   const shuffle = button('shuffle','Shuffle',2,!(ready && live.queueShuffle && upcoming > 1));
   const queue = button('queue','Queue',1,false);
-  const repeat = button('repeat',live?.repeat ? 'Repeat on' : 'Repeat',live?.repeat ? 1 : 2,!(active && live?.controls));
+  const repeat = button('repeat',live?.repeat ? 'Repeat Queue On' : 'Repeat Queue',live?.repeat ? 1 : 2,!(active && live?.controls));
   const refresh = button('status','Refresh',2,false);
   const rows = includePlay
     ? [[button('play','Play',1,active || state === 'offline' || !station.voiceChannelId),...transport],[shuffle,queue,repeat,refresh]]
@@ -244,7 +244,7 @@ export function radioNowPlayingCard(station,live,notice) {
     isDiscordId(live.requesterId) ? 'Queued by <@'+live.requesterId+'>' : '',
     isDiscordId(station.voiceChannelId) ? 'Voice channel <#'+station.voiceChannelId+'>' : '',
   ].filter(Boolean).join('\n');
-  const modes = ['**Queue** '+upcoming,live.repeat ? 'Repeat on' : ''].filter(Boolean).join(' · ');
+  const modes = ['**Queue** '+upcoming,live.repeat ? 'Queue repeat on' : ''].filter(Boolean).join(' · ');
   return response(clip(track,256),[details,progress,modes,notice].filter(Boolean).join('\n\n'),{
     author:{name:live.state === 'paused' ? 'Paused' : 'Now playing'},url,
     ...(live.video ? {thumbnail:{url:'https://i.ytimg.com/vi/'+live.video+'/hqdefault.jpg'}} : {}),

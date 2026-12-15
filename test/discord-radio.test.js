@@ -240,7 +240,7 @@ test('public radio status cards embed working voice controls and enforce the sig
   const getButton = action => getButtons().find(button => button.custom_id === 'rd-radio:voice:'+action);
   assert.deepEqual(getButtons().map(button => [button.label,button.disabled]),[
     ['Play',false],['Pause',true],['Skip',true],['Stop',true],
-    ['Shuffle',true],['Queue',false],['Repeat',true],['Refresh',false],
+    ['Shuffle',true],['Queue',false],['Repeat Queue',true],['Refresh',false],
   ]);
   const press = (id,action) => interaction(env,{...guildUser(id),type:3,data:{component_type:2,custom_id:'rd-radio:voice:'+action}});
   assert.equal((await press(denied,'play')).data.data.flags,64);
@@ -261,7 +261,7 @@ test('public radio status cards embed working voice controls and enforce the sig
   await press(guest,'repeat');
   assert.equal(events.at(-1).type,'repeat');
   assert.equal(events.at(-1).enabled,true);
-  assert.equal(getButton('repeat').label,'Repeat on');
+  assert.equal(getButton('repeat').label,'Repeat Queue On');
   bridge.message(JSON.stringify({type:'queue',id:events[0].id,count:1,items:[{track:'only'}]}));
   await press(guest,'status');
   assert.equal(getButton('shuffle').disabled,true);

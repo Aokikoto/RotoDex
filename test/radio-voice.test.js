@@ -86,21 +86,30 @@ test('the station catalog lists unique supported local audio files in order',asy
   }
 });
 
-test('an ordered or shuffled queue plays each track once and manual skip bypasses repeat',() => {
-  const rotation = new RadioPlaylist(['a','b','c'],'b',true);
-  assert.equal(rotation.advance(),'b');
-  assert.equal(rotation.advance(true),'a');
-  rotation.repeat = false;
-  assert.equal(rotation.advance(),'c');
-  assert.equal(rotation.advance(),undefined);
+test('a shuffled queue plays each track once with repeat off',() => {
   const shuffled = new RadioPlaylist(['a','b','c','d'],undefined,false,true);
   assert.deepEqual(new Set([shuffled.current,shuffled.advance(),shuffled.advance(),shuffled.advance()]),new Set(['a','b','c','d']));
   assert.equal(shuffled.advance(),undefined);
-  const single = new RadioPlaylist(['test'],undefined,false);
-  assert.equal(single.advance(),undefined);
-  single.repeat = true;
+});
+
+test('queue repeat rotates the active tracks and drops unavailable tracks',() => {
+  const rotation = new RadioPlaylist(['a','b','c'],undefined,true);
+  assert.deepEqual([rotation.advance(),rotation.advance(),rotation.advance()],['b','c','a']);
+  assert.equal(rotation.advance({requeue:false}),'b');
+  assert.deepEqual(rotation.remaining,['c']);
+  rotation.repeat = false;
+  assert.equal(rotation.advance(),'c');
+  assert.equal(rotation.advance(),undefined);
+});
+
+test('queue repeat handles a single track and an empty queue',() => {
+  const single = new RadioPlaylist(['test'],undefined,true);
   assert.equal(single.advance(),'test');
-  assert.equal(single.advance(true),undefined);
+  assert.equal(single.advance({requeue:false}),undefined);
+  assert.equal(single.advance(),undefined);
+  single.append(['later']);
+  assert.equal(single.advance(),'later');
+  assert.deepEqual(single.remaining,[]);
 });
 
 test('Spotify links resolve to local selections and playlist files cannot introduce other sources',async () => {
@@ -297,7 +306,7 @@ test('appending preserves order and allows the same track to be requested again'
   assert.equal(queue.current,'one');
   assert.deepEqual([queue.advance(),queue.advance(),queue.advance(),queue.advance()],['two','three','one',undefined]);
   assert.equal(queue.append(['later']),1);
-  assert.equal(queue.advance(true),'later');
+  assert.equal(queue.advance(),'later');
 });
 
 test('shuffle immediately changes the upcoming order and future additions go to the end',() => {
@@ -305,9 +314,9 @@ test('shuffle immediately changes the upcoming order and future additions go to 
   queue.shuffleUpcoming();
   assert.equal(queue.current,'current');
   assert.deepEqual(queue.remaining,['second','first']);
-  assert.equal(queue.advance(),'current');
+  assert.equal(queue.advance(),'second');
   assert.equal(queue.append(['added later']),1);
-  assert.deepEqual([queue.advance(true),queue.advance(true),queue.advance(true)],['second','first','added later']);
+  assert.deepEqual([queue.advance(),queue.advance(),queue.advance(),queue.advance()],['first','current','added later','second']);
 });
 
 test('the bridge appends requests in the same channel and announces each track once',() => {

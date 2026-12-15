@@ -88,7 +88,7 @@ function playAudio(session) {
   previous?.kill();
   const failed = () => {
     if (session.source !== source || playback !== session) return;
-    if (session.audio && ++session.streamFailures < 3) nextTrack(session,true,'youtube-unavailable');
+    if (session.audio && ++session.streamFailures < 3) nextTrack(session,'youtube-unavailable');
     else finish(session,session.audio ? 'youtube-unavailable' : 'play-failed');
   };
   session.sourceFailed = failed;
@@ -105,11 +105,11 @@ function clearSource(session) {
   source?.kill();
 }
 
-function nextTrack(session,skip,reason) {
+function nextTrack(session,reason) {
   if (playback !== session) return;
   clearSource(session);
   session.player.stop(true);
-  if (session.playlist.advance(skip)) {
+  if (session.playlist.advance({requeue:!reason})) {
     void startTrack(session);
     return;
   }
@@ -138,7 +138,7 @@ async function startTrack(session) {
         if (failure === 'youtube-sign-in' || failure === 'lavalink-unavailable') break;
       }
       if (session.audio || !session.playlist.remaining.length) break;
-      current = session.playlist.advance(true);
+      current = session.playlist.advance({requeue:false});
     }
     if (session.abort.signal.aborted) return;
     if (current.online && !session.audio) return finish(session,failure ?? (deadline.aborted ? 'youtube-unavailable' : 'youtube-no-match'));
@@ -205,7 +205,7 @@ async function join(session) {
       }).catch(() => {});
     }
   });
-  session.player.on(AudioPlayerStatus.Idle,() => { if (session.source) nextTrack(session,false); });
+  session.player.on(AudioPlayerStatus.Idle,() => { if (session.source) nextTrack(session); });
   session.connection.subscribe(session.player);
 }
 
@@ -249,7 +249,7 @@ function enqueue(session,message) {
     if (!items.length) return sendQueue(session,{error:empty});
     const added = session.playlist.append(items);
     sendQueue(session,{added,limited:added < items.length});
-    if (added && session.waiting && session.playlist.advance(true)) void startTrack(session);
+    if (added && session.waiting && session.playlist.advance()) void startTrack(session);
   }).catch(error => {
     if (playback === session) sendQueue(session,{error:onlineSelection(message) ? audioFailure(error) : 'play-failed'});
   });
@@ -272,7 +272,7 @@ function messageReceived(raw) {
     playback.playlist.shuffleUpcoming();
     sendQueue(playback);
   }
-  else if (message.type === 'skip' && playback.source) nextTrack(playback,true);
+  else if (message.type === 'skip' && playback.source) nextTrack(playback);
   else if (message.type === 'voice-state') playback.adapter?.onVoiceStateUpdate(message.data);
   else if (message.type === 'voice-server') playback.adapter?.onVoiceServerUpdate(message.data);
 }
