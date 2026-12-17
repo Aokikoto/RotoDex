@@ -433,6 +433,10 @@ test('soundtrack folders distinguish sequels and match Stadium, Anime Sound, and
   assert.match(soundtrackGameCover('Pokémon Stadium (N64)'),/Stadium_EN_boxart\.jpg$/);
   assert.match(soundtrackGameCover('Pokémon Stadium 2 (Nintendo 64)'),/Stadium_2_EN_boxart\.jpg$/);
   assert.match(soundtrackGameCover('Pokemon Anime Sound Collection Vol. 2'),/Pocket_Monsters_Original_Soundtrack_Best_cover\.jpg$/);
+  const mastersCover = soundtrackGameCover('Pokémon Masters EX');
+  assert.match(mastersCover,/\/Cover11\.png$/);
+  assert.equal(soundtrackGameCover('Pokemon Masters EX Jukebox+ Soundtrack'),mastersCover);
+  assert.equal(soundtrackGameCover('Pokémon Masters Arena'),undefined);
   assert.equal(soundtrackGameCover('Pokémon Ultra Moon'),gameCover('ultra-moon'));
   assert.equal(soundtrackGameCover('Some other soundtrack'),undefined);
 });

@@ -5,6 +5,7 @@ import {regionReleases} from './region-releases.js';
 const archive = 'https://archives.bulbagarden.net/media/upload/';
 const bulbapedia = 'https://bulbapedia.bulbagarden.net/wiki/';
 const animeCover = archive + '7/73/Pocket_Monsters_Original_Soundtrack_Best_cover.jpg';
+const mastersCover = 'https://jetta.vgmtreasurechest.com/soundtracks/pok-mon-masters-ex-jukebox-soundtrack-android-ios-mobile-gamerip-2019/Cover11.png';
 // Front covers from Bulbapedia's Super Music Collection release articles.
 const soundtrackCovers = Object.fromEntries([
   ['red blue red-japan green-japan blue-japan','8/85/Pok%C3%A9mon_Red_and_Green_Super_Music_Collection.png'],
@@ -71,6 +72,7 @@ export function soundtrackGameCover(folder) {
   const name = normalized(folder);
   if (/\banime\b|\boriginal soundtrack best\b/.test(name)) return animeCover;
   const title = withoutSeries(name);
+  if (/^masters ex(?: |$)/.test(title)) return mastersCover;
   const edition = names.find(([game]) => title === game || title.startsWith(game+' '))?.[1];
   if (edition) return soundtrackCovers[edition] ?? soundtrackCovers[mapExpansions[edition]?.[0]] ?? gameCover(edition);
 }
