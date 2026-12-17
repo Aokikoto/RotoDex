@@ -59,11 +59,12 @@ test('native game suggestions only include documented Pokemon encounters or even
  assert.ok(nativeChoices('game',[{name:'game',value:'',focused:true}]).length<=25);
 });
 
-test('all game arguments suggest bundles instead of individual release values',()=>{
+test('game pickers suggest bundles and game lookups include the Stadium titles',()=>{
  const expected=mapGameBundles.map(bundle=>bundle.id);
  for(const command of ['map','place','encounters','trainer','game','location','events']){
   const choices=nativeChoices(command,[{name:'game',value:'',focused:true}]);
-  assert.deepEqual(choices.map(choice=>choice.value),command==='events'?['all',...expected]:expected,command);
+  const values=[...(command==='events'?['all']:[]),...expected,...(command==='game'?['stadium','stadium-2']:[])];
+  assert.deepEqual(choices.map(choice=>choice.value),values,command);
   assert.ok(choices.filter(choice=>choice.value!=='all').every(choice=>choice.name.startsWith('Pokémon ')),command);
  }
  const filter=[{name:'game',value:'bundle-hgss'},{name:'name',value:'route 31',focused:true}];

@@ -1,9 +1,6 @@
-import {execFile} from 'node:child_process';
 import {createHash,randomInt} from 'node:crypto';
-import {lstat,readdir} from 'node:fs/promises';
+import {readdir} from 'node:fs/promises';
 import {basename,extname,join,relative} from 'node:path';
-import {promisify} from 'node:util';
-import {soundtrackCoverFilename,soundtrackCoverMaxBytes} from './selection.mjs';
 
 const audio = /\.(mp3|flac|ogg|opus|wav|m4a)$/i;
 const key = (prefix,name) => prefix + '-' + createHash('sha256').update(name).digest('hex').slice(0,32);
@@ -11,7 +8,6 @@ const searchable = text => text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerC
 const matches = (entry,value) => entry.id === value || searchable(entry.name) === searchable(value);
 const displayName = text => text.replace(/[\x00-\x1f\x7f]/g,' ').trim();
 const albumOrder = new Intl.Collator(undefined,{numeric:true});
-const run = promisify(execFile);
 
 function trackName(file) {
   const stem = displayName(basename(file,extname(file)));
@@ -55,25 +51,10 @@ export async function soundtrackLibrary(directory) {
     if (!game) continue;
     const gameDirectory = join(directory,entry.name);
     const tracks = (await audioFiles(gameDirectory)).map(file => catalogTrack(directory,file));
-    if (tracks.length) library.push({id:key('game',entry.name),name:game,tracks,coverFile:join(gameDirectory,soundtrackCoverFilename)});
+    if (tracks.length) library.push({id:key('game',entry.name),name:game,tracks});
   }
   if (files.length) library.push({name:'',tracks:files});
   return library;
-}
-
-export async function readSoundtrackCover(file,signal) {
-  if (!file) return;
-  try {
-    if (!(await lstat(file)).isFile()) return;
-    const {stdout} = await run('ffmpeg',[
-      '-nostdin','-hide_banner','-loglevel','error','-protocol_whitelist','file','-f','mjpeg','-i',file,
-      '-vf','scale=256:256:force_original_aspect_ratio=decrease','-frames:v','1',
-      '-threads','1','-c:v','mjpeg','-q:v','5','-f','image2pipe','pipe:1',
-    ],{encoding:'buffer',timeout:3000,maxBuffer:soundtrackCoverMaxBytes,signal});
-    if (stdout.length && stdout.length <= soundtrackCoverMaxBytes) return stdout.toString('base64');
-  } catch {
-    // Playback can continue when a folder has missing or unreadable artwork.
-  }
 }
 
 export function soundtrackChoices(library,{field,game,query}) {
@@ -99,7 +80,7 @@ export function selectSoundtracks(library,{game,track}) {
   const games = game === undefined ? library : library.filter(entry => matches(entry,game));
   if (!games.length) return {items:[],empty:'soundtrack-game-missing'};
   const queueItems = (edition,start = 0) => edition.tracks.slice(start)
-    .map(entry => ({track:entry.id,title:entry.name,album:edition.name,file:entry.file,coverFile:edition.coverFile}));
+    .map(entry => ({track:entry.id,title:entry.name,album:edition.name,file:entry.file}));
 
   if (track !== undefined) {
     const starts = [];

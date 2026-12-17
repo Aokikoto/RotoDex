@@ -205,9 +205,20 @@ for(const {name,...context} of contexts)test('Discord commands and controls work
  const game=await interact(2,{name:'game',options:[mapGame]});
  assert.deepEqual(game,{type:5});
  assert.equal(responseMessage.embeds[0].title,'Pokémon Red/Blue/Yellow');
+ assert.match(responseMessage.embeds[0].thumbnail.url,/Red_EN_boxart\.png$/);
  const [versions]=responseMessage.components[0].components;
  assert.deepEqual(await interact(3,{custom_id:versions.custom_id,values:['blue']},{message:responseMessage}),{type:6});
  assert.match(responseMessage.embeds[0].title,/— Blue$/);
+ assert.match(responseMessage.embeds[0].thumbnail.url,/Blue_EN_boxart\.png$/);
+
+ assert.deepEqual((await complete('game','game','stadium')).data.choices,[
+  {name:'Pokémon Stadium',value:'stadium'},
+  {name:'Pokémon Stadium 2',value:'stadium-2'},
+ ]);
+ assert.deepEqual(await interact(2,{name:'game',options:[{name:'game',value:'stadium-2'}]}),{type:5});
+ assert.equal(responseMessage.embeds[0].title,'Pokémon Stadium 2');
+ assert.equal(responseMessage.embeds[0].fields[0].value,'Nintendo 64');
+ assert.match(responseMessage.embeds[0].thumbnail.url,/Stadium_2_EN_boxart\.jpg$/);
 
  const regionSearch=await complete('region','name','hisu');
  assert.deepEqual(regionSearch.data.choices,[{name:'Hisui',value:'hisui'}]);

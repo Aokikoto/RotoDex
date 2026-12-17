@@ -5,6 +5,7 @@ import {mapAssets,mapLocationKeys} from '../public/map-assets.js';
 import {sinnohMapEditions} from '../public/map-gallery.js';
 import {mapMatchesSelection,mapSupportsGame,group,trainerRecords,selectedTrainerRecords} from './discord-guides.js';
 import {mapBundlesForVersions,mapGameBundles,mapGameSelection,mapLocationEditionLabel,selectionVersions} from './map-game-bundles.js';
+import {stadiumGames} from './game-covers.js';
 import {eventsFor,eventPokemon} from './events.js';
 import {pretty,normalize} from './pokeapi.js';
 import {extraPlaces,excludedPlace,placeCategory} from './place-catalog.js';
@@ -172,6 +173,12 @@ export function nativeChoices(command,options=[],directory){
   const bundles=(recorded?mapBundlesForVersions(recorded):mapGameBundles)
    .filter(bundle=>[bundle.name,bundle.key,...bundle.editions.map(gameName)].some(name=>clean(name).includes(query)))
    .map(({id,name})=>({name,value:id}));
+  if(command==='game'){
+   const stadium=Object.entries(stadiumGames)
+    .filter(([key,{name}])=>[key,name].some(value=>clean(value).includes(query)))
+    .map(([value,{name}])=>({name,value}));
+   return [...bundles,...stadium].slice(0,25);
+  }
   return command==='events'&&(!recorded||recorded.length)&&clean('All recorded games').includes(query)
    ?[{name:'All recorded games',value:'all'},...bundles]:bundles;
  }

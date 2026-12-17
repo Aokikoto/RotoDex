@@ -122,7 +122,7 @@ test('soundtrack selection follows numbered discs and tracks from the selected s
     ]);
     const album = selectSoundtracks(library,{game});
     assert.deepEqual(album.items.map(item => item.file),orderedFiles);
-    assert.ok(album.items.every(item => item.album === 'Pokémon Emerald' && item.coverFile === join(emerald,'coverart.jpg')));
+    assert.ok(album.items.every(item => item.album === 'Pokémon Emerald'));
     assert.equal(album.items[0].title,'Opening Movie');
     const track = found[1].value;
     const exact = selectSoundtracks(library,{game,track});

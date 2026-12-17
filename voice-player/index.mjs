@@ -7,7 +7,7 @@ import {AudioPlayerStatus,createAudioPlayer,createAudioResource,entersState,join
 import WebSocket from 'ws';
 import {RadioPlaylist,playlistTracks,stationLibrary} from './playlist.mjs';
 import {linkedPlaylist,radioQueueLimit,radioQueuePreview,youtubeReference} from './selection.mjs';
-import {readSoundtrackCover,selectSoundtracks,soundtrackChoices,soundtrackLibrary} from './soundtracks.mjs';
+import {selectSoundtracks,soundtrackChoices,soundtrackLibrary} from './soundtracks.mjs';
 import {buildYoutubeQueue,resolveYoutubeAudio} from './youtube.mjs';
 import {createLavalinkPlaylists,createLavalinkSearch,createLavalinkStream,createLavalinkTrackInfo,createLavalinkUploads} from './lavalink.mjs';
 
@@ -155,11 +155,6 @@ async function startTrack(session) {
     }
     if (session.abort.signal.aborted) return;
     if (current.online && !session.audio) return finish(session,failure ?? (deadline.aborted ? 'youtube-unavailable' : 'youtube-no-match'));
-    if (current.coverFile !== session.coverFile) {
-      session.coverFile = current.coverFile;
-      session.coverArt = await readSoundtrackCover(current.coverFile,session.abort.signal);
-    }
-    if (session.abort.signal.aborted) return;
     if (!session.connection) await join(session);
     if (playback === session) {
       sendQueue(session);
@@ -201,7 +196,7 @@ async function join(session) {
     const duration = current.online?.duration ?? current.online?.spotify?.seconds;
     send({type:'playing',id:session.id,entry:current.id,run,track:current.track,trackCount:session.playlist.remaining.length+1,
       video,title:(current.title ?? session.audio?.title)?.slice(0,140),album:current.album?.slice(0,140),
-      requesterId:current.requesterId,duration,coverArt:session.coverArt});
+      requesterId:current.requesterId,duration});
     clearTimeout(session.audioTimer);
     if (video) {
       // AudioResource counts the track's Opus packets without the player's filler silence.
@@ -321,7 +316,7 @@ function connect() {
   connection.on('open',() => {
     console.log('Connected to RotoDex Radio');
     delay = 2000;
-    send({type:'hello',version:4,queues:true,timing:true,queueShuffle:true,anyArtist:true,audioProgress:true,soundtracks:true,soundtrackCovers:true,
+    send({type:'hello',version:4,queues:true,timing:true,queueShuffle:true,anyArtist:true,audioProgress:true,soundtracks:true,
       audioBackend:openLavalinkStream ? 'lavalink' : 'yt-dlp'});
   });
   connection.on('error',() => console.warn('Radio bridge connection failed'));

@@ -4,6 +4,7 @@ import {commands,handleDiscord} from '../src/discord.js';
 import {RotoDexRadio} from '../src/radio.js';
 import {RadioVoiceBridge} from '../src/radio-voice.js';
 import {createRadioAnnouncer} from '../src/radio-announcement.js';
+import {gameCover,soundtrackGameCover} from '../src/game-covers.js';
 
 const origin = 'https://example.com';
 const denied = '111111111111111111';
@@ -395,27 +396,43 @@ test('a new Now Playing card posts before the bot removes its previous card',asy
   assert.match(calls.at(-1).url,/733333333333333333$/);
 });
 
-test('soundtrack artwork is uploaded with the Now Playing embed and retained on refresh',async () => {
+test('Now Playing uses official album art and retains it on refresh with an installed voice player',async () => {
   const {storage} = station({});
   const calls = [];
-  const url = 'https://cdn.discordapp.com/attachments/'+app+'/123/coverart.jpg';
+  const album = 'Pokemon Red, Green, Blue & Yellow';
+  const url = 'https://archives.bulbagarden.net/media/upload/8/85/Pok%C3%A9mon_Red_and_Green_Super_Music_Collection.png';
   const announce = createRadioAnnouncer(storage,'fixture',undefined,async (route,options) => {
     calls.push(options);
-    return Response.json({id:'733333333333333333',attachments:[{url,filename:'coverart.jpg'}]});
+    return Response.json({id:'733333333333333333'});
   });
   const event = {guildId:guild,channelId:channel,textChannelId:app,track:'ost-'+'a'.repeat(32),
-    title:'Opening Movie',album:'Pokemon Red, Green, Blue & Yellow',entry:'soundtrack-entry'};
-  const coverArt = Uint8Array.of(255,216,255,217);
-  await announce({...event,coverArt});
-  const posted = calls[0].body;
-  assert.ok(posted instanceof FormData);
-  assert.equal(calls[0].headers['Content-Type'],undefined);
-  assert.deepEqual(new Uint8Array(await posted.get('files[0]').arrayBuffer()),coverArt);
-  const payload = JSON.parse(posted.get('payload_json'));
-  assert.equal(payload.embeds[0].thumbnail.url,'attachment://coverart.jpg');
+    title:'Opening Movie',album};
+  const announcements = [];
+  const bridge = new RadioVoiceBridge('',() => true,(...args) => announcements.push(announce(...args)));
+  const commands = [];
+  bridge.socket = {send:raw => commands.push(JSON.parse(raw)),close() {}};
+  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,soundtracks:true,soundtrackCovers:true}));
+  assert.deepEqual(bridge.control({action:'soundtrack-play',guildId:guild,channelId:channel,textChannelId:app,soundtrack:{}}),{state:'connecting'});
+  bridge.message(JSON.stringify({type:'playing',id:commands[0].id,track:event.track,album,title:event.title,
+    coverArt:'A'.repeat(16_000),entry:crypto.randomUUID()}));
+  await Promise.all(announcements);
+  const payload = JSON.parse(calls[0].body);
+  assert.equal(payload.embeds[0].thumbnail.url,url);
   assert.equal(payload.embeds[0].title,'Opening Movie');
   assert.match(payload.embeds[0].description,/Pokemon Red, Green, Blue & Yellow/);
-  await announce({...event,refresh:true});
-  assert.equal(calls[1].method,'PATCH');
-  assert.equal(JSON.parse(calls[1].body).embeds[0].thumbnail.url,url);
+  await announce({...event,entry:bridge.session.announced,refresh:true});
+  assert.equal(calls.at(-1).method,'PATCH');
+  assert.equal(JSON.parse(calls.at(-1).body).embeds[0].thumbnail.url,url);
+  bridge.control({action:'stop',guildId:guild});
+  await announcements.at(-1);
+});
+
+test('soundtrack folders distinguish sequels and match Stadium, Anime Sound, and box-art fallbacks',() => {
+  assert.match(soundtrackGameCover('Pokémon Black Version 2 & White Version 2 (NDS)'),/Black_2_.*White_2_Super_Music_Collection/);
+  assert.match(soundtrackGameCover('Pokémon Legends Z-A + Mega Dimension'),/Legends_Z-A_.*Mega_Dimension_Super_Music_Collection/);
+  assert.match(soundtrackGameCover('Pokémon Stadium (N64)'),/Stadium_EN_boxart\.jpg$/);
+  assert.match(soundtrackGameCover('Pokémon Stadium 2 (Nintendo 64)'),/Stadium_2_EN_boxart\.jpg$/);
+  assert.match(soundtrackGameCover('Pokemon Anime Sound Collection Vol. 2'),/Pocket_Monsters_Original_Soundtrack_Best_cover\.jpg$/);
+  assert.equal(soundtrackGameCover('Pokémon Ultra Moon'),gameCover('ultra-moon'));
+  assert.equal(soundtrackGameCover('Some other soundtrack'),undefined);
 });

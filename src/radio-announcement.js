@@ -1,24 +1,14 @@
 import {isDiscordId} from './radio.js';
 import {radioNowPlayingCard} from './discord-radio.js';
-import {soundtrackCoverFilename} from '../voice-player/selection.mjs';
 
 const discord = 'https://discord.com/api/v10';
-
-function withCover(card,coverArt) {
-  const form = new FormData();
-  form.set('payload_json',JSON.stringify({...card,attachments:[{id:0,filename:soundtrackCoverFilename}]}));
-  form.set('files[0]',new Blob([coverArt],{type:'image/jpeg'}),soundtrackCoverFilename);
-  return form;
-}
 
 export function createRadioAnnouncer(storage,token,keepAlive,fetcher = fetch) {
   let pending = Promise.resolve();
 
   async function request(path,method,body) {
-    const headers = {Authorization:'Bot '+token};
-    if (typeof body === 'string') headers['Content-Type'] = 'application/json';
     const send = () => fetcher(discord+path,{
-      method,headers,
+      method,headers:{Authorization:'Bot '+token,'Content-Type':'application/json'},
       body,signal:AbortSignal.timeout(6000),
     });
     const response = await send();
@@ -48,27 +38,20 @@ export function createRadioAnnouncer(storage,token,keepAlive,fetcher = fetch) {
       let current;
       if (!event.clear) {
         if (!isDiscordId(event.textChannelId)) return;
-        const card = coverUrl => radioNowPlayingCard({voiceChannelId:event.channelId},
-          {...event,state:event.state ?? 'playing',controls:true,coverUrl});
+        const card = radioNowPlayingCard({voiceChannelId:event.channelId},
+          {...event,state:event.state ?? 'playing',controls:true});
         if (event.refresh) {
           const message = previous[0];
           if (message?.entry === event.entry && isDiscordId(message?.id) && message.channelId === event.textChannelId && isCurrent()) {
-            await request('/channels/'+message.channelId+'/messages/'+message.id,'PATCH',JSON.stringify(card(message.coverUrl)));
+            await request('/channels/'+message.channelId+'/messages/'+message.id,'PATCH',JSON.stringify(card));
           }
           return;
         }
-        const path = '/channels/'+event.textChannelId+'/messages';
-        let response = await request(path,'POST',event.coverArt
-          ? withCover(card('attachment://'+soundtrackCoverFilename),event.coverArt) : JSON.stringify(card()));
-        if (event.coverArt && [400,403].includes(response.status)) {
-          response = await request(path,'POST',JSON.stringify(card()));
-        }
+        const response = await request('/channels/'+event.textChannelId+'/messages','POST',JSON.stringify(card));
         if (!response.ok) return;
-        const {id,attachments} = await response.json();
+        const {id} = await response.json();
         if (!isDiscordId(id)) return;
         current = {channelId:event.textChannelId,id,entry:event.entry};
-        const coverUrl = attachments?.find(file => file.filename === soundtrackCoverFilename)?.url;
-        if (coverUrl) current.coverUrl = coverUrl;
         try {
           await storage.put(key,[current,...previous].slice(0,6));
         } catch (error) {

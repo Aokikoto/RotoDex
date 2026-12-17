@@ -7,7 +7,6 @@ const youtubeHosts = new Set(['youtube.com','www.youtube.com','music.youtube.com
 
 export const radioQueueLimit = 200;
 export const radioQueuePreview = 10;
-export const soundtrackCoverFilename = 'coverart.jpg';
 export const soundtrackCoverMaxBytes = 64 * 1024;
 export const stationSpotifyArtist = '5fG4nxyGNoxSIITDgr4AgM';
 export const validVideoId = value => typeof value === 'string' && videoId.test(value);

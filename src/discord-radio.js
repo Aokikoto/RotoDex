@@ -1,7 +1,8 @@
 import {isDiscordId,radioRequest,radioStationScope,stationArtistLink} from './radio.js';
 import {spotifyArtistId} from './spotify-catalog.js';
 import {radioSoundtrackChoices,radioVoiceAction,voiceTrack} from './radio-voice.js';
-import {linkedPlaylist,soundtrackCoverFilename,soundtrackSelection,spotifyReference,spotifySelection,youtubeReference,youtubeSelection} from '../voice-player/selection.mjs';
+import {soundtrackGameCover} from './game-covers.js';
+import {linkedPlaylist,soundtrackSelection,spotifyReference,spotifySelection,youtubeReference,youtubeSelection} from '../voice-player/selection.mjs';
 
 const color = 0x27C7E8;
 const clip = (text,limit) => text.length > limit ? text.slice(0,limit-1) + '…' : text;
@@ -257,7 +258,7 @@ export function radioNowPlayingCard(station,live,notice) {
     isDiscordId(station.voiceChannelId) ? 'Voice channel <#'+station.voiceChannelId+'>' : '',
   ].filter(Boolean).join('\n');
   const modes = ['**Queue** '+upcoming,live.repeat ? 'Queue repeat on' : ''].filter(Boolean).join(' · ');
-  const thumbnail = live.coverUrl ?? (live.video ? 'https://i.ytimg.com/vi/'+live.video+'/hqdefault.jpg' : undefined);
+  const thumbnail = live.video ? 'https://i.ytimg.com/vi/'+live.video+'/hqdefault.jpg' : soundtrackGameCover(live.album);
   return response(clip(track,256),[details,progress,modes,notice].filter(Boolean).join('\n\n'),{
     author:{name:live.state === 'paused' ? 'Paused' : 'Now playing'},url,
     ...(thumbnail ? {thumbnail:{url:thumbnail}} : {}),
@@ -392,10 +393,8 @@ async function voiceButtonResult(interaction,env,userId,action) {
   const before = await radioVoiceAction(env,'status',guildId);
   const isNowPlaying = interaction.message?.embeds?.some(embed => embed.footer?.text === 'RotoDex • Radio' &&
     (['Now playing','Paused'].includes(embed.author?.name) || embed.title === 'RotoDex Radio · Now playing'));
-  const currentTitle = interaction.message?.embeds?.[0]?.title;
-  const attachedCover = interaction.message?.attachments?.find(file => file.filename === soundtrackCoverFilename)?.url;
   const card = (live,notice) => isNowPlaying && ['playing','paused','loading'].includes(live.state)
-    ? radioNowPlayingCard(station,{...live,coverUrl:live.title === currentTitle ? attachedCover : undefined},notice)
+    ? radioNowPlayingCard(station,live,notice)
     : voiceCard(station,live,notice);
   if (action === 'status') return card(before);
   if (action === 'play' && !station.voiceChannelId) return card(before,'Choose a voice channel with `/radio configure` first.');

@@ -6,6 +6,7 @@ import {guideCommands,readGuideControl,withGuideControls,guideResult,filteredGui
 import {nativeCommands,nativeOptions,nativeChoices} from './discord-autocomplete.js';
 import {berryOptions,lookupChoices,machineOptions,shortcuts} from './discord-catalog.js';
 import {mapBundleFor,mapGameSelection,releaseName} from './map-game-bundles.js';
+import {gameCover,stadiumGameFor} from './game-covers.js';
 import {pokemonResult,readPokemonControl} from './discord-pokemon.js';
 import {itemResult,readItemControl} from './discord-item.js';
 import {moveResult,readMoveControl} from './discord-move.js';
@@ -145,7 +146,17 @@ export async function handleDiscord(request,env,ctx,api) {
       const p=await locationsForSelection(api,name,selected);
       payload=locationMessage(p,origin,cmd==='events',page,owner,emojiIds);
     }
-    else if(guideCommands.includes(cmd)){const q=cmd==='game'?'game':name;const selected=mapGameSelection(cmd==='game'?(game||name):game);if(!selected&&cmd!=='trainer')throw new LookupError('Choose a game bundle in the slash command.',400);const result=cmd==='game'?await gameResult(api,selected,origin,undefined,emojiIds):await guideResult(api,cmd,q,selected,origin,page,filters);payload=withGuideControls(result,cmd,q,selected,owner,origin,filters);}
+    else if(cmd==='game'){
+      const stadium=stadiumGameFor(game||name);
+      if(stadium)payload=stadiumGameResult(stadium);
+      else {
+        const selected=mapGameSelection(game||name);
+        if(!selected)throw new LookupError('Choose a Pokémon game in the slash command.',400);
+        const result=await gameResult(api,selected,origin,undefined,emojiIds);
+        payload=withGuideControls(result,cmd,'game',selected,owner,origin,filters);
+      }
+    }
+    else if(guideCommands.includes(cmd)){const selected=mapGameSelection(game);if(!selected&&cmd!=='trainer')throw new LookupError('Choose a game bundle in the slash command.',400);const result=await guideResult(api,cmd,name,selected,origin,page,filters);payload=withGuideControls(result,cmd,name,selected,owner,origin,filters);}
     else if(cmd==='team')payload={embeds:[{title:'RotoDex Team Builder',description:'Plan six Pokémon, their moves, abilities, items and natures.',url:origin+'/team.html',color:0x27C7E8}],allowed_mentions:{parse:[]}};
     else if(cmd==='search')payload=searchMessage(await api.dex.search(name),name,origin);
     else {const category=cmd==='lookup'?i.data.options.find(o=>o.name==='category')?.value:shortcuts[cmd];payload=resourceMessage(await api.dex.lookup(category,name),origin,emojiIds);} }
@@ -173,16 +184,28 @@ async function locationsForSelection(api,name,game){
 
 async function gameResult(api,game,origin,edition,emojiIds){
  const bundle=mapBundleFor(game);
- if(!bundle)return resourceMessage(await api.dex.lookup('version',game),origin);
- const selectedEdition=edition??(bundle.versions.length===1?bundle.versions[0]:undefined);
+ const selectedEdition=edition??(bundle?(bundle.versions.length===1?bundle.versions[0]:undefined):game);
  if(selectedEdition){
   const payload=resourceMessage(await api.dex.lookup('version',selectedEdition),origin);
+  const cover=gameCover(selectedEdition);
+  if(cover)payload.embeds[0].thumbnail={url:cover};
+  if(!bundle)return payload;
   payload.embeds[0].title=bundle.name+' — '+releaseName(selectedEdition);
   payload.embeds[0].description=gameTag(selectedEdition,emojiIds)+'\n'+payload.embeds[0].description;
   return {...payload,editionOptions:bundle.versions,selectedEdition};
  }
  const description=bundle.versions.map(version=>'- '+gameTag(version,emojiIds)+' ['+releaseName(version)+']('+origin+'/?'+new URLSearchParams({category:'version',key:version})+')').join('\n');
- return {embeds:[{title:bundle.name,description,color:0x27C7E8}],allowed_mentions:{parse:[]},editionOptions:bundle.versions};
+ const cover=gameCover(bundle.editions[0]);
+ const thumbnail=cover?{url:cover}:undefined;
+ return {embeds:[{title:bundle.name,description,thumbnail,color:0x27C7E8}],allowed_mentions:{parse:[]},editionOptions:bundle.versions};
+}
+
+function stadiumGameResult({name,source,cover,northAmerica}){
+ return {embeds:[{
+  title:name,url:source,thumbnail:{url:cover},color:0x27C7E8,
+  fields:[{name:'Platform',value:'Nintendo 64',inline:true},{name:'North American release',value:northAmerica,inline:true}],
+  footer:{text:'RotoDex · Bulbapedia · Bulbagarden Archives'},
+ }],allowed_mentions:{parse:[]}};
 }
 
 export function resourceMessage(entry,origin,emojiIds){
