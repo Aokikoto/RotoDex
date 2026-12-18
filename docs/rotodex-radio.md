@@ -29,7 +29,7 @@ In the Discord server, choose the destination with `/radio configure voice_chann
 
 Upload each game’s folder directly into `/var/lib/rotodex-voice/audio/` on the voice host. For example, put `01 - Title Screen.mp3` in `/var/lib/rotodex-voice/audio/Pokémon Emerald/`. Disc subfolders work too. The `rotodex-voice` service account needs read access to the files and access through their parent folders.
 
-- The game picker uses folder names as labels. Track names omit the extension and leading track number. Now Playing uses the matching Super Music Collection cover when available, game box art for other recognized games, and the Pocket Monsters Original Soundtrack Best cover for Anime Sound folders.
+- The game picker shows game titles for recognized soundtrack folders and uses the folder name for other uploads. Pokémon Legends: Z-A plays the main soundtrack first, followed by Mega Dimension. Track names omit the extension and leading track number. Now Playing uses the matching Super Music Collection cover when available, game box art for other recognized games, and the Pocket Monsters Original Soundtrack Best cover for Anime Sound folders.
 - `/radio play` and the card’s Play button shuffle all installed audio, including files directly inside `audio/`.
 - `/radio play game:<game>` plays the soundtrack from the beginning. The track picker shows songs from the selected game.
 - `/radio play game:<game> track:<song>` plays from that track through the end of the soundtrack. Leave `game` blank to search across all soundtracks.

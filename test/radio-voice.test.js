@@ -136,6 +136,46 @@ test('soundtrack selection follows numbered discs and tracks from the selected s
   }
 });
 
+test('soundtrack game labels are independent of folders and Mega Dimension follows Legends Z-A',async () => {
+  const directory = await mkdtemp(join(tmpdir(),'rotodex-soundtrack-picker-'));
+  try {
+    const sinnoh = 'Poke\u0301monPlatinum3DOST(2016)';
+    const main = 'Pokémon Legends - Z-A (Switch, Switch 2) (gamerip) (2025)';
+    const dlc = 'Pokémon Legends Z-A Mega Dimension DLC (Switch, Switch 2) (gamerip) (2025)';
+    const ordered = [
+      [main,'01. Lumiose City.mp3'],
+      [main,'10. Main Story Finale.mp3'],
+      [dlc,'01. Hyperspace Lumiose.mp3'],
+      [dlc,'02. Mega Dimension Finale.mp3'],
+    ];
+    for (const [folder,file] of [[sinnoh,'01. Twinleaf Town.mp3'],...ordered.toReversed()]) {
+      await mkdir(join(directory,folder),{recursive:true});
+      await writeFile(join(directory,folder,file),'');
+    }
+
+    const library = await soundtrackLibrary(directory);
+    const games = soundtrackChoices(library,{field:'game',query:''});
+    assert.deepEqual(games.map(game => game.name),['Pokémon Diamond, Pearl & Platinum','Pokémon Legends: Z-A']);
+    assert.equal(selectSoundtracks(library,{game:sinnoh}).items[0].title,'Twinleaf Town');
+
+    const game = games[1].value;
+    assert.deepEqual(soundtrackChoices(library,{field:'game',query:'legends za'}),[games[1]]);
+    assert.deepEqual(soundtrackChoices(library,{field:'game',query:'mega dimension'}),[games[1]]);
+    const paths = ordered.map(parts => join(directory,...parts));
+    assert.deepEqual(selectSoundtracks(library,{game}).items.map(item => item.file),paths);
+    const choices = soundtrackChoices(library,{field:'track',game,query:''});
+    assert.deepEqual(choices.map(track => track.name),[
+      'Lumiose City','Main Story Finale','Hyperspace Lumiose · Mega Dimension','Mega Dimension Finale · Mega Dimension',
+    ]);
+    const fromDlc = selectSoundtracks(library,{game:dlc,track:choices[2].value});
+    assert.deepEqual(fromDlc.items.map(item => item.file),paths.slice(2));
+    assert.deepEqual(new Set(selectSoundtracks(library,{}).items.map(item => item.file)),
+      new Set([...paths,join(directory,sinnoh,'01. Twinleaf Town.mp3')]));
+  } finally {
+    await rm(directory,{recursive:true,force:true});
+  }
+});
+
 test('a soundtrack queue can play through the end beyond the normal queue capacity',() => {
   const album = Array.from({length:radioQueueLimit+5},(_,index) => 'track-'+index);
   const playing = new RadioPlaylist(album,undefined,false,false,album.length);

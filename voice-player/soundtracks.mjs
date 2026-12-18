@@ -8,6 +8,40 @@ const searchable = text => text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerC
 const matches = (entry,value) => entry.id === value || searchable(entry.name) === searchable(value);
 const displayName = text => text.replace(/[\x00-\x1f\x7f]/g,' ').trim();
 const albumOrder = new Intl.Collator(undefined,{numeric:true});
+const gameKey = text => searchable(text).replace(/[^\p{L}\p{N}]+/gu,'');
+const folderKey = name => gameKey(name.replace(/(?:\s*\([^()]*\))+$/u,''));
+const gameLabels = entry => [entry.name,...(entry.aliases ?? [])];
+const matchesGame = (entry,value) => entry.id === value ||
+  gameLabels(entry).some(label => gameKey(label) === gameKey(value));
+
+const soundtrackTitles = new Map([
+  ['Pokémon Red, Green, Blue & Yellow','Pokémon Red, Green, Blue & Yellow'],
+  ['Pokémon Gold, Silver & Crystal','Pokémon Gold, Silver & Crystal'],
+  ['Pokémon Ruby & Sapphire Music Super Complete','Pokémon Ruby & Sapphire'],
+  ['Pokémon FireRed & Pokémon LeafGreen - Super Music Collection','Pokémon FireRed & LeafGreen'],
+  ['PokémonPlatinum3DOST','Pokémon Diamond, Pearl & Platinum'],
+  ['Pokémon HeartGold & Pokémon SoulSilver - Super Music Collection','Pokémon HeartGold & SoulSilver'],
+  ['Pokémon Black・White Super Music Collection','Pokémon Black & White'],
+  ['Pokémon Black 2 & White 2 - Super Music Collection','Pokémon Black 2 & White 2'],
+  ['Pokémon X & Pokémon Y - Super Music Collection','Pokémon X & Y'],
+  ['Pokémon Omega Ruby & Alpha Sapphire Super Music Complete','Pokémon Omega Ruby & Alpha Sapphire'],
+  ['Pokémon Sun & Moon Super Music Complete','Pokémon Sun & Moon'],
+  ['Pokémon Ultra Sun and Pokémon Ultra Moon Sound Selection','Pokémon Ultra Sun & Ultra Moon'],
+  ["Pokémon - Let's Go, Pikachu!・Let's Go, Eevee! Super Music Complete","Pokémon: Let's Go, Pikachu! & Let's Go, Eevee!"],
+  ['Pokémon Sword & Shield - Definitive Soundtrack','Pokémon Sword & Shield'],
+  ['Pokémon Brilliant Diamond & Shining Pearl','Pokémon Brilliant Diamond & Shining Pearl'],
+  ['Pokémon LEGENDS Arceus Super Music Collection','Pokémon Legends: Arceus'],
+  ['Pokémon Scarlet・Violet + The Hidden Treasure of Area Zero Super Music Collection','Pokémon Scarlet & Violet'],
+  ['Pokémon Masters EX Jukebox+ Soundtrack','Pokémon Masters EX'],
+  ['Pokémon Sound Anime Collection','Pokémon Anime Sound Collection'],
+  ['Pokémon Pokopia','Pokémon Pokopia'],
+  ['Pokémon Stadium','Pokémon Stadium'],
+  ['Pokémon Stadium 2','Pokémon Stadium 2'],
+].map(([folder,title]) => [gameKey(folder),title]));
+
+const legendsTitle = 'Pokémon Legends: Z-A';
+const legendsMain = gameKey(legendsTitle);
+const legendsDlc = gameKey('Pokémon Legends Z-A Mega Dimension DLC');
 
 function trackName(file) {
   const stem = displayName(basename(file,extname(file)));
@@ -42,32 +76,52 @@ async function audioFiles(directory) {
 export async function soundtrackLibrary(directory) {
   const library = [];
   const files = [];
+  const legendsMainSoundtracks = [];
+  const legendsDlcSoundtracks = [];
   const sorted = (await entries(directory)).sort((a,b) => albumOrder.compare(a.name,b.name));
   for (const entry of sorted) {
     if (entry.name.startsWith('.')) continue;
     if (entry.isFile() && audio.test(entry.name)) files.push(catalogTrack(directory,join(directory,entry.name)));
     if (!entry.isDirectory()) continue;
-    const game = displayName(entry.name);
-    if (!game) continue;
+    const folder = displayName(entry.name);
+    if (!folder) continue;
+    const game = folderKey(folder);
     const gameDirectory = join(directory,entry.name);
     const tracks = (await audioFiles(gameDirectory)).map(file => catalogTrack(directory,file));
-    if (tracks.length) library.push({id:key('game',entry.name),name:game,tracks});
+    if (!tracks.length) continue;
+    const edition = {id:key('game',entry.name),name:soundtrackTitles.get(game) ?? folder,aliases:[folder],tracks};
+    if (game === legendsMain) legendsMainSoundtracks.push(edition);
+    else if (game === legendsDlc) {
+      for (const track of tracks) track.section = 'Mega Dimension';
+      legendsDlcSoundtracks.push(edition);
+    } else library.push(edition);
   }
+  const legends = [...legendsMainSoundtracks,...legendsDlcSoundtracks];
+  if (legends.length) library.push({
+    id:legends[0].id,name:legendsTitle,
+    aliases:legends.flatMap(edition => [edition.id,...edition.aliases]),
+    tracks:legends.flatMap(edition => edition.tracks),
+  });
+  library.sort((a,b) => albumOrder.compare(a.name,b.name));
   if (files.length) library.push({name:'',tracks:files});
   return library;
 }
 
 export function soundtrackChoices(library,{field,game,query}) {
   const search = searchable(query);
-  if (field === 'game') return library.filter(entry => entry.id && searchable(entry.name).includes(search))
-    .slice(0,25).map(entry => ({name:entry.name.slice(0,100),value:entry.id}));
+  if (field === 'game') {
+    const gameSearch = gameKey(query);
+    return library.filter(entry => entry.id && gameLabels(entry).some(label => gameKey(label).includes(gameSearch)))
+      .slice(0,25).map(entry => ({name:entry.name.slice(0,100),value:entry.id}));
+  }
 
   const choices = [];
   for (const edition of library) {
-    if (game !== undefined && !matches(edition,game)) continue;
+    if (game !== undefined && !matchesGame(edition,game)) continue;
     for (const track of edition.tracks) {
-      if (!searchable(track.name).includes(search)) continue;
-      const name = game === undefined && edition.name ? track.name.slice(0,65) + ' · ' + edition.name : track.name;
+      if (!searchable(track.name).includes(search) && !searchable(track.section ?? '').includes(search)) continue;
+      const details = [track.section,game === undefined ? edition.name : ''].filter(Boolean);
+      const name = details.length ? [track.name.slice(0,65),...details].join(' · ') : track.name;
       choices.push({name:name.slice(0,100),value:track.id});
       if (choices.length === 25) return choices;
     }
@@ -77,7 +131,7 @@ export function soundtrackChoices(library,{field,game,query}) {
 
 export function selectSoundtracks(library,{game,track}) {
   if (!library.length) return {items:[],empty:'library-empty'};
-  const games = game === undefined ? library : library.filter(entry => matches(entry,game));
+  const games = game === undefined ? library : library.filter(entry => matchesGame(entry,game));
   if (!games.length) return {items:[],empty:'soundtrack-game-missing'};
   const queueItems = (edition,start = 0) => edition.tracks.slice(start)
     .map(entry => ({track:entry.id,title:entry.name,album:edition.name,file:entry.file}));
