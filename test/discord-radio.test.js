@@ -437,6 +437,10 @@ test('soundtrack folders distinguish sequels and match Stadium, Anime Sound, and
   assert.match(mastersCover,/\/Cover11\.png$/);
   assert.equal(soundtrackGameCover('Pokemon Masters EX Jukebox+ Soundtrack'),mastersCover);
   assert.equal(soundtrackGameCover('Pokémon Masters Arena'),undefined);
+  const bdspCover = 'https://i1.sndcdn.com/artworks-PgNixONSSXrat9Rk-r4xmAw-t500x500.jpg';
+  assert.equal(soundtrackGameCover('Pokémon Brilliant Diamond & Shining Pearl'),bdspCover);
+  assert.equal(soundtrackGameCover('Pokémon Shining Pearl'),bdspCover);
+  assert.match(soundtrackGameCover('Pokémon Diamond, Pearl & Platinum'),/Diamond_Pok%C3%A9mon_Pearl_Super_Music_Collection/);
   assert.equal(soundtrackGameCover('Pokémon Ultra Moon'),gameCover('ultra-moon'));
   assert.equal(soundtrackGameCover('Some other soundtrack'),undefined);
 });

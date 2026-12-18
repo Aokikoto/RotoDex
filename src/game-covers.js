@@ -6,12 +6,13 @@ const archive = 'https://archives.bulbagarden.net/media/upload/';
 const bulbapedia = 'https://bulbapedia.bulbagarden.net/wiki/';
 const animeCover = archive + '7/73/Pocket_Monsters_Original_Soundtrack_Best_cover.jpg';
 const mastersCover = 'https://jetta.vgmtreasurechest.com/soundtracks/pok-mon-masters-ex-jukebox-soundtrack-android-ios-mobile-gamerip-2019/Cover11.png';
-// Front covers from Bulbapedia's Super Music Collection release articles.
+// Soundtrack covers from Bulbapedia and the supplied Brilliant Diamond / Shining Pearl artwork.
 const soundtrackCovers = Object.fromEntries([
   ['red blue red-japan green-japan blue-japan','8/85/Pok%C3%A9mon_Red_and_Green_Super_Music_Collection.png'],
   ['ruby sapphire','a/a4/Pok%C3%A9mon_Ruby_Pok%C3%A9mon_Sapphire_Super_Music_Collection.jpg'],
   ['firered leafgreen','c/c7/Pok%C3%A9mon_FireRed_Pok%C3%A9mon_LeafGreen_Super_Music_Collection.png'],
   ['diamond pearl','d/d4/Pok%C3%A9mon_Diamond_Pok%C3%A9mon_Pearl_Super_Music_Collection.png'],
+  ['brilliant-diamond shining-pearl','https://i1.sndcdn.com/artworks-PgNixONSSXrat9Rk-r4xmAw-t500x500.jpg'],
   ['heartgold soulsilver','7/70/Pok%C3%A9mon_HeartGold_Pok%C3%A9mon_SoulSilver_Super_Music_Collection.jpg'],
   ['black white','e/e5/Pok%C3%A9mon_Black_Pok%C3%A9mon_White_Super_Music_Collection.png'],
   ['black-2 white-2','0/02/Pok%C3%A9mon_Black_2_Pok%C3%A9mon_White_2_Super_Music_Collection.png'],
@@ -23,7 +24,7 @@ const soundtrackCovers = Object.fromEntries([
   ['legends-arceus','a/a7/Pok%C3%A9mon_LA_Super_Music_Collection_Front.png'],
   ['scarlet violet','5/51/Pok%C3%A9mon_SV_Super_Music_Collection_Front.png'],
   ['legends-za','6/61/Pok%C3%A9mon_Legends_Z-A_%2B_Mega_Dimension_Super_Music_Collection.jpg'],
-].flatMap(([editions,file]) => editions.split(' ').map(edition => [edition,archive+file])));
+].flatMap(([editions,file]) => editions.split(' ').map(edition => [edition,new URL(file,archive).href])));
 
 export const stadiumGames = {
   stadium:{
