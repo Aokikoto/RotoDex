@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {RadioVoiceBridge,voiceBridgePath,voiceSignatureMessage,voiceTrack} from '../src/radio-voice.js';
 import {RadioPlaylist,playlistTracks,stationLibrary} from '../voice-player/playlist.mjs';
-import {selectSoundtracks,soundtrackChoices,soundtrackLibrary} from '../voice-player/soundtracks.mjs';
+import {readSoundtrackCover,selectSoundtracks,soundtrackChoices,soundtrackLibrary} from '../voice-player/soundtracks.mjs';
 import {radioQueueLimit,spotifySelection,youtubeSelection} from '../voice-player/selection.mjs';
 import {buildYoutubeQueue,matchArtistVideo,resolveYoutubeAudio} from '../voice-player/youtube.mjs';
 import {createLavalinkPlaylists,createLavalinkSearch,createLavalinkStream,createLavalinkTrackInfo,createLavalinkUploads} from '../voice-player/lavalink.mjs';
@@ -174,6 +174,10 @@ test('soundtrack game labels are independent of folders and Mega Dimension follo
   } finally {
     await rm(directory,{recursive:true,force:true});
   }
+});
+
+test('older voice players can import the cover hook when artwork is rendered by the Worker',async () => {
+  assert.equal(await readSoundtrackCover('/unused/coverart.jpg'),undefined);
 });
 
 test('a soundtrack queue can play through the end beyond the normal queue capacity',() => {

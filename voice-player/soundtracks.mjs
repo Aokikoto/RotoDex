@@ -107,6 +107,11 @@ export async function soundtrackLibrary(directory) {
   return library;
 }
 
+// Older installed voice players still import this hook. The Worker renders cover art from the album title.
+export async function readSoundtrackCover() {
+  return undefined;
+}
+
 export function soundtrackChoices(library,{field,game,query}) {
   const search = searchable(query);
   if (field === 'game') {
