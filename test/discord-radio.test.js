@@ -222,13 +222,12 @@ test('public radio status cards embed working voice controls and enforce the sig
   await interaction(env,{...guildUser(guest),type:2,data:subcommand('status')});
   assert.equal(reply.flags,32768);
   assert.equal(reply.components[0].type,17);
-  const getButtons = () => reply.components[0].components.slice(1).flatMap(row => row.components);
+  const getButtons = () => reply.components[0].components.filter(item => item.type === 1).flatMap(row => row.components);
   const getButton = action => getButtons().find(button => button.custom_id === 'rd-radio:voice:'+action);
-  assert.deepEqual(getButtons().map(button => [button.emoji?.name,button.disabled]),[
-    ['▶️',false],['⏸️',true],['⏭️',true],['⏹️',true],
-    ['🔀',true],['📋',false],['🔁',true],['🔄',false],
+  assert.deepEqual(getButtons().map(button => [button.emoji?.name,button.label,button.disabled]),[
+    ['▶️','Play',false],['⏭️','Skip',true],['⏹️','Stop',true],
+    ['🔀','Shuffle',true],['📋','Queue',false],['🔁','Repeat Queue',true],['🔄','Refresh',false],
   ]);
-  assert.ok(getButtons().every(button => button.label === undefined));
   assert.doesNotMatch(reply.components[0].components[0].content,/Spotify credentials|Catalog artist|777777777777777777/);
   const press = (id,action) => interaction(env,{...guildUser(id),type:3,data:{component_type:2,custom_id:'rd-radio:voice:'+action}});
   assert.equal((await press(denied,'play')).data.data.flags,64);
@@ -259,9 +258,11 @@ test('public radio status cards embed working voice controls and enforce the sig
   await press(member,'pause');
   assert.equal(events.at(-1).type,'pause');
   assert.equal(getButton('resume').emoji.name,'▶️');
+  assert.equal(getButton('resume').label,'Resume');
   await press(guest,'resume');
   assert.equal(events.at(-1).type,'resume');
   assert.equal(getButton('pause').emoji.name,'⏸️');
+  assert.equal(getButton('play'),undefined);
   assert.equal(getButton('skip').disabled,true);
   assert.equal(getButton('shuffle').disabled,true);
   assert.equal(getButton('repeat').disabled,false);
@@ -339,6 +340,13 @@ test('public radio status cards embed working voice controls and enforce the sig
   }));
   await press(guest,'status');
   assert.match(reply.components[0].components[0].content,/The Zame — A song.*youtube\.com\/watch\?v=AbCd1234_-Z.*open\.spotify\.com\/track/);
+  await press(guest,'pause:now-playing');
+  const section = reply.components[0].components[0];
+  assert.equal(section.accessory.media.url,'https://i.ytimg.com/vi/AbCd1234_-Z/hqdefault.jpg');
+  assert.match(section.components[0].content,/RotoDex Radio.*Paused/);
+  assert.equal(getButton('resume:now-playing').label,'Resume');
+  await press(guest,'resume:now-playing');
+  assert.match(reply.components[0].components[0].components[0].content,/RotoDex Radio.*Now playing/);
   bridge.message(JSON.stringify({type:'youtube-unavailable',detail:'youtube-sign-in',id:events.at(-1).id}));
   await press(guest,'status');
   const failure = reply.components[0].components[0].content;
@@ -381,17 +389,31 @@ test('a new Now Playing card posts before the bot removes its previous card',asy
   assert.deepEqual(calls.map(call => call.method),['POST','POST','POST','DELETE']);
   assert.match(calls[3].url,new RegExp('/channels/'+app+'/messages/711111111111111111$'));
   const posted = JSON.parse(calls[2].body);
-  assert.equal(posted.embeds[0].title,'Next song');
-  assert.equal(posted.embeds[0].author.name,'Now playing');
-  assert.match(posted.embeds[0].description,/Queued by <@333333333333333333>/);
-  assert.match(posted.embeds[0].description,/0:05.*3:00/);
-  assert.deepEqual(posted.components[0].components.map(button => button.emoji?.name),['⏸️','⏭️','⏹️','🔀','📋']);
-  assert.ok(posted.components.flatMap(row => row.components).every(button => button.label === undefined));
+  assert.equal(posted.flags,32768);
+  assert.equal(posted.embeds,undefined);
+  assert.equal(posted.components.length,1);
+  const [container] = posted.components;
+  assert.equal(container.type,17);
+  const [section,divider,summary,...rows] = container.components;
+  assert.equal(section.type,9);
+  assert.equal(section.accessory.type,11);
+  assert.match(section.components[0].content,/Now playing[\s\S]*Next song[\s\S]*Queued by <@333333333333333333>/);
+  assert.match(section.components[0].content,new RegExp(`Voice channel <#${channel}>`));
+  assert.equal(divider.type,14);
+  assert.match(summary.content,/Upcoming\*\* 2.*Repeat Queue\*\* Off/);
+  assert.doesNotMatch(JSON.stringify(posted),/0:05|3:00|━|┄/);
+  assert.deepEqual(rows.map(row => row.components.map(button => [button.emoji?.name,button.label])),[
+    [['⏸️','Pause'],['⏭️','Skip'],['⏹️','Stop']],
+    [['🔀','Shuffle'],['📋','Queue'],['🔁','Repeat Queue'],['🔄','Refresh']],
+  ]);
   assert.deepEqual(posted.allowed_mentions,{parse:[]});
-  await announce({...card,title:'Next song',entry:'current-entry',duration:180,elapsed:20,refresh:true});
+  await announce({...card,title:'Next song',entry:'current-entry',requesterId:guest,duration:180,elapsed:20,refresh:true});
   assert.equal(calls.at(-1).method,'PATCH');
   assert.match(calls.at(-1).url,/733333333333333333$/);
-  assert.match(JSON.parse(calls.at(-1).body).embeds[0].description,/0:20.*3:00/);
+  const patched = JSON.parse(calls.at(-1).body);
+  assert.deepEqual(patched.embeds,[]);
+  assert.equal(patched.content,null);
+  assert.deepEqual(patched.components,posted.components);
   await announce({guildId:guild,clear:true});
   assert.match(calls.at(-1).url,/733333333333333333$/);
 });
@@ -418,12 +440,12 @@ test('Now Playing uses official album art and retains it on refresh with an inst
     coverArt:'A'.repeat(16_000),entry:crypto.randomUUID()}));
   await Promise.all(announcements);
   const payload = JSON.parse(calls[0].body);
-  assert.equal(payload.embeds[0].thumbnail.url,url);
-  assert.equal(payload.embeds[0].title,'Opening Movie');
-  assert.match(payload.embeds[0].description,/Pokemon Red, Green, Blue & Yellow/);
+  const section = payload.components[0].components[0];
+  assert.equal(section.accessory.media.url,url);
+  assert.match(section.components[0].content,/Opening Movie[\s\S]*Pokemon Red, Green, Blue & Yellow/);
   await announce({...event,entry:bridge.session.announced,refresh:true});
   assert.equal(calls.at(-1).method,'PATCH');
-  assert.equal(JSON.parse(calls.at(-1).body).embeds[0].thumbnail.url,url);
+  assert.equal(JSON.parse(calls.at(-1).body).components[0].components[0].accessory.media.url,url);
   bridge.control({action:'stop',guildId:guild});
   await announcements.at(-1);
 });

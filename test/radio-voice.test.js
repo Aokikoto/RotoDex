@@ -501,7 +501,7 @@ test('the bridge appends requests in the same channel and announces each track o
   assert.deepEqual(cards.at(-1),{guildId,clear:true});
 });
 
-test('the Now Playing timer updates the same card and pauses with playback',t => {
+test('Now Playing refreshes on controls while playback time stays available to status',t => {
   t.mock.timers.enable({apis:['setTimeout','Date']});
   const cards = [];
   const bridge = new RadioVoiceBridge('',() => true,event => cards.push(event));
@@ -517,10 +517,10 @@ test('the Now Playing timer updates the same card and pauses with playback',t =>
   assert.equal(bridge.control(read()).audioProcessedMs,undefined);
   bridge.message(JSON.stringify({type:'audio-progress',id:playing.id,run:playing.run,processedMs:4800}));
   assert.equal(bridge.control(read()).audioProcessedMs,4800);
-  assert.equal(cards.at(-1).elapsed,0);
+  assert.equal(bridge.control(read()).elapsed,0);
   t.mock.timers.tick(15000);
-  assert.equal(cards.at(-1).elapsed,15);
-  assert.equal(cards.at(-1).refresh,true);
+  assert.equal(bridge.control(read()).elapsed,15);
+  assert.equal(cards.length,1);
   bridge.control({action:'pause',guildId});
   t.mock.timers.tick(30000);
   assert.equal(bridge.control(read()).elapsed,15);
@@ -528,7 +528,9 @@ test('the Now Playing timer updates the same card and pauses with playback',t =>
   bridge.control({action:'resume',guildId});
   bridge.message(JSON.stringify(playing));
   t.mock.timers.tick(15000);
-  assert.equal(cards.at(-1).elapsed,30);
+  assert.equal(bridge.control(read()).elapsed,30);
+  assert.equal(cards.at(-1).state,'playing');
+  assert.equal(cards.length,3);
   assert.equal(cards.filter(card => !card.refresh).length,1);
   bridge.control({action:'stop',guildId});
 });

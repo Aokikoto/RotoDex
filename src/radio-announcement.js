@@ -46,7 +46,8 @@ export function createRadioAnnouncer(storage,token,keepAlive,fetcher = fetch) {
           }
           return;
         }
-        const response = await request('/channels/'+event.textChannelId+'/messages','POST',JSON.stringify(card));
+        const {flags,components,allowed_mentions} = card;
+        const response = await request('/channels/'+event.textChannelId+'/messages','POST',JSON.stringify({flags,components,allowed_mentions}));
         if (!response.ok) return;
         const {id} = await response.json();
         if (!isDiscordId(id)) return;

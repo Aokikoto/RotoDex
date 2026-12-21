@@ -1,6 +1,7 @@
 import {isDiscordId,radioRequest} from './radio.js';
 import {radioSoundtrackChoices,radioVoiceAction,voiceTrack} from './radio-voice.js';
 import {soundtrackGameCover} from './game-covers.js';
+import {display,resultCard,separator,spriteRow} from './discord-game-picker.js';
 import {linkedPlaylist,soundtrackSelection,spotifyReference,spotifySelection,youtubeReference,youtubeSelection} from '../voice-player/selection.mjs';
 
 const color = 0x27C7E8;
@@ -121,8 +122,8 @@ export const isRadioPrivateResponse = interaction => ['test','play','queue','sto
 
 export function readRadioControl(data) {
   if (typeof data?.custom_id !== 'string' || !data.custom_id.startsWith('rd-radio:')) return undefined;
-  const voice = data.custom_id.match(/^rd-radio:voice:(play|pause|resume|skip|stop|repeat|shuffle|status|queue)$/);
-  if (voice && data.component_type === 2) return {voiceAction:voice[1]};
+  const voice = data.custom_id.match(/^rd-radio:voice:(play|pause|resume|skip|stop|repeat|shuffle|status|queue)(:now-playing)?$/);
+  if (voice && data.component_type === 2) return {voiceAction:voice[1],nowPlaying:Boolean(voice[2])};
   const releases = data.custom_id.match(/^rd-radio:releases:(\d{1,5})$/);
   const tracks = data.custom_id.match(/^rd-radio:tracks:(\d{1,5}):([A-Za-z0-9]{22})$/);
   if (data.component_type !== 3 || data.values?.length !== 1) return {invalid:true};
@@ -198,53 +199,60 @@ function trackLabel(track,video,title) {
   return label;
 }
 
-const radioControlIcons = {
-  play:'▶️',pause:'⏸️',resume:'▶️',skip:'⏭️',stop:'⏹️',shuffle:'🔀',repeat:'🔁',queue:'📋',status:'🔄',
+const radioControls = {
+  play:['▶️','Play'],pause:['⏸️','Pause'],resume:['▶️','Resume'],skip:['⏭️','Skip'],stop:['⏹️','Stop'],
+  shuffle:['🔀','Shuffle'],queue:['📋','Queue'],repeat:['🔁','Repeat Queue'],status:['🔄','Refresh'],
 };
 
-function voiceButtons(live,includePlay) {
+function voiceButtons(live,nowPlaying = false) {
   const state = live?.state;
   const ready = state === 'playing' || state === 'paused';
   const active = ready || state === 'connecting' || state === 'loading';
   const upcoming = live?.upcoming ?? Math.max(0,(live?.trackCount ?? 1)-1);
-  const button = (action,style,disabled) => ({
-    type:2,custom_id:'rd-radio:voice:'+action,style,disabled,emoji:{name:radioControlIcons[action]},
-  });
-  const transport = [
-    state === 'paused' ? button('resume',2,false) : button('pause',2,state !== 'playing'),
-    button('skip',2,!(ready && live.controls && upcoming > 0)),
-    button('stop',4,!active && state !== 'waiting'),
-  ];
-  const shuffle = button('shuffle',2,!(ready && live.queueShuffle && upcoming > 1));
-  const queue = button('queue',1,false);
-  const repeat = button('repeat',live?.repeat ? 1 : 2,!(active && live?.controls));
-  const refresh = button('status',2,false);
-  const rows = includePlay
-    ? [[button('play',1,active || state === 'offline'),...transport],[shuffle,queue,repeat,refresh]]
-    : [[...transport,shuffle,queue],[repeat,refresh]];
-  return rows.map(components => ({type:1,components}));
+  const button = (action,style,disabled) => {
+    const [emoji,label] = radioControls[action];
+    return {
+      type:2,custom_id:'rd-radio:voice:'+action+(nowPlaying ? ':now-playing' : ''),label,style,disabled,emoji:{name:emoji},
+    };
+  };
+  const transport = state === 'paused' ? button('resume',2,false)
+    : !nowPlaying && !active ? button('play',1,state === 'offline')
+    : button('pause',2,state !== 'playing');
+  return [
+    [transport,button('skip',2,!(ready && live.controls && upcoming > 0)),button('stop',4,!active && state !== 'waiting')],
+    [
+      button('shuffle',2,!(ready && live.queueShuffle && upcoming > 1)),
+      button('queue',1,false),
+      button('repeat',live?.repeat ? 1 : 2,!(active && live?.controls)),
+      button('status',2,false),
+    ],
+  ].map(components => ({type:1,components}));
+}
+
+function radioCard(components) {
+  // Discord requires old embeds to be cleared when an existing message switches to components.
+  return {...resultCard({color},components,{parse:[]}),embeds:[]};
 }
 
 export function radioNowPlayingCard(live,notice) {
   const track = live.title || (live.video ? 'YouTube track' : live.track || 'Radio track');
-  const spotify = spotifyReference(live.track);
-  const url = live.video ? 'https://www.youtube.com/watch?v='+live.video : spotify?.kind === 'track' ? 'https://open.spotify.com/track/'+spotify.id : undefined;
-  const upcoming = live.upcoming ?? Math.max(0,(live.trackCount ?? 1)-1);
-  const length = live.duration;
-  const elapsed = Math.max(0,Math.min(length ?? Infinity,live.elapsed ?? 0));
-  const filled = length > 0 ? Math.floor(12*elapsed/length) : 0;
-  const progress = length > 0 ? '`'+timecode(elapsed)+'  '+'━'.repeat(filled)+'┄'.repeat(12-filled)+'  '+timecode(length)+'`' : '';
+  const heading = live.state === 'paused' ? 'Paused' : live.state === 'loading' ? 'Loading next track' : 'Now playing';
   const details = [
+    '**RotoDex Radio** · '+heading,
+    '### '+trackLabel(live.track,live.video,clip(track,256)),
     live.album ? escape(live.album) : '',
     isDiscordId(live.requesterId) ? 'Queued by <@'+live.requesterId+'>' : '',
     isDiscordId(live.channelId) ? 'Voice channel <#'+live.channelId+'>' : '',
   ].filter(Boolean).join('\n');
-  const modes = ['**Queue** '+upcoming,live.repeat ? 'Queue repeat on' : ''].filter(Boolean).join(' · ');
+  const upcoming = live.upcoming ?? Math.max(0,(live.trackCount ?? 1)-1);
+  const summary = '**Upcoming** '+upcoming+' · **Repeat Queue** '+(live.repeat ? 'On' : 'Off');
   const thumbnail = live.video ? 'https://i.ytimg.com/vi/'+live.video+'/hqdefault.jpg' : soundtrackGameCover(live.album);
-  return response(clip(track,256),[details,progress,modes,notice].filter(Boolean).join('\n\n'),{
-    author:{name:live.state === 'paused' ? 'Paused' : 'Now playing'},url,
-    ...(thumbnail ? {thumbnail:{url:thumbnail}} : {}),
-  },voiceButtons(live,false));
+  return radioCard([
+    spriteRow(details,thumbnail,clip(track,256)+' artwork'),
+    separator(),
+    display(notice ? summary+'\n'+notice : summary),
+    ...voiceButtons(live,true),
+  ]);
 }
 
 function voiceCard(live,notice) {
@@ -264,13 +272,7 @@ function voiceCard(live,notice) {
     spotifyFailed ? '**Audio source** · YouTube' : '',
     notice,
   ].filter(Boolean).join('\n');
-  return {
-    flags:32768,content:null,embeds:null,allowed_mentions:{parse:[]},
-    components:[{type:17,accent_color:color,components:[
-      {type:10,content:'## RotoDex Radio\n'+summary},
-      ...voiceButtons(live,true),
-    ]}],
-  };
+  return radioCard([display('## RotoDex Radio\n'+summary),separator(),...voiceButtons(live)]);
 }
 
 function queueCard(live) {
@@ -369,11 +371,11 @@ async function voiceResult(interaction,env,userId,command) {
   return response(title,voiceNotice(result.state));
 }
 
-async function voiceButtonResult(interaction,env,userId,action) {
+async function voiceButtonResult(interaction,env,userId,{voiceAction:action,nowPlaying}) {
   const guildId = interaction.guild_id;
   if (!isDiscordId(guildId)) return response('RotoDex Radio','Open the radio controls in a Discord server.');
   if (action === 'queue') return queueCard(await radioVoiceAction(env,'status',guildId));
-  const isNowPlaying = interaction.message?.embeds?.some(embed => embed.footer?.text === 'RotoDex • Radio' &&
+  const isNowPlaying = nowPlaying || interaction.message?.embeds?.some(embed => embed.footer?.text === 'RotoDex • Radio' &&
     (['Now playing','Paused'].includes(embed.author?.name) || embed.title === 'RotoDex Radio · Now playing'));
   const card = (live,notice) => isNowPlaying && ['playing','paused','loading'].includes(live.state)
     ? radioNowPlayingCard(live,notice)
@@ -386,7 +388,7 @@ async function voiceButtonResult(interaction,env,userId,action) {
 }
 
 export async function radioResult(interaction, env, userId, origin, control) {
-  if (control?.voiceAction) return voiceButtonResult(interaction,env,userId,control.voiceAction);
+  if (control?.voiceAction) return voiceButtonResult(interaction,env,userId,control);
   const command = selected(interaction);
   const action = control ? 'artist' : command?.name;
   if (!actions.includes(action) || control?.invalid) return response('RotoDex Radio','Choose a radio command or open a fresh artist card.');

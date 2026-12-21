@@ -5,7 +5,6 @@ const controlPath = '/radio-voice/control';
 const encode = new TextEncoder();
 const maxSkew = 30_000;
 const leaveDelay = 5 * 60_000;
-const cardRefreshInterval = 15_000;
 // Installed players can still include JPEG data in playback events.
 const maxPlaybackMessage = Math.ceil(soundtrackCoverMaxBytes / 3) * 4 + 2048;
 const detailedAudioErrors = new Set(['youtube-sign-in','youtube-lookup-unavailable','lavalink-unavailable']);
@@ -346,7 +345,6 @@ export class RadioVoiceBridge {
       if (!this.updateGateway(session.guildId,session.channelId)) this.finish('gateway-offline',true);
     } else if (data.type === 'loading' && session.joined) {
       session.state = 'loading';
-      clearTimeout(session.cardTimer);
       this.trackInactivity(session);
     } else if (data.type === 'queue' && this.queues) {
       if (!Number.isSafeInteger(data.count) || data.count < 0 || !Array.isArray(data.items)) return;
@@ -393,7 +391,6 @@ export class RadioVoiceBridge {
       session.audioProcessedMs = data.processedMs;
     } else if (data.type === 'waiting' && session.joined) {
       clearTimeout(session.joinTimer);
-      clearTimeout(session.cardTimer);
       session.state = 'waiting';
       this.trackInactivity(session);
     } else if (['idle','join-failed','track-missing','playlist-missing','play-failed',...soundtrackErrors,
@@ -404,16 +401,11 @@ export class RadioVoiceBridge {
 
   updateNowPlaying(session,refresh) {
     if (!this.announce || !session.announced || !['playing','paused'].includes(session.state) || session.track === 'test') return;
-    clearTimeout(session.cardTimer);
     const entry = session.announced;
-    const {guildId,channelId,textChannelId,track,video,title,album,upcoming,repeat,trackCount,state,requesterId,duration} = session;
-    const elapsed = elapsedSeconds(session);
+    const {guildId,channelId,textChannelId,track,video,title,album,upcoming,repeat,trackCount,state,requesterId} = session;
     this.announce({guildId,channelId,textChannelId,track,video,title,album,upcoming:upcoming ?? trackCount-1,repeat,queueShuffle:this.queueShuffle,
-      entry,state,requesterId,duration,elapsed,refresh},
+      entry,state,requesterId,refresh},
       () => this.session === session && session.announced === entry);
-    if (state === 'playing' && duration > elapsed) {
-      session.cardTimer = setTimeout(() => this.updateNowPlaying(session,true),cardRefreshInterval);
-    }
   }
 
   trackInactivity(session) {
@@ -477,7 +469,6 @@ export class RadioVoiceBridge {
     clearTimeout(session.joinTimer);
     clearTimeout(session.idleTimer);
     clearTimeout(session.aloneTimer);
-    clearTimeout(session.cardTimer);
     if (notify) this.send({type:'stop',id:session.id});
     this.updateGateway(session.guildId,null);
     if (session.announced) this.announce?.({guildId:session.guildId,clear:true});
