@@ -25,6 +25,10 @@ export const voiceTrack = value => typeof value === 'string' && (
 );
 export const linkedPlaylist = value => (spotifyReference(value) ?? youtubeReference(value))?.kind === 'playlist';
 
+export const normalizedGameTitle = value => value.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
+  .replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').replace(/\bversions?\b/g,' ').replace(/ +/g,' ').trim();
+export const withoutGameSeries = value => value.replace(/^.*?\b(?:pokemon|pocket monsters) /,'');
+
 export const soundtrackText = value => typeof value === 'string' && value.length <= 100 && !/[\x00-\x1f\x7f]/.test(value);
 export const soundtrackSelection = value => value && typeof value === 'object' && !Array.isArray(value) &&
   [value.game,value.track].every(part => part === undefined || soundtrackText(part) && Boolean(part.trim()));

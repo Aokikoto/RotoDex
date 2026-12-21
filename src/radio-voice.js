@@ -255,7 +255,7 @@ export class RadioVoiceBridge {
     const session = this.session;
     const shared = session?.guildId === guildId && session.channelId === channelId;
     const busy = Boolean(session && !shared);
-    const {action,offset,game,query} = input;
+    const {action,offset,game,query,releases} = input;
 
     if (action === 'library' || action === 'snapshot') {
       if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000) return {state:'invalid'};
@@ -264,10 +264,14 @@ export class RadioVoiceBridge {
       }
       const base = {state:'ready',voice,busy,dashboardPlayer:this.dashboard};
       if (action === 'library') {
-        const library = await this.#dashboardPlayer('library',{offset,game,query});
+        const library = await this.#dashboardPlayer('library',{offset,game,query,releases});
         return {...base,library};
       }
-      if (!shared) return {...base,playback:{state:this.socket ? 'idle' : 'offline'}};
+      if (!shared) {
+        const last = this.last;
+        const recent = last?.guildId === guildId && last.channelId === channelId && Date.now() < last.expires;
+        return {...base,playback:{state:this.socket ? (recent ? last.state : 'idle') : 'offline'}};
+      }
 
       const live = this.control({action:'status',guildId});
       const snapshot = this.dashboard ? await this.#dashboardPlayer('snapshot',{sessionId:session.id,offset}) : {};
@@ -283,8 +287,9 @@ export class RadioVoiceBridge {
     if (busy) return {state:'busy'};
     if (action === 'authorize') return {state:'ready'};
     if (action === 'play') {
+      // The website shows its own updates. Only Discord starts supply an announcement channel.
       return this.control({action:input.soundtrack ? 'soundtrack-play' : 'play',guildId,requesterId,
-        textChannelId:channelId,track:input.track,tracks:input.tracks,soundtrack:input.soundtrack});
+        track:input.track,tracks:input.tracks,soundtrack:input.soundtrack});
     }
     if (!shared) return {state:'idle'};
     if (action === 'seek' || action === 'move') {
@@ -569,7 +574,7 @@ export class RadioVoiceBridge {
     const session = this.session;
     if (!session) return;
     this.session = null;
-    this.last = {guildId:session.guildId,state,selection:session.selection,expires:Date.now() + 120_000};
+    this.last = {guildId:session.guildId,channelId:session.channelId,state,selection:session.selection,expires:Date.now() + 120_000};
     clearTimeout(session.joinTimer);
     clearTimeout(session.idleTimer);
     clearTimeout(session.aloneTimer);

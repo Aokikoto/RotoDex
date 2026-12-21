@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {radioDashboard} from '../src/radio-dashboard.js';
 import {RadioVoiceBridge} from '../src/radio-voice.js';
+import {soundtrackReleaseDates} from '../src/game-covers.js';
 import {dashboardLibrary,dashboardSnapshot,moveDashboardTrack} from '../voice-player/dashboard.mjs';
 
 const origin = 'https://radio.example';
@@ -15,7 +16,9 @@ const entryId = 'b5e2f05d-a07e-4db1-94a1-410b8a1d8021';
 
 test('Discord sign-in binds the dashboard to the verified account and its current voice channel',async t => {
   const sent = [];
-  const bridge = new RadioVoiceBridge('',() => true);
+  const cards = [];
+  const bridge = new RadioVoiceBridge('',() => true,event => cards.push(event));
+  t.after(() => bridge.finish('idle',true));
   bridge.socket = {close(){},send(message) {
     const request = JSON.parse(message);
     sent.push(request);
@@ -85,6 +88,8 @@ test('Discord sign-in binds the dashboard to the verified account and its curren
   assert.equal(sent.at(-1).position,90);
   assert.equal((await post({action:'move',entryId,direction:'down'})).state,'moved');
   assert.equal(sent.at(-1).direction,'down');
+  await open('?view=library',{headers:{Cookie:cookie}});
+  assert.deepEqual(sent.at(-1).releases,soundtrackReleaseDates);
 
   const count = sent.length;
   bridge.gatewayEvent({t:'VOICE_STATE_UPDATE',d:{guild_id:guildId,user_id:listener,channel_id:null}});
@@ -93,6 +98,45 @@ test('Discord sign-in binds the dashboard to the verified account and its curren
   assert.equal((await open('',{headers:{Cookie:cookie.slice(0,-4)+'xxxx'}})).status,200);
   assert.equal((await (await open('',{headers:{Cookie:cookie.slice(0,-4)+'xxxx'}})).json()).profile,null);
   bridge.control({action:'stop',guildId});
+
+  bridge.gatewayEvent({t:'VOICE_STATE_UPDATE',d:{guild_id:guildId,user_id:listener,channel_id:channelId}});
+  const music = await post({action:'play',link:'https://youtu.be/AbCd1234_-Z',textChannelId:otherChannel});
+  assert.deepEqual(music,{state:'connecting',channelId});
+  const started = sent.at(-1);
+  assert.equal(started.track,'yt-AbCd1234_-Z');
+  assert.equal(started.requesterId,listener);
+  bridge.message(JSON.stringify({type:'playing',id:started.id,track:started.track,entry:entryId,title:'Music track'}));
+  assert.equal((await post({action:'pause'})).state,'paused');
+  assert.equal((await post({action:'resume'})).state,'playing');
+  assert.equal((await post({action:'play',link:'https://youtu.be/VideoFork00'})).state,'queue-adding');
+  bridge.message(JSON.stringify({type:'playing',id:started.id,track:'yt-VideoFork00',entry:crypto.randomUUID()}));
+  assert.equal((await post({action:'stop'})).state,'stopped');
+  assert.deepEqual(cards,[]);
+
+  const radio = await post({action:'play',soundtrack:{}});
+  assert.deepEqual(radio,{state:'connecting',channelId});
+  assert.deepEqual(sent.at(-1).soundtrack,{});
+  bridge.message(JSON.stringify({type:'library-empty',id:sent.at(-1).id}));
+  assert.equal((await read()).playback.state,'library-empty');
+  bridge.gatewayEvent({t:'VOICE_STATE_UPDATE',d:{guild_id:guildId,user_id:listener,channel_id:otherChannel}});
+  assert.equal((await read()).playback.state,'idle');
+});
+
+test('radio stations sort by the first game release before the library is paginated',() => {
+  const names = ['Pokémon Anime Sound Collection','Pokémon Pokopia','Pokémon Scarlet & Violet',
+    'Pokémon Legends: Z-A','Pokémon Masters EX','Pokémon Stadium 2','Pokémon Stadium (N64)',
+    'Pokémon Diamond, Pearl & Platinum','Pokémon Red, Green, Blue & Yellow'];
+  const others = Array.from({length:24},(_,index) => 'Other soundtrack '+String(index).padStart(2,'0'));
+  const library = [...others,...names].map((name,index) => ({id:'game-'+index,name,tracks:[]}));
+  const releases = soundtrackReleaseDates;
+  assert.deepEqual(dashboardLibrary(library,{releases}).items.slice(0,8).map(item => item.name),[
+    'Pokémon Red, Green, Blue & Yellow','Pokémon Stadium (N64)','Pokémon Stadium 2',
+    'Pokémon Diamond, Pearl & Platinum','Pokémon Masters EX','Pokémon Scarlet & Violet',
+    'Pokémon Legends: Z-A','Pokémon Pokopia',
+  ]);
+  const search = dashboardLibrary(library,{releases,query:'stadium'});
+  assert.deepEqual(search.items.map(item => item.name),['Pokémon Stadium (N64)','Pokémon Stadium 2']);
+  assert.equal(dashboardLibrary(library,{releases,offset:24}).items.length,9);
 });
 
 test('dashboard pages keep audio paths private and queue reordering targets a stable entry',() => {

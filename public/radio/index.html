@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1220">
-  <meta name="description" content="Play your RotoDex soundtracks and manage the shared Discord voice queue.">
-  <title>RotoDex Radio</title>
+  <meta name="description" content="Play music and Pokémon soundtracks in your Discord voice channel.">
+  <title>RotoDex Player</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,9 +15,9 @@
 <body>
   <a class="skip-link" href="#radio-main">Skip to player</a>
   <header class="site-header">
-    <a class="brand" href="/radio/" aria-label="RotoDex Radio home">
+    <a class="brand" href="/radio/" aria-label="RotoDex Player home">
       <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-      <span>RotoDex <strong>Radio</strong></span>
+      <span>RotoDex <strong>Player</strong></span>
     </a>
     <div class="header-right">
       <span class="connection" id="connection"><i aria-hidden="true"></i><span>Connecting</span></span>
@@ -27,9 +27,9 @@
 
   <div class="workspace">
     <aside class="navigation">
-      <nav aria-label="Radio" class="nav-links">
-        <button type="button" class="selected" data-view="player" aria-controls="player-view" aria-current="page"><span aria-hidden="true">◉</span> Player</button>
-        <button type="button" data-view="library" aria-controls="library-view"><span aria-hidden="true">▤</span> Soundtracks</button>
+      <nav aria-label="Playback" class="nav-links">
+        <button type="button" class="selected" data-view="player" aria-controls="player-view" aria-current="page"><span aria-hidden="true">♫</span> Music</button>
+        <button type="button" data-view="library" aria-controls="library-view"><span aria-hidden="true">◉</span> Radio</button>
       </nav>
       <div class="sidebar-profile" id="sidebar-profile" hidden>
         <span class="avatar" id="profile-avatar" aria-hidden="true"></span>
@@ -41,69 +41,79 @@
     <main id="radio-main" class="main">
       <div class="page-heading">
         <div>
-          <h1 id="page-title">Radio</h1>
+          <h1 id="page-title">Music</h1>
           <p id="channel-caption" hidden></p>
         </div>
-        <button type="button" class="button outline compact" id="refresh" aria-label="Refresh radio" title="Refresh radio" hidden>↻ <span>Refresh</span></button>
+        <div class="page-actions">
+          <button type="button" class="button primary compact" id="mix-soundtracks" data-action="mix" title="Shuffle the entire soundtrack library" hidden>Full</button>
+          <button type="button" class="button outline compact" id="refresh" aria-label="Refresh player" title="Refresh player" hidden>↻ <span>Refresh</span></button>
+        </div>
       </div>
 
       <section id="gate" class="gate" aria-labelledby="gate-title">
         <div class="gate-copy">
           <span class="gate-icon" aria-hidden="true">♫</span>
           <h2 id="gate-title">Loading your player…</h2>
-          <p id="gate-description">Finding your RotoDex Radio session.</p>
+          <p id="gate-description">Checking your Discord connection.</p>
           <div class="gate-actions">
             <a class="button primary" id="sign-in" href="/api/radio/dashboard/login" hidden>Sign in with Discord</a>
             <a class="button primary" id="open-discord" href="https://discord.com/channels/@me" target="_blank" rel="noopener" hidden>Open Discord</a>
             <button type="button" class="button outline" id="check-voice" hidden>Check again</button>
           </div>
         </div>
-        <div class="gate-art" aria-hidden="true">
+        <div class="gate-art" id="gate-art" aria-hidden="true" hidden>
           <div class="gate-art-back"></div>
           <img src="/radio/pokopia-cover.jpg" alt="" width="1024" height="1024">
         </div>
       </section>
 
-      <div id="player-view" class="player-layout" hidden>
-        <section class="now-panel panel" aria-labelledby="now-heading">
-          <div class="panel-heading">
-            <h2 id="now-heading">Now playing</h2>
-            <span class="playback-status" id="playing-status">Idle</span>
-          </div>
-          <div id="player-details"></div>
-          <div class="empty-player" id="idle-player" hidden>
-            <span class="empty-disc" aria-hidden="true">♫</span>
-            <h3>Ready to play</h3>
-            <p>Choose a game soundtrack or add a music link to the queue.</p>
-            <button type="button" class="button primary" data-action="mix">Shuffle soundtracks</button>
-          </div>
-        </section>
+      <div class="playback-feedback" id="playback-feedback" hidden>
+        <p id="playback-message" role="status"></p>
+        <button type="button" class="button outline compact" data-action="stop" hidden>Stop</button>
+      </div>
 
-        <section class="queue-panel panel" aria-labelledby="queue-heading">
-          <div class="panel-heading">
-            <h2 id="queue-heading">Up next</h2>
-            <span class="count" id="queue-count">0 tracks</span>
-          </div>
-          <form id="queue-form" class="queue-form">
-            <label class="visually-hidden" for="music-link">YouTube or Spotify link</label>
-            <input id="music-link" name="link" type="text" inputmode="url" autocomplete="off" maxlength="250" required placeholder="Paste a YouTube or Spotify link">
-            <button type="submit" class="button primary">Add</button>
-          </form>
-          <p class="queue-empty" id="queue-empty">Queued tracks will appear here.</p>
-          <ol class="queue-list" id="queue-list" aria-label="Upcoming tracks"></ol>
-          <div class="pagination" id="queue-pagination" hidden>
-            <button type="button" class="button outline compact" data-page="queue-back">Previous page</button>
-            <span id="queue-range"></span>
-            <button type="button" class="button outline compact" data-page="queue-next">Next page</button>
-          </div>
-        </section>
+      <div id="player-view" hidden>
+        <form id="queue-form" class="queue-form panel">
+          <label for="music-link">YouTube or Spotify link</label>
+          <input id="music-link" name="link" type="text" inputmode="url" autocomplete="off" maxlength="250" required placeholder="Paste a track or playlist link">
+          <button type="submit" class="button primary" id="submit-link">Play</button>
+        </form>
+
+        <div class="player-layout">
+          <section class="now-panel panel" aria-labelledby="now-heading">
+            <div class="panel-heading">
+              <h2 id="now-heading">Now playing</h2>
+              <span class="playback-status" id="playing-status">Idle</span>
+            </div>
+            <div id="player-details"></div>
+            <div class="empty-player" id="idle-player" hidden>
+              <span class="empty-disc" aria-hidden="true">♫</span>
+              <h3>Nothing playing</h3>
+              <p hidden></p>
+            </div>
+          </section>
+
+          <section class="queue-panel panel" aria-labelledby="queue-heading">
+            <div class="panel-heading">
+              <h2 id="queue-heading">Up next</h2>
+              <span class="count" id="queue-count">0 tracks</span>
+            </div>
+            <p class="queue-empty" id="queue-empty">Queued tracks will appear here.</p>
+            <ol class="queue-list" id="queue-list" aria-label="Upcoming tracks"></ol>
+            <div class="pagination" id="queue-pagination" hidden>
+              <button type="button" class="button outline compact" data-page="queue-back">Previous page</button>
+              <span id="queue-range"></span>
+              <button type="button" class="button outline compact" data-page="queue-next">Next page</button>
+            </div>
+          </section>
+        </div>
       </div>
 
       <section id="library-view" class="panel library-panel" aria-labelledby="library-heading" hidden>
         <div class="panel-heading library-heading">
           <div>
             <button class="back-button" id="games-back" type="button" hidden>← All games</button>
-            <h2 id="library-heading">Game soundtracks</h2>
+            <h2 id="library-heading">Radio stations</h2>
           </div>
           <button type="button" class="button primary compact" id="play-game" hidden>▶ Play soundtrack</button>
         </div>
@@ -111,7 +121,8 @@
           <input id="soundtrack-search" type="search" autocomplete="off" maxlength="100" placeholder="Find a game or track">
         </label>
         <p id="library-status" class="queue-empty" role="status"></p>
-        <div class="library-grid" id="library-list"></div>
+        <div class="library-grid" id="station-list" hidden></div>
+        <div class="library-grid track-items" id="track-list" hidden></div>
         <div class="pagination" id="library-pagination" hidden>
           <button type="button" class="button outline compact" data-page="library-back">Previous page</button>
           <span id="library-range"></span>

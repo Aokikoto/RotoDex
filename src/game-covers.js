@@ -1,6 +1,7 @@
 import {gameName} from './game-versions.js';
 import {mapExpansions,mapGameBundles} from './map-game-bundles.js';
 import {regionReleases} from './region-releases.js';
+import {normalizedGameTitle as normalized,withoutGameSeries as withoutSeries} from '../voice-player/selection.mjs';
 
 const archive = 'https://archives.bulbagarden.net/media/upload/';
 const bulbapedia = 'https://bulbapedia.bulbagarden.net/wiki/';
@@ -42,10 +43,6 @@ export const stadiumGames = {
   },
 };
 
-const normalized = value => value.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
-  .replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').replace(/\bversions?\b/g,' ').replace(/ +/g,' ').trim();
-const withoutSeries = value => value.replace(/^.*?\b(?:pokemon|pocket monsters) /,'');
-
 export function stadiumGameFor(value) {
   if (typeof value !== 'string') return;
   const query = withoutSeries(normalized(value)).replace(/ (?:n64|nintendo 64)$/,'');
@@ -68,6 +65,18 @@ const names = [
     'the isle of armor':'sword','the crown tundra':'sword','the teal mask':'scarlet','the indigo disk':'scarlet',
   }),
 ].sort((a,b) => b[0].length-a[0].length);
+
+const soundtrackLaunches = {
+  stadium:'1999-04-30',
+  'stadium-2':'2000-12-14',
+  'masters-ex':'2019-08-29',
+  pokopia:'2026-03-05',
+};
+export const soundtrackReleaseDates = [['masters ex','masters-ex'],...names].flatMap(([title,edition]) => {
+  const release = edition === 'red' ? 'red-japan' : edition;
+  const date = soundtrackLaunches[release] ?? regionReleases[release]?.launch.map(([,day]) => day.slice(0,10)).sort()[0];
+  return date ? [[title,date]] : [];
+});
 
 export function soundtrackGameCover(folder) {
   if (typeof folder !== 'string' || !folder) return;

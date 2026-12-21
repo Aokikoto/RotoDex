@@ -13,8 +13,23 @@ const labels = {
   connecting:'Finding your voice channel…',playing:'Playing',paused:'Paused',loading:'Loading audio',waiting:'Waiting for tracks',
   offline:'Voice player offline',idle:'Ready','not-in-voice':'Outside voice','gateway-offline':'Discord connection pending',
 };
+const playbackErrors = {
+  'join-failed':'RotoDex couldn’t join your voice channel.',
+  'track-missing':'That track is unavailable.',
+  'playlist-missing':'That playlist has no playable tracks.',
+  'play-failed':'RotoDex couldn’t play that audio.',
+  'youtube-no-match':'RotoDex couldn’t find a playable recording on YouTube.',
+  'youtube-unavailable':'RotoDex couldn’t open that YouTube stream.',
+  'youtube-sign-in':'YouTube asked the voice player to sign in.',
+  'youtube-lookup-unavailable':'RotoDex couldn’t search YouTube for the track.',
+  'lavalink-unavailable':'RotoDex couldn’t connect to its audio server.',
+  'library-empty':'There are no soundtracks on the voice player yet.',
+  'soundtrack-game-missing':'That game soundtrack is unavailable.',
+  'soundtrack-game-ambiguous':'Choose the game from the soundtrack list.',
+  'soundtrack-track-ambiguous':'Choose the track from the soundtrack list.',
+};
 const messages = {
-  'sign-in':'Sign in with Discord to control the radio.',
+  'sign-in':'Sign in with Discord to use the player.',
   'not-in-voice':'Join a voice channel before starting playback.',
   'voice-changed':'Your voice channel changed. The dashboard is reconnecting.',
   'gateway-offline':'Discord voice information is temporarily unavailable.',
@@ -34,13 +49,13 @@ const messages = {
   'update-required':'The voice player needs an update to use music links.',
   offline:'The voice player is offline.',
   busy:'RotoDex is already playing in another voice channel.',
-  invalid:'That radio request could not be used.',
+  invalid:'That playback request could not be used.',
   idle:'There is no track playing in your voice channel.',
 };
 const successful = new Set(['connecting','queue-adding','playing','paused','skipping','shuffling','stopped','moved','seeking']);
 
 const state = {
-  view:location.hash === '#soundtracks' ? 'library' : 'player',snapshot:null,library:null,game:null,
+  view:['#radio','#soundtracks'].includes(location.hash) ? 'library' : 'player',snapshot:null,library:null,game:null,
   queueOffset:0,libraryOffset:0,sequence:0,librarySequence:0,dragging:null,pending:null,
   sampledAt:performance.now(),inFlight:false,queueKey:'',trackKey:'',
 };
@@ -93,12 +108,15 @@ function displayProfile(profile) {
 
 function renderGate(snapshot) {
   const ready = snapshot?.state === 'ready';
+  const radio = state.view === 'library';
   hidden($('gate'),ready);
-  hidden($('player-view'),!ready || state.view !== 'player');
-  hidden($('library-view'),!ready || state.view !== 'library');
-  document.body.classList.toggle('library-open',ready && state.view === 'library');
+  hidden($('gate-art'),!radio);
+  hidden($('player-view'),!ready || radio);
+  hidden($('library-view'),!ready || !radio);
+  document.body.classList.toggle('library-open',ready && radio);
   hidden($('refresh'),!ready);
-  text($('page-title'),state.view === 'library' ? 'Soundtracks' : 'Radio');
+  hidden($('mix-soundtracks'),!ready || !radio);
+  text($('page-title'),radio ? 'Radio' : 'Music');
   const channel = snapshot?.voice;
   hidden($('channel-caption'),!channel);
   if (channel) text($('channel-caption'),[channel.guildName,channel.channelName].filter(Boolean).join(' / ') || 'Your Discord voice channel');
@@ -117,14 +135,16 @@ function renderGate(snapshot) {
     text($('gate-description'),offline ? 'RotoDex couldn’t check your voice channel yet. Check again in a moment.'
       : 'Join a voice channel on a server with RotoDex, then come back here to play.');
   } else {
-    text($('gate-title'),state.view === 'library' ? 'Your soundtrack library' : 'Your Discord radio');
+    text($('gate-title'),radio ? 'Play Pokémon soundtracks' : 'Play music in Discord');
     text($('gate-description'),login === 'retry' ? 'Discord sign-in didn’t finish. Try signing in again.'
-      : snapshot?.loginEnabled ? 'Sign in to play game soundtracks and manage the queue in your voice channel.'
+      : snapshot?.loginEnabled ? 'Sign in with Discord to start playback and manage the queue in your voice channel.'
       : 'Discord sign-in isn’t configured on this deployment yet.');
   }
 }
 
-const hasTrack = playback => Boolean(playback?.title || playback?.track) && !['idle','waiting','offline'].includes(playback?.state);
+const preparing = playback => ['connecting','loading'].includes(playback?.state);
+const hasTrack = playback => Boolean(playback?.title || playback?.track && !preparing(playback)) &&
+  !['idle','waiting','offline'].includes(playback?.state);
 
 function controlState() {
   const playback = state.snapshot?.playback;
@@ -132,14 +152,15 @@ function controlState() {
   const playing = playback?.state === 'playing';
   const paused = playback?.state === 'paused';
   const transport = ready && (playing || paused);
+  const canStart = ready && playback?.state !== 'offline';
   for (const button of document.querySelectorAll('[data-action]')) {
     const action = button.dataset.action;
     const active = action === 'toggle' ? transport
       : action === 'skip' ? transport && playback.upcoming > 0
       : action === 'shuffle' ? transport && playback.queueShuffle && playback.upcoming > 1
       : action === 'repeat' ? transport && playback.controls
-      : action === 'stop' ? ready && (hasTrack(playback) || playback?.state === 'waiting' || playback?.state === 'loading')
-      : ready && playback?.state !== 'offline';
+      : action === 'stop' ? ready && (hasTrack(playback) || playback?.state === 'waiting' || preparing(playback))
+      : canStart;
     button.disabled = !active || state.inFlight;
     if (action === 'toggle') {
       const title = paused ? 'Resume' : 'Pause';
@@ -150,9 +171,24 @@ function controlState() {
     }
     if (action === 'repeat') button.setAttribute('aria-pressed',String(Boolean(playback?.repeat)));
   }
-  $('music-link').disabled = !ready || playback?.state === 'offline';
-  $('queue-form').querySelector('button').disabled = $('music-link').disabled || state.inFlight;
-  $('play-game').disabled = !ready || state.inFlight;
+  $('music-link').disabled = !canStart;
+  $('submit-link').disabled = !canStart || state.inFlight;
+  text($('submit-link'),playing || paused || preparing(playback) ? 'Add to queue' : 'Play');
+  for (const button of document.querySelectorAll('#play-game, [data-soundtrack-track]')) {
+    button.disabled = !canStart || state.inFlight;
+  }
+}
+
+function renderFeedback(snapshot) {
+  const feedback = $('playback-feedback');
+  const playback = snapshot?.playback;
+  const canStop = !hasTrack(playback) && (preparing(playback) || playback?.state === 'waiting');
+  const error = playbackErrors[playback?.queueNotice?.error ?? playback?.state];
+  const message = error ?? (canStop ? labels[playback.state] : undefined);
+  hidden(feedback,snapshot?.state !== 'ready' || snapshot.busy || !message);
+  feedback.classList.toggle('error',Boolean(error));
+  text($('playback-message'),message ?? '');
+  hidden(feedback.querySelector('button'),!canStop);
 }
 
 function renderPlayer(snapshot) {
@@ -166,17 +202,16 @@ function renderPlayer(snapshot) {
   text($('playing-status'),status);
   $('playing-status').classList.toggle('is-playing',playback?.state === 'playing');
   if (!active) {
-    const preparing = ['connecting','loading'].includes(playback?.state);
-    text($('idle-player').querySelector('h3'),snapshot?.busy ? 'RotoDex is playing in another channel' :
-      preparing ? 'Preparing playback…' : playback?.state === 'offline' ? 'The voice player is offline' : 'Ready to play');
-    text($('idle-player').querySelector('p'),snapshot?.busy ? 'Join its voice channel to control the shared queue.' :
-      preparing ? 'The track will appear here when it starts.' : playback?.state === 'offline'
-        ? 'The radio controls will be available when the player reconnects.' : 'Choose a game soundtrack or add a music link to the queue.');
-    hidden($('idle-player').querySelector('button'),preparing || snapshot?.busy || playback?.state === 'offline');
+    const idle = $('idle-player');
+    const detail = idle.querySelector('p');
+    text(idle.querySelector('h3'),snapshot?.busy ? 'RotoDex is playing in another channel' :
+      preparing(playback) ? 'Preparing playback…' : playback?.state === 'offline' ? 'The voice player is offline' : 'Nothing playing');
+    text(detail,snapshot?.busy ? 'Join its voice channel to control the shared queue.' : '');
+    hidden(detail,!snapshot?.busy);
     return;
   }
   const name = playback.title || playback.track;
-  const album = playback.album || (playback.video ? 'YouTube' : 'RotoDex Radio');
+  const album = playback.album || (playback.video ? 'YouTube' : 'RotoDex');
   const key = JSON.stringify([name,album,playback.cover]);
   if (key !== state.trackKey) {
     state.trackKey = key;
@@ -218,7 +253,7 @@ function renderQueue(snapshot) {
       cover(art,item.cover);
       const copy = el('span','queue-text');
       const name = item.title || item.track;
-      copy.append(el('strong','',name),el('small','',item.album || (item.video ? 'YouTube' : 'Radio')));
+      copy.append(el('strong','',name),el('small','',item.album || (item.video ? 'YouTube' : '')));
       const move = el('span','move-actions');
       if (canMove && item.entryId) {
         for (const [direction,icon,edge] of [['up','↑',queue.offset+index === 0],['down','↓',queue.offset+index+1 >= queue.total]]) {
@@ -293,6 +328,7 @@ function render(snapshot) {
   }
   displayProfile(snapshot?.profile);
   renderGate(snapshot);
+  renderFeedback(snapshot);
   renderPlayer(snapshot);
   renderQueue(snapshot);
   controlState();
@@ -315,7 +351,7 @@ async function refresh() {
   } catch {
     if (sequence === state.sequence && !state.snapshot) {
       hidden($('gate'),false);
-      text($('gate-title'),'Radio is temporarily unavailable');
+      text($('gate-title'),'The player is temporarily unavailable');
       text($('gate-description'),'Checking the connection again in a moment.');
     }
   } finally {
@@ -343,7 +379,7 @@ async function action(name,options = {}) {
     if (result.state === 'connecting') notice('Joining your voice channel…');
     return true;
   } catch {
-    notice('The radio connection dropped. Try again.',true);
+    notice('The player connection dropped. Try again.',true);
     return false;
   } finally {
     state.inFlight = false;
@@ -355,7 +391,7 @@ async function action(name,options = {}) {
 
 function setView(view) {
   state.view = view;
-  history.replaceState(null,'',view === 'library' ? '#soundtracks' : location.pathname+location.search);
+  history.replaceState(null,'',view === 'library' ? '#radio' : location.pathname+location.search);
   for (const button of document.querySelectorAll('[data-view]')) {
     button.classList.toggle('selected',button.dataset.view === view);
     if (button.dataset.view === view) button.setAttribute('aria-current','page');
@@ -372,7 +408,7 @@ async function loadLibrary() {
   const query = $('soundtrack-search').value.trim();
   const params = {view:'library',offset:libraryOffset,q:query};
   if (game) params.game = game.id;
-  text($('library-heading'),game?.name ?? 'Game soundtracks');
+  text($('library-heading'),game?.name ?? 'Radio stations');
   hidden($('games-back'),!game);
   hidden($('play-game'),!game);
   text($('library-status'),'Loading soundtracks…');
@@ -383,27 +419,35 @@ async function loadLibrary() {
     state.library = result.library ?? {};
     const page = state.library;
     const items = page.items ?? [];
-    const list = $('library-list');
-    list.classList.toggle('track-items',Boolean(game || query));
-    list.replaceChildren(...items.map(item => {
-      const button = el('button',game || query ? 'library-track' : 'game-card');
+    const stations = [];
+    const tracks = [];
+    for (const item of items) {
+      const isGame = item.kind === 'game';
+      const button = el('button',isGame ? 'game-card' : 'library-track');
       button.type = 'button';
-      const art = el('span',game || query ? 'queue-art' : 'game-art','♫');
+      const art = el('span',isGame ? 'game-art' : 'queue-art','♫');
       art.setAttribute('aria-hidden','true');
       cover(art,item.cover);
-      const name = el('strong','game-title',item.name);
-      const subtitle = item.kind === 'game' ? item.count+' tracks' : item.album;
-      if (game || query) {
+      if (isGame) {
+        const count = item.count+' '+(item.count === 1 ? 'track' : 'tracks');
+        button.append(art,el('strong','game-title',item.name),el('small','game-count',count));
+        button.addEventListener('click',() => openGame(item));
+        stations.push(button);
+      } else {
+        button.dataset.soundtrackTrack = '';
         const content = el('span','queue-text');
-        content.append(el('strong','',item.name),el('small','',subtitle));
-        button.append(art,content,el('span','',item.kind === 'game' ? '›' : '▶'));
-      } else button.append(art,name,el('small','game-count',subtitle));
-      button.addEventListener('click',() => {
-        if (item.kind === 'game') openGame(item);
-        else void action('play',{soundtrack:{game:item.game,track:item.id}});
-      });
-      return button;
-    }));
+        content.append(el('strong','',item.name),el('small','',item.album));
+        const play = el('span','','▶');
+        play.setAttribute('aria-hidden','true');
+        button.append(art,content,play);
+        button.addEventListener('click',() => void action('play',{soundtrack:{game:item.game,track:item.id}}));
+        tracks.push(button);
+      }
+    }
+    for (const [id,rows] of [['station-list',stations],['track-list',tracks]]) {
+      $(id).replaceChildren(...rows);
+      hidden($(id),!rows.length);
+    }
     hidden($('library-status'),items.length > 0);
     if (!items.length) text($('library-status'),messages[page.state ?? result.state] ??
       (query ? 'No soundtracks match that search.' : 'There are no soundtracks here yet.'));

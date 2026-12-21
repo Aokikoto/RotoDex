@@ -1,6 +1,6 @@
 import {radioRequest,isDiscordId} from './radio.js';
 import {radioDashboardRequest} from './radio-voice.js';
-import {soundtrackGameCover} from './game-covers.js';
+import {soundtrackGameCover,soundtrackReleaseDates} from './game-covers.js';
 import {soundtrackSelection,spotifySelection,youtubeSelection} from '../voice-player/selection.mjs';
 
 const path = '/api/radio/dashboard';
@@ -177,6 +177,7 @@ export async function radioDashboard(request,env) {
   const offset = Number(params.get('offset') ?? 0);
   const game = params.get('game') ?? undefined;
   const query = params.get('q') ?? '';
-  const result = await radioDashboardRequest(env,profile.id,{action,offset,game,query});
+  const releases = action === 'library' && game === undefined ? soundtrackReleaseDates : undefined;
+  const result = await radioDashboardRequest(env,profile.id,{action,offset,game,query,releases});
   return json({profile,...playbackArt(result)});
 }
