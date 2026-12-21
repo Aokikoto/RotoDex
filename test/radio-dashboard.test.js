@@ -129,14 +129,16 @@ test('radio stations sort by the first game release before the library is pagina
   const others = Array.from({length:24},(_,index) => 'Other soundtrack '+String(index).padStart(2,'0'));
   const library = [...others,...names].map((name,index) => ({id:'game-'+index,name,tracks:[]}));
   const releases = soundtrackReleaseDates;
-  assert.deepEqual(dashboardLibrary(library,{releases}).items.slice(0,8).map(item => item.name),[
+  assert.deepEqual(dashboardLibrary(library,{releases}).items.slice(0,7).map(item => item.name),[
     'Pokémon Red, Green, Blue & Yellow','Pokémon Stadium (N64)','Pokémon Stadium 2',
-    'Pokémon Diamond, Pearl & Platinum','Pokémon Masters EX','Pokémon Scarlet & Violet',
+    'Pokémon Diamond, Pearl & Platinum','Pokémon Scarlet & Violet',
     'Pokémon Legends: Z-A','Pokémon Pokopia',
   ]);
   const search = dashboardLibrary(library,{releases,query:'stadium'});
   assert.deepEqual(search.items.map(item => item.name),['Pokémon Stadium (N64)','Pokémon Stadium 2']);
-  assert.equal(dashboardLibrary(library,{releases,offset:24}).items.length,9);
+  const lastPage = dashboardLibrary(library,{releases,offset:24});
+  assert.equal(lastPage.items.length,9);
+  assert.deepEqual(lastPage.items.slice(-2).map(item => item.name),['Pokémon Masters EX','Pokémon Anime Sound Collection']);
 });
 
 test('dashboard pages keep audio paths private and queue reordering targets a stable entry',() => {

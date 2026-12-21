@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {normalizedGameTitle,withoutGameSeries} from './selection.mjs';
 
 const pageSize = 24;
+const closingStations = ['masters ex','anime sound collection'];
 const searchable = value => value.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().trim();
 const entryId = item => item.id ??= randomUUID();
 
@@ -9,12 +10,16 @@ export function dashboardLibrary(library,{game,query = '',offset = 0,releases = 
   const search = searchable(query);
   const games = library.filter(edition => edition.id && (!game || edition.id === game));
   if (!game && releases.length) {
-    const dates = new Map(games.map(edition => {
+    const order = new Map(games.map(edition => {
       const title = withoutGameSeries(normalizedGameTitle(edition.name));
       const date = releases.find(([prefix]) => title === prefix || title.startsWith(prefix+' '))?.[1];
-      return [edition,date ?? '9999-12-31'];
+      return [edition,{date:date ?? '9999-12-31',closingRank:closingStations.indexOf(title)}];
     }));
-    games.sort((a,b) => dates.get(a).localeCompare(dates.get(b)) || a.name.localeCompare(b.name));
+    games.sort((a,b) => {
+      const first = order.get(a);
+      const second = order.get(b);
+      return first.closingRank-second.closingRank || first.date.localeCompare(second.date) || a.name.localeCompare(b.name);
+    });
   }
   const albums = [];
   const tracks = [];
