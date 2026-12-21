@@ -37,6 +37,7 @@ export class RadioPlaylist {
     this.current = requested ?? tracks[index];
     this.repeat = repeat;
     this.remaining = tracks.filter((_,position) => position !== index).slice(0,limit);
+    this.history = [];
     if (shuffle) this.shuffleUpcoming();
   }
 
@@ -61,8 +62,24 @@ export class RadioPlaylist {
   }
 
   advance({requeue = true} = {}) {
-    if (this.repeat && requeue && this.current !== undefined) this.remaining.push(this.current);
+    const played = this.current;
+    if (this.repeat && requeue && played !== undefined) this.remaining.push(played);
     this.current = this.remaining.shift();
+    if (requeue && played !== undefined && played !== this.current) {
+      this.history.push(played);
+      if (this.history.length > radioQueueLimit) this.history.shift();
+    }
     return this.current;
+  }
+
+  previous() {
+    const previous = this.history.pop();
+    if (previous === undefined) return;
+    // Repeat may have already put this entry back in the queue.
+    const queued = this.remaining.lastIndexOf(previous);
+    if (queued !== -1) this.remaining.splice(queued,1);
+    if (this.current !== undefined) this.remaining.unshift(this.current);
+    this.current = previous;
+    return previous;
   }
 }

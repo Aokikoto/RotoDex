@@ -26,7 +26,8 @@ test('Discord sign-in binds the dashboard to the verified account and its curren
     if (request.type !== 'dashboard') return;
     const result = request.action === 'snapshot'
       ? {playback:{entryId,state:'playing',album:'Pokémon Pokopia',title:'First town',elapsed:12,duration:180},queue:{offset:0,total:1,items:[{entryId,title:'Next town'}]}}
-      : request.action === 'seek' ? {state:'seeking',seekId:request.id} : {state:'moved'};
+      : request.action === 'seek' ? {state:'seeking',seekId:request.id}
+      : request.action === 'previous' ? {state:'rewinding'} : {state:'moved'};
     bridge.message(JSON.stringify({type:'dashboard',id:request.id,result}));
   }};
   bridge.message(JSON.stringify({type:'hello',version:4,queues:true,dashboard:true,soundtracks:true,dashboardQueueControls:true}));
@@ -99,6 +100,9 @@ test('Discord sign-in binds the dashboard to the verified account and its curren
   assert.equal(current.queue.items[0].entryId,entryId);
   assert.equal((await post({action:'seek',entryId,position:90})).state,'seeking');
   assert.equal(sent.at(-1).position,90);
+  assert.equal((await post({action:'previous',entryId})).state,'rewinding');
+  assert.equal(sent.at(-1).action,'previous');
+  assert.equal(sent.at(-1).entryId,entryId);
   assert.equal((await post({action:'move',entryId,direction:'down'})).state,'moved');
   assert.equal(sent.at(-1).direction,'down');
   await open('?view=library',{headers:{Cookie:cookie}});
@@ -139,6 +143,10 @@ test('Discord sign-in binds the dashboard to the verified account and its curren
 
   const gatewayCount = gateway.length;
   const soundtrack = {game:'game-'+'1'.repeat(32),track:'ost-'+'2'.repeat(32)};
+  assert.equal((await post({action:'queue-track',soundtrack:{game:soundtrack.game}})).state,'invalid');
+  assert.equal((await post({action:'queue-track',soundtrack})).state,'queue-adding');
+  assert.deepEqual(sent.at(-1),{type:'enqueue',id:started.id,requesterId:listener,soundtrack,singleTrack:true});
+  assert.equal(status().track,'yt-VideoFork00');
   assert.deepEqual(await post({action:'play',soundtrack}),{state:'connecting',channelId,replacing:true});
   const single = sent.at(-1);
   assert.equal(single.type,'play');
@@ -160,6 +168,9 @@ test('Discord sign-in binds the dashboard to the verified account and its curren
   assert.equal((await read()).playback.state,'library-empty');
   bridge.gatewayEvent({t:'VOICE_STATE_UPDATE',d:{guild_id:guildId,user_id:listener,channel_id:otherChannel}});
   assert.equal((await read()).playback.state,'idle');
+  assert.deepEqual(await post({action:'queue-track',channelId:otherChannel,soundtrack}),{state:'connecting',channelId:otherChannel});
+  assert.equal(sent.at(-1).type,'play');
+  assert.equal(sent.at(-1).singleTrack,true);
 });
 
 test('radio stations sort by the first game release before the library is paginated',() => {

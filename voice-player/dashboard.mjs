@@ -5,6 +5,11 @@ const pageSize = 24;
 const closingStations = ['masters ex','anime sound collection'];
 const searchable = value => value.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().trim();
 const entryId = item => item.id ??= randomUUID();
+export const previousTrackThreshold = 3;
+
+export function dashboardPosition(session,resource) {
+  return (session.offset ?? 0) + (resource?.playbackDuration ?? 0)/1000;
+}
 
 export function dashboardLibrary(library,{game,query = '',offset = 0,releases = []}) {
   const search = searchable(query);
@@ -60,11 +65,12 @@ export function dashboardSnapshot(session,offset) {
   const queue = playlist?.remaining ?? [];
   const current = playlist?.current;
   const duration = dashboardDuration(current);
-  const position = (session.offset ?? 0) + (resource?.playbackDuration ?? 0)/1000;
+  const position = dashboardPosition(session,resource);
   const state = session.waiting ? 'waiting' : !resource ? 'loading'
     : playerState.status === 'playing' ? 'playing'
     : playerState.status === 'paused' || playerState.status === 'autopaused' ? 'paused' : 'loading';
   const playback = {state,elapsed:Math.min(duration ?? Infinity,position),duration,
+    previousAvailable:Boolean(current && resource),
     seekable:Boolean(current?.track !== 'test' && duration && ['playing','paused'].includes(state)),seek:session.seek && {id:session.seek.id,state:session.seek.state}};
   if (current) Object.assign(playback,dashboardTrack(current),{video:session.audio?.id ?? current.online?.id});
   return {playback,queue:{offset,total:queue.length,items:queue.slice(offset,offset+pageSize).map(dashboardTrack)}};

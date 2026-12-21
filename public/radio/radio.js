@@ -50,6 +50,7 @@ const messages = {
   'queue-full':'The queue is full.',
   'queue-loading':'The player is still loading several requests.',
   'no-next-track':'There are no upcoming tracks.',
+  'track-changed':'The track changed before that action could finish.',
   'too-few-to-shuffle':'Add at least two upcoming tracks to shuffle.',
   'soundtrack-update-required':'The voice player needs its soundtrack update.',
   'music-update-required':'The voice player needs its music update.',
@@ -59,7 +60,7 @@ const messages = {
   invalid:'That playback request could not be used.',
   idle:'There is no track playing in your voice channel.',
 };
-const successful = new Set(['connecting','queue-adding','queue-cleared','playing','paused','skipping','shuffling','stopped','moved','seeking']);
+const successful = new Set(['connecting','queue-adding','queue-cleared','playing','paused','skipping','rewinding','shuffling','stopped','moved','seeking']);
 
 const state = {
   view:['#radio','#soundtracks'].includes(location.hash) ? 'library' : 'player',snapshot:null,library:null,game:null,
@@ -174,6 +175,7 @@ function controlState() {
   for (const button of document.querySelectorAll('[data-action]')) {
     const action = button.dataset.action;
     const active = action === 'toggle' ? transport
+      : action === 'previous' ? transport && playback.previousAvailable && playback.entryId
       : action === 'skip' ? transport && playback.upcoming > 0
       : action === 'shuffle' ? transport && playback.queueShuffle && playback.upcoming > 1
       : action === 'repeat' ? transport && playback.controls
@@ -393,7 +395,7 @@ async function action(name,options = {}) {
       notice(messages[result.state] ?? 'RotoDex couldn’t complete that action.',true);
       return false;
     }
-    if (result.seekId) state.pending = {id:result.seekId,position:options.position,entryId:options.entryId};
+    if (result.seekId) state.pending = {id:result.seekId,position:options.position ?? 0,entryId:options.entryId};
     if (result.state === 'queue-adding') notice('Adding to the queue…');
     if (result.state === 'queue-cleared') {
       state.queueOffset = 0;
@@ -449,7 +451,7 @@ async function loadLibrary() {
     const tracks = [];
     for (const item of items) {
       const isGame = item.kind === 'game';
-      const button = el('button',isGame ? 'game-card' : 'library-track');
+      const button = el('button',isGame ? 'game-card' : 'track-play');
       button.type = 'button';
       const art = el('span',isGame ? 'game-art' : 'queue-art','♫');
       art.setAttribute('aria-hidden','true');
@@ -463,11 +465,21 @@ async function loadLibrary() {
         button.dataset.soundtrackTrack = '';
         const content = el('span','queue-text');
         content.append(el('strong','',item.name),el('small','',item.album));
-        const play = el('span','','▶');
+        button.setAttribute('aria-label','Play '+item.name);
+        const play = el('span','transport-icon icon-play');
         play.setAttribute('aria-hidden','true');
         button.append(art,content,play);
-        button.addEventListener('click',() => void action('play',{soundtrack:{game:item.game,track:item.id}}));
-        tracks.push(button);
+        const soundtrack = {game:item.game,track:item.id};
+        button.addEventListener('click',() => void action('play',{soundtrack}));
+        const add = el('button','button outline compact track-add','+ Queue');
+        add.type = 'button';
+        add.dataset.soundtrackTrack = '';
+        add.title = 'Add to queue';
+        add.setAttribute('aria-label','Add '+item.name+' to queue');
+        add.addEventListener('click',() => void action('queue-track',{soundtrack}));
+        const row = el('div','library-track');
+        row.append(button,add);
+        tracks.push(row);
       }
     }
     for (const [id,rows] of [['station-list',stations],['track-list',tracks]]) {
@@ -501,6 +513,7 @@ document.addEventListener('click',event => {
   if (view) setView(view);
   if (command === 'toggle') void action(state.snapshot?.playback?.state === 'paused' ? 'resume' : 'pause');
   else if (command === 'mix') void action('play',{soundtrack:{}});
+  else if (command === 'previous') void action('previous',{entryId:state.snapshot?.playback?.entryId});
   else if (command) void action(command);
   if (entry) void action('move',{entryId:entry,direction});
   if (page) {

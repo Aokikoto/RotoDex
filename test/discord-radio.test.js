@@ -422,7 +422,7 @@ test('Now Playing uses official album art and retains it on refresh with an inst
   const {storage} = station({});
   const calls = [];
   const album = 'Pokemon Red, Green, Blue & Yellow';
-  const url = 'https://archives.bulbagarden.net/media/upload/8/85/Pok%C3%A9mon_Red_and_Green_Super_Music_Collection.png';
+  const url = 'https://rotodex.aokikoto.workers.dev/radio/covers/red-green-blue-yellow.webp';
   const announce = createRadioAnnouncer(storage,'fixture',undefined,async (route,options) => {
     calls.push(options);
     return Response.json({id:'733333333333333333'});
@@ -451,19 +451,19 @@ test('Now Playing uses official album art and retains it on refresh with an inst
 });
 
 test('soundtrack folders distinguish sequels and match Stadium, Anime Sound, and box-art fallbacks',() => {
-  assert.match(soundtrackGameCover('Pokémon Black Version 2 & White Version 2 (NDS)'),/Black_2_.*White_2_Super_Music_Collection/);
-  assert.match(soundtrackGameCover('Pokémon Legends Z-A + Mega Dimension'),/Legends_Z-A_.*Mega_Dimension_Super_Music_Collection/);
-  assert.match(soundtrackGameCover('Pokémon Stadium (N64)'),/Stadium_EN_boxart\.jpg$/);
-  assert.match(soundtrackGameCover('Pokémon Stadium 2 (Nintendo 64)'),/Stadium_2_EN_boxart\.jpg$/);
-  assert.match(soundtrackGameCover('Pokemon Anime Sound Collection Vol. 2'),/Pocket_Monsters_Original_Soundtrack_Best_cover\.jpg$/);
+  assert.match(soundtrackGameCover('Pokémon Black Version 2 & White Version 2 (NDS)'),/\/black-2-white-2\.webp$/);
+  assert.match(soundtrackGameCover('Pokémon Legends Z-A + Mega Dimension'),/\/legends-za\.webp$/);
+  assert.match(soundtrackGameCover('Pokémon Stadium (N64)'),/\/stadium\.webp$/);
+  assert.match(soundtrackGameCover('Pokémon Stadium 2 (Nintendo 64)'),/\/stadium-2\.webp$/);
+  assert.match(soundtrackGameCover('Pokemon Anime Sound Collection Vol. 2'),/\/anime\.webp$/);
   const mastersCover = soundtrackGameCover('Pokémon Masters EX');
-  assert.match(mastersCover,/\/Cover11\.png$/);
+  assert.match(mastersCover,/\/masters-ex\.webp$/);
   assert.equal(soundtrackGameCover('Pokemon Masters EX Jukebox+ Soundtrack'),mastersCover);
   assert.equal(soundtrackGameCover('Pokémon Masters Arena'),undefined);
-  const bdspCover = 'https://i1.sndcdn.com/artworks-PgNixONSSXrat9Rk-r4xmAw-t500x500.jpg';
+  const bdspCover = 'https://rotodex.aokikoto.workers.dev/radio/covers/brilliant-diamond-shining-pearl.webp';
   assert.equal(soundtrackGameCover('Pokémon Brilliant Diamond & Shining Pearl'),bdspCover);
   assert.equal(soundtrackGameCover('Pokémon Shining Pearl'),bdspCover);
-  assert.match(soundtrackGameCover('Pokémon Diamond, Pearl & Platinum'),/Diamond_Pok%C3%A9mon_Pearl_Super_Music_Collection/);
+  assert.match(soundtrackGameCover('Pokémon Diamond, Pearl & Platinum'),/\/diamond-pearl-platinum\.webp$/);
   const pokopiaCover = 'https://rotodex.aokikoto.workers.dev/radio/pokopia-cover.jpg';
   assert.equal(soundtrackGameCover('Pokémon Pokopia'),pokopiaCover);
   assert.equal(soundtrackGameCover('Poke\u0301mon Pokopia (Switch 2) (gamerip) (2026)'),pokopiaCover);

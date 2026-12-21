@@ -6,7 +6,7 @@ import {Readable,pipeline} from 'node:stream';
 import {AudioPlayerStatus,createAudioPlayer,createAudioResource,entersState,joinVoiceChannel,StreamType,VoiceConnectionStatus} from '@discordjs/voice';
 import WebSocket from 'ws';
 import {RadioPlaylist,playlistTracks,stationLibrary} from './playlist.mjs';
-import {dashboardDuration,dashboardLibrary,dashboardSnapshot,moveDashboardTrack} from './dashboard.mjs';
+import {dashboardDuration,dashboardLibrary,dashboardPosition,dashboardSnapshot,moveDashboardTrack,previousTrackThreshold} from './dashboard.mjs';
 import {linkedPlaylist,radioQueueLimit,radioQueuePreview,youtubeReference} from './selection.mjs';
 import {selectSoundtracks,soundtrackChoices,soundtrackLibrary} from './soundtracks.mjs';
 import {buildYoutubeQueue,resolveYoutubeAudio} from './youtube.mjs';
@@ -90,7 +90,7 @@ function audioInput(session,position = 0) {
   return ['-protocol_whitelist','file,pipe',...(position ? ['-ss',String(position)] : []),'-i',session.playlist.current.file];
 }
 
-function playAudio(session,position = 0) {
+function playAudio(session,position = 0,{paused = false} = {}) {
   const previous = session.source;
   const body = session.audio?.body;
   const music = session.audio || session.playlist.current.file;
@@ -100,6 +100,7 @@ function playAudio(session,position = 0) {
   session.source = source;
   session.playbackRun = randomUUID();
   session.offset = position;
+  session.pauseOnStart = paused;
   if (session.seek?.state === 'seeking' && session.seek.position === position) session.seek.run = session.playbackRun;
   previous?.kill();
   const failed = () => {
@@ -123,11 +124,15 @@ function clearSource(session) {
   source?.kill();
 }
 
-function nextTrack(session,reason) {
-  if (playback !== session) return;
+function stopTrack(session) {
   if (session.seek?.state === 'seeking') session.seek.state = 'seek-failed';
   clearSource(session);
   session.player.stop(true);
+}
+
+function nextTrack(session,reason) {
+  if (playback !== session) return;
+  stopTrack(session);
   if (session.playlist.advance({requeue:!reason})) {
     void startTrack(session);
     return;
@@ -138,7 +143,7 @@ function nextTrack(session,reason) {
   send({type:'waiting',id:session.id});
 }
 
-async function startTrack(session) {
+async function startTrack(session,{paused = false} = {}) {
   const deadline = AbortSignal.timeout(65000);
   let failure;
   session.waiting = false;
@@ -164,7 +169,7 @@ async function startTrack(session) {
     if (!session.connection) await join(session);
     if (playback === session) {
       sendQueue(session);
-      playAudio(session);
+      playAudio(session,0,{paused});
     }
   } catch {
     finish(session,'join-failed');
@@ -192,8 +197,9 @@ function seekTrack(session,{id,entryId,position}) {
   const source = session.source;
   const resource = session.player?.state.resource;
   if (session.seek?.state === 'seeking') return {state:'busy'};
-  if (!current || current.id !== entryId || !source || resource?.metadata !== source || current.track === 'test' ||
-    !Number.isFinite(position) || position < 0 || !(position < duration)) return {state:'seek-unavailable'};
+  if (!current || current.id !== entryId || !source || resource?.metadata !== source ||
+    !Number.isFinite(position) || position < 0 ||
+    (position > 0 && (current.track === 'test' || !(position < duration)))) return {state:'seek-unavailable'};
   const seek = session.seek = {id,state:'seeking',position};
   void (async () => {
     try {
@@ -210,14 +216,29 @@ function seekTrack(session,{id,entryId,position}) {
         seek.state = 'seek-failed';
         return;
       }
-      seek.paused = ['paused','autopaused'].includes(session.player.state.status);
+      const paused = ['paused','autopaused'].includes(session.player.state.status);
       session.audio = audio;
-      playAudio(session,position);
+      playAudio(session,position,{paused});
     } catch {
       seek.state = 'seek-failed';
     }
   })();
   return {state:'seeking',seekId:id};
+}
+
+function previousTrack(session,{id,entryId}) {
+  const {resource,status} = session.player?.state ?? {};
+  const current = session.playlist?.current;
+  if (!current || current.id !== entryId || !session.source || resource?.metadata !== session.source) {
+    return {state:'track-changed'};
+  }
+  if (session.seek?.state === 'seeking') return {state:'busy'};
+  if (dashboardPosition(session,resource) >= previousTrackThreshold || !session.playlist.previous()) {
+    return seekTrack(session,{id,entryId,position:0});
+  }
+  stopTrack(session);
+  void startTrack(session,{paused:['paused','autopaused'].includes(status)});
+  return {state:'rewinding'};
 }
 
 async function join(session) {
@@ -251,10 +272,12 @@ async function join(session) {
     const duration = dashboardDuration(current);
     const seek = session.seek?.run === run && session.seek.state === 'seeking' ? session.seek : undefined;
     if (seek) seek.state = 'applied';
+    const paused = session.pauseOnStart;
+    session.pauseOnStart = false;
     send({type:'playing',id:session.id,entry:current.id,run,track:current.track,trackCount:session.playlist.remaining.length+1,
       video,title:(current.title ?? session.audio?.title)?.slice(0,140),album:current.album?.slice(0,140),
-      requesterId:current.requesterId,duration,position:session.offset,paused:seek?.paused});
-    if (seek?.paused) session.player.pause();
+      requesterId:current.requesterId,duration,position:session.offset,paused});
+    if (paused) session.player.pause();
     readFileDuration(session,current);
     clearTimeout(session.audioTimer);
     if (video) {
@@ -351,6 +374,7 @@ function messageReceived(raw) {
     if (!playback || playback.id !== message.sessionId) return reply({state:'idle'});
     if (message.action === 'snapshot') return reply(dashboardSnapshot(playback,message.offset));
     if (message.action === 'seek') return reply(seekTrack(playback,message));
+    if (message.action === 'previous') return reply(previousTrack(playback,message));
     if (message.action === 'move') {
       const moved = moveDashboardTrack(playback.playlist,message.entryId,message.direction);
       if (moved) sendQueue(playback);

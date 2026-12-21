@@ -142,7 +142,7 @@ function playbackArt(result) {
   return result;
 }
 
-const actions = new Set(['play','pause','resume','stop','skip','shuffle','repeat','seek','move','clear-queue']);
+const actions = new Set(['play','queue-track','pause','resume','stop','previous','skip','shuffle','repeat','seek','move','clear-queue']);
 
 async function control(request,env,profile) {
   const raw = await request.text();
@@ -154,9 +154,11 @@ async function control(request,env,profile) {
   }
   const {action,guildId,channelId} = input;
   const details = {action,guildId,channelId,entryId:input.entryId,position:input.position,direction:input.direction};
-  if (action === 'play') {
-    if (input.soundtrack !== undefined) {
-      if (!soundtrackSelection(input.soundtrack)) return json({state:'invalid'},400);
+  if (action === 'play' || action === 'queue-track') {
+    if (input.soundtrack !== undefined || action === 'queue-track') {
+      if (!soundtrackSelection(input.soundtrack) || (action === 'queue-track' && input.soundtrack.track === undefined)) {
+        return json({state:'invalid'},400);
+      }
       details.soundtrack = {game:input.soundtrack.game,track:input.soundtrack.track};
     } else {
       const spotify = spotifySelection(input.link);

@@ -252,6 +252,22 @@ test('queue repeat rotates the active tracks and drops unavailable tracks',() =>
   assert.equal(rotation.advance(),undefined);
 });
 
+test('Previous restores playback order through repeats and skips failed tracks',() => {
+  const queue = new RadioPlaylist(['first','second','third'],undefined,true);
+  assert.equal(queue.previous(),undefined);
+  queue.advance();
+  queue.advance();
+  queue.advance();
+  assert.equal(queue.current,'first');
+  assert.equal(queue.previous(),'third');
+  assert.deepEqual(queue.remaining,['first','second']);
+  assert.equal(queue.previous(),'second');
+  assert.deepEqual(queue.remaining,['third','first']);
+  assert.equal(queue.advance({requeue:false}),'third');
+  assert.equal(queue.previous(),'first');
+  assert.deepEqual(queue.remaining,['third']);
+});
+
 test('queue repeat handles a single track and an empty queue',() => {
   const single = new RadioPlaylist(['test'],undefined,true);
   assert.equal(single.advance(),'test');
