@@ -33,14 +33,18 @@ test('Discord sign-in binds the dashboard to the verified account and its curren
     voice_states:[{user_id:owner,channel_id:channelId},{user_id:listener,channel_id:otherChannel}]}});
   assert.equal(bridge.control({action:'soundtrack-play',guildId,requesterId:owner,soundtrack:{}}).state,'connecting');
 
-  const env = {DISCORD_APPLICATION_ID:guildId,DISCORD_CLIENT_SECRET:'fixture-client-secret',
+  const env = {DISCORD_APPLICATION_ID:guildId,DISCORD_CLIENT_SECRET:'fixture-client-secret\n',
     PRESENCE:{idFromName:name => name,get:() => ({fetch:(url,options) => bridge.fetch(new Request(url,options))})},
   };
+  let rejectClient = false;
   const oauth = t.mock.method(globalThis,'fetch',async (url,options) => {
     if (url.endsWith('/oauth2/token')) {
-      assert.equal(options.body.get('client_secret'),env.DISCORD_CLIENT_SECRET);
-      assert.equal(options.body.get('redirect_uri'),origin+root+'/callback');
-      assert.equal(options.body.get('code'),'fixture-code');
+      assert.equal(options.headers['Content-Type'],'application/x-www-form-urlencoded');
+      const form = new URLSearchParams(options.body);
+      assert.equal(form.get('client_secret'),'fixture-client-secret');
+      assert.equal(form.get('redirect_uri'),origin+root+'/callback');
+      assert.equal(form.get('code'),'fixture-code');
+      if (rejectClient) return Response.json({error:'invalid_client'},{status:400});
       return Response.json({access_token:'fixture-access-token'});
     }
     assert.equal(url,'https://discord.com/api/v10/users/@me');
@@ -56,8 +60,13 @@ test('Discord sign-in binds the dashboard to the verified account and its curren
   const nonceCookie = credentials.headers.get('Set-Cookie').split(';')[0];
   const state = authUrl.searchParams.get('state');
   const callback = suffix => open('/callback?code=fixture-code&state='+suffix,{headers:{Cookie:nonceCookie}});
-  assert.equal((await callback('wrong')).headers.get('Location'),'/radio/?login=retry');
+  assert.equal((await callback('wrong')).headers.get('Location'),'/radio/?login=expired');
+  assert.equal((await open('/callback?error=access_denied&state='+state,{headers:{Cookie:nonceCookie}})).headers.get('Location'),'/radio/?login=denied');
   assert.equal(oauth.mock.callCount(),0);
+
+  rejectClient = true;
+  assert.equal((await callback(state)).headers.get('Location'),'/radio/?login=configuration');
+  rejectClient = false;
 
   const signedIn = await callback(state);
   assert.equal(signedIn.headers.get('Location'),'/radio/');

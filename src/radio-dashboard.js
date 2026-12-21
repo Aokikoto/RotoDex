@@ -81,34 +81,41 @@ function beginLogin(origin,env) {
 
 async function finishLogin(request,url,env) {
   const clearState = setCookie(stateCookie,'',0);
+  const failed = reason => redirect('/radio/?login='+reason,clearState);
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
-  if (!loginEnabled(env) || !code || !state || state !== cookie(request,stateCookie)) {
-    return redirect('/radio/?login=retry',clearState);
-  }
+  if (!loginEnabled(env)) return failed('unavailable');
+  if (!state || state !== cookie(request,stateCookie)) return failed('expired');
+  if (url.searchParams.get('error') === 'access_denied') return failed('denied');
+  if (!code) return failed('retry');
   try {
     const authorization = await fetch(discord+'/oauth2/token',{
-      method:'POST',body:new URLSearchParams({
-        client_id:clientId(env),client_secret:env.DISCORD_CLIENT_SECRET,grant_type:'authorization_code',
+      method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body:new URLSearchParams({
+        client_id:clientId(env),client_secret:env.DISCORD_CLIENT_SECRET.trim(),grant_type:'authorization_code',
         code,redirect_uri:url.origin+path+'/callback',
-      }),
+      }).toString(),
       redirect:'error',signal:AbortSignal.timeout(6000),
     });
-    if (!authorization.ok) return redirect('/radio/?login=retry',clearState);
+    if (!authorization.ok) {
+      const error = await authorization.json().catch(() => null);
+      return failed(authorization.status === 401 || ['invalid_client','unauthorized_client'].includes(error?.error)
+        ? 'configuration' : 'retry');
+    }
     const {access_token:token} = await authorization.json();
-    if (typeof token !== 'string' || !token) return redirect('/radio/?login=retry',clearState);
+    if (typeof token !== 'string' || !token) return failed('retry');
     const identity = await fetch(discord+'/users/@me',{
       headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(6000),
     });
-    if (!identity.ok) return redirect('/radio/?login=retry',clearState);
+    if (!identity.ok) return failed('retry');
     const user = await identity.json();
-    if (!isDiscordId(user.id) || user.id === env.DALE_USER_ID) return redirect('/radio/?login=unavailable',clearState);
+    if (!isDiscordId(user.id) || user.id === env.DALE_USER_ID) return failed('unavailable');
     const avatar = /^[a-z0-9_]{32,40}$/i.test(user.avatar ?? '')
       ? 'https://cdn.discordapp.com/avatars/'+user.id+'/'+user.avatar+'.png?size=96' : undefined;
     const name = String(user.global_name || user.username || 'Discord user').slice(0,80);
     return redirect('/radio/',clearState,await signIn({id:user.id,name,avatar},env.DISCORD_CLIENT_SECRET));
   } catch {
-    return redirect('/radio/?login=retry',clearState);
+    return failed('retry');
   }
 }
 

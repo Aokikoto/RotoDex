@@ -13,6 +13,13 @@ const labels = {
   connecting:'Finding your voice channel…',playing:'Playing',paused:'Paused',loading:'Loading audio',waiting:'Waiting for tracks',
   offline:'Voice player offline',idle:'Ready','not-in-voice':'Outside voice','gateway-offline':'Discord connection pending',
 };
+const loginMessages = new Map([
+  ['expired','Your Discord sign-in session expired. Try again in this browser tab.'],
+  ['denied','Discord sign-in was canceled. Select Authorize in Discord to continue.'],
+  ['configuration','Discord rejected RotoDex’s sign-in credentials.'],
+  ['unavailable','This Discord account can’t use the player.'],
+  ['retry','Discord sign-in didn’t finish. Try signing in again.'],
+]);
 const playbackErrors = {
   'join-failed':'RotoDex couldn’t join your voice channel.',
   'track-missing':'That track is unavailable.',
@@ -133,11 +140,11 @@ function renderGate(snapshot) {
   if (signedIn) {
     text($('gate-title'),offline ? 'Finding your voice channel' : 'Join a voice channel');
     text($('gate-description'),offline ? 'RotoDex couldn’t check your voice channel yet. Check again in a moment.'
-      : 'Join a voice channel on a server with RotoDex, then come back here to play.');
+      : 'You’re signed in. Join a voice channel on a server with RotoDex, then come back here to play.');
   } else {
     text($('gate-title'),radio ? 'Play Pokémon soundtracks' : 'Play music in Discord');
-    text($('gate-description'),login === 'retry' ? 'Discord sign-in didn’t finish. Try signing in again.'
-      : snapshot?.loginEnabled ? 'Sign in with Discord to start playback and manage the queue in your voice channel.'
+    text($('gate-description'),snapshot?.loginEnabled
+      ? loginMessages.get(login) ?? 'Sign in with Discord to start playback and manage the queue in your voice channel.'
       : 'Discord sign-in isn’t configured on this deployment yet.');
   }
 }
