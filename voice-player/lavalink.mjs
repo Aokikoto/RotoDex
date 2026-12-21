@@ -1,4 +1,4 @@
-import {radioQueueLimit,validVideoId,youtubeReference} from './selection.mjs';
+import {validVideoId,youtubeReference} from './selection.mjs';
 
 function playbackError(state,message) {
   return Object.assign(new Error(message),{playbackState:state});
@@ -83,7 +83,7 @@ export function createLavalinkPlaylists(password,fetcher = globalThis.fetch) {
     if (typeof playlist !== 'string' || youtubeReference('yt-list-'+playlist)?.id !== playlist) throw Error('Invalid YouTube playlist ID');
     const result = await lookup('https://www.youtube.com/playlist?list='+playlist,signal);
     return (result.loadType === 'playlist' && Array.isArray(result.data?.tracks) ? result.data.tracks : [])
-      .map(track => youtubeVideo(track?.info)).filter(Boolean).slice(0,radioQueueLimit+2);
+      .map(track => youtubeVideo(track?.info)).filter(Boolean);
   };
 }
 

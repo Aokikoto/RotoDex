@@ -73,7 +73,8 @@ export function dashboardSnapshot(session,offset) {
     previousAvailable:Boolean(current && resource),
     seekable:Boolean(current?.track !== 'test' && duration && ['playing','paused'].includes(state)),seek:session.seek && {id:session.seek.id,state:session.seek.state}};
   if (current) Object.assign(playback,dashboardTrack(current),{video:session.audio?.id ?? current.online?.id});
-  return {playback,queue:{offset,total:queue.length,items:queue.slice(offset,offset+pageSize).map(dashboardTrack)}};
+  const revision = session.id && session.id+':'+(playlist?.revision ?? 0);
+  return {playback,queue:{offset,revision,total:queue.length,items:queue.slice(offset,offset+pageSize).map(dashboardTrack)}};
 }
 
 export function moveDashboardTrack(playlist,id,direction) {
@@ -82,5 +83,6 @@ export function moveDashboardTrack(playlist,id,direction) {
   const target = index + (direction === 'up' ? -1 : 1);
   if (index < 0 || target < 0 || target >= queue.length) return false;
   [queue[index],queue[target]] = [queue[target],queue[index]];
+  playlist.revision = (playlist.revision ?? 0)+1;
   return true;
 }

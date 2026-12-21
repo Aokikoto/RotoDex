@@ -5,7 +5,6 @@ const playlistId = /^[A-Za-z0-9_-]{12,100}$/;
 const youtubeName = /^yt-(list-)?([A-Za-z0-9_-]{11,100})$/;
 const youtubeHosts = new Set(['youtube.com','www.youtube.com','music.youtube.com','m.youtube.com','youtu.be']);
 
-export const radioQueueLimit = 200;
 export const radioQueuePreview = 10;
 export const soundtrackCoverMaxBytes = 64 * 1024;
 export const stationSpotifyArtist = '5fG4nxyGNoxSIITDgr4AgM';

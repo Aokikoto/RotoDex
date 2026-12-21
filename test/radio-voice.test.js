@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {radioVoiceAction,RadioVoiceBridge,voiceBridgePath,voiceSignatureMessage,voiceTrack} from '../src/radio-voice.js';
 import {RadioPlaylist,playlistTracks,stationLibrary} from '../voice-player/playlist.mjs';
 import {readSoundtrackCover,selectSoundtracks,soundtrackChoices,soundtrackLibrary} from '../voice-player/soundtracks.mjs';
-import {radioQueueLimit,spotifySelection,youtubeSelection} from '../voice-player/selection.mjs';
+import {spotifySelection,youtubeSelection} from '../voice-player/selection.mjs';
 import {buildYoutubeQueue,matchArtistVideo,resolveYoutubeAudio} from '../voice-player/youtube.mjs';
 import {createLavalinkPlaylists,createLavalinkSearch,createLavalinkStream,createLavalinkTrackInfo,createLavalinkUploads} from '../voice-player/lavalink.mjs';
 
@@ -225,15 +225,17 @@ test('older voice players can import the cover hook when artwork is rendered by 
   assert.equal(await readSoundtrackCover('/unused/coverart.jpg'),undefined);
 });
 
-test('a soundtrack queue can play through the end beyond the normal queue capacity',() => {
-  const album = Array.from({length:radioQueueLimit+5},(_,index) => 'track-'+index);
-  const playing = new RadioPlaylist(album,undefined,false,false,album.length);
+test('long queues accept both Play next and additions at the end',() => {
+  const album = Array.from({length:3519},(_,index) => 'track-'+index);
+  const playing = new RadioPlaylist(album,undefined,false);
   assert.equal(playing.current,album[0]);
   assert.deepEqual(playing.remaining,album.slice(1));
-  const queued = new RadioPlaylist(['current'],undefined,false);
-  assert.equal(queued.append(album,{completeSoundtrack:true}),album.length);
-  assert.equal(queued.append(['later']),0);
-  assert.deepEqual(queued.remaining,album);
+  assert.equal(playing.append(['later']),1);
+  assert.equal(playing.append(['next'],{playNext:true}),1);
+  assert.equal(playing.current,album[0]);
+  assert.deepEqual(playing.remaining,['next',...album.slice(1),'later']);
+  assert.equal(playing.advance(),'next');
+  assert.equal(playing.advance(),album[1]);
 });
 
 test('a shuffled queue plays each track once with repeat off',() => {
@@ -449,6 +451,7 @@ test('five continuous minutes alone ends active playback and a returning listene
 test('explicit video links from YouTube playlists import the list through Lavalink',async () => {
   const first = 'AbCd1234_-Z';
   const next = 'VideoFork00';
+  const entries = [first,next,...Array.from({length:225},(_,index) => 'video'+String(index).padStart(6,'0'))];
   const list = 'PLExample12345678';
   const videoUrl = 'https://music.youtube.com/watch?v='+first;
   assert.equal(youtubeSelection(videoUrl+'&list='+list),'yt-list-'+list);
@@ -457,13 +460,13 @@ test('explicit video links from YouTube playlists import the list through Lavali
     assert.equal(url.origin,'http://127.0.0.1:2333');
     assert.equal(headers.Authorization,'local-test');
     assert.equal(url.searchParams.get('identifier'),'https://www.youtube.com/playlist?list='+list);
-    return Response.json({loadType:'playlist',data:{tracks:[first,next].map(identifier => ({
+    return Response.json({loadType:'playlist',data:{tracks:entries.map(identifier => ({
       info:{identifier,sourceName:'youtube',title:identifier,length:150000},
     }))}});
   });
   const result = await buildYoutubeQueue('yt-list-'+list,undefined,undefined,
     async () => assert.fail('Lavalink should load the list first'),undefined,loadPlaylist);
-  assert.deepEqual([...result.keys()],['yt-'+first,'yt-'+next]);
+  assert.deepEqual([...result.keys()],entries.map(identifier => 'yt-'+identifier));
   assert.equal(result.get('yt-'+next).duration,150);
 });
 
@@ -509,9 +512,9 @@ test('the bridge appends requests in the same channel and announces each track o
   assert.equal(bridge.control(read()).pending,0);
   assert.equal(bridge.control(read()).upNext[0].title,'Next song');
   assert.equal(cards.at(-1).refresh,true);
-  message({type:'queue',count:radioQueueLimit+5,items:[{track:'ost-example',title:'Start of an album'}],result:{added:radioQueueLimit+5}});
-  assert.equal(bridge.control(read()).upcoming,radioQueueLimit+5);
-  assert.equal(bridge.control(read()).queueNotice.added,radioQueueLimit+5);
+  message({type:'queue',count:3519,items:[{track:'ost-example',title:'Start of an album'}],result:{added:3519}});
+  assert.equal(bridge.control(read()).upcoming,3519);
+  assert.equal(bridge.control(read()).queueNotice.added,3519);
   message({...track,entry:crypto.randomUUID()});
   assert.equal(cards.filter(card => !card.refresh).length,2);
   bridge.control({action:'stop',guildId});

@@ -7,7 +7,7 @@ import {AudioPlayerStatus,createAudioPlayer,createAudioResource,entersState,join
 import WebSocket from 'ws';
 import {RadioPlaylist,playlistTracks,stationLibrary} from './playlist.mjs';
 import {dashboardDuration,dashboardLibrary,dashboardPosition,dashboardSnapshot,moveDashboardTrack,previousTrackThreshold} from './dashboard.mjs';
-import {linkedPlaylist,radioQueueLimit,radioQueuePreview,youtubeReference} from './selection.mjs';
+import {linkedPlaylist,radioQueuePreview,youtubeReference} from './selection.mjs';
 import {selectSoundtracks,soundtrackChoices,soundtrackLibrary} from './soundtracks.mjs';
 import {buildYoutubeQueue,resolveYoutubeAudio} from './youtube.mjs';
 import {createLavalinkPlaylists,createLavalinkSearch,createLavalinkStream,createLavalinkTrackInfo,createLavalinkUploads} from './lavalink.mjs';
@@ -313,7 +313,7 @@ async function loadSelection(session,message) {
   const requesterId = message.requesterId;
   if (message.soundtrack || (message.track === undefined && !onlineSelection(message))) {
     const {items,empty} = selectSoundtracks(await readSoundtracks(),message.soundtrack ?? {},{singleTrack:message.singleTrack === true});
-    return {items:items.map(item => ({...item,requesterId})),empty,completeSoundtrack:true};
+    return {items:items.map(item => ({...item,requesterId})),empty};
   }
   if (onlineSelection(message)) {
     const tracks = await buildYoutubeQueue(message.track,message.tracks,session.abort.signal,undefined,loadLavalinkUploads,loadLavalinkPlaylist);
@@ -331,12 +331,10 @@ function start(message) {
   session.repeat = message.repeat === true;
   session.playlist = undefined;
   session.streamFailures = 0;
-  session.requests = loadSelection(session,message).then(({items,empty,completeSoundtrack}) => {
+  session.requests = loadSelection(session,message).then(({items,empty}) => {
     if (playback !== session) return;
     if (!items.length) return finish(session,empty);
-    const limit = completeSoundtrack ? items.length : radioQueueLimit;
-    session.playlist = new RadioPlaylist(items.slice(0,limit+1),undefined,session.repeat,false,limit);
-    if (items.length > limit+1) sendQueue(session,{added:limit+1,limited:true,initial:true});
+    session.playlist = new RadioPlaylist(items,undefined,session.repeat);
     void startTrack(session);
   }).catch(error => finish(session,onlineSelection(message) ? audioFailure(error) : 'join-failed'));
 }
@@ -345,12 +343,11 @@ function enqueue(session,message) {
   const generation = session.queueGeneration;
   session.requests = session.requests.then(async () => {
     if (playback !== session || session.queueGeneration !== generation) return;
-    if (session.playlist.remaining.length >= radioQueueLimit) return sendQueue(session,{added:0,limited:true});
-    const {items,empty,completeSoundtrack} = await loadSelection(session,message);
+    const {items,empty} = await loadSelection(session,message);
     if (playback !== session || session.queueGeneration !== generation) return;
     if (!items.length) return sendQueue(session,{error:empty});
-    const added = session.playlist.append(items,{completeSoundtrack});
-    sendQueue(session,{added,limited:added < items.length});
+    const added = session.playlist.append(items,{playNext:message.playNext === true});
+    sendQueue(session,{added});
     if (added && session.waiting && session.playlist.advance()) void startTrack(session);
   }).catch(error => {
     if (playback === session && session.queueGeneration === generation) {
@@ -396,7 +393,7 @@ function messageReceived(raw) {
   else if (message.type === 'enqueue') enqueue(playback,message);
   else if (message.type === 'clear-queue' && playback.playlist) {
     playback.queueGeneration = message.generation;
-    playback.playlist.remaining.length = 0;
+    playback.playlist.clear();
     playback.requests = Promise.resolve();
     sendQueue(playback);
   }
@@ -427,7 +424,7 @@ function connect() {
   connection.on('open',() => {
     console.log('Connected to RotoDex Radio');
     delay = 2000;
-    send({type:'hello',version:4,queues:true,timing:true,queueShuffle:true,anyArtist:true,audioProgress:true,soundtracks:true,dashboard:true,dashboardQueueControls:true,
+    send({type:'hello',version:4,queues:true,timing:true,queueShuffle:true,anyArtist:true,audioProgress:true,soundtracks:true,dashboard:true,dashboardQueueControls:true,dashboardPlayNext:true,
       audioBackend:openLavalinkStream ? 'lavalink' : 'yt-dlp'});
   });
   connection.on('error',() => console.warn('Radio bridge connection failed'));

@@ -30,7 +30,7 @@ test('Discord sign-in binds the dashboard to the verified account and its curren
       : request.action === 'previous' ? {state:'rewinding'} : {state:'moved'};
     bridge.message(JSON.stringify({type:'dashboard',id:request.id,result}));
   }};
-  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,dashboard:true,soundtracks:true,dashboardQueueControls:true}));
+  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,dashboard:true,soundtracks:true,dashboardQueueControls:true,dashboardPlayNext:true}));
   const guildIcon = 'a'.repeat(32);
   bridge.gatewayEvent({t:'GUILD_CREATE',d:{id:guildId,name:'Test guild',icon:guildIcon,channels:[{id:channelId,type:2,name:'Radio'}],
     voice_states:[{user_id:owner,channel_id:channelId},{user_id:listener,channel_id:otherChannel}]}});
@@ -144,8 +144,12 @@ test('Discord sign-in binds the dashboard to the verified account and its curren
   const gatewayCount = gateway.length;
   const soundtrack = {game:'game-'+'1'.repeat(32),track:'ost-'+'2'.repeat(32)};
   assert.equal((await post({action:'queue-track',soundtrack:{game:soundtrack.game}})).state,'invalid');
+  assert.equal((await post({action:'play-next',soundtrack:{game:soundtrack.game}})).state,'invalid');
+  bridge.message(JSON.stringify({type:'queue',id:started.id,generation:1,count:3518,items:[]}));
   assert.equal((await post({action:'queue-track',soundtrack})).state,'queue-adding');
   assert.deepEqual(sent.at(-1),{type:'enqueue',id:started.id,requesterId:listener,soundtrack,singleTrack:true});
+  assert.equal((await post({action:'play-next',soundtrack})).state,'queue-adding');
+  assert.deepEqual(sent.at(-1),{type:'enqueue',id:started.id,requesterId:listener,soundtrack,singleTrack:true,playNext:true});
   assert.equal(status().track,'yt-VideoFork00');
   assert.deepEqual(await post({action:'play',soundtrack}),{state:'connecting',channelId,replacing:true});
   const single = sent.at(-1);
@@ -208,7 +212,7 @@ test('dashboard pages keep audio paths private and queue reordering targets a st
   const second = {track:'second',title:'Second'};
   const third = {track:'third',title:'Third'};
   const source = {};
-  const session = {offset:25,source,player:{state:{status:'playing',resource:{metadata:source,playbackDuration:2500}}},
+  const session = {id:'session-id',offset:25,source,player:{state:{status:'playing',resource:{metadata:source,playbackDuration:2500}}},
     playlist:{current:first,remaining:[second,third]}};
   const snapshot = dashboardSnapshot(session,0);
   assert.equal(snapshot.playback.elapsed,27.5);
@@ -216,5 +220,6 @@ test('dashboard pages keep audio paths private and queue reordering targets a st
   assert.equal(snapshot.playback.file,undefined);
   assert.equal(moveDashboardTrack(session.playlist,snapshot.queue.items[1].entryId,'up'),true);
   assert.deepEqual(session.playlist.remaining,[third,second]);
+  assert.notEqual(dashboardSnapshot(session,0).queue.revision,snapshot.queue.revision);
   assert.equal(moveDashboardTrack(session.playlist,'missing','up'),false);
 });

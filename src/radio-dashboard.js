@@ -142,7 +142,7 @@ function playbackArt(result) {
   return result;
 }
 
-const actions = new Set(['play','queue-track','pause','resume','stop','previous','skip','shuffle','repeat','seek','move','clear-queue']);
+const actions = new Set(['play','queue-track','play-next','pause','resume','stop','previous','skip','shuffle','repeat','seek','move','clear-queue']);
 
 async function control(request,env,profile) {
   const raw = await request.text();
@@ -154,9 +154,10 @@ async function control(request,env,profile) {
   }
   const {action,guildId,channelId} = input;
   const details = {action,guildId,channelId,entryId:input.entryId,position:input.position,direction:input.direction};
-  if (action === 'play' || action === 'queue-track') {
-    if (input.soundtrack !== undefined || action === 'queue-track') {
-      if (!soundtrackSelection(input.soundtrack) || (action === 'queue-track' && input.soundtrack.track === undefined)) {
+  const queueTrack = action === 'queue-track' || action === 'play-next';
+  if (action === 'play' || queueTrack) {
+    if (input.soundtrack !== undefined || queueTrack) {
+      if (!soundtrackSelection(input.soundtrack) || (queueTrack && input.soundtrack.track === undefined)) {
         return json({state:'invalid'},400);
       }
       details.soundtrack = {game:input.soundtrack.game,track:input.soundtrack.track};

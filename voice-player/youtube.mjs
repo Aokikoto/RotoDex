@@ -1,6 +1,6 @@
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
-import {radioQueueLimit,validVideoId,youtubeReference} from './selection.mjs';
+import {validVideoId,youtubeReference} from './selection.mjs';
 
 const run = promisify(execFile);
 const mainChannel = 'UCKKKbeAhjKYJfOy5Opg8lcQ';
@@ -73,17 +73,18 @@ export async function buildYoutubeQueue(selection,spotifyTracks,signal,read = lo
     }
   }
   const url = youtube ? 'https://www.youtube.com/playlist?list=' + youtube.id : 'https://www.youtube.com/channel/' + mainChannel + '/videos';
-  const limit = youtube ? radioQueueLimit+2 : 50;
   if (!uploads?.length) {
     try {
-      const result = await read(['--flat-playlist','--playlist-end',String(limit),'--',url],signal);
+      const range = youtube ? [] : ['--playlist-end','50'];
+      const result = await read(['--flat-playlist',...range,'--',url],signal);
       uploads = result.entries ?? [];
     } catch (error) {
       throw catalogError?.playbackState ? catalogError : error;
     }
   }
   const playable = uploads.filter(row => playableRow(row) && (youtube || !row.channel_id || artistChannels.has(row.channel_id)));
-  return new Map(playable.slice(0,limit).map(row => ['yt-' + row.id,{id:row.id,title:row.title,duration:row.duration}]));
+  const tracks = youtube ? playable : playable.slice(0,50);
+  return new Map(tracks.map(row => ['yt-' + row.id,{id:row.id,title:row.title,duration:row.duration}]));
 }
 
 export async function resolveYoutubeAudio(entry,signal,read = lookup,openLavalinkStream,loadLavalinkUploads,searchLavalink) {

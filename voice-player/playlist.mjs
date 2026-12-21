@@ -1,9 +1,10 @@
 import {randomInt} from 'node:crypto';
 import {lstat,readdir,readFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {linkedPlaylist,radioQueueLimit,voiceTrack} from './selection.mjs';
+import {linkedPlaylist,voiceTrack} from './selection.mjs';
 
 const audioFile = /^([A-Za-z0-9-]+)\.(ogg|opus|mp3|wav|flac|m4a)$/;
+const historyLimit = 200;
 
 export async function stationLibrary(directory) {
   const tracks = new Map();
@@ -32,20 +33,27 @@ export async function playlistTracks(directory,library,selection) {
 }
 
 export class RadioPlaylist {
-  constructor(tracks,requested,repeat,shuffle = false,limit = radioQueueLimit) {
+  constructor(tracks,requested,repeat,shuffle = false) {
     const index = requested !== undefined ? tracks.indexOf(requested) : shuffle && tracks.length ? randomInt(tracks.length) : 0;
     this.current = requested ?? tracks[index];
     this.repeat = repeat;
-    this.remaining = tracks.filter((_,position) => position !== index).slice(0,limit);
+    this.remaining = tracks.filter((_,position) => position !== index);
     this.history = [];
+    this.revision = 0;
     if (shuffle) this.shuffleUpcoming();
   }
 
-  append(tracks,{completeSoundtrack = false} = {}) {
-    const capacity = Math.max(0,radioQueueLimit - this.remaining.length);
-    const added = completeSoundtrack && capacity > 0 ? tracks : tracks.slice(0,capacity);
-    this.remaining.push(...added);
-    return added.length;
+  append(tracks,{playNext = false} = {}) {
+    if (!tracks.length) return 0;
+    if (playNext) this.remaining = tracks.concat(this.remaining);
+    else for (const track of tracks) this.remaining.push(track);
+    this.revision++;
+    return tracks.length;
+  }
+
+  clear() {
+    this.remaining.length = 0;
+    this.revision++;
   }
 
   shuffleUpcoming() {
@@ -59,15 +67,17 @@ export class RadioPlaylist {
     }
     // A button press should visibly reorder even a two-track queue.
     if (!reordered && queue.length > 1) [queue[0],queue[1]] = [queue[1],queue[0]];
+    if (queue.length > 1) this.revision++;
   }
 
   advance({requeue = true} = {}) {
     const played = this.current;
     if (this.repeat && requeue && played !== undefined) this.remaining.push(played);
     this.current = this.remaining.shift();
+    if (this.current !== undefined) this.revision++;
     if (requeue && played !== undefined && played !== this.current) {
       this.history.push(played);
-      if (this.history.length > radioQueueLimit) this.history.shift();
+      if (this.history.length > historyLimit) this.history.shift();
     }
     return this.current;
   }
@@ -80,6 +90,7 @@ export class RadioPlaylist {
     if (queued !== -1) this.remaining.splice(queued,1);
     if (this.current !== undefined) this.remaining.unshift(this.current);
     this.current = previous;
+    this.revision++;
     return previous;
   }
 }

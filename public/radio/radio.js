@@ -64,7 +64,7 @@ const successful = new Set(['connecting','queue-adding','queue-cleared','playing
 
 const state = {
   view:['#radio','#soundtracks'].includes(location.hash) ? 'library' : 'player',snapshot:null,library:null,game:null,
-  queueOffset:0,libraryOffset:0,sequence:0,librarySequence:0,dragging:null,pending:null,
+  sequence:0,librarySequence:0,dragging:null,pending:null,
   sampledAt:performance.now(),inFlight:false,queueKey:'',trackKey:'',
 };
 const expanded = $('expanded-details');
@@ -74,6 +74,18 @@ const timelineParts = [$('mini-timeline'),expanded].map(root => {
   const get = query => root.querySelector(query);
   return {range:get('.seek'),position:get('.elapsed'),duration:get('.duration'),message:get('.timeline-message')};
 });
+const moreObserver = new IntersectionObserver(entries => {
+  for (const {isIntersecting,target} of entries) {
+    if (isIntersecting && !target.hidden) target.click();
+  }
+},{rootMargin:'140px 0px'});
+
+function showMore(id,available) {
+  const button = $(id);
+  moreObserver.unobserve(button);
+  hidden(button,!available);
+  if (available) moreObserver.observe(button);
+}
 
 function cover(container,url) {
   const existing = container.querySelector('img');
@@ -196,7 +208,8 @@ function controlState() {
   $('submit-link').disabled = !canStart || state.inFlight;
   text($('submit-link'),playing || paused || preparing(playback) ? 'Add to queue' : 'Play');
   for (const button of document.querySelectorAll('#play-game, [data-soundtrack-track]')) {
-    button.disabled = !canStart || state.inFlight;
+    const canPlayNext = button.dataset.soundtrackTrack !== 'play-next' || state.snapshot?.dashboardPlayNext;
+    button.disabled = !canStart || !canPlayNext || state.inFlight;
   }
 }
 
@@ -250,63 +263,80 @@ function renderPlayer(snapshot) {
   }
 }
 
-function signatureQueue(queue,canMove) {
-  return JSON.stringify([queue.offset,queue.total,queue.items,canMove]);
+function queueRows(queue,canMove) {
+  return queue.items.map((item,index) => {
+    const row = el('li','queue-row');
+    const position = queue.offset+index;
+    const number = el('span','queue-number',String(position+1).padStart(2,'0'));
+    const art = el('span','queue-art','♫');
+    cover(art,item.cover);
+    const copy = el('span','queue-text');
+    const name = item.title || item.track;
+    copy.append(el('strong','',name),el('small','',item.album || (item.video ? 'YouTube' : '')));
+    const move = el('span','move-actions');
+    if (canMove && item.entryId) {
+      for (const [direction,icon,edge] of [['up','↑',position === 0],['down','↓',position+1 >= queue.total]]) {
+        const button = el('button','icon-button',icon);
+        button.type = 'button';
+        button.dataset.entry = item.entryId;
+        button.dataset.direction = direction;
+        button.disabled = edge;
+        button.setAttribute('aria-label','Move '+name+' '+direction);
+        button.title = 'Move '+direction;
+        move.append(button);
+      }
+    }
+    row.append(number,art,copy,move);
+    return row;
+  });
 }
 
 function renderQueue(snapshot) {
   const queue = snapshot?.queue ?? {items:[],total:0,offset:0};
   const canMove = snapshot?.state === 'ready' && snapshot.dashboardPlayer && !snapshot.busy;
   text($('queue-count'),queue.total+' '+(queue.total === 1 ? 'track' : 'tracks'));
-  const signature = signatureQueue(queue,canMove);
+  const signature = JSON.stringify([queue.revision,queue.total,queue.items,queue.preview,canMove]);
   if (signature !== state.queueKey) {
     state.queueKey = signature;
     const list = $('queue-list');
     const focused = list.contains(document.activeElement) ? document.activeElement.dataset.entry : undefined;
     const focusedDirection = document.activeElement?.dataset.direction;
-    list.replaceChildren(...queue.items.map((item,index) => {
-      const row = el('li','queue-row');
-      const number = el('span','queue-number',String(queue.offset+index+1).padStart(2,'0'));
-      const art = el('span','queue-art','♫');
-      cover(art,item.cover);
-      const copy = el('span','queue-text');
-      const name = item.title || item.track;
-      copy.append(el('strong','',name),el('small','',item.album || (item.video ? 'YouTube' : '')));
-      const move = el('span','move-actions');
-      if (canMove && item.entryId) {
-        for (const [direction,icon,edge] of [['up','↑',queue.offset+index === 0],['down','↓',queue.offset+index+1 >= queue.total]]) {
-          const button = el('button','icon-button',icon);
-          button.type = 'button';
-          button.dataset.entry = item.entryId;
-          button.dataset.direction = direction;
-          button.disabled = edge;
-          button.setAttribute('aria-label','Move '+name+' '+direction);
-          button.title = 'Move '+direction;
-          move.append(button);
-        }
-      }
-      row.append(number,art,copy,move);
-      return row;
-    }));
+    list.replaceChildren(...queueRows(queue,canMove));
     if (focused) {
       [...list.querySelectorAll('button')].find(button => button.dataset.entry === focused && button.dataset.direction === focusedDirection)?.focus({preventScroll:true});
     }
+    showMore('queue-more',!queue.preview && queue.items.length > 0 && queue.items.length < queue.total);
   }
-  $('queue-list').start = queue.offset+1;
   hidden($('queue-empty'),queue.items.length > 0);
   text($('queue-empty'),snapshot?.busy ? 'The queue is available in the bot’s voice channel.' : 'Queued tracks will appear here.');
-  pagination('queue',queue);
-  if (queue.preview) hidden($('queue-pagination'),true);
 }
 
-function pagination(kind,page) {
-  const {offset,total,items} = page;
-  const back = document.querySelector('[data-page="'+kind+'-back"]');
-  const next = document.querySelector('[data-page="'+kind+'-next"]');
-  back.disabled = offset <= 0;
-  next.disabled = offset+items.length >= total || !items.length;
-  hidden($(kind+'-pagination'),back.disabled && next.disabled);
-  text($(kind+'-range'),(offset+1)+'–'+(offset+items.length)+' of '+total);
+async function loadMoreQueue() {
+  const {snapshot,queueKey} = state;
+  const list = $('queue-list');
+  const button = $('queue-more');
+  const offset = list.children.length;
+  const first = snapshot?.queue;
+  if (!first || first.preview || offset >= first.total) return;
+  button.disabled = true;
+  try {
+    const result = await api({offset});
+    if (state.queueKey !== queueKey) return;
+    const page = result.queue;
+    if (page?.revision !== first.revision || page?.total !== first.total ||
+        result.voice?.channelId !== snapshot.voice?.channelId) {
+      await refresh();
+      return;
+    }
+    if (page.offset !== offset || !page.items.length) throw Error('Queue segment unavailable');
+    list.append(...queueRows(page,result.dashboardPlayer && !result.busy));
+    showMore('queue-more',list.children.length < page.total);
+  } catch {
+    notice('Couldn’t load more queued tracks. Try again.',true);
+  } finally {
+    button.disabled = false;
+    if (state.queueKey !== queueKey && !button.hidden) showMore('queue-more',true);
+  }
 }
 
 function formatTime(seconds) {
@@ -361,12 +391,8 @@ async function refresh() {
   clearTimeout(pollTimer);
   const sequence = ++state.sequence;
   try {
-    const snapshot = await api({offset:state.queueOffset});
+    const snapshot = await api({offset:0});
     if (sequence !== state.sequence) return;
-    if (state.queueOffset && snapshot.queue?.total <= state.queueOffset) {
-      state.queueOffset = 0;
-      return refresh();
-    }
     render(snapshot);
     if (snapshot.state === 'ready' && state.view === 'library' && !state.library && !state.libraryLoading) void loadLibrary();
   } catch {
@@ -396,13 +422,9 @@ async function action(name,options = {}) {
       return false;
     }
     if (result.seekId) state.pending = {id:result.seekId,position:options.position ?? 0,entryId:options.entryId};
-    if (result.state === 'queue-adding') notice('Adding to the queue…');
-    if (result.state === 'queue-cleared') {
-      state.queueOffset = 0;
-      notice('Queue cleared.');
-    }
+    if (result.state === 'queue-adding') notice(name === 'play-next' ? 'Adding to the top of the queue…' : 'Adding to the queue…');
+    if (result.state === 'queue-cleared') notice('Queue cleared.');
     if (result.state === 'connecting') {
-      if (options.soundtrack) state.queueOffset = 0;
       notice(result.replacing ? 'Switching soundtracks…' : 'Joining your voice channel…');
     }
     return true;
@@ -418,6 +440,7 @@ async function action(name,options = {}) {
 }
 
 function setView(view) {
+  if (state.view !== view) window.scrollTo(0,0);
   state.view = view;
   history.replaceState(null,'',view === 'library' ? '#radio' : location.pathname+location.search);
   for (const button of document.querySelectorAll('[data-view]')) {
@@ -426,27 +449,44 @@ function setView(view) {
     else button.removeAttribute('aria-current');
   }
   renderGate(state.snapshot);
-  if (state.snapshot?.state === 'ready' && view === 'library') void loadLibrary();
+  if (state.snapshot?.state === 'ready' && view === 'library' && !state.library && !state.libraryLoading) void loadLibrary();
 }
 
-async function loadLibrary() {
+function resetLibrary() {
+  state.librarySequence++;
+  state.libraryLoading = false;
+  state.library = null;
+  for (const id of ['station-list','track-list']) {
+    $(id).replaceChildren();
+    hidden($(id),true);
+  }
+  showMore('library-more',false);
+  $('library-more').disabled = false;
+}
+
+async function loadLibrary(offset = 0) {
   const sequence = ++state.librarySequence;
   state.libraryLoading = true;
-  const {game,libraryOffset} = state;
+  const {game} = state;
+  const more = $('library-more');
   const query = $('soundtrack-search').value.trim();
-  const params = {view:'library',offset:libraryOffset,q:query};
+  const params = {view:'library',offset,q:query};
   if (game) params.game = game.id;
   text($('library-heading'),game?.name ?? 'Radio stations');
   hidden($('games-back'),!game);
   hidden($('play-game'),!game);
-  text($('library-status'),'Loading soundtracks…');
-  hidden($('library-status'),false);
+  if (offset === 0) {
+    text($('library-status'),'Loading soundtracks…');
+    hidden($('library-status'),false);
+  }
+  more.disabled = true;
   try {
     const result = await api(params);
     if (sequence !== state.librarySequence) return;
-    state.library = result.library ?? {};
-    const page = state.library;
+    const page = result.library ?? {};
     const items = page.items ?? [];
+    if (offset && page.offset !== offset) throw Error('Soundtrack segment unavailable');
+    state.library = {loaded:offset+items.length};
     const stations = [];
     const tracks = [];
     for (const item of items) {
@@ -471,61 +511,65 @@ async function loadLibrary() {
         button.append(art,content,play);
         const soundtrack = {game:item.game,track:item.id};
         button.addEventListener('click',() => void action('play',{soundtrack}));
-        const add = el('button','button outline compact track-add','+ Queue');
-        add.type = 'button';
-        add.dataset.soundtrackTrack = '';
-        add.title = 'Add to queue';
-        add.setAttribute('aria-label','Add '+item.name+' to queue');
-        add.addEventListener('click',() => void action('queue-track',{soundtrack}));
+        const actions = el('div','track-actions');
+        for (const [name,label,title] of [
+          ['queue-track','+ Queue','Add '+item.name+' to queue'],
+          ['play-next','Play next','Play '+item.name+' next'],
+        ]) {
+          const control = el('button','button outline compact track-add',label);
+          control.type = 'button';
+          control.dataset.soundtrackTrack = name;
+          control.title = name === 'queue-track' ? 'Add to queue' : 'Play next';
+          control.setAttribute('aria-label',title);
+          control.addEventListener('click',() => void action(name,{soundtrack}));
+          actions.append(control);
+        }
         const row = el('div','library-track');
-        row.append(button,add);
+        row.append(button,actions);
         tracks.push(row);
       }
     }
     for (const [id,rows] of [['station-list',stations],['track-list',tracks]]) {
-      $(id).replaceChildren(...rows);
-      hidden($(id),!rows.length);
+      $(id).append(...rows);
+      hidden($(id),!$(id).children.length);
     }
-    hidden($('library-status'),items.length > 0);
-    if (!items.length) text($('library-status'),messages[page.state ?? result.state] ??
+    hidden($('library-status'),state.library.loaded > 0);
+    if (!state.library.loaded) text($('library-status'),messages[page.state ?? result.state] ??
       (query ? 'No soundtracks match that search.' : 'There are no soundtracks here yet.'));
-    hidden($('library-pagination'),!items.length);
-    if (items.length) pagination('library',page);
+    showMore('library-more',items.length > 0 && state.library.loaded < page.total);
     controlState();
   } catch {
-    if (sequence === state.librarySequence) text($('library-status'),'Couldn’t load soundtracks. Try again in a moment.');
+    if (sequence === state.librarySequence) {
+      if (offset) notice('Couldn’t load more soundtrack tracks. Try again.',true);
+      else text($('library-status'),'Couldn’t load soundtracks. Try again in a moment.');
+    }
   } finally {
-    if (sequence === state.librarySequence) state.libraryLoading = false;
+    if (sequence === state.librarySequence) {
+      state.libraryLoading = false;
+      more.disabled = false;
+    }
   }
 }
 
 function openGame(game) {
   state.game = game;
   $('soundtrack-search').value = '';
-  state.libraryOffset = 0;
+  clearTimeout(searchTimer);
+  resetLibrary();
+  window.scrollTo(0,0);
   void loadLibrary();
 }
 
 document.addEventListener('click',event => {
   const button = event.target.closest('button');
   if (!button || button.disabled) return;
-  const {view,action:command,page,entry,direction} = button.dataset;
+  const {view,action:command,entry,direction} = button.dataset;
   if (view) setView(view);
   if (command === 'toggle') void action(state.snapshot?.playback?.state === 'paused' ? 'resume' : 'pause');
   else if (command === 'mix') void action('play',{soundtrack:{}});
   else if (command === 'previous') void action('previous',{entryId:state.snapshot?.playback?.entryId});
   else if (command) void action(command);
   if (entry) void action('move',{entryId:entry,direction});
-  if (page) {
-    const [kind,which] = page.split('-');
-    if (kind === 'queue') {
-      state.queueOffset = Math.max(0,state.queueOffset+(which === 'back' ? -24 : 24));
-      void refresh();
-    } else {
-      state.libraryOffset = Math.max(0,state.libraryOffset+(which === 'back' ? -24 : 24));
-      void loadLibrary();
-    }
-  }
 });
 
 expandedArt.addEventListener('error',() => hidden(expandedArt,true));
@@ -556,6 +600,8 @@ $('expand-player').addEventListener('click',() => $('expanded-player').showModal
 $('refresh').addEventListener('click',() => void refresh());
 $('check-voice').addEventListener('click',() => void refresh());
 $('games-back').addEventListener('click',() => openGame(null));
+$('queue-more').addEventListener('click',() => void loadMoreQueue());
+$('library-more').addEventListener('click',() => void loadLibrary(state.library.loaded));
 $('play-game').addEventListener('click',() => {
   if (state.game) void action('play',{soundtrack:{game:state.game.id}});
 });
@@ -567,8 +613,8 @@ document.addEventListener('visibilitychange',() => { if (!document.hidden) void 
 let searchTimer;
 $('soundtrack-search').addEventListener('input',() => {
   clearTimeout(searchTimer);
-  state.libraryOffset = 0;
-  searchTimer = setTimeout(loadLibrary,220);
+  resetLibrary();
+  searchTimer = setTimeout(() => { if (!state.library && !state.libraryLoading) void loadLibrary(); },220);
 });
 setInterval(renderTime,200);
 if (state.view === 'library') setView('library');

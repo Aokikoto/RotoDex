@@ -103,11 +103,9 @@
               </div>
             </div>
             <p class="queue-empty" id="queue-empty">Queued tracks will appear here.</p>
-            <ol class="queue-list" id="queue-list" aria-label="Upcoming tracks"></ol>
-            <div class="pagination" id="queue-pagination" hidden>
-              <button type="button" class="button outline compact" data-page="queue-back">Previous page</button>
-              <span id="queue-range"></span>
-              <button type="button" class="button outline compact" data-page="queue-next">Next page</button>
+            <div class="queue-scroll">
+              <ol class="queue-list" id="queue-list" aria-label="Upcoming tracks"></ol>
+              <button type="button" class="button outline compact list-more" id="queue-more" hidden>Load more tracks</button>
             </div>
           </section>
         </div>
@@ -127,11 +125,7 @@
         <p id="library-status" class="queue-empty" role="status"></p>
         <div class="library-grid" id="station-list" hidden></div>
         <div class="library-grid track-items" id="track-list" hidden></div>
-        <div class="pagination" id="library-pagination" hidden>
-          <button type="button" class="button outline compact" data-page="library-back">Previous page</button>
-          <span id="library-range"></span>
-          <button type="button" class="button outline compact" data-page="library-next">Next page</button>
-        </div>
+        <button type="button" class="button outline compact list-more" id="library-more" hidden>Load more tracks</button>
       </section>
     </main>
   </div>

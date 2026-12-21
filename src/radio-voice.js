@@ -1,4 +1,4 @@
-import {linkedPlaylist,radioQueueLimit,radioQueuePreview,soundtrackCoverMaxBytes,soundtrackSelection,soundtrackText,spotifyReference,validVideoId,voiceTrack,youtubeReference} from '../voice-player/selection.mjs';
+import {linkedPlaylist,radioQueuePreview,soundtrackCoverMaxBytes,soundtrackSelection,soundtrackText,spotifyReference,validVideoId,voiceTrack,youtubeReference} from '../voice-player/selection.mjs';
 
 const voicePath = '/api/radio/voice';
 const controlPath = '/radio-voice/control';
@@ -140,6 +140,7 @@ export class RadioVoiceBridge {
     this.dashboardRequests = new Map();
     this.dashboard = false;
     this.dashboardQueueControls = false;
+    this.dashboardPlayNext = false;
     this.session = null;
     this.nonces = new Map();
     this.guildVoices = new Map();
@@ -174,6 +175,7 @@ export class RadioVoiceBridge {
     this.soundtracks = false;
     this.dashboard = false;
     this.dashboardQueueControls = false;
+    this.dashboardPlayNext = false;
     this.audioBackend = undefined;
     if (this.last?.state === 'offline') this.last = undefined;
     server.accept();
@@ -262,11 +264,12 @@ export class RadioVoiceBridge {
     const {action,offset,game,query,releases} = input;
 
     if (action === 'library' || action === 'snapshot') {
-      if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000) return {state:'invalid'};
+      if (!Number.isSafeInteger(offset) || offset < 0) return {state:'invalid'};
       if (action === 'library' && (!soundtrackText(query) || game !== undefined && !/^game-[a-f0-9]{32}$/.test(game))) {
         return {state:'invalid'};
       }
-      const base = {state:'ready',voice,busy,dashboardPlayer:this.dashboard,dashboardQueueControls:this.dashboardQueueControls};
+      const base = {state:'ready',voice,busy,dashboardPlayer:this.dashboard,
+        dashboardQueueControls:this.dashboardQueueControls,dashboardPlayNext:this.dashboardPlayNext};
       if (action === 'library') {
         const library = await this.#dashboardPlayer('library',{offset,game,query,releases});
         return {...base,library};
@@ -290,12 +293,14 @@ export class RadioVoiceBridge {
     if (input.guildId !== guildId || input.channelId !== channelId) return {state:'voice-changed'};
     if (busy) return {state:'busy'};
     if (action === 'authorize') return {state:'ready'};
-    if (action === 'play' || action === 'queue-track') {
+    const playNext = action === 'play-next';
+    const queueTrack = action === 'queue-track' || playNext;
+    if (action === 'play' || queueTrack) {
       // The website shows its own updates. Only Discord starts supply an announcement channel.
-      const command = action === 'queue-track' ? 'soundtrack-enqueue'
+      const command = queueTrack ? 'soundtrack-enqueue'
         : input.soundtrack !== undefined ? 'soundtrack-replace' : 'play';
       return this.control({action:command,guildId,requesterId,
-        track:input.track,tracks:input.tracks,soundtrack:input.soundtrack});
+        track:input.track,tracks:input.tracks,soundtrack:input.soundtrack,playNext});
     }
     if (!shared) return {state:'idle'};
     if (action === 'previous') {
@@ -382,6 +387,7 @@ export class RadioVoiceBridge {
       return {state:'invalid'};
     }
     const enqueueSoundtrack = input.action === 'soundtrack-enqueue';
+    const playNext = enqueueSoundtrack && input.playNext === true;
     if (enqueueSoundtrack && soundtrack?.track === undefined) return {state:'invalid'};
     const validSelection = soundtrack === undefined
       ? input.action === 'play' && voiceTrack(input.track)
@@ -397,6 +403,7 @@ export class RadioVoiceBridge {
     if (soundtrack && !this.soundtracks) return {state:'soundtrack-update-required'};
     const singleTrack = (input.action === 'soundtrack-replace' || enqueueSoundtrack) && soundtrack?.track !== undefined;
     if (singleTrack && !this.dashboardQueueControls) return {state:'dashboard-update-required'};
+    if (playNext && !this.dashboardPlayNext) return {state:'dashboard-update-required'};
     const online = !soundtrack && (spotifyReference(input.track) || youtubeReference(input.track));
     if (online && this.playerVersion < 4) {
       return {state:'update-required'};
@@ -410,13 +417,12 @@ export class RadioVoiceBridge {
     if (shared && !replacing) {
       if (!this.queues && active.state !== 'waiting') return {state:'queue-update-required'};
       if (this.queues) {
-        if (active.upcoming >= radioQueueLimit) return {state:'queue-full'};
         if (active.pending >= 5) return {state:'queue-loading'};
         active.pending = (active.pending ?? 0) + 1;
         active.queueNotice = undefined;
         this.trackInactivity(active);
         if (!this.send({type:'enqueue',id:active.id,track:input.track,tracks:input.tracks,requesterId,soundtrack,
-          singleTrack:singleTrack || undefined})) return {state:'offline'};
+          singleTrack:singleTrack || undefined,playNext:playNext || undefined})) return {state:'offline'};
         return {state:'queue-adding'};
       }
     }
@@ -470,6 +476,7 @@ export class RadioVoiceBridge {
       this.soundtracks = this.queues && data.soundtracks === true;
       this.dashboard = this.queues && data.dashboard === true;
       this.dashboardQueueControls = this.dashboard && data.dashboardQueueControls === true;
+      this.dashboardPlayNext = this.dashboardQueueControls && data.dashboardPlayNext === true;
       this.audioBackend = ['lavalink','yt-dlp'].includes(data.audioBackend) ? data.audioBackend : undefined;
       return;
     }
@@ -640,6 +647,7 @@ export class RadioVoiceBridge {
     for (const finish of this.choiceRequests.values()) finish([]);
     this.dashboard = false;
     this.dashboardQueueControls = false;
+    this.dashboardPlayNext = false;
     for (const finish of this.dashboardRequests.values()) finish({state:'offline'});
     this.audioBackend = undefined;
     this.finish('offline');
