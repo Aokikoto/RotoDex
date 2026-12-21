@@ -1,0 +1,66 @@
+import {randomUUID} from 'node:crypto';
+
+const pageSize = 24;
+const searchable = value => value.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().trim();
+const entryId = item => item.id ??= randomUUID();
+
+export function dashboardLibrary(library,{game,query = '',offset = 0}) {
+  const search = searchable(query);
+  const games = library.filter(edition => edition.id && (!game || edition.id === game));
+  const albums = [];
+  const tracks = [];
+  for (const edition of games) {
+    if (!game && searchable(edition.name).includes(search)) {
+      albums.push({kind:'game',id:edition.id,name:edition.name,count:edition.tracks.length});
+    }
+    if (game || search) {
+      for (const track of edition.tracks) {
+        if (searchable(track.name).includes(search)) {
+          tracks.push({kind:'track',id:track.id,name:track.name,game:edition.id,album:edition.name});
+        }
+      }
+    }
+  }
+  const items = [...albums,...tracks];
+  return {items:items.slice(offset,offset+pageSize),offset,total:items.length};
+}
+
+export function dashboardDuration(item) {
+  if (!item) return;
+  if (item.track === 'test') return 4;
+  const duration = item.duration ?? item.online?.duration ?? item.online?.spotify?.seconds;
+  return Number.isFinite(duration) && duration > 0 ? duration : undefined;
+}
+
+function dashboardTrack(item) {
+  return {
+    entryId:entryId(item),track:item.track,title:(item.title ?? item.online?.title ?? item.online?.spotify?.title ?? item.track)?.slice(0,140),
+    album:item.album?.slice(0,140),video:item.online?.id,requesterId:item.requesterId,
+  };
+}
+
+export function dashboardSnapshot(session,offset) {
+  const playlist = session.playlist;
+  const playerState = session.player?.state;
+  const resource = session.source && playerState?.resource?.metadata === session.source ? playerState.resource : undefined;
+  const queue = playlist?.remaining ?? [];
+  const current = playlist?.current;
+  const duration = dashboardDuration(current);
+  const position = (session.offset ?? 0) + (resource?.playbackDuration ?? 0)/1000;
+  const state = session.waiting ? 'waiting' : !resource ? 'loading'
+    : playerState.status === 'playing' ? 'playing'
+    : playerState.status === 'paused' || playerState.status === 'autopaused' ? 'paused' : 'loading';
+  const playback = {state,elapsed:Math.min(duration ?? Infinity,position),duration,
+    seekable:Boolean(current?.track !== 'test' && duration && ['playing','paused'].includes(state)),seek:session.seek && {id:session.seek.id,state:session.seek.state}};
+  if (current) Object.assign(playback,dashboardTrack(current),{video:session.audio?.id ?? current.online?.id});
+  return {playback,queue:{offset,total:queue.length,items:queue.slice(offset,offset+pageSize).map(dashboardTrack)}};
+}
+
+export function moveDashboardTrack(playlist,id,direction) {
+  const queue = playlist?.remaining ?? [];
+  const index = queue.findIndex(track => track.id === id);
+  const target = index + (direction === 'up' ? -1 : 1);
+  if (index < 0 || target < 0 || target >= queue.length) return false;
+  [queue[index],queue[target]] = [queue[target],queue[index]];
+  return true;
+}

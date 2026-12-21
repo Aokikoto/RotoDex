@@ -98,7 +98,7 @@ export class DiscordPresence {
    case 0:
     if(p.t==='READY'){this.session=p.d.session_id;this.userId=p.d.user?.id;this.resume=resumeURL(p.d.resume_gateway_url);this.ready=true;this.phase='ready';this.closeCode=null;this.failures=0;this.retryAt=0;}
     if(p.t==='RESUMED'){this.ready=true;this.phase='ready';this.closeCode=null;this.failures=0;this.retryAt=0;}
-    if(['READY','GUILD_CREATE','GUILD_DELETE','VOICE_STATE_UPDATE','VOICE_SERVER_UPDATE'].includes(p.t))this.voice.gatewayEvent(p,this.userId);
+    if(['READY','GUILD_CREATE','GUILD_DELETE','CHANNEL_CREATE','CHANNEL_UPDATE','CHANNEL_DELETE','VOICE_STATE_UPDATE','VOICE_SERVER_UPDATE'].includes(p.t))this.voice.gatewayEvent(p,this.userId);
     break;
    case 1:this.send(ws,{op:1,d:this.seq});break;
    case 7:this.reconnect(ws);break;

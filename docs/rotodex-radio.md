@@ -35,3 +35,11 @@ Upload each game’s folder directly into `/var/lib/rotodex-voice/audio/` on the
 - `/radio play game:<game> track:<song>` plays from that track through the end of the soundtrack. Leave `game` blank to search across all soundtracks.
 
 The player sorts numbered disc folders and filenames in sequence. A selected soundtrack plays through its last track. New requests can join the queue while fewer than 200 tracks are upcoming. Repeat Queue cycles the active queue, and Shuffle changes the order of upcoming tracks. The bot leaves after five minutes with no playback or five minutes with no human listeners.
+
+## Website dashboard
+
+Open `/radio/` for Now Playing, the shared queue, and the game soundtrack library. The dashboard follows your Discord voice channel. Listeners in the bot’s channel can use the playback controls and move upcoming tracks. A seek changes what everyone in voice hears. The dashboard uses the voice player’s reported position and shows **Seeking…** until the player applies the change.
+
+Enable **Sign in with Discord** in the existing Discord application by registering the Worker’s dashboard callback as an OAuth redirect. For the production Worker, use `https://rotodex.aokikoto.workers.dev/api/radio/dashboard/callback`. Set `DISCORD_CLIENT_SECRET` as a Worker secret and use `DISCORD_APPLICATION_ID` or `DISCORD_CLIENT_ID` for the application’s client ID. The dashboard uses the Discord `identify` scope and checks live voice membership through the existing gateway.
+
+Deploy the Worker and install the voice player from the same release. The newer voice player provides the paginated soundtrack and queue results, playback position, seeking, and queue movement. The voice update restarts the player, so apply it while the radio is idle.

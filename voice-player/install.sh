@@ -63,7 +63,7 @@ if ! printf '%s  %s\n' "$youtube_sha" /opt/rotodex-voice/yt-dlp | sha256sum -c -
 fi
 
 base="https://raw.githubusercontent.com/Aokikoto/RotoDex/$ref/voice-player"
-for file in index.mjs playlist.mjs selection.mjs soundtracks.mjs youtube.mjs lavalink.mjs package.json package-lock.json; do
+for file in index.mjs playlist.mjs selection.mjs soundtracks.mjs dashboard.mjs youtube.mjs lavalink.mjs package.json package-lock.json; do
   curl -fsS --retry 3 "$base/$file" -o "$file"
   install -m 644 "$file" "/opt/rotodex-voice/$file"
 done

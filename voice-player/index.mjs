@@ -1,4 +1,4 @@
-import {spawn} from 'node:child_process';
+import {execFile,spawn} from 'node:child_process';
 import {createPrivateKey,randomUUID,sign} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {realpath} from 'node:fs/promises';
@@ -6,6 +6,7 @@ import {Readable,pipeline} from 'node:stream';
 import {AudioPlayerStatus,createAudioPlayer,createAudioResource,entersState,joinVoiceChannel,StreamType,VoiceConnectionStatus} from '@discordjs/voice';
 import WebSocket from 'ws';
 import {RadioPlaylist,playlistTracks,stationLibrary} from './playlist.mjs';
+import {dashboardDuration,dashboardLibrary,dashboardSnapshot,moveDashboardTrack} from './dashboard.mjs';
 import {linkedPlaylist,radioQueueLimit,radioQueuePreview,youtubeReference} from './selection.mjs';
 import {selectSoundtracks,soundtrackChoices,soundtrackLibrary} from './soundtracks.mjs';
 import {buildYoutubeQueue,resolveYoutubeAudio} from './youtube.mjs';
@@ -75,31 +76,35 @@ function finish(session,result) {
   }
 }
 
-function audioInput(session) {
-  if (session.audio?.body) return ['-protocol_whitelist','pipe','-i','pipe:0'];
+function audioInput(session,position = 0) {
+  if (session.audio?.body) return ['-protocol_whitelist','pipe','-i','pipe:0',...(position ? ['-ss',String(position)] : [])];
   if (session.audio) {
     const agent = session.audio.userAgent ? ['-user_agent',session.audio.userAgent] : [];
-    return ['-protocol_whitelist','https,tls,tcp','-rw_timeout','10000000',...agent,'-i',session.audio.url];
+    return ['-protocol_whitelist','https,tls,tcp','-rw_timeout','10000000',...agent,'-i',session.audio.url,
+      ...(position ? ['-ss',String(position)] : [])];
   }
   if (session.playlist.current.track === 'test') {
     return ['-f','lavfi','-i','sine=frequency=523:sample_rate=48000:duration=4',
       '-af','afade=t=in:d=0.08,afade=t=out:st=3.5:d=0.5,volume=0.65'];
   }
-  return ['-protocol_whitelist','file,pipe','-i',session.playlist.current.file];
+  return ['-protocol_whitelist','file,pipe',...(position ? ['-ss',String(position)] : []),'-i',session.playlist.current.file];
 }
 
-function playAudio(session) {
+function playAudio(session,position = 0) {
   const previous = session.source;
   const body = session.audio?.body;
   const music = session.audio || session.playlist.current.file;
-  const source = spawn('ffmpeg',['-nostdin','-hide_banner','-loglevel','error',...audioInput(session),
+  const source = spawn('ffmpeg',['-nostdin','-hide_banner','-loglevel','error',...audioInput(session,position),
     '-vn','-ac','2','-ar','48000','-c:a','libopus',...(music ? musicOutput : []),'-f','ogg','pipe:1'],
   {stdio:[body ? 'pipe' : 'ignore','pipe','ignore']});
   session.source = source;
   session.playbackRun = randomUUID();
+  session.offset = position;
+  if (session.seek?.state === 'seeking' && session.seek.position === position) session.seek.run = session.playbackRun;
   previous?.kill();
   const failed = () => {
     if (session.source !== source || playback !== session) return;
+    if (session.seek?.state === 'seeking') session.seek.state = 'seek-failed';
     const reason = session.audio ? 'youtube-unavailable' : 'play-failed';
     if (music && ++session.streamFailures < 3) nextTrack(session,reason);
     else finish(session,reason);
@@ -120,6 +125,7 @@ function clearSource(session) {
 
 function nextTrack(session,reason) {
   if (playback !== session) return;
+  if (session.seek?.state === 'seeking') session.seek.state = 'seek-failed';
   clearSource(session);
   session.player.stop(true);
   if (session.playlist.advance({requeue:!reason})) {
@@ -165,6 +171,55 @@ async function startTrack(session) {
   }
 }
 
+function readFileDuration(session,current) {
+  if (!current.file || current.duration || current.checkingDuration) return;
+  current.checkingDuration = true;
+  execFile('ffprobe',['-v','error','-protocol_whitelist','file','-show_entries','format=duration',
+    '-of','default=noprint_wrappers=1:nokey=1',current.file],
+  {timeout:4000,maxBuffer:4096,signal:session.abort.signal},(error,output) => {
+    const duration = Number(output);
+    if (error || !(duration > 0) || !Number.isFinite(duration)) return;
+    current.duration = duration;
+    if (playback === session && session.playlist.current === current) {
+      send({type:'timing',id:session.id,entry:current.id,duration});
+    }
+  });
+}
+
+function seekTrack(session,{id,entryId,position}) {
+  const current = session.playlist?.current;
+  const duration = dashboardDuration(current);
+  const source = session.source;
+  const resource = session.player?.state.resource;
+  if (session.seek?.state === 'seeking') return {state:'busy'};
+  if (!current || current.id !== entryId || !source || resource?.metadata !== source || current.track === 'test' ||
+    !Number.isFinite(position) || position < 0 || !(position < duration)) return {state:'seek-unavailable'};
+  const seek = session.seek = {id,state:'seeking',position};
+  void (async () => {
+    try {
+      const online = current.online && {...current.online,id:session.audio?.id ?? current.online.id};
+      const audio = online
+        ? await resolveYoutubeAudio(online,session.abort.signal,undefined,openLavalinkStream,loadLavalinkUploads,searchLavalink)
+        : undefined;
+      if (online && !audio) {
+        seek.state = 'seek-failed';
+        return;
+      }
+      if (playback !== session || session.source !== source || session.playlist.current !== current || seek.state !== 'seeking') {
+        await audio?.body?.cancel();
+        seek.state = 'seek-failed';
+        return;
+      }
+      seek.paused = ['paused','autopaused'].includes(session.player.state.status);
+      session.audio = audio;
+      playAudio(session,position);
+    } catch {
+      seek.state = 'seek-failed';
+    }
+  })();
+  return {state:'seeking',seekId:id};
+}
+
 async function join(session) {
   session.connection = joinVoiceChannel({
     guildId:session.guildId,channelId:session.channelId,selfDeaf:true,selfMute:false,
@@ -193,10 +248,14 @@ async function join(session) {
     current.id ??= randomUUID();
     const run = session.playbackRun;
     const video = session.audio?.id;
-    const duration = current.online?.duration ?? current.online?.spotify?.seconds;
+    const duration = dashboardDuration(current);
+    const seek = session.seek?.run === run && session.seek.state === 'seeking' ? session.seek : undefined;
+    if (seek) seek.state = 'applied';
     send({type:'playing',id:session.id,entry:current.id,run,track:current.track,trackCount:session.playlist.remaining.length+1,
       video,title:(current.title ?? session.audio?.title)?.slice(0,140),album:current.album?.slice(0,140),
-      requesterId:current.requesterId,duration});
+      requesterId:current.requesterId,duration,position:session.offset,paused:seek?.paused});
+    if (seek?.paused) session.player.pause();
+    readFileDuration(session,current);
     clearTimeout(session.audioTimer);
     if (video) {
       // AudioResource counts the track's Opus packets without the player's filler silence.
@@ -277,6 +336,25 @@ function enqueue(session,message) {
 function messageReceived(raw) {
   let message;
   try { message = JSON.parse(raw.toString()); } catch { return; }
+  if (message?.type === 'dashboard') {
+    const connection = socket;
+    const reply = result => {
+      if (connection === socket) send({type:'dashboard',id:message.id,result});
+    };
+    if (message.action === 'library') {
+      void readSoundtracks().then(library => reply(dashboardLibrary(library,message)),() => reply({state:'library-empty'}));
+      return;
+    }
+    if (!playback || playback.id !== message.sessionId) return reply({state:'idle'});
+    if (message.action === 'snapshot') return reply(dashboardSnapshot(playback,message.offset));
+    if (message.action === 'seek') return reply(seekTrack(playback,message));
+    if (message.action === 'move') {
+      const moved = moveDashboardTrack(playback.playlist,message.entryId,message.direction);
+      if (moved) sendQueue(playback);
+      return reply({state:moved ? 'moved' : 'queue-changed'});
+    }
+    return reply({state:'invalid'});
+  }
   if (message?.type === 'soundtrack-choices') {
     const connection = socket;
     const reply = choices => {
@@ -316,7 +394,7 @@ function connect() {
   connection.on('open',() => {
     console.log('Connected to RotoDex Radio');
     delay = 2000;
-    send({type:'hello',version:4,queues:true,timing:true,queueShuffle:true,anyArtist:true,audioProgress:true,soundtracks:true,
+    send({type:'hello',version:4,queues:true,timing:true,queueShuffle:true,anyArtist:true,audioProgress:true,soundtracks:true,dashboard:true,
       audioBackend:openLavalinkStream ? 'lavalink' : 'yt-dlp'});
   });
   connection.on('error',() => console.warn('Radio bridge connection failed'));

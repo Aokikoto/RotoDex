@@ -1,0 +1,123 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {radioDashboard} from '../src/radio-dashboard.js';
+import {RadioVoiceBridge} from '../src/radio-voice.js';
+import {dashboardLibrary,dashboardSnapshot,moveDashboardTrack} from '../voice-player/dashboard.mjs';
+
+const origin = 'https://radio.example';
+const root = '/api/radio/dashboard';
+const guildId = '123456789012345678';
+const channelId = '234567890123456789';
+const otherChannel = '456789012345678901';
+const listener = '567890123456789012';
+const owner = '678901234567890123';
+const entryId = 'b5e2f05d-a07e-4db1-94a1-410b8a1d8021';
+
+test('Discord sign-in binds the dashboard to the verified account and its current voice channel',async t => {
+  const sent = [];
+  const bridge = new RadioVoiceBridge('',() => true);
+  bridge.socket = {close(){},send(message) {
+    const request = JSON.parse(message);
+    sent.push(request);
+    if (request.type !== 'dashboard') return;
+    const result = request.action === 'snapshot'
+      ? {playback:{entryId,state:'playing',album:'Pokémon Pokopia',title:'First town',elapsed:12,duration:180},queue:{offset:0,total:1,items:[{entryId,title:'Next town'}]}}
+      : request.action === 'seek' ? {state:'seeking',seekId:request.id} : {state:'moved'};
+    bridge.message(JSON.stringify({type:'dashboard',id:request.id,result}));
+  }};
+  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,dashboard:true,soundtracks:true}));
+  bridge.gatewayEvent({t:'GUILD_CREATE',d:{id:guildId,name:'Test guild',channels:[{id:channelId,type:2,name:'Radio'}],
+    voice_states:[{user_id:owner,channel_id:channelId},{user_id:listener,channel_id:otherChannel}]}});
+  assert.equal(bridge.control({action:'soundtrack-play',guildId,requesterId:owner,soundtrack:{}}).state,'connecting');
+
+  const env = {DISCORD_APPLICATION_ID:guildId,DISCORD_CLIENT_SECRET:'fixture-client-secret',
+    PRESENCE:{idFromName:name => name,get:() => ({fetch:(url,options) => bridge.fetch(new Request(url,options))})},
+  };
+  const oauth = t.mock.method(globalThis,'fetch',async (url,options) => {
+    if (url.endsWith('/oauth2/token')) {
+      assert.equal(options.body.get('client_secret'),env.DISCORD_CLIENT_SECRET);
+      assert.equal(options.body.get('redirect_uri'),origin+root+'/callback');
+      assert.equal(options.body.get('code'),'fixture-code');
+      return Response.json({access_token:'fixture-access-token'});
+    }
+    assert.equal(url,'https://discord.com/api/v10/users/@me');
+    assert.equal(options.headers.Authorization,'Bearer fixture-access-token');
+    return Response.json({id:listener,username:'test-listener'});
+  });
+  const open = (suffix,options) => radioDashboard(new Request(origin+root+suffix,options),env);
+  assert.equal((await (await open('')).json()).profile,null);
+  const credentials = await open('/login');
+  const authUrl = new URL(credentials.headers.get('Location'));
+  assert.equal(authUrl.origin,'https://discord.com');
+  assert.equal(authUrl.searchParams.get('scope'),'identify');
+  const nonceCookie = credentials.headers.get('Set-Cookie').split(';')[0];
+  const state = authUrl.searchParams.get('state');
+  const callback = suffix => open('/callback?code=fixture-code&state='+suffix,{headers:{Cookie:nonceCookie}});
+  assert.equal((await callback('wrong')).headers.get('Location'),'/radio/?login=retry');
+  assert.equal(oauth.mock.callCount(),0);
+
+  const signedIn = await callback(state);
+  assert.equal(signedIn.headers.get('Location'),'/radio/');
+  const session = signedIn.headers.getSetCookie().find(value => value.startsWith('__Host-rotodex-radio='));
+  assert.match(session,/HttpOnly; Secure; SameSite=Lax/);
+  assert.doesNotMatch(session,/fixture-access-token|fixture-client-secret/);
+  const cookie = session.split(';')[0];
+  const read = async () => (await open('',{headers:{Cookie:cookie}})).json();
+  const post = async (details,site = origin) => (await open('',{method:'POST',headers:{Cookie:cookie,Origin:site},
+    body:JSON.stringify({guildId,channelId,...details})})).json();
+
+  const outside = await read();
+  assert.equal(outside.profile.id,listener);
+  assert.equal(outside.voice.channelId,otherChannel);
+  assert.equal(outside.busy,true);
+  assert.equal(outside.playback.title,undefined);
+  assert.equal((await post({action:'stop'})).state,'voice-changed');
+  assert.equal((await post({action:'play',channelId:otherChannel,soundtrack:{}})).state,'busy');
+  assert.equal((await post({action:'stop'},'https://another.example')).state,'forbidden');
+
+  bridge.gatewayEvent({t:'VOICE_STATE_UPDATE',d:{guild_id:guildId,user_id:listener,channel_id:channelId}});
+  const current = await read();
+  assert.equal(current.voice.channelName,'Radio');
+  assert.equal(current.playback.elapsed,12);
+  assert.match(current.playback.cover,/\/radio\/pokopia-cover\.jpg$/);
+  assert.equal(current.queue.items[0].entryId,entryId);
+  assert.equal((await post({action:'seek',entryId,position:90})).state,'seeking');
+  assert.equal(sent.at(-1).position,90);
+  assert.equal((await post({action:'move',entryId,direction:'down'})).state,'moved');
+  assert.equal(sent.at(-1).direction,'down');
+
+  const count = sent.length;
+  bridge.gatewayEvent({t:'VOICE_STATE_UPDATE',d:{guild_id:guildId,user_id:listener,channel_id:null}});
+  assert.equal((await post({action:'skip'})).state,'not-in-voice');
+  assert.equal(sent.length,count);
+  assert.equal((await open('',{headers:{Cookie:cookie.slice(0,-4)+'xxxx'}})).status,200);
+  assert.equal((await (await open('',{headers:{Cookie:cookie.slice(0,-4)+'xxxx'}})).json()).profile,null);
+  bridge.control({action:'stop',guildId});
+});
+
+test('dashboard pages keep audio paths private and queue reordering targets a stable entry',() => {
+  const game = 'game-'+'1'.repeat(32);
+  const tracks = Array.from({length:31},(_,index) => ({
+    id:'ost-'+String(index).padStart(32,'0'),name:'Track '+index,file:'/private/track-'+index+'.mp3',
+  }));
+  const library = [{id:game,name:'Pokémon Pokopia',tracks}];
+  const page = dashboardLibrary(library,{game,offset:24});
+  assert.equal(page.total,31);
+  assert.equal(page.items[0].name,'Track 24');
+  assert.equal(page.items[0].file,undefined);
+  assert.deepEqual(dashboardLibrary(library,{query:'track 30'}).items.map(item => item.name),['Track 30']);
+
+  const first = {track:'first',title:'First',duration:180,file:'/private/first.mp3'};
+  const second = {track:'second',title:'Second'};
+  const third = {track:'third',title:'Third'};
+  const source = {};
+  const session = {offset:25,source,player:{state:{status:'playing',resource:{metadata:source,playbackDuration:2500}}},
+    playlist:{current:first,remaining:[second,third]}};
+  const snapshot = dashboardSnapshot(session,0);
+  assert.equal(snapshot.playback.elapsed,27.5);
+  assert.equal(snapshot.playback.seekable,true);
+  assert.equal(snapshot.playback.file,undefined);
+  assert.equal(moveDashboardTrack(session.playlist,snapshot.queue.items[1].entryId,'up'),true);
+  assert.deepEqual(session.playlist.remaining,[third,second]);
+  assert.equal(moveDashboardTrack(session.playlist,'missing','up'),false);
+});

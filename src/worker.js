@@ -25,6 +25,10 @@ export default {
   async fetch(request,env,ctx) {
     const url=new URL(request.url);
     if(url.pathname===voiceBridgePath)return connectRadioVoice(request,env);
+    if(url.pathname==='/api/radio/dashboard'||url.pathname.startsWith('/api/radio/dashboard/')){
+      const {radioDashboard}=await import('./radio-dashboard.js');
+      return radioDashboard(request,env);
+    }
     if(url.pathname==='/discord/interactions') return handleDiscord(request,env,ctx,api);
     if(url.pathname==='/api/presence'){
       const headers={'Cache-Control':'no-store'};
