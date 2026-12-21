@@ -134,11 +134,11 @@ export function soundtrackChoices(library,{field,game,query}) {
   return choices;
 }
 
-export function selectSoundtracks(library,{game,track}) {
+export function selectSoundtracks(library,{game,track},{singleTrack = false} = {}) {
   if (!library.length) return {items:[],empty:'library-empty'};
   const games = game === undefined ? library : library.filter(entry => matchesGame(entry,game));
   if (!games.length) return {items:[],empty:'soundtrack-game-missing'};
-  const queueItems = (edition,start = 0) => edition.tracks.slice(start)
+  const queueItems = (edition,start = 0,end) => edition.tracks.slice(start,end)
     .map(entry => ({track:entry.id,title:entry.name,album:edition.name,file:entry.file}));
 
   if (track !== undefined) {
@@ -149,7 +149,8 @@ export function selectSoundtracks(library,{game,track}) {
       });
     }
     if (starts.length !== 1) return {items:[],empty:starts.length ? 'soundtrack-track-ambiguous' : 'track-missing'};
-    return {items:queueItems(starts[0].edition,starts[0].index)};
+    const {edition,index} = starts[0];
+    return {items:queueItems(edition,index,singleTrack ? index+1 : undefined)};
   }
   if (game !== undefined) {
     if (games.length > 1) return {items:[],empty:'soundtrack-game-ambiguous'};

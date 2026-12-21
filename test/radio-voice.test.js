@@ -171,6 +171,7 @@ test('soundtrack selection follows numbered discs and tracks from the selected s
     const track = found[1].value;
     const exact = selectSoundtracks(library,{game,track});
     assert.deepEqual(exact.items.map(item => item.file),orderedFiles.slice(1));
+    assert.deepEqual(selectSoundtracks(library,{game,track},{singleTrack:true}).items,exact.items.slice(0,1));
     assert.deepEqual(selectSoundtracks(library,{track}),exact);
     assert.equal(selectSoundtracks(library,{game:games[1].value,track:found[0].value}).empty,'track-missing');
     assert.equal(selectSoundtracks(library,{track:'Opening Movie'}).empty,'soundtrack-track-ambiguous');

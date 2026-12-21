@@ -17,7 +17,8 @@ const entryId = 'b5e2f05d-a07e-4db1-94a1-410b8a1d8021';
 test('Discord sign-in binds the dashboard to the verified account and its current voice channel',async t => {
   const sent = [];
   const cards = [];
-  const bridge = new RadioVoiceBridge('',() => true,event => cards.push(event));
+  const gateway = [];
+  const bridge = new RadioVoiceBridge('',event => { gateway.push(event); return true; },event => cards.push(event));
   t.after(() => bridge.finish('idle',true));
   bridge.socket = {close(){},send(message) {
     const request = JSON.parse(message);
@@ -28,8 +29,9 @@ test('Discord sign-in binds the dashboard to the verified account and its curren
       : request.action === 'seek' ? {state:'seeking',seekId:request.id} : {state:'moved'};
     bridge.message(JSON.stringify({type:'dashboard',id:request.id,result}));
   }};
-  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,dashboard:true,soundtracks:true}));
-  bridge.gatewayEvent({t:'GUILD_CREATE',d:{id:guildId,name:'Test guild',channels:[{id:channelId,type:2,name:'Radio'}],
+  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,dashboard:true,soundtracks:true,dashboardQueueControls:true}));
+  const guildIcon = 'a'.repeat(32);
+  bridge.gatewayEvent({t:'GUILD_CREATE',d:{id:guildId,name:'Test guild',icon:guildIcon,channels:[{id:channelId,type:2,name:'Radio'}],
     voice_states:[{user_id:owner,channel_id:channelId},{user_id:listener,channel_id:otherChannel}]}});
   assert.equal(bridge.control({action:'soundtrack-play',guildId,requesterId:owner,soundtrack:{}}).state,'connecting');
 
@@ -90,6 +92,8 @@ test('Discord sign-in binds the dashboard to the verified account and its curren
   bridge.gatewayEvent({t:'VOICE_STATE_UPDATE',d:{guild_id:guildId,user_id:listener,channel_id:channelId}});
   const current = await read();
   assert.equal(current.voice.channelName,'Radio');
+  assert.equal(current.voice.guildName,'Test guild');
+  assert.equal(current.voice.guildIcon,'https://cdn.discordapp.com/icons/'+guildId+'/'+guildIcon+'.png?size=64');
   assert.equal(current.playback.elapsed,12);
   assert.match(current.playback.cover,/\/radio\/pokopia-cover\.jpg$/);
   assert.equal(current.queue.items[0].entryId,entryId);
@@ -119,12 +123,39 @@ test('Discord sign-in binds the dashboard to the verified account and its curren
   assert.equal((await post({action:'resume'})).state,'playing');
   assert.equal((await post({action:'play',link:'https://youtu.be/VideoFork00'})).state,'queue-adding');
   bridge.message(JSON.stringify({type:'playing',id:started.id,track:'yt-VideoFork00',entry:crypto.randomUUID()}));
-  assert.equal((await post({action:'stop'})).state,'stopped');
+  const status = () => bridge.control({action:'status',guildId});
+  bridge.message(JSON.stringify({type:'queue',id:started.id,count:4,items:[]}));
+  assert.equal((await post({action:'clear-queue'})).state,'queue-cleared');
+  assert.deepEqual(sent.at(-1),{type:'clear-queue',id:started.id,generation:1});
+  bridge.message(JSON.stringify({type:'queue',id:started.id,count:5,items:[]}));
+  assert.equal(status().upcoming,0);
+  assert.equal(status().state,'playing');
+  assert.equal(status().track,'yt-VideoFork00');
+  assert.equal((await post({action:'play',link:'https://youtu.be/AbCd1234_-Z'})).state,'queue-adding');
+  bridge.message(JSON.stringify({type:'queue',id:started.id,generation:1,count:1,items:[],result:{added:1}}));
+  assert.equal(status().pending,0);
+  assert.equal(status().upcoming,1);
+  assert.equal((await post({action:'repeat'})).state,'playing');
+
+  const gatewayCount = gateway.length;
+  const soundtrack = {game:'game-'+'1'.repeat(32),track:'ost-'+'2'.repeat(32)};
+  assert.deepEqual(await post({action:'play',soundtrack}),{state:'connecting',channelId,replacing:true});
+  const single = sent.at(-1);
+  assert.equal(single.type,'play');
+  assert.notEqual(single.id,started.id);
+  assert.deepEqual(single.soundtrack,soundtrack);
+  assert.equal(single.singleTrack,true);
+  assert.equal(single.repeat,true);
+  assert.equal(gateway.length,gatewayCount);
+  bridge.message(JSON.stringify({type:'queue',id:started.id,generation:1,count:50,items:[]}));
+  assert.equal(status().upcoming,undefined);
   assert.deepEqual(cards,[]);
 
   const radio = await post({action:'play',soundtrack:{}});
-  assert.deepEqual(radio,{state:'connecting',channelId});
+  assert.deepEqual(radio,{state:'connecting',channelId,replacing:true});
   assert.deepEqual(sent.at(-1).soundtrack,{});
+  assert.equal(sent.at(-1).singleTrack,undefined);
+  assert.notEqual(sent.at(-1).id,single.id);
   bridge.message(JSON.stringify({type:'library-empty',id:sent.at(-1).id}));
   assert.equal((await read()).playback.state,'library-empty');
   bridge.gatewayEvent({t:'VOICE_STATE_UPDATE',d:{guild_id:guildId,user_id:listener,channel_id:otherChannel}});

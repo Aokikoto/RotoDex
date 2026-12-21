@@ -56,7 +56,7 @@ function readSoundtracks() {
 function sendQueue(session,result) {
   if (playback !== session) return;
   const upcoming = session.playlist.remaining;
-  send({type:'queue',id:session.id,count:upcoming.length,items:upcoming.slice(0,radioQueuePreview).map(({track,online,title}) => ({
+  send({type:'queue',id:session.id,generation:session.queueGeneration,count:upcoming.length,items:upcoming.slice(0,radioQueuePreview).map(({track,online,title}) => ({
     track,title:(title ?? online?.title ?? online?.spotify?.title)?.slice(0,100),
   })),result});
 }
@@ -289,7 +289,7 @@ function onlineSelection(message) {
 async function loadSelection(session,message) {
   const requesterId = message.requesterId;
   if (message.soundtrack || (message.track === undefined && !onlineSelection(message))) {
-    const {items,empty} = selectSoundtracks(await readSoundtracks(),message.soundtrack ?? {});
+    const {items,empty} = selectSoundtracks(await readSoundtracks(),message.soundtrack ?? {},{singleTrack:message.singleTrack === true});
     return {items:items.map(item => ({...item,requesterId})),empty,completeSoundtrack:true};
   }
   if (onlineSelection(message)) {
@@ -319,17 +319,20 @@ function start(message) {
 }
 
 function enqueue(session,message) {
+  const generation = session.queueGeneration;
   session.requests = session.requests.then(async () => {
-    if (playback !== session) return;
+    if (playback !== session || session.queueGeneration !== generation) return;
     if (session.playlist.remaining.length >= radioQueueLimit) return sendQueue(session,{added:0,limited:true});
     const {items,empty,completeSoundtrack} = await loadSelection(session,message);
-    if (playback !== session) return;
+    if (playback !== session || session.queueGeneration !== generation) return;
     if (!items.length) return sendQueue(session,{error:empty});
     const added = session.playlist.append(items,{completeSoundtrack});
     sendQueue(session,{added,limited:added < items.length});
     if (added && session.waiting && session.playlist.advance()) void startTrack(session);
   }).catch(error => {
-    if (playback === session) sendQueue(session,{error:onlineSelection(message) ? audioFailure(error) : 'play-failed'});
+    if (playback === session && session.queueGeneration === generation) {
+      sendQueue(session,{error:onlineSelection(message) ? audioFailure(error) : 'play-failed'});
+    }
   });
 }
 
@@ -367,6 +370,12 @@ function messageReceived(raw) {
   if (!playback || message?.id !== playback.id) return;
   if (message.type === 'stop') finish(playback);
   else if (message.type === 'enqueue') enqueue(playback,message);
+  else if (message.type === 'clear-queue' && playback.playlist) {
+    playback.queueGeneration = message.generation;
+    playback.playlist.remaining.length = 0;
+    playback.requests = Promise.resolve();
+    sendQueue(playback);
+  }
   else if (message.type === 'pause') playback.player?.pause();
   else if (message.type === 'resume') playback.player?.unpause();
   else if (message.type === 'repeat') {
@@ -394,7 +403,7 @@ function connect() {
   connection.on('open',() => {
     console.log('Connected to RotoDex Radio');
     delay = 2000;
-    send({type:'hello',version:4,queues:true,timing:true,queueShuffle:true,anyArtist:true,audioProgress:true,soundtracks:true,dashboard:true,
+    send({type:'hello',version:4,queues:true,timing:true,queueShuffle:true,anyArtist:true,audioProgress:true,soundtracks:true,dashboard:true,dashboardQueueControls:true,
       audioBackend:openLavalinkStream ? 'lavalink' : 'yt-dlp'});
   });
   connection.on('error',() => console.warn('Radio bridge connection failed'));

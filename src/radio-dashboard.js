@@ -142,7 +142,7 @@ function playbackArt(result) {
   return result;
 }
 
-const actions = new Set(['play','pause','resume','stop','skip','shuffle','repeat','seek','move']);
+const actions = new Set(['play','pause','resume','stop','skip','shuffle','repeat','seek','move','clear-queue']);
 
 async function control(request,env,profile) {
   const raw = await request.text();

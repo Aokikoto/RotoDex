@@ -59,18 +59,19 @@ const messages = {
   invalid:'That playback request could not be used.',
   idle:'There is no track playing in your voice channel.',
 };
-const successful = new Set(['connecting','queue-adding','playing','paused','skipping','shuffling','stopped','moved','seeking']);
+const successful = new Set(['connecting','queue-adding','queue-cleared','playing','paused','skipping','shuffling','stopped','moved','seeking']);
 
 const state = {
   view:['#radio','#soundtracks'].includes(location.hash) ? 'library' : 'player',snapshot:null,library:null,game:null,
   queueOffset:0,libraryOffset:0,sequence:0,librarySequence:0,dragging:null,pending:null,
   sampledAt:performance.now(),inFlight:false,queueKey:'',trackKey:'',
 };
-const trackParts = [$('player-details'),$('expanded-details')].map(root => {
-  root.append($('track-template').content.cloneNode(true));
+const expanded = $('expanded-details');
+expanded.append($('track-template').content.cloneNode(true));
+const expandedArt = expanded.querySelector('.track-art img');
+const timelineParts = [$('mini-timeline'),expanded].map(root => {
   const get = query => root.querySelector(query);
-  return {root,art:get('.track-art img'),title:get('.track-title'),album:get('.track-album'),
-    range:get('.seek'),position:get('.elapsed'),duration:get('.duration'),message:get('.timeline-message')};
+  return {range:get('.seek'),position:get('.elapsed'),duration:get('.duration'),message:get('.timeline-message')};
 });
 
 function cover(container,url) {
@@ -120,15 +121,22 @@ function renderGate(snapshot) {
   hidden($('gate-art'),!radio);
   hidden($('player-view'),!ready || radio);
   hidden($('library-view'),!ready || !radio);
-  document.body.classList.toggle('library-open',ready && radio);
   hidden($('refresh'),!ready);
   hidden($('mix-soundtracks'),!ready || !radio);
   text($('page-title'),radio ? 'Radio' : 'Music');
   const channel = snapshot?.voice;
-  hidden($('channel-caption'),!channel);
-  if (channel) text($('channel-caption'),[channel.guildName,channel.channelName].filter(Boolean).join(' / ') || 'Your Discord voice channel');
-  text($('connection').lastElementChild,snapshot?.preview ? 'Demo session' : ready ? 'In voice' : labels[snapshot?.state] ?? (snapshot?.profile ? 'Voice unavailable' : 'Discord sign-in'));
-  $('connection').classList.toggle('online',ready);
+  const disconnected = snapshot?.state === 'not-in-voice';
+  const server = channel?.guildName ?? (channel ? 'Discord' : disconnected ? 'Not in VC' :
+    labels[snapshot?.state] ?? (snapshot?.profile ? 'Voice unavailable' : 'Discord sign-in'));
+  const voiceChannel = channel ? channel.channelName ?? 'Voice channel' : '';
+  const connection = $('connection');
+  connection.title = [server,voiceChannel].filter(Boolean).join(' · ');
+  connection.classList.toggle('online',Boolean(channel));
+  connection.classList.toggle('disconnected',disconnected);
+  cover($('connection-icon'),channel?.guildIcon);
+  text($('connection-server'),server);
+  text($('connection-channel'),voiceChannel);
+  hidden($('connection-channel'),!voiceChannel);
   if (ready) return;
 
   const signedIn = Boolean(snapshot?.profile);
@@ -160,6 +168,9 @@ function controlState() {
   const paused = playback?.state === 'paused';
   const transport = ready && (playing || paused);
   const canStart = ready && playback?.state !== 'offline';
+  const queued = state.snapshot?.queue?.total ?? 0;
+  const canClear = ready && state.snapshot.dashboardQueueControls &&
+    (queued > 0 || !preparing(playback) && playback?.pending > 0);
   for (const button of document.querySelectorAll('[data-action]')) {
     const action = button.dataset.action;
     const active = action === 'toggle' ? transport
@@ -167,6 +178,7 @@ function controlState() {
       : action === 'shuffle' ? transport && playback.queueShuffle && playback.upcoming > 1
       : action === 'repeat' ? transport && playback.controls
       : action === 'stop' ? ready && (hasTrack(playback) || playback?.state === 'waiting' || preparing(playback))
+      : action === 'clear-queue' ? canClear
       : canStart;
     button.disabled = !active || state.inFlight;
     if (action === 'toggle') {
@@ -201,13 +213,11 @@ function renderFeedback(snapshot) {
 function renderPlayer(snapshot) {
   const playback = snapshot?.playback;
   const active = hasTrack(playback);
-  hidden($('player-details'),!active);
-  hidden($('idle-player'),active);
+  hidden($('now-panel'),active);
   hidden($('mini-player'),!active || snapshot?.state !== 'ready');
   if ((!active || snapshot?.state !== 'ready') && $('expanded-player').open) $('expanded-player').close();
   const status = snapshot?.busy ? 'In use in another channel' : labels[playback?.state] ?? 'Ready';
   text($('playing-status'),status);
-  $('playing-status').classList.toggle('is-playing',playback?.state === 'playing');
   if (!active) {
     const idle = $('idle-player');
     const detail = idle.querySelector('p');
@@ -222,20 +232,19 @@ function renderPlayer(snapshot) {
   const key = JSON.stringify([name,album,playback.cover]);
   if (key !== state.trackKey) {
     state.trackKey = key;
-    for (const part of trackParts) {
-      text(part.title,name);
-      text(part.album,album);
-      if (playback.cover && part.art.getAttribute('src') !== playback.cover) {
-        part.art.src = playback.cover;
-        hidden(part.art,false);
-      } else if (!playback.cover) {
-        part.art.removeAttribute('src');
-        hidden(part.art,true);
-      }
+    text(expanded.querySelector('.track-title'),name);
+    text(expanded.querySelector('.track-album'),album);
+    if (playback.cover && expandedArt.getAttribute('src') !== playback.cover) {
+      expandedArt.src = playback.cover;
+      hidden(expandedArt,false);
+    } else if (!playback.cover) {
+      expandedArt.removeAttribute('src');
+      hidden(expandedArt,true);
     }
     cover($('mini-art'),playback.cover);
     text($('mini-title'),name);
     text($('mini-album'),album);
+    $('expand-player').setAttribute('aria-label','Open Now Playing for '+name);
   }
 }
 
@@ -309,7 +318,7 @@ function renderTime() {
   const duration = playback.duration;
   const advance = playback.state === 'playing' ? Math.min(4,(performance.now()-state.sampledAt)/1000) : 0;
   const position = state.dragging?.value ?? state.pending?.position ?? (playback.elapsed ?? 0)+advance;
-  for (const part of trackParts) {
+  for (const part of timelineParts) {
     part.range.max = duration || 1;
     if (state.dragging?.node !== part.range) part.range.value = Math.min(duration ?? 1,position);
     part.range.style.setProperty('--seek-progress',Math.min(100,position/(duration || 1)*100)+'%');
@@ -332,6 +341,9 @@ function render(snapshot) {
   }
   if (state.pending && (snapshot.state !== 'ready' || playback?.entryId !== state.pending.entryId)) {
     state.pending = null;
+  }
+  if (state.dragging && (snapshot.state !== 'ready' || playback?.entryId !== state.dragging.entryId)) {
+    state.dragging = null;
   }
   displayProfile(snapshot?.profile);
   renderGate(snapshot);
@@ -383,7 +395,14 @@ async function action(name,options = {}) {
     }
     if (result.seekId) state.pending = {id:result.seekId,position:options.position,entryId:options.entryId};
     if (result.state === 'queue-adding') notice('Adding to the queue…');
-    if (result.state === 'connecting') notice('Joining your voice channel…');
+    if (result.state === 'queue-cleared') {
+      state.queueOffset = 0;
+      notice('Queue cleared.');
+    }
+    if (result.state === 'connecting') {
+      if (options.soundtrack) state.queueOffset = 0;
+      notice(result.replacing ? 'Switching soundtracks…' : 'Joining your voice channel…');
+    }
     return true;
   } catch {
     notice('The player connection dropped. Try again.',true);
@@ -496,20 +515,21 @@ document.addEventListener('click',event => {
   }
 });
 
-for (const part of trackParts) {
-  part.art.addEventListener('error',() => hidden(part.art,true));
+expandedArt.addEventListener('error',() => hidden(expandedArt,true));
+for (const part of timelineParts) {
   part.range.addEventListener('input',() => {
-    state.dragging = {node:part.range,value:Number(part.range.value)};
+    state.dragging = {node:part.range,value:Number(part.range.value),entryId:state.snapshot?.playback?.entryId};
     renderTime();
   });
   part.range.addEventListener('pointercancel',() => { state.dragging = null; renderTime(); });
   part.range.addEventListener('change',() => {
     const position = Number(part.range.value);
+    const entryId = state.dragging?.entryId;
     state.dragging = null;
     const playback = state.snapshot?.playback;
-    if (playback?.seekable && playback.entryId) {
-      void action('seek',{entryId:playback.entryId,position:Math.min(position,Math.max(0,playback.duration-0.05))});
-    }
+    if (entryId && playback?.seekable && playback.entryId === entryId) {
+      void action('seek',{entryId,position:Math.min(position,Math.max(0,playback.duration-0.05))});
+    } else renderTime();
   });
 }
 

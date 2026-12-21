@@ -20,7 +20,10 @@
       <span>RotoDex <strong>Player</strong></span>
     </a>
     <div class="header-right">
-      <span class="connection" id="connection"><i aria-hidden="true"></i><span>Connecting</span></span>
+      <span class="connection" id="connection">
+        <span class="connection-icon" id="connection-icon" aria-hidden="true"></span>
+        <span class="connection-copy"><span id="connection-server">Connecting</span><small id="connection-channel" hidden></small></span>
+      </span>
       <a class="dex-link" href="/">Open Pokédex</a>
     </div>
   </header>
@@ -42,7 +45,6 @@
       <div class="page-heading">
         <div>
           <h1 id="page-title">Music</h1>
-          <p id="channel-caption" hidden></p>
         </div>
         <div class="page-actions">
           <button type="button" class="button primary compact" id="mix-soundtracks" data-action="mix" title="Shuffle the entire soundtrack library" hidden>Full</button>
@@ -80,13 +82,12 @@
         </form>
 
         <div class="player-layout">
-          <section class="now-panel panel" aria-labelledby="now-heading">
+          <section class="now-panel panel" id="now-panel" aria-labelledby="now-heading">
             <div class="panel-heading">
               <h2 id="now-heading">Now playing</h2>
               <span class="playback-status" id="playing-status">Idle</span>
             </div>
-            <div id="player-details"></div>
-            <div class="empty-player" id="idle-player" hidden>
+            <div class="empty-player" id="idle-player">
               <span class="empty-disc" aria-hidden="true">♫</span>
               <h3>Nothing playing</h3>
               <p hidden></p>
@@ -96,7 +97,10 @@
           <section class="queue-panel panel" aria-labelledby="queue-heading">
             <div class="panel-heading">
               <h2 id="queue-heading">Up next</h2>
-              <span class="count" id="queue-count">0 tracks</span>
+              <div class="queue-actions">
+                <span class="count" id="queue-count">0 tracks</span>
+                <button type="button" class="button outline compact" data-action="clear-queue" disabled>Clear queue</button>
+              </div>
             </div>
             <p class="queue-empty" id="queue-empty">Queued tracks will appear here.</p>
             <ol class="queue-list" id="queue-list" aria-label="Upcoming tracks"></ol>
@@ -134,16 +138,27 @@
 
   <div class="notice" id="notice" role="status" hidden></div>
 
-  <div class="mini-player" id="mini-player" hidden>
+  <aside class="mini-player" id="mini-player" aria-label="Now playing controls" hidden>
     <button class="mini-track" id="expand-player" type="button" aria-haspopup="dialog" aria-label="Open Now Playing">
       <span class="mini-art" id="mini-art" aria-hidden="true">♫</span>
       <span class="mini-copy"><strong id="mini-title"></strong><small id="mini-album"></small></span>
     </button>
-    <div class="mini-controls">
-      <button class="mini-toggle" type="button" data-action="toggle" title="Play or pause" aria-label="Play or pause"><span class="transport-icon icon-pause" aria-hidden="true"></span></button>
-      <button class="icon-button" type="button" data-action="skip" title="Skip" aria-label="Skip"><span class="transport-icon icon-skip" aria-hidden="true"></span></button>
+    <div class="mini-transport">
+      <div class="mini-controls">
+        <button class="icon-button desktop-control" type="button" data-action="shuffle" title="Shuffle" aria-label="Shuffle"><span class="transport-icon icon-shuffle" aria-hidden="true"></span></button>
+        <button class="icon-button desktop-control" type="button" data-action="stop" title="Stop" aria-label="Stop"><span class="transport-icon icon-stop" aria-hidden="true"></span></button>
+        <button class="mini-toggle" type="button" data-action="toggle" title="Play or pause" aria-label="Play or pause"><span class="transport-icon icon-pause" aria-hidden="true"></span></button>
+        <button class="icon-button" type="button" data-action="skip" title="Skip" aria-label="Skip"><span class="transport-icon icon-skip" aria-hidden="true"></span></button>
+        <button class="icon-button desktop-control" type="button" data-action="repeat" title="Repeat" aria-label="Repeat" aria-pressed="false"><span class="transport-icon icon-repeat" aria-hidden="true"></span></button>
+      </div>
+      <div class="mini-timeline" id="mini-timeline">
+        <span class="elapsed">0:00</span>
+        <input class="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Playback position" disabled>
+        <span class="duration">—</span>
+        <span class="timeline-message visually-hidden" role="status" hidden></span>
+      </div>
     </div>
-  </div>
+  </aside>
 
   <dialog id="expanded-player" aria-labelledby="expanded-heading">
     <div class="sheet-top">
