@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdir,mkdtemp,rm,symlink,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {RadioVoiceBridge,voiceBridgePath,voiceSignatureMessage,voiceTrack} from '../src/radio-voice.js';
+import {radioVoiceAction,RadioVoiceBridge,voiceBridgePath,voiceSignatureMessage,voiceTrack} from '../src/radio-voice.js';
 import {RadioPlaylist,playlistTracks,stationLibrary} from '../voice-player/playlist.mjs';
 import {readSoundtrackCover,selectSoundtracks,soundtrackChoices,soundtrackLibrary} from '../voice-player/soundtracks.mjs';
 import {radioQueueLimit,spotifySelection,youtubeSelection} from '../voice-player/selection.mjs';
@@ -52,6 +52,41 @@ test('the voice bridge joins the requester’s channel and relays only relevant 
   assert.deepEqual(bridge.control({action:'stop',guildId}),{state:'stopped'});
   assert.equal(gateway.at(-1).d.channel_id,null);
   assert.equal(messages.at(-1).type,'stop');
+});
+
+test('an older bridge receives the requester’s actual voice channel during a rollout',async t => {
+  const requests = [];
+  const env = {DISCORD_BOT_TOKEN:'fixture',PRESENCE:{
+    idFromName:name => name,
+    get:() => ({fetch:async (_url,{body}) => {
+      const request = JSON.parse(body);
+      requests.push(request);
+      return Response.json({state:request.channelId ? 'connecting' : 'invalid'});
+    }}),
+  }};
+  let connected = true;
+  const lookup = t.mock.method(globalThis,'fetch',async (url,options) => {
+    assert.equal(url,'https://discord.com/api/v10/guilds/'+guildId+'/voice-states/'+elsewhere);
+    assert.equal(options.headers.Authorization,'Bot fixture');
+    assert.equal(options.redirect,'error');
+    return connected
+      ? Response.json({guild_id:guildId,user_id:elsewhere,channel_id:channelId})
+      : Response.json({code:10065},{status:404});
+  });
+
+  const options = {requesterId:elsewhere,soundtrack:{game:'game-'+'a'.repeat(32)}};
+  assert.deepEqual(await radioVoiceAction(env,'play',guildId,options),{state:'connecting',channelId});
+  assert.equal(requests.length,2);
+  assert.equal(requests[0].action,'soundtrack-play');
+  assert.equal(requests[0].channelId,undefined);
+  assert.deepEqual(requests[1],{...requests[0],channelId});
+  assert.equal(lookup.mock.callCount(),1);
+
+  assert.deepEqual(await radioVoiceAction(env,'requester-voice',guildId,{requesterId:elsewhere}),{state:'ready',channelId});
+  connected = false;
+  assert.deepEqual(await radioVoiceAction(env,'play',guildId,options),{state:'not-in-voice'});
+  assert.equal(requests.at(-1).channelId,undefined);
+  assert.equal(requests.filter(request => request.channelId).length,1);
 });
 
 test('voice errors leave the channel and persist a safe status for the selected server',() => {

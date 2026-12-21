@@ -321,7 +321,8 @@ function voiceNotice(state) {
     'queue-full':'The queue is full. Try again after some tracks have played.',
     'update-required':'Update the Droplet’s voice player to stream music.',
     'soundtrack-update-required':'Update the Droplet’s voice player to play game soundtracks.',
-    'soundtrack-bridge-update-required':'The Discord voice bridge is still waiting for the soundtrack update.',
+    'voice-channel-forbidden':'RotoDex needs permission to connect to your voice channel.',
+    'voice-request-rejected':'The voice bridge could not start this request. Try again in a moment.',
   };
   return messages[state] ?? '';
 }

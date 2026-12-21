@@ -64,11 +64,42 @@ async function voiceRequest(env,input,fallback) {
   }
 }
 
+async function discordRequesterVoice(env,guildId,requesterId) {
+  if (!discordId(guildId) || !discordId(requesterId)) return {state:'voice-request-rejected'};
+  if (!env.DISCORD_BOT_TOKEN) return {state:'gateway-offline'};
+  try {
+    const response = await fetch('https://discord.com/api/v10/guilds/'+guildId+'/voice-states/'+requesterId,{
+      headers:{Authorization:'Bot '+env.DISCORD_BOT_TOKEN},
+      redirect:'error',
+      signal:AbortSignal.timeout(5000),
+    });
+    if (response.status === 403) return {state:'voice-channel-forbidden'};
+    const voice = await response.json();
+    if (response.status === 404 && voice?.code === 10065) return {state:'not-in-voice'};
+    if (response.ok && voice?.user_id === requesterId && (voice.guild_id === undefined || voice.guild_id === guildId)) {
+      if (discordId(voice.channel_id)) return {state:'ready',channelId:voice.channel_id};
+      if (voice.channel_id === null) return {state:'not-in-voice'};
+    }
+  } catch {
+    // The Worker can retry a voice lookup on the next playback request.
+  }
+  return {state:'gateway-offline'};
+}
+
 export async function radioVoiceAction(env,action,guildId,{track,repeat,tracks,textChannelId,requesterId,soundtrack} = {}) {
   const soundtrackPlay = action === 'play' && soundtrack !== undefined;
-  const result = await voiceRequest(env,{action:soundtrackPlay ? 'soundtrack-play' : action,
-    guildId,track,repeat,tracks,textChannelId,requesterId,soundtrack},{state:'offline'});
-  return soundtrackPlay && result.state === 'invalid' ? {state:'soundtrack-bridge-update-required'} : result;
+  const input = {action:soundtrackPlay ? 'soundtrack-play' : action,
+    guildId,track,repeat,tracks,textChannelId,requesterId,soundtrack};
+  const offline = {state:'offline'};
+  const result = await voiceRequest(env,input,offline);
+  if (result.state !== 'invalid' || !['play','requester-voice'].includes(action)) return result;
+
+  // A running bridge can still be on the previous deployment and expect a channel ID.
+  const voice = await discordRequesterVoice(env,guildId,requesterId);
+  if (voice.state !== 'ready' || action === 'requester-voice') return voice;
+  const retry = await voiceRequest(env,{...input,channelId:voice.channelId},offline);
+  if (retry.state === 'invalid') return {state:'voice-request-rejected'};
+  return retry.state === 'connecting' ? {channelId:voice.channelId,...retry} : retry;
 }
 
 export function radioSoundtrackChoices(env,guildId,field,query,game) {
