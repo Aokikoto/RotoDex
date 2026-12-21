@@ -1,7 +1,6 @@
 import {isDiscordId,radioRequest} from './radio.js';
 import {radioSoundtrackChoices,radioVoiceAction,voiceTrack} from './radio-voice.js';
 import {soundtrackGameCover} from './game-covers.js';
-import {display,resultCard,separator,spriteRow} from './discord-game-picker.js';
 import {linkedPlaylist,soundtrackSelection,spotifyReference,spotifySelection,youtubeReference,youtubeSelection} from '../voice-player/selection.mjs';
 
 const color = 0x27C7E8;
@@ -229,9 +228,15 @@ function voiceButtons(live,nowPlaying = false) {
   ].map(components => ({type:1,components}));
 }
 
+const radioText = content => ({type:10,content});
+const radioDivider = {type:14,divider:true,spacing:1};
+
 function radioCard(components) {
   // Discord requires old embeds to be cleared when an existing message switches to components.
-  return {...resultCard({color},components,{parse:[]}),embeds:[]};
+  return {
+    flags:32768,content:null,embeds:[],allowed_mentions:{parse:[]},
+    components:[{type:17,accent_color:color,components}],
+  };
 }
 
 export function radioNowPlayingCard(live,notice) {
@@ -247,10 +252,14 @@ export function radioNowPlayingCard(live,notice) {
   const upcoming = live.upcoming ?? Math.max(0,(live.trackCount ?? 1)-1);
   const summary = '**Upcoming** '+upcoming+' · **Repeat Queue** '+(live.repeat ? 'On' : 'Off');
   const thumbnail = live.video ? 'https://i.ytimg.com/vi/'+live.video+'/hqdefault.jpg' : soundtrackGameCover(live.album);
+  const detailsText = radioText(details);
+  const trackSection = thumbnail ? {
+    type:9,components:[detailsText],accessory:{type:11,media:{url:thumbnail},description:clip(track,256)+' artwork'},
+  } : detailsText;
   return radioCard([
-    spriteRow(details,thumbnail,clip(track,256)+' artwork'),
-    separator(),
-    display(notice ? summary+'\n'+notice : summary),
+    trackSection,
+    radioDivider,
+    radioText(notice ? summary+'\n'+notice : summary),
     ...voiceButtons(live,true),
   ]);
 }
@@ -272,7 +281,7 @@ function voiceCard(live,notice) {
     spotifyFailed ? '**Audio source** · YouTube' : '',
     notice,
   ].filter(Boolean).join('\n');
-  return radioCard([display('## RotoDex Radio\n'+summary),separator(),...voiceButtons(live)]);
+  return radioCard([radioText('## RotoDex Radio\n'+summary),radioDivider,...voiceButtons(live)]);
 }
 
 function queueCard(live) {
