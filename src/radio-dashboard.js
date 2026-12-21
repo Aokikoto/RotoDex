@@ -81,7 +81,11 @@ function beginLogin(origin,env) {
 
 async function finishLogin(request,url,env) {
   const clearState = setCookie(stateCookie,'',0);
-  const failed = reason => redirect('/radio/?login='+reason,clearState);
+  let stage = 'callback';
+  const failed = (reason,status,detail) => {
+    if (stage !== 'callback') console.warn('Radio sign-in failed',stage,status ?? 0,detail ?? reason);
+    return redirect('/radio/?login='+reason,clearState);
+  };
   const code = url.searchParams.get('code');
   const state = url.searchParams.get('state');
   if (!loginEnabled(env)) return failed('unavailable');
@@ -89,6 +93,7 @@ async function finishLogin(request,url,env) {
   if (url.searchParams.get('error') === 'access_denied') return failed('denied');
   if (!code) return failed('retry');
   try {
+    stage = 'token';
     const authorization = await fetch(discord+'/oauth2/token',{
       method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
       body:new URLSearchParams({
@@ -99,23 +104,28 @@ async function finishLogin(request,url,env) {
     });
     if (!authorization.ok) {
       const error = await authorization.json().catch(() => null);
-      return failed(authorization.status === 401 || ['invalid_client','unauthorized_client'].includes(error?.error)
-        ? 'configuration' : 'retry');
+      const knownError = ['invalid_client','unauthorized_client','invalid_grant','invalid_request'].find(value => error?.error === value);
+      const reason = authorization.status === 401 || ['invalid_client','unauthorized_client'].includes(knownError)
+        ? 'configuration' : 'retry';
+      return failed(reason,authorization.status,knownError);
     }
     const {access_token:token} = await authorization.json();
-    if (typeof token !== 'string' || !token) return failed('retry');
+    if (typeof token !== 'string' || !token) return failed('retry',authorization.status,'missing-access-token');
+    stage = 'profile';
     const identity = await fetch(discord+'/users/@me',{
       headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(6000),
     });
-    if (!identity.ok) return failed('retry');
+    if (!identity.ok) return failed('retry',identity.status);
     const user = await identity.json();
     if (!isDiscordId(user.id) || user.id === env.DALE_USER_ID) return failed('unavailable');
     const avatar = /^[a-z0-9_]{32,40}$/i.test(user.avatar ?? '')
       ? 'https://cdn.discordapp.com/avatars/'+user.id+'/'+user.avatar+'.png?size=96' : undefined;
     const name = String(user.global_name || user.username || 'Discord user').slice(0,80);
+    stage = 'session';
     return redirect('/radio/',clearState,await signIn({id:user.id,name,avatar},env.DISCORD_CLIENT_SECRET));
-  } catch {
-    return failed('retry');
+  } catch (error) {
+    const kind = ['AbortError','TimeoutError','TypeError','SyntaxError','OperationError','DataError'].find(value => error?.name === value);
+    return failed('retry',undefined,kind ?? 'Error');
   }
 }
 
