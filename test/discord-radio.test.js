@@ -467,6 +467,11 @@ test('soundtrack folders distinguish sequels and match Stadium, Anime Sound, and
   const pokopiaCover = 'https://rotodex.aokikoto.workers.dev/radio/pokopia-cover.jpg';
   assert.equal(soundtrackGameCover('Pokémon Pokopia'),pokopiaCover);
   assert.equal(soundtrackGameCover('Poke\u0301mon Pokopia (Switch 2) (gamerip) (2026)'),pokopiaCover);
-  assert.equal(soundtrackGameCover('Pokémon Ultra Moon'),gameCover('ultra-moon'));
+  const goldSilverCover = 'https://rotodex.aokikoto.workers.dev/radio/gold-silver-crystal-cover.jpg';
+  assert.equal(soundtrackGameCover('Pokémon Gold, Silver & Crystal'),goldSilverCover);
+  assert.equal(soundtrackGameCover('Pokémon Crystal'),gameCover('crystal'));
+  const ultraCover = 'https://rotodex.aokikoto.workers.dev/radio/ultra-sun-ultra-moon-cover.jpg';
+  assert.equal(soundtrackGameCover('Pokémon Ultra Sun & Ultra Moon'),ultraCover);
+  assert.equal(soundtrackGameCover('Pokémon Ultra Moon'),ultraCover);
   assert.equal(soundtrackGameCover('Some other soundtrack'),undefined);
 });

@@ -5,12 +5,14 @@ import {normalizedGameTitle as normalized,withoutGameSeries as withoutSeries} fr
 
 const archive = 'https://archives.bulbagarden.net/media/upload/';
 const bulbapedia = 'https://bulbapedia.bulbagarden.net/wiki/';
+const radioAssets = 'https://rotodex.aokikoto.workers.dev/radio/';
 const animeCover = archive + '7/73/Pocket_Monsters_Original_Soundtrack_Best_cover.jpg';
 const mastersCover = 'https://jetta.vgmtreasurechest.com/soundtracks/pok-mon-masters-ex-jukebox-soundtrack-android-ios-mobile-gamerip-2019/Cover11.png';
 // Soundtrack covers from Bulbapedia and artwork selected for RotoDex Radio.
 const soundtrackCovers = Object.fromEntries([
-  ['pokopia','https://rotodex.aokikoto.workers.dev/radio/pokopia-cover.jpg'],
+  ['pokopia',radioAssets+'pokopia-cover.jpg'],
   ['red blue red-japan green-japan blue-japan','8/85/Pok%C3%A9mon_Red_and_Green_Super_Music_Collection.png'],
+  ['gold silver',radioAssets+'gold-silver-crystal-cover.jpg'],
   ['ruby sapphire','a/a4/Pok%C3%A9mon_Ruby_Pok%C3%A9mon_Sapphire_Super_Music_Collection.jpg'],
   ['firered leafgreen','c/c7/Pok%C3%A9mon_FireRed_Pok%C3%A9mon_LeafGreen_Super_Music_Collection.png'],
   ['diamond pearl','d/d4/Pok%C3%A9mon_Diamond_Pok%C3%A9mon_Pearl_Super_Music_Collection.png'],
@@ -21,6 +23,7 @@ const soundtrackCovers = Object.fromEntries([
   ['x y','5/5a/Pok%C3%A9mon_XY_Super_Music_Collection.png'],
   ['omega-ruby alpha-sapphire','8/82/Pok%C3%A9mon_Omega_Ruby_Pok%C3%A9mon_Alpha_Sapphire_Super_Music_Collection.png'],
   ['sun moon','7/70/Pok%C3%A9mon_SM_Super_Music_Collection.png'],
+  ['ultra-sun ultra-moon',radioAssets+'ultra-sun-ultra-moon-cover.jpg'],
   ['lets-go-pikachu lets-go-eevee','2/29/LGPE_Super_Music_Collection.png'],
   ['sword shield','4/44/Pok%C3%A9mon_SWSH_Super_Music_Collection_Front.png'],
   ['legends-arceus','a/a7/Pok%C3%A9mon_LA_Super_Music_Collection_Front.png'],
