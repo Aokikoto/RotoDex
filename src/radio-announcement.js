@@ -38,8 +38,7 @@ export function createRadioAnnouncer(storage,token,keepAlive,fetcher = fetch) {
       let current;
       if (!event.clear) {
         if (!isDiscordId(event.textChannelId)) return;
-        const card = radioNowPlayingCard({voiceChannelId:event.channelId},
-          {...event,state:event.state ?? 'playing',controls:true});
+        const card = radioNowPlayingCard({...event,state:event.state ?? 'playing',controls:true});
         if (event.refresh) {
           const message = previous[0];
           if (message?.entry === event.entry && isDiscordId(message?.id) && message.channelId === event.textChannelId && isCurrent()) {

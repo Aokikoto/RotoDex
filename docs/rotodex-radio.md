@@ -1,13 +1,13 @@
 # RotoDex Radio
 
-`/radio status` shows the station settings and voice playback status. `/radio artist` opens the station artist’s catalog, with release and track menus, album artwork, track lengths, and links to Spotify. `/radio configure` saves station settings. `/radio test` checks Spotify authentication and catalog access for the current station. It identifies the failed check and includes the HTTP status when Spotify returns one. The configure and test replies are visible to the person who ran them.
+`/radio status` shows the current track, voice channel, and playback controls. `/radio artist` opens the radio artist’s catalog, with release and track menus, album artwork, track lengths, and links to Spotify. `/radio test` checks Spotify authentication and catalog access. It identifies the failed check and includes the HTTP status when Spotify returns one. The test reply is visible to the person who ran them.
 
 ## Cloudflare setup
 
 - Keep `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` as Worker secrets. Client Credentials uses the app’s identity for catalog requests and does not require a Spotify sign-in or OAuth redirect URL.
-- The default catalog uses an exact Spotify artist search for **The Zame**. If Spotify returns zero or multiple exact matches, paste the confirmed artist profile into `/radio configure`, or set `SPOTIFY_ARTIST_ID` as the Worker-wide default. Use `artist:default` to clear a station override.
+- The default catalog uses an exact Spotify artist search for **The Zame**. If Spotify returns zero or multiple exact matches, set `SPOTIFY_ARTIST_ID` on the Worker to the confirmed artist ID.
 - The catalog queries Spotify’s US market by default. Set `SPOTIFY_MARKET` to a two-letter uppercase country code to change it.
-- The `v3` Worker migration adds a SQLite-backed Durable Object for radio settings. A server shares one station. Bot DMs and private channels use a station scoped to the invoking user. Discord voice playback uses the server’s saved voice channel.
+- The `v3` Worker migration adds a SQLite-backed Durable Object for radio catalog requests and Spotify rate-limit state.
 
 ## Spotify Personal Web API
 
@@ -21,7 +21,7 @@ Use an always-on Debian or Ubuntu host that can reach the Worker and YouTube ove
 
 Pass `--lavalink` after the commit SHA to install Lavalink and the `youtube-source` plugin on the same host. Lavalink listens on loopback. RotoDex uses it to open the audio for matched YouTube uploads. The existing Spotify catalog lookup stays on Cloudflare, and RotoDex still handles the Discord voice connection. The installer tests whether the host can decode audio through Lavalink before the Discord playback test. [YouTube source plugin](https://github.com/lavalink-devs/youtube-source#plugin)
 
-In the Discord server, choose the destination with `/radio configure voice_channel`, then run `/play track:test` to hear a four-second test tone. The Discord bot needs **Connect** and **Speak** access to that voice channel. The player handles one active voice channel. The `/radio status` card includes Play, Pause or Resume, Skip, Stop, Repeat Queue, Shuffle, and Refresh. `/radio stop` also ends playback.
+Join a voice channel in the Discord server, then run `/play track:test` to hear a four-second test tone. `/radio play`, `/play`, and the radio’s Play button use the requester’s voice channel. Start playback from inside voice. The Discord bot needs **Connect** and **Speak** access to that voice channel. The player handles one active voice channel. The `/radio status` card uses emoji controls for Play, Pause or Resume, Skip, Stop, Shuffle, Queue, Repeat Queue, and Refresh. Repeat Queue is highlighted while enabled. `/radio stop` also ends playback.
 
 `/play track:<link>` accepts a public YouTube, YouTube Music, or Spotify track or playlist link. Spotify links use the available track information to match a YouTube upload. Use `/radio status` to see playback status.
 

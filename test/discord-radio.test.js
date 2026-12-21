@@ -20,16 +20,10 @@ const track = 'D'.repeat(22);
 
 function station(catalog,env = {}) {
   const values = new Map();
-  let last = Promise.resolve();
   const storage = {
     get:async key => structuredClone(values.get(key)),
     put:async (key,value) => values.set(key,structuredClone(value)),
     delete:async key => values.delete(key),
-    transaction:callback => {
-      const work = last.then(() => callback(storage));
-      last = work.catch(() => {});
-      return work;
-    },
   };
   const instance = new RotoDexRadio({storage},env,catalog);
   return {
@@ -67,7 +61,7 @@ test('radio registers the catalog and voice subcommands for both installs and al
   const spec = commands.find(command => command.name === 'radio');
   assert.deepEqual(spec.integration_types,[0,1]);
   assert.deepEqual(spec.contexts,[0,1,2]);
-  assert.deepEqual(spec.options.map(sub => sub.name),['status','queue','artist','configure','test','play','stop']);
+  assert.deepEqual(spec.options.map(sub => sub.name),['status','queue','artist','test','play','stop']);
   assert.ok(spec.options.every(sub => sub.type === 1 && !sub.autocomplete));
   const play = commands.find(command => command.name === 'play');
   assert.equal(play.options.find(option => option.name === 'track').required,true);
@@ -90,7 +84,7 @@ test('the ID exception applies to every signed interaction before any work start
   }};
   for (const [type,data] of [
     [2,{name:'pokemon',options:[option('name','rotom')]}],
-    [2,subcommand('configure',[option('artist',artist)])],
+    [2,subcommand('artist')],
     [2,subcommand('play')],
     [3,{custom_id:'any-button',component_type:2}],
     [3,{custom_id:'rd-radio:releases:0',component_type:3,values:[album]}],
@@ -109,14 +103,14 @@ test('the ID exception applies to every signed interaction before any work start
   assert.deepEqual((await interaction(env,{type:1})).data,{type:1});
 });
 
-test('ordinary users can configure and browse radio in guilds and private channels',async t => {
+test('ordinary users can browse the default radio artist in guilds and private channels',async t => {
   const network = {
     configured:true,
     checkAuthentication:async () => {},
     findDefaultArtist:async () => artist,
     artist:async id => ({id,name:id === artist ? 'The Zame' : 'Other Artist',url:'https://open.spotify.com/artist/' + id}),
-    releases:async () => ({
-      items:[{id:album,name:'Radio Album',url:'https://open.spotify.com/album/' + album,date:'2025',image:'https://i.scdn.co/image/cover'}],
+    releases:async id => ({
+      items:id === artist ? [{id:album,name:'Radio Album',url:'https://open.spotify.com/album/' + album,date:'2025',image:'https://i.scdn.co/image/cover'}] : [],
       previous:null,next:10,
     }),
     tracks:async () => ({
@@ -133,18 +127,7 @@ test('ordinary users can configure and browse radio in guilds and private channe
     return new Response(null,{status:204});
   });
 
-  const configured = await interaction(env,{
-    ...guildUser(member),type:2,data:{
-      ...subcommand('configure',[option('artist','https://open.spotify.com/artist/' + artist),option('voice_channel',channel)]),
-      resolved:{channels:{[channel]:{type:2}}},
-    },
-  });
-  assert.deepEqual(configured.data,{type:5,data:{flags:64}});
-  assert.match(replies.at(-1).embeds[0].description,new RegExp(channel));
-  assert.deepEqual(await storage.get('radio-station:guild:' + guild),{artistId:artist,voiceChannelId:channel});
-
-  await interaction(env,{...guildUser(guest),type:2,data:subcommand('status')});
-  assert.match(replies.at(-1).components[0].components[0].content,new RegExp(channel));
+  await storage.put('radio-station:guild:' + guild,{artistId:otherArtist,voiceChannelId:channel});
   const art = await interaction(env,{...guildUser(guest),type:2,data:subcommand('artist')});
   assert.deepEqual(art.data,{type:5});
   const {embeds,components} = replies.at(-1);
@@ -162,36 +145,27 @@ test('ordinary users can configure and browse radio in guilds and private channe
   assert.deepEqual(menu.data,{type:6});
   assert.equal(replies.at(-1).embeds[0].title,'Radio Album');
 
-  const privateConfig = await interaction(env,{...privateUser(guest),type:2,data:subcommand('configure',[option('artist',otherArtist)])});
-  assert.deepEqual(privateConfig.data,{type:5,data:{flags:64}});
-  assert.deepEqual(await storage.get('radio-station:user:' + guest),{artistId:otherArtist});
-  assert.deepEqual(await storage.get('radio-station:guild:' + guild),{artistId:artist,voiceChannelId:channel});
+  const privateCatalog = await interaction(env,{...privateUser(guest),type:2,data:subcommand('artist')});
+  assert.deepEqual(privateCatalog.data,{type:5});
+  assert.equal(replies.at(-1).embeds[0].title,'Radio Album');
   const diagnostic = await interaction(env,{...privateUser(member),type:2,data:subcommand('test')});
   assert.deepEqual(diagnostic.data,{type:5,data:{flags:64}});
   assert.match(replies.at(-1).embeds[0].description,/Artist search available[\s\S]*Album tracks available/);
 
-  await interaction(env,{...guildUser(guest),type:2,data:subcommand('configure',[option('clear_voice',true)])});
-  assert.deepEqual(await storage.get('radio-station:guild:' + guild),{artistId:artist});
-  await interaction(env,{...privateUser(guest),type:2,data:subcommand('configure',[option('artist','default')])});
-  assert.equal(await storage.get('radio-station:user:' + guest),undefined);
+
 });
 
-test('radio rejects a stale album selection without requesting unrelated tracks, and merges simultaneous edits',async () => {
+test('radio rejects a stale album selection without requesting unrelated tracks',async () => {
   let trackCalls = 0;
-  const {instance,storage} = station({
+  const {instance} = station({
+    findDefaultArtist:async () => artist,
     artist:async () => ({id:artist}),
     releases:async () => ({items:[{id:album}]}),
     tracks:async () => { trackCalls++; },
   });
-  const scope = 'guild:' + guild;
   const send = async data => (await instance.fetch(new Request('https://radio.internal/station',{
-    method:'POST',body:JSON.stringify({scope,...data}),
+    method:'POST',body:JSON.stringify(data),
   }))).json();
-  await Promise.all([
-    send({action:'configure',voiceChannelId:channel}),
-    send({action:'configure',artistId:artist}),
-  ]);
-  assert.deepEqual(await storage.get('radio-station:' + scope),{artistId:artist,voiceChannelId:channel});
   assert.deepEqual(await send({action:'artist',albumId:otherArtist}),{error:'stale_release'});
   assert.deepEqual(await send({action:'artist',trackOffset:1}),{error:'invalid'});
   assert.equal(trackCalls,0);
@@ -219,13 +193,20 @@ test('the private radio test identifies the failing Spotify endpoint without for
 
 test('public radio status cards embed working voice controls and enforce the signed actor check',async t => {
   const track = '0123456789abcdefghijKL';
+  const otherChannel = '777777777777777777';
+  let spotifyCalls = 0;
+  let moveDuringLookup = false;
   const {binding,storage} = station({configured:true,async playback(selection) {
+    spotifyCalls++;
+    if (moveDuringLookup) voice(guest,otherChannel);
     assert.equal(selection,'spotify-'+track);
     return [{id:track,title:'A track by The Zame',seconds:120}];
   }});
-  await storage.put('radio-station:guild:'+guild,{voiceChannelId:channel});
+  await storage.put('radio-station:guild:'+guild,{voiceChannelId:otherChannel});
   const events = [];
   const bridge = new RadioVoiceBridge('',() => true);
+  bridge.gatewayEvent({t:'GUILD_CREATE',d:{id:guild,voice_states:[{user_id:member,channel_id:otherChannel}]}});
+  const voice = (user,joined) => bridge.gatewayEvent({t:'VOICE_STATE_UPDATE',d:{guild_id:guild,user_id:user,channel_id:joined}});
   bridge.socket = {send:data => events.push(JSON.parse(data)),close() {}};
   bridge.message(JSON.stringify({type:'hello',version:4,queues:true,queueShuffle:true}));
   const env = {
@@ -243,12 +224,25 @@ test('public radio status cards embed working voice controls and enforce the sig
   assert.equal(reply.components[0].type,17);
   const getButtons = () => reply.components[0].components.slice(1).flatMap(row => row.components);
   const getButton = action => getButtons().find(button => button.custom_id === 'rd-radio:voice:'+action);
-  assert.deepEqual(getButtons().map(button => [button.label,button.disabled]),[
-    ['Play',false],['Pause',true],['Skip',true],['Stop',true],
-    ['Shuffle',true],['Queue',false],['Repeat Queue',true],['Refresh',false],
+  assert.deepEqual(getButtons().map(button => [button.emoji?.name,button.disabled]),[
+    ['▶️',false],['⏸️',true],['⏭️',true],['⏹️',true],
+    ['🔀',true],['📋',false],['🔁',true],['🔄',false],
   ]);
+  assert.ok(getButtons().every(button => button.label === undefined));
+  assert.doesNotMatch(reply.components[0].components[0].content,/Spotify credentials|Catalog artist|777777777777777777/);
   const press = (id,action) => interaction(env,{...guildUser(id),type:3,data:{component_type:2,custom_id:'rd-radio:voice:'+action}});
   assert.equal((await press(denied,'play')).data.data.flags,64);
+  await press(guest,'play');
+  assert.match(reply.components[0].components[0].content,/Join a voice channel/);
+  await interaction(env,{...guildUser(guest),type:2,data:subcommand('play')});
+  assert.match(reply.embeds[0].description,/Join a voice channel/);
+  await interaction(env,{...guildUser(guest),type:2,data:{
+    name:'play',options:[option('track','https://open.spotify.com/track/'+track)],
+  }});
+  assert.match(reply.embeds[0].description,/Join a voice channel/);
+  assert.equal(spotifyCalls,0);
+  assert.deepEqual(events,[]);
+  voice(guest,channel);
   await interaction(env,{...guildUser(guest),type:2,data:subcommand('play')});
   assert.match(reply.embeds[0].description,/Update the Droplet’s voice player/);
   assert.deepEqual(events,[]);
@@ -257,20 +251,24 @@ test('public radio status cards embed working voice controls and enforce the sig
   assert.equal(events[0].type,'play');
   assert.equal(events[0].channelId,channel);
   assert.deepEqual(events[0].soundtrack,{});
+  assert.match(reply.components[0].components[0].content,new RegExp('<#'+channel+'>'));
+  await interaction(env,{...guildUser(member),type:2,data:subcommand('play')});
+  assert.match(reply.embeds[0].description,/already in use in another voice channel/);
+  assert.equal(events.length,1);
   bridge.message(JSON.stringify({type:'playing',id:events[0].id,track:'test',trackCount:1}));
   await press(member,'pause');
   assert.equal(events.at(-1).type,'pause');
-  assert.equal(getButton('resume').label,'Resume');
+  assert.equal(getButton('resume').emoji.name,'▶️');
   await press(guest,'resume');
   assert.equal(events.at(-1).type,'resume');
-  assert.equal(getButton('pause').label,'Pause');
+  assert.equal(getButton('pause').emoji.name,'⏸️');
   assert.equal(getButton('skip').disabled,true);
   assert.equal(getButton('shuffle').disabled,true);
   assert.equal(getButton('repeat').disabled,false);
   await press(guest,'repeat');
   assert.equal(events.at(-1).type,'repeat');
   assert.equal(events.at(-1).enabled,true);
-  assert.equal(getButton('repeat').label,'Repeat Queue On');
+  assert.equal(getButton('repeat').style,1);
   bridge.message(JSON.stringify({type:'queue',id:events[0].id,count:1,items:[{track:'only'}]}));
   await press(guest,'status');
   assert.equal(getButton('shuffle').disabled,true);
@@ -282,7 +280,7 @@ test('public radio status cards embed working voice controls and enforce the sig
   await press(member,'shuffle');
   assert.equal(events.at(-1).type,'shuffle');
   assert.equal(events.at(-1).enabled,undefined);
-  assert.equal(getButton('shuffle').label,'Shuffle');
+  assert.equal(getButton('shuffle').emoji.name,'🔀');
   assert.equal(getButton('shuffle').disabled,false);
   assert.equal(getButton('skip').disabled,false);
   bridge.message(JSON.stringify({type:'queue',id:events[0].id,count:2,items:[{track:'three'},{track:'two'}]}));
@@ -327,13 +325,15 @@ test('public radio status cards embed working voice controls and enforce the sig
     name:'play',options:[{type:3,name:'track',focused:true,value:'https://open.spotify.com/track/'+track+'?si=fixture'}],
   }});
   assert.deepEqual(autocomplete.data,{type:8,data:{choices:[{name:'Use this Spotify track',value:'spotify-'+track}]}});
+  moveDuringLookup = true;
   const direct = await interaction(env,{...guildUser(guest),type:2,data:{
     name:'play',options:[{type:3,name:'track',value:'https://open.spotify.com/track/'+track+'?si=fixture'}],
   }});
   assert.deepEqual(direct.data,{type:5,data:{flags:64}});
   assert.equal(events.at(-1).track,'spotify-'+track);
+  assert.equal(events.at(-1).channelId,otherChannel);
   assert.deepEqual(events.at(-1).tracks,[{id:track,title:'A track by The Zame',seconds:120}]);
-  assert.match(reply.embeds[0].description,/Spotify link accepted/);
+  assert.match(reply.embeds[0].description,new RegExp('Spotify link accepted.*<#'+otherChannel+'>'));
   bridge.message(JSON.stringify({
     type:'playing',id:events.at(-1).id,track:'spotify-'+track,video:'AbCd1234_-Z',title:'The Zame — A song',trackCount:1,
   }));
@@ -385,8 +385,8 @@ test('a new Now Playing card posts before the bot removes its previous card',asy
   assert.equal(posted.embeds[0].author.name,'Now playing');
   assert.match(posted.embeds[0].description,/Queued by <@333333333333333333>/);
   assert.match(posted.embeds[0].description,/0:05.*3:00/);
-  assert.deepEqual(posted.components[0].components.map(button => button.label),['Pause','Skip','Stop','Shuffle','Queue']);
-  assert.ok(posted.components[0].components.every(button => typeof button.emoji?.name === 'string'));
+  assert.deepEqual(posted.components[0].components.map(button => button.emoji?.name),['⏸️','⏭️','⏹️','🔀','📋']);
+  assert.ok(posted.components.flatMap(row => row.components).every(button => button.label === undefined));
   assert.deepEqual(posted.allowed_mentions,{parse:[]});
   await announce({...card,title:'Next song',entry:'current-entry',duration:180,elapsed:20,refresh:true});
   assert.equal(calls.at(-1).method,'PATCH');
@@ -412,7 +412,8 @@ test('Now Playing uses official album art and retains it on refresh with an inst
   const commands = [];
   bridge.socket = {send:raw => commands.push(JSON.parse(raw)),close() {}};
   bridge.message(JSON.stringify({type:'hello',version:4,queues:true,soundtracks:true,soundtrackCovers:true}));
-  assert.deepEqual(bridge.control({action:'soundtrack-play',guildId:guild,channelId:channel,textChannelId:app,soundtrack:{}}),{state:'connecting'});
+  bridge.gatewayEvent({t:'GUILD_CREATE',d:{id:guild,voice_states:[{user_id:guest,channel_id:channel}]}});
+  assert.deepEqual(bridge.control({action:'soundtrack-play',guildId:guild,requesterId:guest,textChannelId:app,soundtrack:{}}),{state:'connecting',channelId:channel});
   bridge.message(JSON.stringify({type:'playing',id:commands[0].id,track:event.track,album,title:event.title,
     coverArt:'A'.repeat(16_000),entry:crypto.randomUUID()}));
   await Promise.all(announcements);

@@ -21,4 +21,23 @@ test('gateway handles READY and heartbeat acknowledgements',()=>{
  assert.equal(d.ready,true);d.heartbeat(ws);assert.deepEqual(sent[0],{op:1,d:1});assert.equal(d.ack,false);d.message(ws,'{"op":11}');assert.equal(d.ack,true);d.disconnected(ws,1006);assert.equal(d.ready,false);assert.equal(d.session,'abc');
 });
 
+test('requester voice lookups wait for Discord voice data and reject stale sessions',async()=>{
+ const presence=new DiscordPresence({},{DISCORD_BOT_TOKEN:'test'});
+ const guildId='111111111111111111',requesterId='222222222222222222',channelId='333333333333333333';
+ const status=async()=> (await presence.fetch(new Request('https://presence.internal/radio-voice/control',{
+  method:'POST',body:JSON.stringify({action:'requester-voice',guildId,requesterId}),
+ }))).json();
+ const ws={readyState:1,send(){},close(){}};
+ presence.socket=ws;
+ const event=(t,d)=>presence.message(ws,JSON.stringify({op:0,t,d}));
+ event('READY',{session_id:'test'});
+ assert.deepEqual(await status(),{state:'gateway-offline'});
+ event('GUILD_CREATE',{id:guildId,voice_states:[]});
+ assert.deepEqual(await status(),{state:'not-in-voice'});
+ event('VOICE_STATE_UPDATE',{guild_id:guildId,user_id:requesterId,channel_id:channelId});
+ assert.deepEqual(await status(),{state:'ready',channelId});
+ presence.disconnected(ws,1006);
+ assert.deepEqual(await status(),{state:'gateway-offline'});
+});
+
 test('status startup is throttled and exposes only safe diagnostics',async()=>{const d=new DiscordPresence({},{DISCORD_BOT_TOKEN:'never-output-this'});let calls=0;d.open=async()=>{calls++;d.phase='upgrade-rejected';d.upgradeStatus=403;d.retryAt=Date.now()+60000;};const req=()=>new Request('https://presence.internal/status');const a=await (await d.fetch(req())).json();await d.fetch(req());assert.equal(calls,1);assert.equal(a.phase,'upgrade-rejected');assert.equal(a.upgradeStatus,403);assert.equal(a.connected,false);assert.ok(!JSON.stringify(a).includes('never-output-this'));});

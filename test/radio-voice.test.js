@@ -16,15 +16,22 @@ const userId = '333333333333333333';
 const elsewhere = '444444444444444444';
 const read = () => ({action:'status',guildId});
 
-test('the voice bridge joins only the configured guild channel and relays only relevant Discord voice events',() => {
+const listen = (bridge,guild = guildId) => bridge.gatewayEvent({t:'GUILD_CREATE',d:{id:guild,
+  voice_states:[{user_id:elsewhere,channel_id:channelId}]}},userId);
+
+test('the voice bridge joins the requester’s channel and relays only relevant Discord voice events',() => {
   const messages = [];
   const gateway = [];
   const bridge = new RadioVoiceBridge('',payload => { gateway.push(payload); return true; });
   bridge.socket = {send:value => messages.push(JSON.parse(value)),close() {}};
+  const request = {action:'play',guildId,requesterId:elsewhere,track:'test'};
 
-  assert.deepEqual(bridge.control({action:'play',guildId,channelId}),{state:'invalid'});
+  assert.deepEqual(bridge.control(request),{state:'gateway-offline'});
+  listen(bridge);
+  assert.deepEqual(bridge.control({...request,track:undefined}),{state:'invalid'});
+  assert.deepEqual(bridge.control({...request,requesterId:userId,channelId}),{state:'not-in-voice'});
   assert.equal(messages.length,0);
-  assert.deepEqual(bridge.control({action:'play',guildId,channelId,track:'test'}),{state:'connecting'});
+  assert.deepEqual(bridge.control({...request,channelId:elsewhere}),{state:'connecting',channelId});
   const play = messages[0];
   bridge.message(JSON.stringify({type:'join',id:'unrelated'}));
   assert.deepEqual(gateway,[]);
@@ -40,6 +47,7 @@ test('the voice bridge joins only the configured guild channel and relays only r
   assert.deepEqual(messages.slice(1).map(item => item.type),['voice-state','voice-server']);
   bridge.message(JSON.stringify({type:'playing',id:play.id}));
   assert.equal(bridge.control(read()).state,'playing');
+  assert.equal(bridge.control(read()).channelId,channelId);
   assert.deepEqual(bridge.control({action:'stop',guildId:elsewhere}),{state:'idle'});
   assert.deepEqual(bridge.control({action:'stop',guildId}),{state:'stopped'});
   assert.equal(gateway.at(-1).d.channel_id,null);
@@ -50,7 +58,8 @@ test('voice errors leave the channel and persist a safe status for the selected 
   const calls = [];
   const bridge = new RadioVoiceBridge('',payload => { calls.push(payload); return false; });
   bridge.socket = {send(){},close(){}};
-  bridge.control({action:'play',guildId,channelId,track:'song-1'});
+  listen(bridge);
+  bridge.control({action:'play',guildId,requesterId:elsewhere,track:'song-1'});
   bridge.message(JSON.stringify({type:'join',id:bridge.session.id}));
   assert.equal(bridge.control(read()).state,'gateway-offline');
   assert.equal(calls.at(-1).d.channel_id,null);
@@ -247,14 +256,15 @@ function connectedStation(t,withListener) {
   const voice = (id,channel) => bridge.gatewayEvent({
     t:'VOICE_STATE_UPDATE',d:{guild_id:guildId,user_id:id,channel_id:channel},
   },userId);
-  bridge.gatewayEvent({t:'GUILD_CREATE',d:{id:guildId,voice_states:withListener ? [{user_id:elsewhere,channel_id:channelId}] : []}},userId);
-  const play = () => bridge.control({action:'play',guildId,channelId,track:'yt-AbCd1234_-Z'});
-  assert.deepEqual(play(),{state:'connecting'});
+  listen(bridge);
+  const play = () => bridge.control({action:'play',guildId,requesterId:elsewhere,track:'yt-AbCd1234_-Z'});
+  assert.deepEqual(play(),{state:'connecting',channelId});
   const {id} = commands[0];
   const event = type => bridge.message(JSON.stringify({type,id}));
   event('join');
   voice(userId,channelId);
   event('playing');
+  if (!withListener) voice(elsewhere,null);
   return {bridge,commands,play,voice,event};
 }
 
@@ -357,7 +367,7 @@ test('queue exhaustion waits for five minutes and playing again reuses the voice
   event('waiting');
   t.mock.timers.tick(299999);
   assert.equal(bridge.control(read()).state,'waiting');
-  assert.deepEqual(play(),{state:'connecting'});
+  assert.deepEqual(play(),{state:'connecting',channelId});
   assert.equal(commands.at(-1).id,commands[0].id);
   event('playing');
   t.mock.timers.tick(300000);
@@ -431,14 +441,16 @@ test('the bridge appends requests in the same channel and announces each track o
   bridge.socket = {send:raw => commands.push(JSON.parse(raw)),close() {}};
   const message = data => bridge.message(JSON.stringify({...data,id:commands[0]?.id}));
   message({type:'hello',version:4,queues:true});
-  assert.deepEqual(bridge.control({action:'play',guildId,channelId,textChannelId:elsewhere,track:'yt-AbCd1234_-Z'}),{state:'connecting'});
+  listen(bridge);
+  listen(bridge,elsewhere);
+  assert.deepEqual(bridge.control({action:'play',guildId,requesterId:elsewhere,textChannelId:elsewhere,track:'yt-AbCd1234_-Z'}),{state:'connecting',channelId});
   const track = {type:'playing',track:'yt-AbCd1234_-Z',video:'AbCd1234_-Z',entry:crypto.randomUUID()};
   message(track);
   message(track);
   assert.equal(cards.length,1);
   assert.equal(cards[0].textChannelId,elsewhere);
-  assert.deepEqual(bridge.control({action:'play',guildId:elsewhere,channelId,track:'yt-VideoFork00'}),{state:'busy'});
-  assert.deepEqual(bridge.control({action:'play',guildId,channelId,track:'yt-list-PLExample12345678'}),{state:'queue-adding'});
+  assert.deepEqual(bridge.control({action:'play',guildId:elsewhere,requesterId:elsewhere,track:'yt-VideoFork00'}),{state:'busy'});
+  assert.deepEqual(bridge.control({action:'play',guildId,requesterId:elsewhere,track:'yt-list-PLExample12345678'}),{state:'queue-adding'});
   assert.equal(commands.at(-1).type,'enqueue');
   assert.equal(bridge.control(read()).pending,1);
   message({type:'queue',count:1,items:[{track:'yt-VideoFork00',title:'Next song'}],result:{added:1}});
@@ -460,7 +472,8 @@ test('the Now Playing timer updates the same card and pauses with playback',t =>
   const bridge = new RadioVoiceBridge('',() => true,event => cards.push(event));
   bridge.socket = {send(){},close(){}};
   bridge.message(JSON.stringify({type:'hello',version:4,queues:true,timing:true,audioProgress:true}));
-  bridge.control({action:'play',guildId,channelId,textChannelId:elsewhere,track:'yt-AbCd1234_-Z',requesterId:userId});
+  listen(bridge);
+  bridge.control({action:'play',guildId,textChannelId:elsewhere,track:'yt-AbCd1234_-Z',requesterId:elsewhere});
   const entry = crypto.randomUUID();
   const playing = {type:'playing',id:bridge.session.id,entry,run:crypto.randomUUID(),track:'yt-AbCd1234_-Z',
     video:'AbCd1234_-Z',requesterId:userId,duration:180};
@@ -531,10 +544,11 @@ test('older voice players cannot try to match another artist against The Zame',(
   const bridge = new RadioVoiceBridge('',() => true);
   bridge.socket = {send(){},close(){}};
   const track = '0123456789abcdefghijKL';
-  const request = {action:'play',guildId,channelId,track:'spotify-'+track,tracks:[{id:track,stationArtist:false}]};
+  listen(bridge);
+  const request = {action:'play',guildId,requesterId:elsewhere,track:'spotify-'+track,tracks:[{id:track,stationArtist:false}]};
   bridge.message(JSON.stringify({type:'hello',version:4,queues:true}));
   assert.deepEqual(bridge.control(request),{state:'music-update-required'});
   bridge.message(JSON.stringify({type:'hello',version:4,queues:true,anyArtist:true}));
-  assert.deepEqual(bridge.control(request),{state:'connecting'});
+  assert.deepEqual(bridge.control(request),{state:'connecting',channelId});
   bridge.control({action:'stop',guildId});
 });

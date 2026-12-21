@@ -1,5 +1,4 @@
-import {isDiscordId,radioRequest,radioStationScope,stationArtistLink} from './radio.js';
-import {spotifyArtistId} from './spotify-catalog.js';
+import {isDiscordId,radioRequest} from './radio.js';
 import {radioSoundtrackChoices,radioVoiceAction,voiceTrack} from './radio-voice.js';
 import {soundtrackGameCover} from './game-covers.js';
 import {linkedPlaylist,soundtrackSelection,spotifyReference,spotifySelection,youtubeReference,youtubeSelection} from '../voice-player/selection.mjs';
@@ -12,18 +11,18 @@ const errors = {
   unconfigured:'Spotify credentials are missing from the Worker.',
   forbidden:'Spotify denied this endpoint for the configured app. Check its Personal Web API access.',
   bad_request:'Spotify could not process the catalog request. Check the artist and market configuration.',
-  artist_unresolved:'Spotify did not return an exact match for The Zame. Supply the confirmed artist link in `/radio configure`.',
-  ambiguous_artist:'Spotify returned multiple profiles for The Zame. Supply the confirmed artist link in `/radio configure`.',
+  artist_unresolved:'Spotify did not return an exact match for The Zame.',
+  ambiguous_artist:'Spotify returned multiple profiles for The Zame.',
   not_found:'Spotify could not find that catalog item in the current market.',
-  invalid:'Choose a valid Spotify artist and a voice channel in this server.',
+  invalid:'Choose a valid Spotify catalog item.',
   stale_release:'The artist or release list has changed. Open a fresh `/radio artist` card.',
-  storage:'Radio configuration is temporarily unavailable.',
+  storage:'The radio catalog is temporarily unavailable.',
   network:'The Worker could not reach Spotify.',
   timeout:'Spotify’s request timed out. Try again in a moment.',
   upstream:'Spotify returned a service error. Try again in a moment.',
   response:'Spotify returned an unexpected response.',
 };
-const actions = ['status','queue','artist','configure','test','play','stop'];
+const actions = ['status','queue','artist','test','play','stop'];
 const voiceStatus = {
   offline:'Player offline',
   idle:'Ready',
@@ -60,17 +59,12 @@ export const radioQueueCommand = {name:'queue',description:'Show the track playi
 
 export const radioCommand = {
   name:'radio',
-  description:'Browse music and configure RotoDex Radio',
+  description:'Play game soundtracks and browse music',
   type:1,
   options:[
-    {name:'status',description:'Show radio configuration and playback status',type:1},
+    {name:'status',description:'Show the current track and radio controls',type:1},
     {name:'queue',description:'Show the current track and what’s coming up next',type:1},
-    {name:'artist',description:'Browse the station artist’s Spotify releases and tracks',type:1},
-    {name:'configure',description:'Save the Spotify artist or the station voice channel',type:1,options:[
-      {name:'artist',description:'Spotify artist link, URI, ID, or “default” to reset',type:3,max_length:150},
-      {name:'voice_channel',description:'Voice channel to use for playback',type:7,channel_types:[2]},
-      {name:'clear_voice',description:'Remove the saved voice channel',type:5},
-    ]},
+    {name:'artist',description:'Browse the radio artist’s Spotify releases and tracks',type:1},
     {name:'test',description:'Check access to Spotify artist, release, and track data',type:1},
     {name:'play',description:'Queue game soundtracks. Leave both options blank to shuffle all games.',type:1,options:[
       {name:'game',description:'Soundtrack to play in album order',type:3,max_length:100,autocomplete:true},
@@ -123,7 +117,7 @@ export function radioPlayChoices(interaction,env) {
   return prefix && 'test'.startsWith(prefix) ? [{name:'Test tone',value:'test'}] : [];
 }
 
-export const isRadioPrivateResponse = interaction => ['configure','test','play','queue','stop'].includes(selected(interaction)?.name);
+export const isRadioPrivateResponse = interaction => ['test','play','queue','stop'].includes(selected(interaction)?.name);
 
 export function readRadioControl(data) {
   if (typeof data?.custom_id !== 'string' || !data.custom_id.startsWith('rd-radio:')) return undefined;
@@ -192,18 +186,6 @@ function artistCard(data, origin) {
   },components);
 }
 
-function configuration(data, prefix = '',voiceState) {
-  const artist = stationArtistLink(data.artistId);
-  const lines = [
-    prefix,
-    data.spotifyConfigured === undefined ? '' : '**Spotify credentials** · ' + (data.spotifyConfigured ? 'Configured' : 'Missing'),
-    '**Catalog artist** · ' + (artist ? '[Configured Spotify artist](' + artist + ')' : 'The Zame'),
-    '**Voice channel** · ' + (data.voiceChannelId ? '<#' + data.voiceChannelId + '>' : 'None saved'),
-    voiceState ? '**Voice playback** · ' + (voiceStatus[voiceState] ?? 'Unavailable') : '',
-  ];
-  return lines.filter(Boolean).join('\n');
-}
-
 function trackLabel(track,video,title) {
   const spotify = spotifyReference(track);
   const youtube = youtubeReference(track);
@@ -220,30 +202,30 @@ const radioControlIcons = {
   play:'▶️',pause:'⏸️',resume:'▶️',skip:'⏭️',stop:'⏹️',shuffle:'🔀',repeat:'🔁',queue:'📋',status:'🔄',
 };
 
-function voiceButtons(station,live,includePlay) {
+function voiceButtons(live,includePlay) {
   const state = live?.state;
   const ready = state === 'playing' || state === 'paused';
   const active = ready || state === 'connecting' || state === 'loading';
   const upcoming = live?.upcoming ?? Math.max(0,(live?.trackCount ?? 1)-1);
-  const button = (action,label,style,disabled) => ({
-    type:2,custom_id:'rd-radio:voice:'+action,label,style,disabled,emoji:{name:radioControlIcons[action]},
+  const button = (action,style,disabled) => ({
+    type:2,custom_id:'rd-radio:voice:'+action,style,disabled,emoji:{name:radioControlIcons[action]},
   });
   const transport = [
-    state === 'paused' ? button('resume','Resume',2,false) : button('pause','Pause',2,state !== 'playing'),
-    button('skip','Skip',2,!(ready && live.controls && upcoming > 0)),
-    button('stop','Stop',4,!active && state !== 'waiting'),
+    state === 'paused' ? button('resume',2,false) : button('pause',2,state !== 'playing'),
+    button('skip',2,!(ready && live.controls && upcoming > 0)),
+    button('stop',4,!active && state !== 'waiting'),
   ];
-  const shuffle = button('shuffle','Shuffle',2,!(ready && live.queueShuffle && upcoming > 1));
-  const queue = button('queue','Queue',1,false);
-  const repeat = button('repeat',live?.repeat ? 'Repeat Queue On' : 'Repeat Queue',live?.repeat ? 1 : 2,!(active && live?.controls));
-  const refresh = button('status','Refresh',2,false);
+  const shuffle = button('shuffle',2,!(ready && live.queueShuffle && upcoming > 1));
+  const queue = button('queue',1,false);
+  const repeat = button('repeat',live?.repeat ? 1 : 2,!(active && live?.controls));
+  const refresh = button('status',2,false);
   const rows = includePlay
-    ? [[button('play','Play',1,active || state === 'offline' || !station.voiceChannelId),...transport],[shuffle,queue,repeat,refresh]]
+    ? [[button('play',1,active || state === 'offline'),...transport],[shuffle,queue,repeat,refresh]]
     : [[...transport,shuffle,queue],[repeat,refresh]];
   return rows.map(components => ({type:1,components}));
 }
 
-export function radioNowPlayingCard(station,live,notice) {
+export function radioNowPlayingCard(live,notice) {
   const track = live.title || (live.video ? 'YouTube track' : live.track || 'Radio track');
   const spotify = spotifyReference(live.track);
   const url = live.video ? 'https://www.youtube.com/watch?v='+live.video : spotify?.kind === 'track' ? 'https://open.spotify.com/track/'+spotify.id : undefined;
@@ -255,23 +237,25 @@ export function radioNowPlayingCard(station,live,notice) {
   const details = [
     live.album ? escape(live.album) : '',
     isDiscordId(live.requesterId) ? 'Queued by <@'+live.requesterId+'>' : '',
-    isDiscordId(station.voiceChannelId) ? 'Voice channel <#'+station.voiceChannelId+'>' : '',
+    isDiscordId(live.channelId) ? 'Voice channel <#'+live.channelId+'>' : '',
   ].filter(Boolean).join('\n');
   const modes = ['**Queue** '+upcoming,live.repeat ? 'Queue repeat on' : ''].filter(Boolean).join(' · ');
   const thumbnail = live.video ? 'https://i.ytimg.com/vi/'+live.video+'/hqdefault.jpg' : soundtrackGameCover(live.album);
   return response(clip(track,256),[details,progress,modes,notice].filter(Boolean).join('\n\n'),{
     author:{name:live.state === 'paused' ? 'Paused' : 'Now playing'},url,
     ...(thumbnail ? {thumbnail:{url:thumbnail}} : {}),
-  },voiceButtons(station,live,false));
+  },voiceButtons(live,false));
 }
 
-function voiceCard(station,live,notice) {
+function voiceCard(live,notice) {
   const state = live?.state;
   const active = ['playing','paused','connecting','loading'].includes(state);
   const spotifyInput = spotifyReference(live?.selection);
   const spotifyFailed = spotifyInput && ['youtube-no-match','youtube-unavailable','youtube-sign-in','youtube-lookup-unavailable','lavalink-unavailable'].includes(state);
   const label = trackLabel(live?.track,live?.video,live?.title);
-  const summary = [configuration(station,'',state),
+  const summary = [
+    '**Voice playback** · ' + (voiceStatus[state] ?? 'Unavailable'),
+    isDiscordId(live?.channelId) ? '**Voice channel** · <#'+live.channelId+'>' : '',
     label && active ? '**Track** · ' + label : '',
     ['playing','paused'].includes(state) && Number.isSafeInteger(live.audioProcessedMs)
       ? '**Audio processed** · ' + (live.audioProcessedMs / 1000).toFixed(1) + ' s at last check' : '',
@@ -284,7 +268,7 @@ function voiceCard(station,live,notice) {
     flags:32768,content:null,embeds:null,allowed_mentions:{parse:[]},
     components:[{type:17,accent_color:color,components:[
       {type:10,content:'## RotoDex Radio\n'+summary},
-      ...voiceButtons(station,live,true),
+      ...voiceButtons(live,true),
     ]}],
   };
 }
@@ -317,9 +301,11 @@ function queueCard(live) {
 
 function voiceNotice(state) {
   const messages = {
-    connecting:'Joining the configured voice channel.',
+    connecting:'Joining your voice channel.',
+    'not-in-voice':'Join a voice channel in this server before starting playback.',
+    'gateway-offline':'RotoDex is waiting for Discord voice information. Try again in a moment.',
     stopped:'Stopped playback and left the channel.',
-    busy:'The voice player is already in use.',
+    busy:'The player is already in use in another voice channel.',
     offline:'The voice player is offline.',
     idle:'There’s no active radio playback in this server.',
     skipping:'Skipping to the next track.',
@@ -349,10 +335,6 @@ async function voiceResult(interaction,env,userId,command) {
     const result = await radioVoiceAction(env,'stop',guildId);
     return response(title,voiceNotice(result.state));
   }
-  const scope = radioStationScope(interaction,userId);
-  const station = await radioRequest(env,scope,'status');
-  if (station.error) return response(title,reason(station));
-  if (!station.voiceChannelId) return response(title,'Choose a voice channel with `/radio configure` first.');
   const option = name => command.options?.find(option => option.name === name)?.value;
   const selection = option('track');
   const soundtrack = interaction.data.name === 'radio' ? {game:option('game'),track:selection} : undefined;
@@ -364,7 +346,9 @@ async function voiceResult(interaction,env,userId,command) {
   let tracks;
   const spotify = spotifyReference(track);
   if (spotify) {
-    const queue = await radioRequest(env,scope,'playback',{selection:track});
+    const voice = await radioVoiceAction(env,'requester-voice',guildId,{requesterId:userId});
+    if (voice.state !== 'ready') return response(title,voiceNotice(voice.state));
+    const queue = await radioRequest(env,'playback',{selection:track});
     if (queue.error) {
       const restricted = spotify.kind === 'playlist' && ['forbidden','not_found'].includes(queue.error);
       return response(title,restricted ? 'Spotify didn’t give the app access to that playlist. A YouTube playlist or an individual Spotify track will work where a matching recording is available.' : reason(queue));
@@ -372,13 +356,13 @@ async function voiceResult(interaction,env,userId,command) {
     if (!queue.tracks?.length) return response(title,'Spotify returned no playable music tracks for this link.');
     tracks = queue.tracks;
   }
-  const result = await radioVoiceAction(env,'play',guildId,station.voiceChannelId,track,repeat,tracks,{
+  const result = await radioVoiceAction(env,'play',guildId,{track,repeat,tracks,
     textChannelId:interaction.channel_id ?? interaction.channel?.id,requesterId:userId,soundtrack,
   });
   if (result.state === 'connecting') {
-    const details = soundtrack ? 'Preparing game soundtrack playback in <#'+station.voiceChannelId+'>.'
-      : spotify ? 'Spotify link accepted. Looking for matching YouTube audio for <#'+station.voiceChannelId+'>.'
-      : 'Preparing playback in <#'+station.voiceChannelId+'>.';
+    const details = soundtrack ? 'Preparing game soundtrack playback in <#'+result.channelId+'>.'
+      : spotify ? 'Spotify link accepted. Looking for matching YouTube audio for <#'+result.channelId+'>.'
+      : 'Preparing playback in <#'+result.channelId+'>.';
     return response(title,details+' Open `/radio status` to see the current track.');
   }
   return response(title,voiceNotice(result.state));
@@ -388,33 +372,16 @@ async function voiceButtonResult(interaction,env,userId,action) {
   const guildId = interaction.guild_id;
   if (!isDiscordId(guildId)) return response('RotoDex Radio','Open the radio controls in a Discord server.');
   if (action === 'queue') return queueCard(await radioVoiceAction(env,'status',guildId));
-  const station = await radioRequest(env,radioStationScope(interaction,userId),'status');
-  if (station.error) return voiceCard(station,{state:'offline'},reason(station));
-  const before = await radioVoiceAction(env,'status',guildId);
   const isNowPlaying = interaction.message?.embeds?.some(embed => embed.footer?.text === 'RotoDex • Radio' &&
     (['Now playing','Paused'].includes(embed.author?.name) || embed.title === 'RotoDex Radio · Now playing'));
   const card = (live,notice) => isNowPlaying && ['playing','paused','loading'].includes(live.state)
-    ? radioNowPlayingCard(station,live,notice)
-    : voiceCard(station,live,notice);
-  if (action === 'status') return card(before);
-  if (action === 'play' && !station.voiceChannelId) return card(before,'Choose a voice channel with `/radio configure` first.');
-  const result = await radioVoiceAction(env,action,guildId,station.voiceChannelId,undefined,undefined,undefined,{
+    ? radioNowPlayingCard(live,notice)
+    : voiceCard(live,notice);
+  if (action === 'status') return card(await radioVoiceAction(env,'status',guildId));
+  const result = await radioVoiceAction(env,action,guildId,{
     textChannelId:interaction.channel_id ?? interaction.channel?.id,requesterId:userId,soundtrack:action === 'play' ? {} : undefined,
   });
   return card(await radioVoiceAction(env,'status',guildId),voiceNotice(result.state));
-}
-
-function configOptions(interaction, command) {
-  const get = name => command.options?.find(option => option.name === name)?.value;
-  const artist = get('artist');
-  const voice = get('voice_channel');
-  const clear = get('clear_voice') === true;
-  const artistId = typeof artist === 'string' && artist.trim().toLowerCase() === 'default' ? null : spotifyArtistId(artist);
-  if ((artist !== undefined && artistId === undefined) || (clear && voice !== undefined)) return;
-  if (voice !== undefined && (!isDiscordId(interaction.guild_id) || !isDiscordId(voice) ||
-    interaction.data.resolved?.channels?.[voice]?.type !== 2)) return;
-  if (clear && !isDiscordId(interaction.guild_id)) return;
-  return {artistId,voiceChannelId:clear ? null : voice};
 }
 
 export async function radioResult(interaction, env, userId, origin, control) {
@@ -423,11 +390,11 @@ export async function radioResult(interaction, env, userId, origin, control) {
   const action = control ? 'artist' : command?.name;
   if (!actions.includes(action) || control?.invalid) return response('RotoDex Radio','Choose a radio command or open a fresh artist card.');
   if (['play','queue','stop'].includes(action)) return voiceResult(interaction,env,userId,command);
-  const options = action === 'configure' ? configOptions(interaction,command) : control;
-  if (action === 'configure' && (!options || (options.artistId === undefined && options.voiceChannelId === undefined))) {
-    return response('RotoDex Radio — Configuration','Supply a Spotify artist link or choose a voice channel in this server. Use “default” to restore the station artist.');
+  if (action === 'status') {
+    if (!isDiscordId(interaction.guild_id)) return response('RotoDex Radio','Run this command in the Discord server with the voice channel.');
+    return voiceCard(await radioVoiceAction(env,'status',interaction.guild_id));
   }
-  const data = await radioRequest(env,radioStationScope(interaction,userId),action,options);
+  const data = await radioRequest(env,action,control);
   if (action === 'test') {
     const title = 'RotoDex Radio — Spotify test';
     const checked = data.steps?.map(step => '- ' + step + ' available').join('\n');
@@ -441,9 +408,5 @@ export async function radioResult(interaction, env, userId, origin, control) {
     });
   }
   if (data.error) return response('RotoDex Radio',reason(data));
-  if (action === 'artist') return artistCard(data,origin);
-  const live = isDiscordId(interaction.guild_id) ? await radioVoiceAction(env,'status',interaction.guild_id) : null;
-  if (action === 'status' && live) return voiceCard(data,live);
-  return response('RotoDex Radio — ' + (action === 'configure' ? 'Configuration' : 'Status'),
-    configuration(data,action === 'configure' ? 'Station settings saved.' : '',live?.state));
+  return artistCard(data,origin);
 }
