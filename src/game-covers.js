@@ -6,8 +6,9 @@ const archive = 'https://archives.bulbagarden.net/media/upload/';
 const bulbapedia = 'https://bulbapedia.bulbagarden.net/wiki/';
 const animeCover = archive + '7/73/Pocket_Monsters_Original_Soundtrack_Best_cover.jpg';
 const mastersCover = 'https://jetta.vgmtreasurechest.com/soundtracks/pok-mon-masters-ex-jukebox-soundtrack-android-ios-mobile-gamerip-2019/Cover11.png';
-// Soundtrack covers from Bulbapedia and the supplied Brilliant Diamond / Shining Pearl artwork.
+// Soundtrack covers from Bulbapedia and artwork selected for RotoDex Radio.
 const soundtrackCovers = Object.fromEntries([
+  ['pokopia','https://rotodex.aokikoto.workers.dev/radio/pokopia-cover.jpg'],
   ['red blue red-japan green-japan blue-japan','8/85/Pok%C3%A9mon_Red_and_Green_Super_Music_Collection.png'],
   ['ruby sapphire','a/a4/Pok%C3%A9mon_Ruby_Pok%C3%A9mon_Sapphire_Super_Music_Collection.jpg'],
   ['firered leafgreen','c/c7/Pok%C3%A9mon_FireRed_Pok%C3%A9mon_LeafGreen_Super_Music_Collection.png'],
@@ -63,7 +64,7 @@ const names = [
   ...Object.entries({
     'black and white 2':'black-2','black white 2':'black-2','black2':'black-2','white2':'white-2',
     'fire red':'firered','leaf green':'leafgreen','heart gold':'heartgold','soul silver':'soulsilver',
-    'stadium ii':'stadium-2','legends za':'legends-za','lets go':'lets-go-pikachu',
+    'stadium ii':'stadium-2','legends za':'legends-za','lets go':'lets-go-pikachu',pokopia:'pokopia',
     'the isle of armor':'sword','the crown tundra':'sword','the teal mask':'scarlet','the indigo disk':'scarlet',
   }),
 ].sort((a,b) => b[0].length-a[0].length);

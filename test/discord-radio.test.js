@@ -464,6 +464,9 @@ test('soundtrack folders distinguish sequels and match Stadium, Anime Sound, and
   assert.equal(soundtrackGameCover('Pokémon Brilliant Diamond & Shining Pearl'),bdspCover);
   assert.equal(soundtrackGameCover('Pokémon Shining Pearl'),bdspCover);
   assert.match(soundtrackGameCover('Pokémon Diamond, Pearl & Platinum'),/Diamond_Pok%C3%A9mon_Pearl_Super_Music_Collection/);
+  const pokopiaCover = 'https://rotodex.aokikoto.workers.dev/radio/pokopia-cover.jpg';
+  assert.equal(soundtrackGameCover('Pokémon Pokopia'),pokopiaCover);
+  assert.equal(soundtrackGameCover('Poke\u0301mon Pokopia (Switch 2) (gamerip) (2026)'),pokopiaCover);
   assert.equal(soundtrackGameCover('Pokémon Ultra Moon'),gameCover('ultra-moon'));
   assert.equal(soundtrackGameCover('Some other soundtrack'),undefined);
 });
