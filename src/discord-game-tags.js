@@ -1,4 +1,4 @@
-import {mapBundleFor} from './map-game-bundles.js';
+import {trainerBundleFor} from './trainer-games.js';
 
 // Keep a standard Discord color square available before the app emoji is registered.
 export const editionBadges={
@@ -20,10 +20,11 @@ export const editionBadges={
  'the-teal-mask-scarlet':['S TM','🟥'],'the-teal-mask-violet':['V TM','🟪'],
  'the-indigo-disk-scarlet':['S ID','🟥'],'the-indigo-disk-violet':['V ID','🟪'],
  'legends-za':['ZA','🟩'],'mega-dimension':['MD','🟪'],
+ stadium:['ST','⬛'],'stadium-2':['ST2','⬛'],
 };
 
 export const editionEmojiName=game=>'rd_'+game.replaceAll('-','_');
-const customBadge=(game,ids)=>(Object.hasOwn(editionBadges,game)||mapBundleFor(game)?.editions.length>1)&&/^\d{1,22}$/.test(ids?.[game]??'')
+const customBadge=(game,ids)=>(Object.hasOwn(editionBadges,game)||trainerBundleFor(game)?.editions.length>1)&&/^\d{1,22}$/.test(ids?.[game]??'')
  ?{id:ids[game],name:editionEmojiName(game)}:null;
 const standardSquare=game=>editionBadges[game]?.[1]??'';
 export function gameSquare(game,ids){
@@ -36,7 +37,7 @@ export function gameTag(game,ids){
 }
 export const gameTags=(games,ids)=>games.map(game=>gameTag(game,ids)).filter(Boolean).join(' ');
 export function gameOptionEmoji(game,ids){
- const edition=mapBundleFor(game)?.editions[0]??game;
+ const edition=trainerBundleFor(game)?.editions[0]??game;
  const custom=customBadge(game,ids)??customBadge(edition,ids);
  const name=standardSquare(edition);
  return custom?{emoji:custom}:name?{emoji:{name}}:{};

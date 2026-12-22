@@ -31,6 +31,7 @@ EDITION_COLORS = {
     "sword": "#0294C8", "shield": "#C40060", "brilliant-diamond": "#47BDDF",
     "shining-pearl": "#DD819E", "legends-arceus": "#345574", "scarlet": "#DA342C",
     "violet": "#8433B4", "legends-za": "#29B34B", "mega-dimension": "#B876D2",
+    "stadium": "#000000", "stadium-2": "#000000",
 }
 
 

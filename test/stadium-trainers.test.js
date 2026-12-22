@@ -18,10 +18,16 @@ test('Stadium games are trainer choices and the Discord controls open their Roun
  assert.ok(namesFor('trainer','bundle-stadium-2').includes('stadium-2-bird-keeper-matt'));
  assert.deepEqual(nativeChoices('map',[{name:'game',value:'stadium-2',focused:true}]),[]);
  const original=await guideResult({},'trainer','brock',undefined,origin,1,{});
- const first=withGuideControls(original,'trainer','brock',undefined,owner,origin);
+ const first=withGuideControls(original,'trainer','brock',undefined,owner,origin,{
+  emojiIds:{stadium:'12345','stadium-2':'12346'},
+ });
  const games=select(first,'trainer-game');
- assert.ok(games.options.some(option=>option.label==='Pokémon Stadium'&&option.value==='bundle-stadium'));
- assert.ok(games.options.some(option=>option.label==='Pokémon Stadium 2'&&option.value==='bundle-stadium-2'));
+ assert.deepEqual(games.options.find(option=>option.value==='bundle-stadium'),{
+  label:'Pokémon Stadium',value:'bundle-stadium',default:false,emoji:{id:'12345',name:'rd_stadium'},
+ });
+ assert.deepEqual(games.options.find(option=>option.value==='bundle-stadium-2'),{
+  label:'Pokémon Stadium 2',value:'bundle-stadium-2',default:false,emoji:{id:'12346',name:'rd_stadium_2'},
+ });
 
  const clicked=readGuideControl({custom_id:games.custom_id,values:['bundle-stadium-2']},owner,first,origin);
  assert.equal(clicked.game,'bundle-stadium-2');
