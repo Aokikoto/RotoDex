@@ -1279,7 +1279,7 @@ test('Giovanni has one autocomplete entry and includes the HGSS Celebi event',as
  }
  const card=await browseTrainer('giovanni');
  assert.deepEqual(trainerMenu(card,'Choose a game').options.map(row=>row.value),[
-  'bundle-rby','bundle-rbg-jp','bundle-frlg','bundle-hgss','bundle-b2w2','bundle-usum','bundle-lgpe',
+  'bundle-rby','bundle-rbg-jp','bundle-frlg','bundle-hgss','bundle-b2w2','bundle-usum','bundle-lgpe','bundle-stadium',
  ]);
  const rby=trainerMenu(card,'Choose a battle').options;
  assert.equal(rby.length,6);

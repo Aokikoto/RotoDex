@@ -17,6 +17,8 @@ import {facilityTrainerNames,facilityTrainerTitle} from './trainer-facilities.js
 import {curatedRole,curatedTrainerKey,legacyTrainerKeyForBundle,preferredTrainerKey,preferredTrainerTitle,titledTrainer,trainerBattlesInEdition,trainerChoiceKey,trainerNameFitsBundle,trainerRecordKey} from './trainer-roles.js';
 import {modernEncounterAreaKeys,modernEncounterAreaName,modernEncounterGames,modernEncounterPokemon} from './modern-encounters.js';
 import {cleanTrainerQuery,trainerDirectoryChoices,trainerDirectoryFromRows} from './discord-trainer-directory.js';
+import {trainerBundleFor,trainerGameBundles,trainerGameSelection,trainerGameVersions,trainerReleaseName} from './trainer-games.js';
+import {stadiumTrainerNames,stadiumTrainerTitle} from './stadium-trainers.js';
 const geography=['place','map','encounters','trainer'];
 export const nativeCommands=[...geography,'game','location','events'];
 const index=(game,kind)=>encounterIndex[game]?.[kind]||[];
@@ -64,6 +66,7 @@ export function placesFor(game,{includeMaps=true}={}){
  return [...result];
 }
 function trainersFor(game){
+ if(Object.hasOwn(stadiumGames,game))return stadiumTrainerNames(game);
  const out=[];
  for(const guide of Object.values(guides))for(const version of guide.versions){
   if(group(game)!==version.key&&game!==version.key)continue;
@@ -89,21 +92,22 @@ function trainerTitle(key,versions,entry,primary=false){
  if(entry?.roles.size)return titledTrainer(entry.name,[...entry.roles][0]);
  if(entry?.name.includes(' & '))return entry.name;
  for(const game of versions){
-  const title=archiveTrainerTitle(key,game)||modernArchiveTitle(key,game)||referenceTrainerTitle(key,game)||facilityTrainerTitle(key,game);
+  const title=stadiumTrainerTitle(key,game)||archiveTrainerTitle(key,game)||modernArchiveTitle(key,game)||
+   referenceTrainerTitle(key,game)||facilityTrainerTitle(key,game);
   if(title)return title;
  }
  return entry?.name||pretty(key);
 }
-const bundleByEdition=new Map(mapGameBundles.flatMap(bundle=>bundle.versions.map(game=>[game,bundle.id])));
+const bundleByEdition=new Map(trainerGameBundles.flatMap(bundle=>bundle.versions.map(game=>[game,bundle.id])));
 let trainerDirectory;
 export function buildTrainerDirectoryRows({includeBundles=false}={}){
   const editions=new Map();
-  for(const game of gameVersions)for(const name of trainersFor(game)){
+  for(const game of trainerGameVersions)for(const name of trainersFor(game)){
    const key=trainerChoiceKey(preferredTrainerKey(name),bundleByEdition.get(game));
    if(!editions.has(key))editions.set(key,[]);
    if(!editions.get(key).includes(game))editions.get(key).push(game);
   }
-  const labels=new Map(gameVersions.map(game=>[game,curatedTrainerLabels([game])]));
+  const labels=new Map(trainerGameVersions.map(game=>[game,curatedTrainerLabels([game])]));
   const rows=[...editions].map(([key,games])=>{
    const votes=new Map();
    const recordKey=trainerRecordKey(key);
@@ -116,14 +120,14 @@ export function buildTrainerDirectoryRows({includeBundles=false}={}){
    }
    const title=preferredTrainerTitle(key,votes.values()).slice(0,100);
    const search=unique([key,title,...[...votes.values()].flat(),...Object.values(worldDirectory[key]?.names??{})].map(clean)).join('|');
-   const bundles=includeBundles?mapGameBundles.filter(({id})=>trainerNameFitsBundle(key,id)&&trainerRecords(recordKey,id).length)
+   const bundles=includeBundles?trainerGameBundles.filter(({id})=>trainerNameFitsBundle(key,id)&&trainerRecords(recordKey,id).length)
     .map(({id})=>id):undefined;
    return [key,title,clean(key),clean(title),search,bundles];
   });
   return rows.filter(([key])=>key.length<=100).sort((a,b)=>a[1].localeCompare(b[1],undefined,{numeric:true}));
 }
 export function namesFor(command,game){
- const versions=selectionVersions(game);
+ const versions=command==='trainer'?trainerBundleFor(game)?.versions??selectionVersions(game):selectionVersions(game);
  if(command==='map'||command==='place'){
   const locations=command==='map'?mapAssets.filter(a=>mapMatchesSelection(a,game)).flatMap(mapLocationKeys):versions.flatMap(version=>placesFor(version));
   const names=unique(locations);
@@ -170,8 +174,8 @@ export function nativeChoices(command,options=[],directory){
   const query=clean(focused.value);
   const pokemonLookup=['location','events'].includes(command);
   const recorded=pokemonLookup&&pokemon?gamesForPokemon(pokemon,command==='events'):null;
-  const bundles=(recorded?mapBundlesForVersions(recorded):mapGameBundles)
-   .filter(bundle=>[bundle.name,bundle.key,...bundle.editions.map(gameName)].some(name=>clean(name).includes(query)))
+  const bundles=(recorded?mapBundlesForVersions(recorded):command==='trainer'?trainerGameBundles:mapGameBundles)
+   .filter(bundle=>[bundle.name,bundle.key,...bundle.editions.map(trainerReleaseName)].some(name=>clean(name).includes(query)))
    .map(({id,name})=>({name,value:id}));
   if(command==='game'){
    const stadium=Object.entries(stadiumGames)
@@ -183,7 +187,7 @@ export function nativeChoices(command,options=[],directory){
    ?[{name:'All recorded games',value:'all'},...bundles]:bundles;
  }
  if(command==='trainer'&&['battle','starter'].includes(focused.name)){
-  let game;try{game=mapGameSelection(value('game'));}catch{return [];}
+  let game;try{game=trainerGameSelection(value('game'));}catch{return [];}
   if(!game||!value('name'))return [];
   let records;try{records=focused.name==='battle'?trainerRecords(value('name'),game):selectedTrainerRecords(value('name'),game,value('battle'));}catch{return [];}
   if(focused.name==='battle'){
@@ -195,11 +199,12 @@ export function nativeChoices(command,options=[],directory){
   return choices(starters,focused.value);
  }
  if(focused.name==='name'&&geography.includes(command)){
-  let game;try{game=mapGameSelection(value('game'));}catch{return [];}
+  const selectGame=command==='trainer'?trainerGameSelection:mapGameSelection;
+  let game;try{game=selectGame(value('game'));}catch{return [];}
   const category=value('category');
   if(command==='trainer'){
    if(!game)return trainerDirectoryChoices(directory??(trainerDirectory??=trainerDirectoryFromRows(buildTrainerDirectoryRows())),focused.value);
-   const versions=selectionVersions(game);
+   const versions=trainerBundleFor(game)?.versions??selectionVersions(game);
    const labels=curatedTrainerLabels(versions);
    return trainerChoices(namesFor(command,game),focused.value,key=>trainerTitle(key,versions,labels.get(key)),game);
   }

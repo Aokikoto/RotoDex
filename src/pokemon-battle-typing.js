@@ -4,6 +4,10 @@ import {mapGameBundles} from './map-game-bundles.js';
 
 const generationByGame=new Map(mapGameBundles.flatMap(({id,key,versions})=>
  [id,key,...versions].map(game=>[game,typing.generations[id]])));
+generationByGame.set('stadium',1);
+generationByGame.set('stadium-2',2);
+generationByGame.set('bundle-stadium',1);
+generationByGame.set('bundle-stadium-2',2);
 const knownTypes=new Set(Object.values(typing.names));
 const speciesByForm=new Map(Object.entries(typing.forms).flatMap(([species,forms])=>
  forms.map(([id])=>[id,Number(species)])));

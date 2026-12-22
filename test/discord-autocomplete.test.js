@@ -59,11 +59,12 @@ test('native game suggestions only include documented Pokemon encounters or even
  assert.ok(nativeChoices('game',[{name:'game',value:'',focused:true}]).length<=25);
 });
 
-test('game pickers suggest bundles and game lookups include the Stadium titles',()=>{
+test('game and trainer pickers include Stadium without adding the titles to geography',()=>{
  const expected=mapGameBundles.map(bundle=>bundle.id);
  for(const command of ['map','place','encounters','trainer','game','location','events']){
   const choices=nativeChoices(command,[{name:'game',value:'',focused:true}]);
-  const values=[...(command==='events'?['all']:[]),...expected,...(command==='game'?['stadium','stadium-2']:[])];
+  const stadium=command==='game'?['stadium','stadium-2']:command==='trainer'?['bundle-stadium','bundle-stadium-2']:[];
+  const values=[...(command==='events'?['all']:[]),...expected,...stadium];
   assert.deepEqual(choices.map(choice=>choice.value),values,command);
   assert.ok(choices.filter(choice=>choice.value!=='all').every(choice=>choice.name.startsWith('Pokémon ')),command);
  }

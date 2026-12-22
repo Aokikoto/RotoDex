@@ -17,6 +17,9 @@ import {gameTags} from './discord-game-tags.js';
 import {trainerBattleKind} from './trainer-battle-labels.js';
 import {pageSpanLabel} from './discord-page-menu.js';
 import {restoreTrainerMoves,trainerMoves} from './trainer-team-moves.js';
+import {trainerBundleFor,trainerReleaseName} from './trainer-games.js';
+import {stadiumTrainerBattles} from './stadium-trainers.js';
+import {stadiumGames} from './game-covers.js';
 const clip=(s,n)=>String(s).length>n?String(s).slice(0,n-1)+'…':String(s);
 const href=(origin,c,k)=>origin+'/?'+new URLSearchParams({category:c,key:k});
 const groups={oras:['oras','omega-ruby','alpha-sapphire','omega-ruby-alpha-sapphire'],rse:['rse','ruby','sapphire','emerald','ruby-sapphire'],hgss:['hgss','heartgold','soulsilver','heartgold-soulsilver'],frlg:['frlg','firered','leafgreen','firered-leafgreen']};
@@ -70,7 +73,8 @@ function curatedTrainerEntries(name){
 }
 // Keep battle identity separate from team alternatives and pagination.
 export function trainerRecords(name,game){
- const bundle=mapBundleFor(game);
+ if(Object.hasOwn(stadiumGames,game))return stadiumTrainerBattles(name,game);
+ const bundle=trainerBundleFor(game);
  if(bundle){
   const records=new Map();
   for(const edition of bundle.versions)for(const record of trainerRecords(name,edition)){
@@ -157,7 +161,8 @@ export function trainerMessage(name,game,origin,page=1,filters={}){
 export function renderTrainerRecords(matches,game,origin,page,emojiIds){
  const index=Math.min(matches.length-1,Math.max(0,Math.floor(Number(page)||1)-1));
  const current=matches[index],{key,v,t,battleLabel,editions,callWindow}=current;
- const gameLabel=[editions?.map(releaseName).join(' / ')||label(game||v.name),gameTags(editions??[game],emojiIds)].filter(Boolean).join(' ');
+ const gameLabel=[editions?.map(trainerReleaseName).join(' / ')||stadiumGames[game]?.name||label(game||v.name),
+  gameTags(editions??[game],emojiIds)].filter(Boolean).join(' ');
  const shownLabel=current.headerLabel??(t.encounterLocation&&!current.reference&&!current.battle.startsWith('reference:')?current.choiceLabel??battleLabel:battleLabel);
  const pageLabel=t.roster?'Page':'Battle';
  const callTime=callWindow?'**Pokégear call window** · '+callWindow.day+' '+callWindow.period+' ('+callWindow.hours+' in-game)':'';
@@ -165,7 +170,8 @@ export function renderTrainerRecords(matches,game,origin,page,emojiIds){
  const location=t.sourcedRival&&key.startsWith('hoenn-route-')&&/^Route /i.test(t.encounterLocation)?'Hoenn '+t.encounterLocation:
   t.encounterLocation||(t.archive?(battleLabel.split(' — ').slice(1).join(' — ')||'Archive record'):label(key));
  const description=[gameLabel+' • '+location,'**'+shownLabel+'**',callTime,t.reward!=null?'Prize money: ₽'+Number(t.reward).toLocaleString('en-US'):'',t.condition,learned,pageLabel+' '+(index+1)+' of '+matches.length].filter(Boolean).join('\n');
- const result=response(titledTrainer(t.name,t.role),description,[],{url:href(origin,'location',key),footer:{text:(t.roster?'RotoDex • Trainer rosters':'RotoDex • Trainer battles')+(t.archive?' • ROM archive':'')}});
+ const result=response(titledTrainer(t.name,t.role),description,[],{url:t.stadium?origin+'/':href(origin,'location',key),
+  footer:{text:(t.roster?'RotoDex • Trainer rosters':'RotoDex • Trainer battles')+(t.archive?' • ROM archive':'')}});
  if(t.roster)result.trainerRoster=true;
  if(matches.length>1){
   const species=r=>pageSpanLabel(r.t.team[0].name,r.t.team.at(-1).name);

@@ -4,6 +4,14 @@
 
 Enter a trainer name and choose a game bundle. Autocomplete uses the character's usual title, and the battle header uses the title for the selected fight. The battle dropdown appears when there is more than one entry and identifies each fight by its location and stage. The starter dropdown appears when the selected lineup depends on the player's starter. Long lists have navigation entries inside the battle dropdown. Each Pokémon's moves appear on separate lines.
 
+## Nintendo 64 Stadium games
+
+The international **Pokémon Stadium** and **Pokémon Stadium 2** appear in the `/trainer` game menu. Returning characters such as Brock use the same trainer lookup across games. Stadium-only cup opponents can be found by the names and trainer classes used in those games.
+
+Pokémon Stadium has 248 records across both rounds of the Gym Leader Castle, Pika Cup, Petit Cup, Poké Cup, Prime Cup, and Vs. Mewtwo. The Castle includes Blue’s teams for a game with no cartridge inserted, each Red or Blue starter, and each Yellow Eevee evolution. [Gym Leader Castle](https://www.serebii.net/stadium/gymcastle.shtml) · [Blue’s teams](https://bulbapedia.bulbagarden.net/wiki/Blue_(game)/Stadium) · [Stadium Cups](https://bulbapedia.bulbagarden.net/wiki/Stadium_Cup)
+
+Pokémon Stadium 2 has 254 records from the Gym Leader Castle, Little Cup, Poké Cup, Prime Cup, Challenge Cup, Pokémon Academy skill tests, and Vs. Rival. The 64 Challenge Cup records identify the opponent, round, ball class, and bracket position for the generated battles. Fixed teams use the levels, moves, and held items from the pinned English roster archive, which takes precedence when a published table differs. Battle cards show the original generation’s Pokémon typing. [Stadium 2 trainer data](https://github.com/pret/pokestadium/tree/6995f32445e344c03f9b0c774eabcd157559f867/oldnotes/stadiumgs/rosters) · [Challenge Cup](https://bulbapedia.bulbagarden.net/wiki/Challenge_Cup)
+
 ## Source inventory
 
 | Scope | References |

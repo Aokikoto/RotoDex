@@ -1,5 +1,5 @@
 import {renderTrainerRecords,trainerRecords} from './discord-guides.js';
-import {mapBundleFor,mapGameBundles,releaseName} from './map-game-bundles.js';
+import {trainerBundleFor,trainerGameBundles,trainerReleaseName} from './trainer-games.js';
 import {LookupError,normalize} from './pokeapi.js';
 import {legacyTrainerKeyForBundle,trainerLookupKey,trainerNameFitsBundle,trainerRecordKey} from './trainer-roles.js';
 import {trainerDayCard,trainerDays,trainerEditions,trainerModeCard,trainerRecordsForEdition,trainerSeasons,unovaTrainerModes} from './discord-trainer-conditions.js';
@@ -32,7 +32,7 @@ function editionBattles(encounter){
  for(const group of shared.values()){
   const editions=group.map(([edition])=>edition);
   const records=group[0][1].map(row=>({...row,editions}));
-  const editionLabel=shared.size>1?' · '+editions.map(releaseName).join(' / '):'';
+  const editionLabel=shared.size>1?' · '+editions.map(trainerReleaseName).join(' / '):'';
   const label=encounter.label+editionLabel;
   if(oneTeamPerStarter(records)){selections.push({label,records});continue;}
   const byBattle=Map.groupBy(records,row=>row.battle);
@@ -63,7 +63,7 @@ export function trainerBattles(records){
  return battles.map(battle=>{
   if(counts.get(battle.label)===1)return battle;
   const [first]=battle.records;
-  const editions=[...new Set(battle.records.flatMap(row=>row.editions??[row.v.key]))].map(releaseName).join(' / ');
+  const editions=[...new Set(battle.records.flatMap(row=>row.editions??[row.v.key]))].map(trainerReleaseName).join(' / ');
   const lead=first.t.team[0];
   if(first.t.roster&&first.choiceLabel!==first.battleLabel&&lead?.heldItem){
    return {...battle,label:battle.label+' · '+itemName(lead.heldItem)};
@@ -93,7 +93,7 @@ export function trainerPickerResult(name,game,origin,filters){
  const key=legacyTrainerKeyForBundle(selectedKey,game);
  const recordKey=trainerRecordKey(key);
  const games=new Map();
- for(const {id} of mapGameBundles){
+ for(const {id} of trainerGameBundles){
   if(filters.trainerBundles&&id!==game&&!filters.trainerBundles.includes(id))continue;
   if(!trainerNameFitsBundle(key,id))continue;
   const records=trainerRecords(recordKey,id);
@@ -103,7 +103,7 @@ export function trainerPickerResult(name,game,origin,filters){
  const selected=game??games.keys().next().value;
  let records=games.get(selected);
  if(!records)throw new LookupError('No recorded battles for this trainer in that game bundle.',404);
- const editions=trainerEditions(records,mapBundleFor(selected));
+ const editions=trainerEditions(records,trainerBundleFor(selected));
  const edition=editions.find(option=>option.value===filters.trainerEdition)?.value??editions[0]?.value;
  records=trainerRecordsForEdition(records,edition);
  let modes=[],mode;

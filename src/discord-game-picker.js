@@ -17,6 +17,7 @@ import {extraPlaces,excludedPlace} from './place-catalog.js';
 import {pageMenuRows,pageSpanLabel,selectedPage} from './discord-page-menu.js';
 import {gameOptionEmoji} from './discord-game-tags.js';
 import {trainerPickerResult} from './discord-trainer-picker.js';
+import {trainerBundleFor,trainerGameBundles,trainerGameSelection,trainerGameVersions,trainerReleaseName} from './trainer-games.js';
 import {trainerChoiceKey,trainerLookupKey} from './trainer-roles.js';
 import {terariumTrainerFromLegacyBattle} from '../public/terarium-trainer-profiles.js';
 export const guideCommands=['map','place','encounters','trainer','game'];
@@ -138,7 +139,8 @@ function mapControlRows(maps,page,owner,location,game,emojiIds){
  return rows;
 }
 export function guidePicker(cmd,name,owner,origin,versions=[],emojiIds){
- const choices=versions.map(value=>({label:mapBundleFor(value)?.name??gameName(value),value,...gameOptionEmoji(value,emojiIds)}));
+ const choices=versions.map(value=>({label:cmd==='trainer'?trainerBundleFor(value)?.name??trainerReleaseName(value)
+  :mapBundleFor(value)?.name??gameName(value),value,...gameOptionEmoji(value,emojiIds)}));
  const components=[];
  for(let start=0;start<choices.length;start+=25){
   const options=choices.slice(start,start+25);
@@ -164,9 +166,10 @@ export function readGuideControl(data,owner,message,origin){
  if(url.origin!==origin||url.searchParams.get('rdcmd')!==cmd)return null;
  let name=cmd==='trainer'?trainerLookupKey(url.searchParams.get('rdname')):normalize(url.searchParams.get('rdname'));
  const pickingGame=action.startsWith('pick')||action==='trainer-game';
- const game=mapGameSelection(pickingGame?data.values?.[0]:url.searchParams.get('rdgame'));
+ const selectGame=cmd==='trainer'?trainerGameSelection:mapGameSelection;
+ const game=selectGame(pickingGame?data.values?.[0]:url.searchParams.get('rdgame'));
  // Cards published before these identity splits still carry the bare name.
- if(cmd==='trainer'&&mapBundleFor(game)){
+ if(cmd==='trainer'&&trainerBundleFor(game)){
   const previousBattle=url.searchParams.get('rdencounter')??url.searchParams.get('rdbattle');
   const terariumTrainer=game==='bundle-sv'?terariumTrainerFromLegacyBattle(previousBattle):undefined;
   name=terariumTrainer??trainerChoiceKey(name,game);
@@ -175,7 +178,7 @@ export function readGuideControl(data,owner,message,origin){
  const filters={};
  if(cmd==='trainer'){
   const browsing=url.searchParams.has('rdtrainer');
-  if(trainerAction&&(!browsing||data.values?.length!==1||!mapBundleFor(game)))return null;
+  if(trainerAction&&(!browsing||data.values?.length!==1||!trainerBundleFor(game)))return null;
   const starter=action==='trainer-starter'?data.values[0]:url.searchParams.get('rdstarter');
   if(action==='trainer-starter'&&!/^[a-z0-9-]{1,79}$/.test(starter??''))return null;
   if(browsing){
@@ -226,7 +229,7 @@ function trainerControlRows(selection,owner,emojiIds){
   type:3,custom_id:cid('trainer',owner,action),placeholder,min_values:1,max_values:1,options,
  }]});
  const rows=[select('trainer-game','Choose a game',games.map(value=>({
-  value,label:mapBundleFor(value).name,default:value===game,...gameOptionEmoji(value,emojiIds),
+  value,label:trainerBundleFor(value).name,default:value===game,...gameOptionEmoji(value,emojiIds),
  })))];
  const addCondition=([key,,,placeholder])=>{
   const options=selection[key==='day'?'days':key+'s'];
@@ -398,13 +401,15 @@ export async function availableGuideGames(api,cmd,name){
  if(cmd==='trainer'){
   for(const guide of Object.values(guides))for(const v of guide.versions)if(v.areas.some(a=>(a.trainers||[]).some(t=>normalize(t.name)===q)))for(const game of gameVersions)if(group(game)===v.key||game===v.key)found.add(game);
   for(const game of gameVersions)if(archiveNames(game).includes(q)||modernArchiveNames(game).includes(q)||referenceTrainerBattles(q,game).length||hasFacilityTrainer(q,game))found.add(game);
-  return sortedGames(found);
+  const stadium=trainerGameVersions.filter(game=>!gameVersions.includes(game)&&trainerRecords(name,game).length);
+  return [...sortedGames(found),...stadium];
  }
  for(const entry of await matchingEntries(api,cmd,name))for(const game of entryGames(entry,cmd))found.add(game);
  return sortedGames(found);
 }
 export async function filteredGuidePicker(api,cmd,name,owner,origin,emojiIds){
  const games=await availableGuideGames(api,cmd,name);
- const values=mapGameBundles.filter(bundle=>bundle.versions.some(version=>games.includes(version))).map(bundle=>bundle.id);
+ const bundles=cmd==='trainer'?trainerGameBundles:mapGameBundles;
+ const values=bundles.filter(bundle=>bundle.versions.some(version=>games.includes(version))).map(bundle=>bundle.id);
  return guidePicker(cmd,name,owner,origin,values,emojiIds);
 }
