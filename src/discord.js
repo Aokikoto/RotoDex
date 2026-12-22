@@ -25,7 +25,7 @@ import {gameTag} from './discord-game-tags.js';
 import {clipTypeText,typeBadge,typeReferences,typeTag,typeTags} from './discord-type-tags.js';
 import {readEditionEmojiIds} from './discord-edition-emojis.js';
 import {readTrainerDirectory,trainerBundlesFor} from './discord-trainer-directory.js';
-import {isRadioPrivateResponse,radioCommand,radioPlayChoices,radioPlayCommand,radioQueueCommand,radioResult,readRadioControl} from './discord-radio.js';
+import {isRadioPrivateResponse,radioCommand,radioDashboardMessage,radioPlayChoices,radioPlayCommand,radioQueueCommand,radioResult,readRadioControl} from './discord-radio.js';
 import {isDiscordId} from './radio.js';
 export {locationMessage};
 export {pokemonMessage} from './discord-pokemon.js';
@@ -97,6 +97,10 @@ export async function handleDiscord(request,env,ctx,api) {
     if(control?.forbidden)return Response.json({type:4,data:{content:'Run your own command to browse.',flags:64}});
     if(!control)return Response.json({type:4,data:{content:'Unknown control.',flags:64}});
   }else if(i.type!==2 || !commands.some(c=>c.name===i.data?.name)) return Response.json({type:4,data:{content:'Unknown command.',flags:64}});
+  if(i.type===2&&i.data.name==='radio'){
+    const dashboard=radioDashboardMessage(i,new URL(request.url).origin);
+    if(dashboard)return Response.json({type:4,data:dashboard});
+  }
   const name=i.data.options?.find(o=>o.name==='name'||o.name==='pokemon'||o.name==='query')?.value;
   const game=i.data.options?.find(o=>o.name==='game')?.value;
   const page=i.data.options?.find(o=>o.name==='page')?.value;

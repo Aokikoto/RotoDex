@@ -1,6 +1,6 @@
 # RotoDex Radio
 
-`/radio status` shows the current track, voice channel, and playback controls. `/radio artist` opens the radio artist’s catalog, with release and track menus, album artwork, track lengths, and links to Spotify. `/radio test` checks Spotify authentication and catalog access. It identifies the failed check and includes the HTTP status when Spotify returns one. The test reply is visible to the person who ran them.
+`/radio dashboard` sends a private link to the Radio dashboard. `/radio status` shows the current track, voice channel, and playback controls. `/radio artist` opens the radio artist’s catalog, with release and track menus, album artwork, track lengths, and links to Spotify. `/radio test` checks Spotify authentication and catalog access. It identifies the failed check and includes the HTTP status when Spotify returns one. The test reply is visible to the person who ran it.
 
 ## Cloudflare setup
 

@@ -61,7 +61,7 @@ test('radio registers the catalog and voice subcommands for both installs and al
   const spec = commands.find(command => command.name === 'radio');
   assert.deepEqual(spec.integration_types,[0,1]);
   assert.deepEqual(spec.contexts,[0,1,2]);
-  assert.deepEqual(spec.options.map(sub => sub.name),['status','queue','artist','test','play','stop']);
+  assert.deepEqual(spec.options.map(sub => sub.name),['dashboard','status','queue','artist','test','play','stop']);
   assert.ok(spec.options.every(sub => sub.type === 1 && !sub.autocomplete));
   const play = commands.find(command => command.name === 'play');
   assert.equal(play.options.find(option => option.name === 'track').required,true);
@@ -70,6 +70,18 @@ test('radio registers the catalog and voice subcommands for both installs and al
     ['game',false,true],['track',false,true],
   ]);
   assert.ok(commands.some(command => command.name === 'queue'));
+});
+
+test('radio dashboard opens the website with an immediate private link',async () => {
+  for (const user of [guildUser(guest),privateUser(guest)]) {
+    const result = await interaction({}, {...user,type:2,data:subcommand('dashboard')});
+    assert.equal(result.deferred,0);
+    assert.equal(result.data.type,4);
+    assert.equal(result.data.data.flags,64);
+    assert.deepEqual(result.data.data.components,[{type:1,components:[
+      {type:2,style:5,label:'Open Dashboard',url:origin+'/radio/#radio'},
+    ]}]);
+  }
 });
 
 test('the ID exception applies to every signed interaction before any work starts',async t => {

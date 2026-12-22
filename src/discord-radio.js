@@ -62,6 +62,7 @@ export const radioCommand = {
   description:'Play game soundtracks and browse music',
   type:1,
   options:[
+    {name:'dashboard',description:'Open the RotoDex Radio dashboard',type:1},
     {name:'status',description:'Show the current track and radio controls',type:1},
     {name:'queue',description:'Show the current track and what’s coming up next',type:1},
     {name:'artist',description:'Browse the radio artist’s Spotify releases and tracks',type:1},
@@ -99,6 +100,17 @@ function reason(data) {
 }
 
 const selected = ({data}) => ['play','queue'].includes(data?.name) ? data : data?.options?.find(option => option.type === 1);
+
+export function radioDashboardMessage(interaction,origin) {
+  if (interaction.data?.name !== 'radio' || selected(interaction)?.name !== 'dashboard') return;
+  return {
+    flags:64,
+    allowed_mentions:{parse:[]},
+    components:[{type:1,components:[
+      {type:2,style:5,label:'Open Dashboard',url:origin+'/radio/#radio'},
+    ]}],
+  };
+}
 
 export function radioPlayChoices(interaction,env) {
   const command = selected(interaction);
