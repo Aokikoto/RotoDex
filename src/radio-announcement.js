@@ -4,7 +4,7 @@ import {radioNowPlayingCard} from './discord-radio.js';
 const discord = 'https://discord.com/api/v10';
 
 export function createRadioAnnouncer(storage,token,keepAlive,fetcher = fetch,readCardDetails) {
-  let pending = Promise.resolve();
+  const pending = new Map();
 
   async function request(path,method,body) {
     const send = () => fetcher(discord+path,{
@@ -32,7 +32,7 @@ export function createRadioAnnouncer(storage,token,keepAlive,fetcher = fetch,rea
   return (event,isCurrent = () => true) => {
     if (!token || !isDiscordId(event.guildId)) return;
     const key = 'radio-now-playing:'+event.guildId;
-    pending = pending.then(async () => {
+    const work = (pending.get(event.guildId) ?? Promise.resolve()).then(async () => {
       if (!isCurrent()) return;
       const previous = await storage.get(key) ?? [];
       let current;
@@ -65,8 +65,11 @@ export function createRadioAnnouncer(storage,token,keepAlive,fetcher = fetch,rea
       for (const old of previous) if (!await remove(old)) keep.push(old);
       if (keep.length) await storage.put(key,keep.slice(0,6));
       else await storage.delete(key);
-    }).catch(() => console.warn('RotoDex Radio could not update its Now Playing card.'));
-    keepAlive?.(pending);
-    return pending;
+    }).catch(() => console.warn('RotoDex Radio could not update its Now Playing card.')).finally(() => {
+      if (pending.get(event.guildId) === work) pending.delete(event.guildId);
+    });
+    pending.set(event.guildId,work);
+    keepAlive?.(work);
+    return work;
   };
 }

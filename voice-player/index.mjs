@@ -21,7 +21,8 @@ const loadLavalinkUploads = createLavalinkUploads(process.env.RADIO_LAVALINK_PAS
 const loadLavalinkPlaylist = createLavalinkPlaylists(process.env.RADIO_LAVALINK_PASSWORD);
 const loadTrackInfo = createLavalinkTrackInfo(process.env.RADIO_LAVALINK_PASSWORD);
 const searchLavalink = createLavalinkSearch(process.env.RADIO_LAVALINK_PASSWORD);
-let playback;
+const sessions = new Map();
+const isCurrent = session => sessions.get(session.id) === session;
 let socket;
 let retry;
 let delay = 2000;
@@ -54,7 +55,7 @@ function readSoundtracks() {
 }
 
 function sendQueue(session,result) {
-  if (playback !== session) return;
+  if (!isCurrent(session)) return;
   const upcoming = session.playlist.remaining;
   send({type:'queue',id:session.id,generation:session.queueGeneration,count:upcoming.length,items:upcoming.slice(0,radioQueuePreview).map(({track,online,title}) => ({
     track,title:(title ?? online?.title ?? online?.spotify?.title)?.slice(0,100),
@@ -62,8 +63,8 @@ function sendQueue(session,result) {
 }
 
 function finish(session,result) {
-  if (!session || session !== playback) return;
-  playback = undefined;
+  if (!session || !isCurrent(session)) return;
+  sessions.delete(session.id);
   session.abort.abort();
   clearTimeout(session.audioTimer);
   session.source?.kill();
@@ -74,6 +75,10 @@ function finish(session,result) {
     const detail = detailedAudioErrors.has(result) ? result : undefined;
     send({type:detail ? 'youtube-unavailable' : result,id:session.id,detail});
   }
+}
+
+function finishAll(result) {
+  for (const session of sessions.values()) finish(session,result);
 }
 
 function audioInput(session,position = 0) {
@@ -104,7 +109,7 @@ function playAudio(session,position = 0,{paused = false} = {}) {
   if (session.seek?.state === 'seeking' && session.seek.position === position) session.seek.run = session.playbackRun;
   previous?.kill();
   const failed = () => {
-    if (session.source !== source || playback !== session) return;
+    if (session.source !== source || !isCurrent(session)) return;
     if (session.seek?.state === 'seeking') session.seek.state = 'seek-failed';
     const reason = session.audio ? 'youtube-unavailable' : 'play-failed';
     if (music && ++session.streamFailures < 3) nextTrack(session,reason);
@@ -131,7 +136,7 @@ function stopTrack(session) {
 }
 
 function nextTrack(session,reason) {
-  if (playback !== session) return;
+  if (!isCurrent(session)) return;
   stopTrack(session);
   if (session.playlist.advance({requeue:!reason})) {
     void startTrack(session);
@@ -167,7 +172,7 @@ async function startTrack(session,{paused = false} = {}) {
     if (session.abort.signal.aborted) return;
     if (current.online && !session.audio) return finish(session,failure ?? (deadline.aborted ? 'youtube-unavailable' : 'youtube-no-match'));
     if (!session.connection) await join(session);
-    if (playback === session) {
+    if (isCurrent(session)) {
       sendQueue(session);
       playAudio(session,0,{paused});
     }
@@ -185,7 +190,7 @@ function readFileDuration(session,current) {
     const duration = Number(output);
     if (error || !(duration > 0) || !Number.isFinite(duration)) return;
     current.duration = duration;
-    if (playback === session && session.playlist.current === current) {
+    if (isCurrent(session) && session.playlist.current === current) {
       send({type:'timing',id:session.id,entry:current.id,duration});
     }
   });
@@ -211,7 +216,7 @@ function seekTrack(session,{id,entryId,position}) {
         seek.state = 'seek-failed';
         return;
       }
-      if (playback !== session || session.source !== source || session.playlist.current !== current || seek.state !== 'seeking') {
+      if (!isCurrent(session) || session.source !== source || session.playlist.current !== current || seek.state !== 'seeking') {
         await audio?.body?.cancel();
         seek.state = 'seek-failed';
         return;
@@ -248,7 +253,7 @@ async function join(session) {
       session.adapter = methods;
       return {
         sendPayload(payload) {
-          if (playback !== session || socket?.readyState !== WebSocket.OPEN) return false;
+          if (!isCurrent(session) || socket?.readyState !== WebSocket.OPEN) return false;
           if (payload.d?.channel_id === session.channelId) send({type:'join',id:session.id});
           return true;
         },
@@ -258,12 +263,13 @@ async function join(session) {
   });
   session.connection.on('error',() => finish(session,'join-failed'));
   await entersState(session.connection,VoiceConnectionStatus.Ready,AbortSignal.any([session.abort.signal,AbortSignal.timeout(20000)]));
-  if (playback !== session) return;
+  if (!isCurrent(session)) return;
   session.player = createAudioPlayer();
   session.player.on('error',error => {
     if (error.resource.metadata === session.source) session.sourceFailed?.();
   });
   session.player.on(AudioPlayerStatus.Playing,() => {
+    if (!isCurrent(session)) return;
     session.streamFailures = 0;
     const current = session.playlist.current;
     current.id ??= randomUUID();
@@ -284,7 +290,7 @@ async function join(session) {
       // AudioResource counts the track's Opus packets without the player's filler silence.
       session.audioTimer = setTimeout(() => {
         const {status,resource} = session.player.state;
-        if (playback === session && session.playbackRun === run && status === AudioPlayerStatus.Playing) {
+        if (isCurrent(session) && session.playbackRun === run && status === AudioPlayerStatus.Playing) {
           send({type:'audio-progress',id:session.id,run,processedMs:resource.playbackDuration});
         }
       },5000);
@@ -294,7 +300,7 @@ async function join(session) {
         if (!info) return;
         current.online.duration ??= info.duration;
         current.online.title ??= info.title;
-        if (playback === session && session.playlist.current === current && session.audio?.id === video) {
+        if (isCurrent(session) && session.playlist.current === current && session.audio?.id === video) {
           session.audio.title ??= info.title;
           send({type:'timing',id:session.id,entry:current.id,duration:current.online.duration,title:session.audio.title?.slice(0,140)});
         }
@@ -326,13 +332,17 @@ async function loadSelection(session,message) {
 }
 
 function start(message) {
-  if (playback?.id !== message.id) finish(playback);
-  const session = playback ??= {id:message.id,guildId:message.guildId,channelId:message.channelId,abort:new AbortController()};
+  if (!message.id || !message.guildId || !message.channelId) return;
+  const previous = [...sessions.values()].find(session => session.guildId === message.guildId);
+  if (previous && previous.id === message.id && !previous.waiting) return;
+  if (previous?.id !== message.id) finish(previous);
+  const session = sessions.get(message.id) ?? {id:message.id,guildId:message.guildId,channelId:message.channelId,abort:new AbortController()};
+  sessions.set(session.id,session);
   session.repeat = message.repeat === true;
   session.playlist = undefined;
   session.streamFailures = 0;
   session.requests = loadSelection(session,message).then(({items,empty}) => {
-    if (playback !== session) return;
+    if (!isCurrent(session)) return;
     if (!items.length) return finish(session,empty);
     session.playlist = new RadioPlaylist(items,undefined,session.repeat);
     void startTrack(session);
@@ -342,15 +352,15 @@ function start(message) {
 function enqueue(session,message) {
   const generation = session.queueGeneration;
   session.requests = session.requests.then(async () => {
-    if (playback !== session || session.queueGeneration !== generation) return;
+    if (!isCurrent(session) || session.queueGeneration !== generation) return;
     const {items,empty} = await loadSelection(session,message);
-    if (playback !== session || session.queueGeneration !== generation) return;
+    if (!isCurrent(session) || session.queueGeneration !== generation) return;
     if (!items.length) return sendQueue(session,{error:empty});
     const added = session.playlist.append(items,{playNext:message.playNext === true});
     sendQueue(session,{added});
     if (added && session.waiting && session.playlist.advance()) void startTrack(session);
   }).catch(error => {
-    if (playback === session && session.queueGeneration === generation) {
+    if (isCurrent(session) && session.queueGeneration === generation) {
       sendQueue(session,{error:onlineSelection(message) ? audioFailure(error) : 'play-failed'});
     }
   });
@@ -368,7 +378,8 @@ function messageReceived(raw) {
       void readSoundtracks().then(library => reply(dashboardLibrary(library,message)),() => reply({state:'library-empty'}));
       return;
     }
-    if (!playback || playback.id !== message.sessionId) return reply({state:'idle'});
+    const playback = sessions.get(message.sessionId);
+    if (!playback) return reply({state:'idle'});
     if (message.action === 'snapshot') return reply(dashboardSnapshot(playback,message.offset));
     if (message.action === 'seek') return reply(seekTrack(playback,message));
     if (message.action === 'previous') return reply(previousTrack(playback,message));
@@ -388,7 +399,8 @@ function messageReceived(raw) {
     return;
   }
   if (message?.type === 'play') return void start(message);
-  if (!playback || message?.id !== playback.id) return;
+  const playback = sessions.get(message?.id);
+  if (!playback) return;
   if (message.type === 'stop') finish(playback);
   else if (message.type === 'enqueue') enqueue(playback,message);
   else if (message.type === 'clear-queue' && playback.playlist) {
@@ -420,18 +432,18 @@ function connect() {
     handshakeTimeout:10_000,maxPayload:110_000,
     headers:{'X-Radio-Timestamp':timestamp,'X-Radio-Nonce':nonce,'X-Radio-Signature':signature},
   });
-  connection.on('message',messageReceived);
+  connection.on('message',raw => { if (socket === connection) messageReceived(raw); });
   connection.on('open',() => {
     console.log('Connected to RotoDex Radio');
     delay = 2000;
     send({type:'hello',version:4,queues:true,timing:true,queueShuffle:true,anyArtist:true,audioProgress:true,soundtracks:true,dashboard:true,dashboardQueueControls:true,dashboardPlayNext:true,
-      audioBackend:openLavalinkStream ? 'lavalink' : 'yt-dlp'});
+      multiGuild:true,audioBackend:openLavalinkStream ? 'lavalink' : 'yt-dlp'});
   });
   connection.on('error',() => console.warn('Radio bridge connection failed'));
   connection.on('close',() => {
     if (socket !== connection) return;
     socket = undefined;
-    finish(playback);
+    finishAll();
     if (!shuttingDown) {
       retry = setTimeout(connect,delay);
       delay = Math.min(delay*2,30_000);
@@ -442,7 +454,7 @@ function connect() {
 for (const signal of ['SIGINT','SIGTERM']) process.once(signal,() => {
   shuttingDown = true;
   clearTimeout(retry);
-  finish(playback,'idle');
+  finishAll('idle');
   socket?.close();
 });
 connect();

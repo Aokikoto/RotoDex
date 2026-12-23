@@ -141,7 +141,9 @@ export class RadioVoiceBridge {
     this.dashboard = false;
     this.dashboardQueueControls = false;
     this.dashboardPlayNext = false;
-    this.session = null;
+    this.multiGuild = false;
+    this.sessions = new Map();
+    this.recentSessions = new Map();
     this.nonces = new Map();
     this.guildVoices = new Map();
     this.voiceNames = new Map();
@@ -177,8 +179,11 @@ export class RadioVoiceBridge {
     this.dashboard = false;
     this.dashboardQueueControls = false;
     this.dashboardPlayNext = false;
+    this.multiGuild = false;
     this.audioBackend = undefined;
-    if (this.last?.state === 'offline') this.last = undefined;
+    for (const [guildId,last] of this.recentSessions) {
+      if (last.state === 'offline') this.recentSessions.delete(guildId);
+    }
     server.accept();
     server.addEventListener('message',event => {
       if (this.socket === server) this.message(event.data);
@@ -227,9 +232,8 @@ export class RadioVoiceBridge {
 
   #dashboardVoice(requesterId) {
     if (!this.gatewayReady()) return;
-    const current = this.session;
-    const guildId = current && this.guildVoices.get(current.guildId)?.get(requesterId) === current.channelId
-      ? current.guildId : [...this.guildVoices].find(([,voices]) => voices.has(requesterId))?.[0];
+    const current = [...this.sessions.values()].find(session => this.guildVoices.get(session.guildId)?.get(requesterId) === session.channelId);
+    const guildId = current?.guildId ?? [...this.guildVoices].find(([,voices]) => voices.has(requesterId))?.[0];
     const channelId = this.guildVoices.get(guildId)?.get(requesterId);
     if (!discordId(guildId) || !discordId(channelId)) return;
     const names = this.voiceNames.get(guildId);
@@ -259,9 +263,9 @@ export class RadioVoiceBridge {
     const voice = this.#dashboardVoice(requesterId);
     if (!voice) return {state:this.gatewayReady() ? 'not-in-voice' : 'gateway-offline'};
     const {guildId,channelId} = voice;
-    const session = this.session;
-    const shared = session?.guildId === guildId && session.channelId === channelId;
-    const busy = Boolean(session && !shared);
+    const session = this.sessions.get(guildId);
+    const shared = session?.channelId === channelId;
+    const busy = session ? !shared : !this.multiGuild && this.sessions.size > 0;
     const {action,offset,game,query,releases} = input;
 
     if (action === 'library' || action === 'snapshot') {
@@ -276,15 +280,15 @@ export class RadioVoiceBridge {
         return {...base,library};
       }
       if (!shared) {
-        const last = this.last;
-        const recent = last?.guildId === guildId && last.channelId === channelId && Date.now() < last.expires;
+        const last = this.recentSessions.get(guildId);
+        const recent = last?.channelId === channelId && Date.now() < last.expires;
         return {...base,playback:{state:this.socket ? (recent ? last.state : 'idle') : 'offline'}};
       }
 
       const live = this.control({action:'status',guildId});
       const snapshot = this.dashboard ? await this.#dashboardPlayer('snapshot',{sessionId:session.id,offset}) : {};
       // A response may arrive after the viewer leaves or after another session starts.
-      if (this.#dashboardVoice(requesterId)?.channelId !== channelId || this.session !== session) {
+      if (this.#dashboardVoice(requesterId)?.channelId !== channelId || this.sessions.get(guildId) !== session) {
         return {state:'voice-changed'};
       }
       return {...base,playback:{...live,...snapshot.playback},
@@ -322,7 +326,7 @@ export class RadioVoiceBridge {
   async statusWithNextTrack(guildId) {
     const request = {action:'status',guildId};
     const live = this.control(request);
-    const session = this.session;
+    const session = this.sessions.get(guildId);
     if (!this.dashboard || !live.upNext?.[0]?.track.startsWith('ost-')) return live;
 
     // Installed voice players include the soundtrack album in dashboard snapshots.
@@ -331,35 +335,36 @@ export class RadioVoiceBridge {
     const next = status.upNext?.[0];
     const queued = queue?.items?.[0];
     const album = trackTitle(queued?.album);
-    if (this.session !== session || !album || !next || next.track !== queued?.track) return status;
+    if (this.sessions.get(guildId) !== session || !album || !next || next.track !== queued?.track) return status;
     return {...status,upNext:[{...next,album},...status.upNext.slice(1)]};
   }
 
   control(input) {
     if (!discordId(input?.guildId)) return {state:'invalid'};
+    const session = this.sessions.get(input.guildId);
     if (input.action === 'requester-voice') return this.#requesterVoice(input.guildId,input.requesterId);
     if (input.action === 'status') {
       const controls = this.playerVersion >= 2;
-      if (this.session?.guildId === input.guildId) {
-        const {state,channelId,selection,track,video,title,album,repeat,trackCount,upNext,upcoming,pending,queueNotice,requesterId,duration,audioProcessedMs} = this.session;
+      if (session) {
+        const {state,channelId,selection,track,video,title,album,repeat,trackCount,upNext,upcoming,pending,queueNotice,requesterId,duration,audioProcessedMs} = session;
         return {state,channelId,selection,track,video,title,album,repeat,trackCount,controls,upNext,upcoming,pending,queueNotice,
-          requesterId,duration,audioProcessedMs,queueShuffle:this.queueShuffle,elapsed:elapsedSeconds(this.session)};
+          requesterId,duration,audioProcessedMs,queueShuffle:this.queueShuffle,elapsed:elapsedSeconds(session)};
       }
-      if (this.last?.guildId === input.guildId && Date.now() < this.last.expires) {
-        const {state,selection} = this.last;
+      const last = this.recentSessions.get(input.guildId);
+      if (last && Date.now() < last.expires) {
+        const {state,selection} = last;
         return {state,selection,controls};
       }
       return {state:this.socket ? 'idle' : 'offline',controls};
     }
     if (input.action === 'stop') {
-      if (!this.session || this.session.guildId !== input.guildId) return {state:'idle'};
-      this.finish('idle',true);
+      if (!session) return {state:'idle'};
+      this.finish(session,'idle',true);
       return {state:'stopped'};
     }
     if (input.action === 'clear-queue') {
-      const session = this.session;
       if (!this.socket || !this.dashboardQueueControls) return {state:'dashboard-update-required'};
-      if (session?.guildId !== input.guildId || session.upcoming === undefined ||
+      if (session?.upcoming === undefined ||
         !(session.upcoming > 0 || session.pending > 0)) return {state:'idle'};
       const generation = (session.queueGeneration ?? 0) + 1;
       if (!this.send({type:'clear-queue',id:session.id,generation})) return {state:'offline'};
@@ -370,19 +375,18 @@ export class RadioVoiceBridge {
     }
     if (input.action === 'pause' || input.action === 'resume') {
       const expected = input.action === 'pause' ? 'playing' : 'paused';
-      if (this.session?.guildId !== input.guildId || this.session.state !== expected) return {state:'idle'};
-      if (!this.send({type:input.action,id:this.session.id})) return {state:'offline'};
-      this.session.elapsedMs = elapsedSeconds(this.session) * 1000;
-      this.session.clockStartedAt = input.action === 'resume' ? Date.now() : undefined;
-      this.session.state = input.action === 'pause' ? 'paused' : 'playing';
-      this.trackInactivity(this.session);
-      this.updateNowPlaying(this.session,true);
-      return {state:this.session.state};
+      if (session?.state !== expected) return {state:'idle'};
+      if (!this.send({type:input.action,id:session.id})) return {state:'offline'};
+      session.elapsedMs = elapsedSeconds(session) * 1000;
+      session.clockStartedAt = input.action === 'resume' ? Date.now() : undefined;
+      session.state = input.action === 'pause' ? 'paused' : 'playing';
+      this.trackInactivity(session);
+      this.updateNowPlaying(session,true);
+      return {state:session.state};
     }
     if (['skip','repeat','shuffle'].includes(input.action)) {
-      const session = this.session;
       if (!this.socket || this.playerVersion < 2) return {state:'unavailable'};
-      if (session?.guildId !== input.guildId || session.state === 'waiting' ||
+      if (!session || session.state === 'waiting' ||
         (['connecting','loading'].includes(session.state) && input.action !== 'repeat')) return {state:'idle'};
       const upcoming = session.upcoming ?? session.trackCount-1;
       if (input.action === 'shuffle') {
@@ -428,8 +432,9 @@ export class RadioVoiceBridge {
     if (!this.anyArtist && Array.isArray(input.tracks) && input.tracks.some(track => track?.stationArtist === false)) {
       return {state:'music-update-required'};
     }
-    const active = this.session;
-    const shared = active?.guildId === guildId && active.channelId === channelId;
+    const active = session;
+    if (!active && !this.multiGuild && this.sessions.size) return {state:'busy'};
+    const shared = active?.channelId === channelId;
     const replacing = shared && input.action === 'soundtrack-replace';
     if (shared && !replacing) {
       if (!this.queues && active.state !== 'waiting') return {state:'queue-update-required'};
@@ -444,20 +449,23 @@ export class RadioVoiceBridge {
       }
     }
     // A fresh playback ID cancels the old queue, including requests still loading.
-    if (replacing) this.finish('idle',false,{stayInChannel:true});
-    if (this.session && (this.session.guildId !== guildId || this.session.state !== 'waiting')) return {state:'busy'};
-    if (this.session && this.session.channelId !== channelId) this.finish('idle',true);
-    const session = this.session ??= {id:crypto.randomUUID(),guildId,channelId};
-    if (discordId(input.textChannelId)) session.textChannelId ??= input.textChannelId;
-    const {id} = session;
+    if (active && !replacing && active.state !== 'waiting') return {state:'busy'};
+    if (replacing) this.finish(active,'idle',false,{stayInChannel:true});
+    else if (active && !shared) this.finish(active,'idle',true);
+    if (!this.socket) return {state:'offline'};
+    const playback = this.sessions.get(guildId) ?? {id:crypto.randomUUID(),guildId,channelId};
+    this.sessions.set(guildId,playback);
+    if (discordId(input.textChannelId)) playback.textChannelId ??= input.textChannelId;
+    const {id} = playback;
     const track = input.track;
     const repeat = replacing ? active.repeat : input.repeat === true;
-    this.last = undefined;
-    Object.assign(session,{selection:track,track:linkedPlaylist(track) ? undefined : track,video:undefined,title:undefined,album:undefined,
+    this.recentSessions.delete(guildId);
+    Object.assign(playback,{selection:track,track:linkedPlaylist(track) ? undefined : track,video:undefined,title:undefined,album:undefined,
       requesterId,duration:undefined,elapsedMs:0,clockStartedAt:undefined,playbackRun:undefined,audioProcessedMs:undefined,
       repeat,trackCount:1,state:'connecting'});
-    this.trackInactivity(session);
-    session.joinTimer = setTimeout(() => this.finish(online ? 'youtube-unavailable' : 'join-failed',true),online ? 80000 : 25000);
+    this.trackInactivity(playback);
+    clearTimeout(playback.joinTimer);
+    playback.joinTimer = setTimeout(() => this.finish(playback,online ? 'youtube-unavailable' : 'join-failed',true),online ? 80000 : 25000);
     if (!this.send({type:'play',id,guildId,channelId,track,repeat,tracks:input.tracks,requesterId,soundtrack,
       singleTrack:singleTrack || undefined})) return {state:'offline'};
     return replacing ? {state:'connecting',channelId,replacing:true} : {state:'connecting',channelId};
@@ -494,13 +502,14 @@ export class RadioVoiceBridge {
       this.dashboard = this.queues && data.dashboard === true;
       this.dashboardQueueControls = this.dashboard && data.dashboardQueueControls === true;
       this.dashboardPlayNext = this.dashboardQueueControls && data.dashboardPlayNext === true;
+      this.multiGuild = this.queues && data.multiGuild === true;
       this.audioBackend = ['lavalink','yt-dlp'].includes(data.audioBackend) ? data.audioBackend : undefined;
       return;
     }
-    const session = this.session;
-    if (!session || data?.id !== session.id) return;
+    const session = [...this.sessions.values()].find(session => session.id === data?.id);
+    if (!session) return;
     if (data.type === 'join') {
-      if (!this.updateGateway(session.guildId,session.channelId)) this.finish('gateway-offline',true);
+      if (!this.updateGateway(session.guildId,session.channelId)) this.finish(session,'gateway-offline',true);
     } else if (data.type === 'loading' && session.joined) {
       session.state = 'loading';
       this.trackInactivity(session);
@@ -557,7 +566,7 @@ export class RadioVoiceBridge {
       this.trackInactivity(session);
     } else if (['idle','join-failed','track-missing','playlist-missing','play-failed',...soundtrackErrors,
       'youtube-no-match','youtube-unavailable'].includes(data.type)) {
-      this.finish(data.type === 'youtube-unavailable' && detailedAudioErrors.has(data.detail) ? data.detail : data.type);
+      this.finish(session,data.type === 'youtube-unavailable' && detailedAudioErrors.has(data.detail) ? data.detail : data.type);
     }
   }
 
@@ -567,13 +576,13 @@ export class RadioVoiceBridge {
     const {guildId,channelId,textChannelId,track,video,title,album,upcoming,upNext,repeat,trackCount,state,requesterId} = session;
     this.announce({guildId,channelId,textChannelId,track,video,title,album,upcoming:upcoming ?? trackCount-1,repeat,queueShuffle:this.queueShuffle,
       upNext,entry,state,requesterId,refresh},
-      () => this.session === session && session.announced === entry);
+      () => this.sessions.get(guildId) === session && session.announced === entry);
   }
 
   trackInactivity(session) {
     clearTimeout(session.idleTimer);
     if (this.playerVersion >= 3 && session.joined && ['waiting','paused'].includes(session.state)) {
-      session.idleTimer = setTimeout(() => this.finish('left-idle',true),leaveDelay);
+      session.idleTimer = setTimeout(() => this.finish(session,'left-idle',true),leaveDelay);
     }
   }
 
@@ -582,7 +591,7 @@ export class RadioVoiceBridge {
     const voices = this.guildVoices.get(session.guildId);
     const alone = voices && ![...voices].some(([id,channel]) => id !== userId && channel === session.channelId);
     if (alone) {
-      session.aloneTimer ??= setTimeout(() => this.finish('left-alone',true),leaveDelay);
+      session.aloneTimer ??= setTimeout(() => this.finish(session,'left-alone',true),leaveDelay);
     } else {
       clearTimeout(session.aloneTimer);
       session.aloneTimer = undefined;
@@ -591,14 +600,14 @@ export class RadioVoiceBridge {
 
   gatewayEvent(event,userId) {
     const {t,d} = event;
-    const session = this.session;
     if (t === 'READY') {
       this.guildVoices.clear();
       this.voiceNames.clear();
-      this.trackListeners(session,userId);
+      for (const session of this.sessions.values()) this.trackListeners(session,userId);
       return;
     }
     if (t === 'GUILD_CREATE' || t === 'GUILD_DELETE') {
+      const session = this.sessions.get(d?.id);
       this.guildVoices.delete(d?.id);
       this.voiceNames.delete(d?.id);
       if (t === 'GUILD_CREATE' && Array.isArray(d?.voice_states)) {
@@ -607,7 +616,8 @@ export class RadioVoiceBridge {
         this.guildVoices.set(d.id,new Map(d.voice_states.filter(voice => voice.channel_id && !voice.member?.user?.bot)
           .map(voice => [voice.user_id,voice.channel_id])));
       }
-      if (session?.guildId === d?.id) this.trackListeners(session,userId);
+      if (t === 'GUILD_DELETE' && !d?.unavailable) this.finish(session,'idle',true,{stayInChannel:true});
+      else this.trackListeners(session,userId);
       return;
     }
     if (t === 'GUILD_UPDATE') {
@@ -629,29 +639,37 @@ export class RadioVoiceBridge {
       if (d?.channel_id && !d.member?.user?.bot) voices?.set(d.user_id,d.channel_id);
       else voices?.delete(d?.user_id);
     }
-    if (!session || d?.guild_id !== session.guildId) return;
+    const session = this.sessions.get(d?.guild_id);
+    if (!session) return;
     if (t === 'VOICE_STATE_UPDATE' && d.user_id === userId) {
       if (d.channel_id === session.channelId) {
         session.joined = true;
         this.send({type:'voice-state',id:session.id,data:d});
-      } else if (session.joined) this.finish('idle',true);
+      } else if (session.joined) this.finish(session,'idle',true);
     } else if (t === 'VOICE_SERVER_UPDATE') {
       this.send({type:'voice-server',id:session.id,data:d});
     }
-    if (t === 'VOICE_STATE_UPDATE' && this.session === session) this.trackListeners(session,userId);
+    if (t === 'VOICE_STATE_UPDATE' && this.sessions.get(session.guildId) === session) this.trackListeners(session,userId);
   }
 
-  finish(state,notify = false,{stayInChannel = false} = {}) {
-    const session = this.session;
-    if (!session) return;
-    this.session = null;
-    this.last = {guildId:session.guildId,channelId:session.channelId,state,selection:session.selection,expires:Date.now() + 120_000};
+  finish(session,state,notify = false,{stayInChannel = false} = {}) {
+    if (!session || this.sessions.get(session.guildId) !== session) return;
+    this.sessions.delete(session.guildId);
+    const now = Date.now();
+    for (const [guildId,last] of this.recentSessions) {
+      if (last.expires <= now) this.recentSessions.delete(guildId);
+    }
+    this.recentSessions.set(session.guildId,{channelId:session.channelId,state,selection:session.selection,expires:now + 120_000});
     clearTimeout(session.joinTimer);
     clearTimeout(session.idleTimer);
     clearTimeout(session.aloneTimer);
     if (notify) this.send({type:'stop',id:session.id});
     if (!stayInChannel) this.updateGateway(session.guildId,null);
     if (session.announced) this.announce?.({guildId:session.guildId,clear:true});
+  }
+
+  finishAll(state,notify = false) {
+    for (const session of this.sessions.values()) this.finish(session,state,notify);
   }
 
   disconnect(socket) {
@@ -668,9 +686,10 @@ export class RadioVoiceBridge {
     this.dashboard = false;
     this.dashboardQueueControls = false;
     this.dashboardPlayNext = false;
+    this.multiGuild = false;
     for (const finish of this.dashboardRequests.values()) finish({state:'offline'});
     this.audioBackend = undefined;
-    this.finish('offline');
+    this.finishAll('offline');
     try { socket.close(1000,'Voice player disconnected'); } catch {}
   }
 }

@@ -19,7 +19,7 @@ test('Discord sign-in binds the dashboard to the verified account and its curren
   const cards = [];
   const gateway = [];
   const bridge = new RadioVoiceBridge('',event => { gateway.push(event); return true; },event => cards.push(event));
-  t.after(() => bridge.finish('idle',true));
+  t.after(() => bridge.finishAll('idle',true));
   bridge.socket = {close(){},send(message) {
     const request = JSON.parse(message);
     sent.push(request);

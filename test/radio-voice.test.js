@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdir,mkdtemp,rm,symlink,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {radioVoiceAction,RadioVoiceBridge,voiceBridgePath,voiceSignatureMessage,voiceTrack} from '../src/radio-voice.js';
+import {radioDashboardRequest,radioVoiceAction,RadioVoiceBridge,voiceBridgePath,voiceSignatureMessage,voiceTrack} from '../src/radio-voice.js';
 import {RadioPlaylist,playlistTracks,stationLibrary} from '../voice-player/playlist.mjs';
 import {readSoundtrackCover,selectSoundtracks,soundtrackChoices,soundtrackLibrary} from '../voice-player/soundtracks.mjs';
 import {spotifySelection,youtubeSelection} from '../voice-player/selection.mjs';
@@ -95,7 +95,7 @@ test('voice errors leave the channel and persist a safe status for the selected 
   bridge.socket = {send(){},close(){}};
   listen(bridge);
   bridge.control({action:'play',guildId,requesterId:elsewhere,track:'song-1'});
-  bridge.message(JSON.stringify({type:'join',id:bridge.session.id}));
+  bridge.message(JSON.stringify({type:'join',id:bridge.sessions.get(guildId).id}));
   assert.equal(bridge.control(read()).state,'gateway-offline');
   assert.equal(calls.at(-1).d.channel_id,null);
   for (const track of ['../song','foo.mp3','https://example.org/m','-test','a/b','test\\elsewhere']) {
@@ -521,6 +521,77 @@ test('the bridge appends requests in the same channel and announces each track o
   assert.deepEqual(cards.at(-1),{guildId,clear:true});
 });
 
+test('two servers can play, control, and end their own radio sessions independently',async t => {
+  t.mock.timers.enable({apis:['setTimeout','Date']});
+  const secondGuild = '555555555555555555';
+  const secondChannel = '666666666666666666';
+  const secondListener = '777777777777777777';
+  const bot = '888888888888888888';
+  const commands = [];
+  const gateway = [];
+  const bridge = new RadioVoiceBridge('',payload => { gateway.push(payload.d); return true; });
+  const message = data => bridge.message(JSON.stringify(data));
+  t.after(() => bridge.finishAll('idle',true));
+  bridge.socket = {send(raw) {
+    const payload = JSON.parse(raw);
+    commands.push(payload);
+    if (payload.action === 'snapshot') {
+      message({type:'dashboard',id:payload.id,result:{queue:{items:[{entryId:payload.sessionId}]}}});
+    }
+  },close() {}};
+  message({type:'hello',version:4,queues:true,dashboard:true,multiGuild:true});
+  for (const [guild,channel,listener] of [[guildId,channelId,elsewhere],[secondGuild,secondChannel,secondListener]]) {
+    bridge.gatewayEvent({t:'GUILD_CREATE',d:{id:guild,voice_states:[{user_id:listener,channel_id:channel}]}},bot);
+  }
+
+  const start = (guild,requesterId,track) => {
+    assert.equal(bridge.control({action:'play',guildId:guild,requesterId,track}).state,'connecting');
+    return commands.at(-1);
+  };
+  const finishJoining = (play,title) => {
+    message({type:'join',id:play.id});
+    bridge.gatewayEvent({t:'VOICE_STATE_UPDATE',d:{user_id:bot,guild_id:play.guildId,channel_id:play.channelId,
+      member:{user:{bot:true}}}},bot);
+    assert.equal(commands.at(-1).id,play.id);
+    message({type:'playing',id:play.id,track:play.track,title,trackCount:2});
+  };
+  const first = start(guildId,elsewhere,'yt-AbCd1234_-Z');
+  const second = start(secondGuild,secondListener,'yt-VideoFork00');
+  assert.notEqual(first.id,second.id);
+  finishJoining(second,'Second server');
+  finishJoining(first,'First server');
+  assert.deepEqual(gateway.map(({guild_id,channel_id}) => [guild_id,channel_id]),[[secondGuild,secondChannel],[guildId,channelId]]);
+
+  const env = {PRESENCE:{idFromName:name => name,get:() => ({fetch:(url,options) => bridge.fetch(new Request(url,options))})}};
+  const firstDashboard = await radioDashboardRequest(env,elsewhere,{action:'snapshot',offset:0});
+  const secondDashboard = await radioDashboardRequest(env,secondListener,{action:'snapshot',offset:0});
+  assert.equal(firstDashboard.busy,false);
+  assert.equal(firstDashboard.playback.title,'First server');
+  assert.equal(firstDashboard.queue.items[0].entryId,first.id);
+  assert.equal(secondDashboard.busy,false);
+  assert.equal(secondDashboard.playback.title,'Second server');
+  assert.equal(secondDashboard.queue.items[0].entryId,second.id);
+  assert.deepEqual(await radioDashboardRequest(env,secondListener,{action:'stop',guildId,channelId}),{state:'voice-changed'});
+
+  assert.deepEqual(bridge.control({action:'pause',guildId}),{state:'paused'});
+  assert.deepEqual(commands.at(-1),{type:'pause',id:first.id});
+  assert.deepEqual(bridge.control({action:'skip',guildId:secondGuild}),{state:'skipping'});
+  assert.equal(commands.at(-1).id,second.id);
+
+  t.mock.timers.tick(5*60_000);
+  assert.equal(bridge.control(read()).state,'left-idle');
+  assert.deepEqual(commands.at(-1),{type:'stop',id:first.id});
+  assert.equal(bridge.control({action:'status',guildId:secondGuild}).state,'playing');
+
+  const replacement = start(guildId,elsewhere,'yt-AbCd1234_-Z');
+  message({type:'idle',id:first.id});
+  assert.equal(bridge.sessions.get(guildId).id,replacement.id);
+  assert.equal(bridge.control(read()).state,'connecting');
+  bridge.disconnect(bridge.socket);
+  assert.equal(bridge.sessions.size,0);
+  assert.equal(bridge.control({action:'status',guildId:secondGuild}).state,'offline');
+});
+
 test('Now Playing refreshes on controls while playback time stays available to status',t => {
   t.mock.timers.enable({apis:['setTimeout','Date']});
   const cards = [];
@@ -530,7 +601,7 @@ test('Now Playing refreshes on controls while playback time stays available to s
   listen(bridge);
   bridge.control({action:'play',guildId,textChannelId:elsewhere,track:'yt-AbCd1234_-Z',requesterId:elsewhere});
   const entry = crypto.randomUUID();
-  const playing = {type:'playing',id:bridge.session.id,entry,run:crypto.randomUUID(),track:'yt-AbCd1234_-Z',
+  const playing = {type:'playing',id:bridge.sessions.get(guildId).id,entry,run:crypto.randomUUID(),track:'yt-AbCd1234_-Z',
     video:'AbCd1234_-Z',requesterId:userId,duration:180};
   bridge.message(JSON.stringify(playing));
   bridge.message(JSON.stringify({type:'audio-progress',id:playing.id,run:crypto.randomUUID(),processedMs:5000}));

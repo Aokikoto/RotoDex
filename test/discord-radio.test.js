@@ -325,7 +325,7 @@ test('public radio status cards embed working voice controls and enforce the sig
   assert.match(reply.components[0].components[0].content,/\*\*Track\*\* · two/);
   await press(member,'stop');
   assert.equal(events.at(-1).type,'stop');
-  assert.equal(bridge.session,null);
+  assert.equal(bridge.sessions.size,0);
   const game = 'game-'+'a'.repeat(32);
   const song = 'ost-'+'b'.repeat(32);
   bridge.socket.send = raw => {
@@ -477,7 +477,7 @@ test('Now Playing uses official album art and retains it on refresh with an inst
   assert.equal(section.accessory.media.url,url);
   assert.match(section.components[0].content,/<:rd_bundle_rby:12347> Opening Movie[\s\S]*Pokemon Red, Green, Blue & Yellow/);
   assert.match(payload.components[0].components[2].content,/\*\*Up next\*\* · <:rd_anime_cover:12348> Next anime track/);
-  await announce({...event,entry:bridge.session.announced,refresh:true});
+  await announce({...event,entry:bridge.sessions.get(guild).announced,refresh:true});
   assert.equal(calls.at(-1).method,'PATCH');
   assert.equal(JSON.parse(calls.at(-1).body).components[0].components[0].accessory.media.url,url);
   bridge.control({action:'stop',guildId:guild});

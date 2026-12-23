@@ -60,7 +60,7 @@ export class DiscordPresence {
    return status;
   }
  }
- status(){return {configured:!!this.env.DISCORD_BOT_TOKEN,connected:!!(this.ready&&this.socket?.readyState===1),phase:this.phase,closeCode:this.closeCode,upgradeStatus:this.upgradeStatus,radioVoiceRouting:'requester',retryAt:this.retryAt?new Date(this.retryAt).toISOString():null,radioVoicePlayerVersion:this.voice.playerVersion,radioAudioBackend:this.voice.audioBackend,radioQueueAvailable:this.voice.queues,radioTimingAvailable:this.voice.timing,radioShuffleAvailable:this.voice.queueShuffle,radioAnyArtistAvailable:this.voice.anyArtist,radioAudioProgressAvailable:this.voice.audioProgress,radioSoundtracksAvailable:this.voice.soundtracks,radioSoundtrackCoversAvailable:this.voice.soundtracks,radioDashboardQueueControls:this.voice.dashboardQueueControls,radioDashboardPlayNext:this.voice.dashboardPlayNext};}
+ status(){return {configured:!!this.env.DISCORD_BOT_TOKEN,connected:!!(this.ready&&this.socket?.readyState===1),phase:this.phase,closeCode:this.closeCode,upgradeStatus:this.upgradeStatus,radioVoiceRouting:'requester',retryAt:this.retryAt?new Date(this.retryAt).toISOString():null,radioVoicePlayerVersion:this.voice.playerVersion,radioAudioBackend:this.voice.audioBackend,radioQueueAvailable:this.voice.queues,radioTimingAvailable:this.voice.timing,radioShuffleAvailable:this.voice.queueShuffle,radioAnyArtistAvailable:this.voice.anyArtist,radioAudioProgressAvailable:this.voice.audioProgress,radioSoundtracksAvailable:this.voice.soundtracks,radioSoundtrackCoversAvailable:this.voice.soundtracks,radioDashboardQueueControls:this.voice.dashboardQueueControls,radioDashboardPlayNext:this.voice.dashboardPlayNext,radioMultiGuildAvailable:this.voice.multiGuild};}
  async ensure(){
   if(this.socket?.readyState===1||Date.now()<this.retryAt)return;
   if(this.connecting)return this.connecting;
@@ -116,7 +116,7 @@ export class DiscordPresence {
  disconnected(ws,code){
   if(this.socket!==ws)return;
   clearTimeout(this.timer);clearTimeout(this.helloTimer);this.socket=null;this.ready=false;this.phase='disconnected';this.closeCode=code??null;
-  this.voice.finish('gateway-offline',true);
+  this.voice.finishAll('gateway-offline',true);
   if(invalidSession.has(code)||fatal.has(code)){this.session=null;this.seq=null;this.resume=DEFAULT_GATEWAY;}
   this.retryAt=Date.now()+(fatal.has(code)?600000:Math.min(300000,1000*2**Math.min(this.failures++,8)));
  }
