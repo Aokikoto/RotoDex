@@ -282,13 +282,14 @@ function voiceCard(live,notice) {
   const spotifyInput = spotifyReference(live?.selection);
   const spotifyFailed = spotifyInput && ['youtube-no-match','youtube-unavailable','youtube-sign-in','youtube-lookup-unavailable','lavalink-unavailable'].includes(state);
   const label = trackLabel(live?.track,live?.video,live?.title);
+  const next = live?.upNext?.[0];
   const summary = [
     '**Voice playback** · ' + (voiceStatus[state] ?? 'Unavailable'),
     isDiscordId(live?.channelId) ? '**Voice channel** · <#'+live.channelId+'>' : '',
     label && active ? '**Track** · ' + label : '',
     ['playing','paused'].includes(state) && Number.isSafeInteger(live.audioProcessedMs)
       ? '**Audio processed** · ' + (live.audioProcessedMs / 1000).toFixed(1) + ' s at last check' : '',
-    live?.upcoming === undefined ? '' : '**Upcoming** · ' + live.upcoming,
+    next ? '**Up next** · ' + trackLabel(next.track,undefined,next.title) : '',
     spotifyFailed ? '**Requested** · Spotify ' + spotifyInput.kind : '',
     spotifyFailed ? '**Audio source** · YouTube' : '',
     notice,

@@ -240,7 +240,7 @@ test('public radio status cards embed working voice controls and enforce the sig
     ['▶️','Play',false],['⏭️','Skip',true],['⏹️','Stop',true],
     ['🔀','Shuffle',true],['📋','Queue',false],['🔁','Repeat Queue',true],['🔄','Refresh',false],
   ]);
-  assert.doesNotMatch(reply.components[0].components[0].content,/Spotify credentials|Catalog artist|777777777777777777/);
+  assert.doesNotMatch(reply.components[0].components[0].content,/Spotify credentials|Catalog artist|777777777777777777|Up next/);
   const press = (id,action) => interaction(env,{...guildUser(id),type:3,data:{component_type:2,custom_id:'rd-radio:voice:'+action}});
   assert.equal((await press(denied,'play')).data.data.flags,64);
   await press(guest,'play');
@@ -282,8 +282,10 @@ test('public radio status cards embed working voice controls and enforce the sig
   assert.equal(events.at(-1).type,'repeat');
   assert.equal(events.at(-1).enabled,true);
   assert.equal(getButton('repeat').style,1);
-  bridge.message(JSON.stringify({type:'queue',id:events[0].id,count:1,items:[{track:'only'}]}));
-  await press(guest,'status');
+  bridge.message(JSON.stringify({type:'queue',id:events[0].id,count:1,items:[{track:'only',title:'Next song'}]}));
+  await interaction(env,{...guildUser(guest),type:2,data:subcommand('status')});
+  assert.match(reply.components[0].components[0].content,/\*\*Up next\*\* · Next song/);
+  assert.doesNotMatch(reply.components[0].components[0].content,/\*\*Upcoming\*\* · 1/);
   assert.equal(getButton('shuffle').disabled,true);
   assert.equal(getButton('skip').disabled,false);
   assert.deepEqual(bridge.control({action:'shuffle',guildId:guild}),{state:'too-few-to-shuffle'});
@@ -297,6 +299,8 @@ test('public radio status cards embed working voice controls and enforce the sig
   assert.equal(getButton('shuffle').disabled,false);
   assert.equal(getButton('skip').disabled,false);
   bridge.message(JSON.stringify({type:'queue',id:events[0].id,count:2,items:[{track:'three'},{track:'two'}]}));
+  await press(guest,'status');
+  assert.match(reply.components[0].components[0].content,/\*\*Up next\*\* · three/);
   await press(guest,'queue');
   assert.match(reply.embeds[0].description,/1\. three\n2\. two/);
   await press(guest,'skip');
