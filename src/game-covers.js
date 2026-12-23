@@ -77,6 +77,7 @@ const soundtrackLaunches = {
   'masters-ex':'2019-08-29',
   pokopia:'2026-03-05',
 };
+const coverBadges = {pokopia:'pokopia-cover','masters-ex':'masters-ex-cover',anime:'anime-cover'};
 export const soundtrackReleaseDates = [['masters ex','masters-ex'],...names].flatMap(([title,edition]) => {
   const release = edition === 'red' ? 'red-japan' : edition;
   const date = soundtrackLaunches[release] ?? regionReleases[release]?.launch.map(([,day]) => day.slice(0,10)).sort()[0];
@@ -94,7 +95,7 @@ function soundtrackEdition(folder) {
 
 export function soundtrackGameBadge(album) {
   const edition = soundtrackEdition(album);
-  return mapGameBundles.find(bundle => bundle.editions.length > 1 && bundle.editions.includes(edition))?.id ?? edition;
+  return coverBadges[edition] ?? mapGameBundles.find(bundle => bundle.editions.length > 1 && bundle.editions.includes(edition))?.id ?? edition;
 }
 
 export function soundtrackGameCover(folder) {

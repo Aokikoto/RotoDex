@@ -32,7 +32,7 @@ EDITION_COLORS = {
     "shining-pearl": "#DD819E", "legends-arceus": "#345574", "scarlet": "#DA342C",
     "violet": "#8433B4", "legends-za": "#29B34B", "mega-dimension": "#B876D2",
     "stadium": "#000000", "stadium-2": "#000000",
-    "pokopia": "#A3D64D", "masters-ex": "#863BA8", "anime": "#2E60B6",
+    "pokopia-cover": "#C2E564", "masters-ex-cover": "#FFB5AF", "anime-cover": "#FFD644",
 }
 
 
@@ -49,11 +49,42 @@ def png_bytes(image):
     return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
-def render(label, color, font_path):
+def draw_cover_background(image, game, color):
+    size = image.width
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 0, size - 1, size - 1), fill=color)
+    if game == "pokopia-cover":
+        tile = size // 4
+        for row in range(4):
+            for column in range(row % 2, 4, 2):
+                left, top = column * tile, row * tile
+                draw.rectangle((left, top, left + tile - 1, top + tile - 1), fill="#E3F386")
+    elif game == "masters-ex-cover":
+        colors = [ImageColor.getrgb(stop) for stop in
+                  (color, "#F9D998", "#D7EEA1", "#9CF0E9", "#C0C8FC", "#F3AED3")]
+        diagonal = 2 * (size - 1)
+        for distance in range(diagonal + 1):
+            position = distance * (len(colors) - 1) / diagonal
+            index = min(int(position), len(colors) - 2)
+            start, end = colors[index:index + 2]
+            fill = tuple(round(a + (b - a) * (position - index)) for a, b in zip(start, end))
+            draw.line((0, distance, distance, 0), fill=fill)
+    else:
+        draw.rectangle((0, 0, size - 1, 20), fill="#11B4E5")
+        draw.rectangle((0, size - 23, size - 1, size - 1), fill="#E72D87")
+    mask = Image.new("L", (size, size))
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, size - 1, size - 1), radius=14, fill=255)
+    image.putalpha(mask)
+
+
+def render(game, label, color, font_path):
     size = 128
     image = Image.new("RGBA", (size, size))
     draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((0, 0, size - 1, size - 1), radius=14, fill=color)
+    if game in ("pokopia-cover", "masters-ex-cover", "anime-cover"):
+        draw_cover_background(image, game, color)
+    else:
+        draw.rounded_rectangle((0, 0, size - 1, size - 1), radius=14, fill=color)
     text = label.replace(" ", "\n").replace("-JP", "\nJP")
     font_size = 88 if "\n" not in text else 53
     while True:
@@ -102,7 +133,7 @@ if __name__ == "__main__":
         "import {mapGameBundles} from './src/map-game-bundles.js'; "
         "console.log(JSON.stringify([editionBadges, mapGameBundles]));",
     ]))
-    images = {game: render(label, EDITION_COLORS.get(game, COLORS[square]), font)
+    images = {game: render(game, label, EDITION_COLORS.get(game, COLORS[square]), font)
               for game, (label, square) in badges.items()}
     images.update({bundle["id"]: render_bundle(bundle["editions"], badges, font)
                    for bundle in bundles if len(bundle["editions"]) > 1})

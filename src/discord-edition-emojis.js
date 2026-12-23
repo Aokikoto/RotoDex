@@ -32,11 +32,11 @@ export async function readEditionEmojiIds(env,applicationId){
 }
 
 const currentEnough=state=>Date.now()<state?.retryAt||
- Date.now()<state?.refreshAt&&Object.keys(state.ids).length===total;
+ Date.now()<state?.refreshAt&&keys.every(game=>validId(state.ids?.[game]));
 
 export async function editionEmojiStatus(env){
  const {ids={},lastStatus,lastOperation,errorName,retryAt}=await readRegistry(env)??{};
- return {registered:Object.keys(ids).length,total,lastStatus:lastStatus??null,lastOperation:lastOperation??null,
+ return {registered:keys.filter(game=>validId(ids[game])).length,total,lastStatus:lastStatus??null,lastOperation:lastOperation??null,
   errorName:errorName??null,retryAt:retryAt?new Date(retryAt).toISOString():null};
 }
 

@@ -59,6 +59,20 @@ test('registry reuses existing emojis and records progress when rate limited',as
  assert.equal(await readEditionEmojiIds(env,'wrong-app'),undefined);
 });
 
+test('renamed badges are registered even when the requested emoji count stays the same',async()=>{
+ const retired={'pokopia-cover':'pokopia','masters-ex-cover':'masters-ex','anime-cover':'anime'};
+ const desired=Object.keys({...images,...typeImages,...tiles,...swshTiles});
+ const ids=Object.fromEntries(desired.map((game,index)=>[retired[game]??game,String(index+1000)]));
+ const values=new Map([['edition-emojis',{ids,lastStatus:200,refreshAt:Date.now()+86400000}]]);
+ const store={get:async key=>values.get(key),put:async(key,value)=>values.set(key,value)};
+ const registry=new DiscordEditionEmojiRegistry({storage:{...store,transaction:async fn=>fn(store)}});
+ const response=await registry.fetch(new Request('https://edition-emojis.internal/',{method:'POST'}));
+ assert.ok((await response.json()).lease);
+ const env={DISCORD_BOT_TOKEN:'fixture',EDITION_EMOJIS:{idFromName:name=>name,
+  get:()=>({fetch:url=>registry.fetch(new Request(url))})}};
+ assert.equal((await editionEmojiStatus(env)).registered,desired.length-3);
+});
+
 test('the Worker registers proportional Sword/Shield badge tiles alongside previously registered emojis',async t=>{
  const entries=new Map();
  const tx={get:async k=>entries.get(k),put:async (k,v)=>entries.set(k,v),delete:async k=>entries.delete(k)};
