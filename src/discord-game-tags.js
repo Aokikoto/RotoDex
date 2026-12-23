@@ -21,6 +21,7 @@ export const editionBadges={
  'the-indigo-disk-scarlet':['S ID','🟥'],'the-indigo-disk-violet':['V ID','🟪'],
  'legends-za':['ZA','🟩'],'mega-dimension':['MD','🟪'],
  stadium:['ST','⬛'],'stadium-2':['ST2','⬛'],
+ pokopia:['Pkp','🟩'],'masters-ex':['EX','🟪'],anime:['TV','🟦'],
 };
 
 export const editionEmojiName=game=>'rd_'+game.replaceAll('-','_');

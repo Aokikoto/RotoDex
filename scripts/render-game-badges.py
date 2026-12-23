@@ -32,6 +32,7 @@ EDITION_COLORS = {
     "shining-pearl": "#DD819E", "legends-arceus": "#345574", "scarlet": "#DA342C",
     "violet": "#8433B4", "legends-za": "#29B34B", "mega-dimension": "#B876D2",
     "stadium": "#000000", "stadium-2": "#000000",
+    "pokopia": "#A3D64D", "masters-ex": "#863BA8", "anime": "#2E60B6",
 }
 
 

@@ -219,10 +219,18 @@ test('public radio status cards embed working voice controls and enforce the sig
   const bridge = new RadioVoiceBridge('',() => true);
   bridge.gatewayEvent({t:'GUILD_CREATE',d:{id:guild,voice_states:[{user_id:member,channel_id:otherChannel}]}});
   const voice = (user,joined) => bridge.gatewayEvent({t:'VOICE_STATE_UPDATE',d:{guild_id:guild,user_id:user,channel_id:joined}});
-  bridge.socket = {send:data => events.push(JSON.parse(data)),close() {}};
+  let snapshotItems = [];
+  bridge.socket = {send(data) {
+    const event = JSON.parse(data);
+    events.push(event);
+    if (event.action === 'snapshot') bridge.message(JSON.stringify({type:'dashboard',id:event.id,result:{queue:{items:snapshotItems}}}));
+  },close() {}};
   bridge.message(JSON.stringify({type:'hello',version:4,queues:true,queueShuffle:true}));
   const env = {
-    RADIO:binding,DALE_USER_ID:denied,
+    RADIO:binding,DALE_USER_ID:denied,DISCORD_BOT_TOKEN:'fixture',
+    EDITION_EMOJIS:{idFromName:name => name,get:() => ({fetch:async () => Response.json({
+      applicationId:app,ids:{pokopia:'12345','masters-ex':'12346'},
+    })})},
     PRESENCE:{idFromName:name => name,get:() => ({fetch:(url,options) => bridge.fetch(new Request(url,options))})},
   };
   let reply;
@@ -257,7 +265,7 @@ test('public radio status cards embed working voice controls and enforce the sig
   await interaction(env,{...guildUser(guest),type:2,data:subcommand('play')});
   assert.match(reply.embeds[0].description,/Update the Droplet’s voice player/);
   assert.deepEqual(events,[]);
-  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,queueShuffle:true,soundtracks:true}));
+  bridge.message(JSON.stringify({type:'hello',version:4,queues:true,queueShuffle:true,soundtracks:true,dashboard:true}));
   assert.equal((await press(guest,'play')).data.type,6);
   assert.equal(events[0].type,'play');
   assert.equal(events[0].channelId,channel);
@@ -282,9 +290,15 @@ test('public radio status cards embed working voice controls and enforce the sig
   assert.equal(events.at(-1).type,'repeat');
   assert.equal(events.at(-1).enabled,true);
   assert.equal(getButton('repeat').style,1);
-  bridge.message(JSON.stringify({type:'queue',id:events[0].id,count:1,items:[{track:'only',title:'Next song'}]}));
+  bridge.message(JSON.stringify({type:'playing',id:events[0].id,track:'ost-'+'a'.repeat(32),
+    title:'Current song',album:'Pokémon Pokopia',trackCount:2}));
+  const queued = {track:'ost-'+'b'.repeat(32),title:'Next song'};
+  snapshotItems = [{...queued,album:'Pokémon Masters EX'}];
+  bridge.message(JSON.stringify({type:'queue',id:events[0].id,count:1,items:[queued]}));
   await interaction(env,{...guildUser(guest),type:2,data:subcommand('status')});
-  assert.match(reply.components[0].components[0].content,/\*\*Up next\*\* · Next song/);
+  assert.match(reply.components[0].components[0].content,/\*\*Track\*\* · <:rd_pokopia:12345> Current song/);
+  assert.match(reply.components[0].components[0].content,/\*\*Up next\*\* · <:rd_masters_ex:12346> Next song/);
+  assert.equal(events.at(-1).sessionId,events[0].id);
   assert.doesNotMatch(reply.components[0].components[0].content,/\*\*Upcoming\*\* · 1/);
   assert.equal(getButton('shuffle').disabled,true);
   assert.equal(getButton('skip').disabled,false);
@@ -442,7 +456,9 @@ test('Now Playing uses official album art and retains it on refresh with an inst
   const announce = createRadioAnnouncer(storage,'fixture',undefined,async (route,options) => {
     calls.push(options);
     return Response.json({id:'733333333333333333'});
-  });
+  },async () => ({emojiIds:{'bundle-rby':'12347',anime:'12348'},
+    upNext:[{track:'ost-'+'b'.repeat(32),title:'Next anime track',album:'Pokémon Anime Sound Collection'}],
+  }));
   const event = {guildId:guild,channelId:channel,textChannelId:app,track:'ost-'+'a'.repeat(32),
     title:'Opening Movie',album};
   const announcements = [];
@@ -458,7 +474,8 @@ test('Now Playing uses official album art and retains it on refresh with an inst
   const payload = JSON.parse(calls[0].body);
   const section = payload.components[0].components[0];
   assert.equal(section.accessory.media.url,url);
-  assert.match(section.components[0].content,/Opening Movie[\s\S]*Pokemon Red, Green, Blue & Yellow/);
+  assert.match(section.components[0].content,/<:rd_bundle_rby:12347> Opening Movie[\s\S]*Pokemon Red, Green, Blue & Yellow/);
+  assert.match(payload.components[0].components[2].content,/\*\*Up next\*\* · <:rd_anime:12348> Next anime track/);
   await announce({...event,entry:bridge.session.announced,refresh:true});
   assert.equal(calls.at(-1).method,'PATCH');
   assert.equal(JSON.parse(calls.at(-1).body).components[0].components[0].accessory.media.url,url);

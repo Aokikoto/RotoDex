@@ -85,10 +85,10 @@ async function discordRequesterVoice(env,guildId,requesterId) {
   return {state:'gateway-offline'};
 }
 
-export async function radioVoiceAction(env,action,guildId,{track,repeat,tracks,textChannelId,requesterId,soundtrack} = {}) {
+export async function radioVoiceAction(env,action,guildId,{track,repeat,tracks,textChannelId,requesterId,soundtrack,includeNextTrack} = {}) {
   const soundtrackPlay = action === 'play' && soundtrack !== undefined;
   const input = {action:soundtrackPlay ? 'soundtrack-play' : action,
-    guildId,track,repeat,tracks,textChannelId,requesterId,soundtrack};
+    guildId,track,repeat,tracks,textChannelId,requesterId,soundtrack,includeNextTrack};
   const offline = {state:'offline'};
   const result = await voiceRequest(env,input,offline);
   if (result.state !== 'invalid' || !['play','requester-voice'].includes(action)) return result;
@@ -152,6 +152,7 @@ export class RadioVoiceBridge {
     if (path === controlPath && request.method === 'POST') {
       const input = await request.json().catch(() => null);
       if (input?.action === 'dashboard') return Response.json(await this.#dashboard(input.requesterId,input.request));
+      if (input?.action === 'status' && input.includeNextTrack === true) return Response.json(await this.statusWithNextTrack(input.guildId));
       return Response.json(input?.action === 'soundtrack-choices' ? await this.soundtrackChoices(input) : this.control(input));
     }
     if (path !== voicePath || request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
@@ -316,6 +317,22 @@ export class RadioVoiceBridge {
     }
     if (!['pause','resume','skip','stop','shuffle','repeat','clear-queue'].includes(action)) return {state:'invalid'};
     return this.control({action,guildId});
+  }
+
+  async statusWithNextTrack(guildId) {
+    const request = {action:'status',guildId};
+    const live = this.control(request);
+    const session = this.session;
+    if (!this.dashboard || !live.upNext?.[0]?.track.startsWith('ost-')) return live;
+
+    // Installed voice players include the soundtrack album in dashboard snapshots.
+    const {queue} = await this.#dashboardPlayer('snapshot',{sessionId:session.id,offset:0});
+    const status = this.control(request);
+    const next = status.upNext?.[0];
+    const queued = queue?.items?.[0];
+    const album = trackTitle(queued?.album);
+    if (this.session !== session || !album || !next || next.track !== queued?.track) return status;
+    return {...status,upNext:[{...next,album},...status.upNext.slice(1)]};
   }
 
   control(input) {
@@ -490,15 +507,18 @@ export class RadioVoiceBridge {
     } else if (data.type === 'queue' && this.queues) {
       if ((data.generation ?? 0) !== (session.queueGeneration ?? 0)) return;
       if (!Number.isSafeInteger(data.count) || data.count < 0 || !Array.isArray(data.items)) return;
+      const previous = session.upNext?.[0]?.track;
       session.upcoming = data.count;
       session.upNext = data.items.slice(0,radioQueuePreview).filter(item => voiceTrack(item?.track) && !linkedPlaylist(item.track))
         .map(({track,title}) => ({track,title:trackTitle(title)}));
+      let refresh = previous !== session.upNext[0]?.track;
       if (data.result && (Number.isSafeInteger(data.result.added) || queueErrors.has(data.result.error))) {
         if (!data.result.initial) session.pending = Math.max(0,(session.pending ?? 0)-1);
         session.queueNotice = queueErrors.has(data.result.error) ? {error:data.result.error}
           : {added:Math.max(0,data.result.added),limited:data.result.limited === true};
-        if (data.result.added > 0) this.updateNowPlaying(session,true);
+        refresh ||= data.result.added > 0;
       }
+      if (refresh) this.updateNowPlaying(session,true);
     } else if (data.type === 'playing') {
       clearTimeout(session.joinTimer);
       session.state = data.paused === true ? 'paused' : 'playing';
@@ -544,9 +564,9 @@ export class RadioVoiceBridge {
   updateNowPlaying(session,refresh) {
     if (!this.announce || !session.announced || !['playing','paused'].includes(session.state) || session.track === 'test') return;
     const entry = session.announced;
-    const {guildId,channelId,textChannelId,track,video,title,album,upcoming,repeat,trackCount,state,requesterId} = session;
+    const {guildId,channelId,textChannelId,track,video,title,album,upcoming,upNext,repeat,trackCount,state,requesterId} = session;
     this.announce({guildId,channelId,textChannelId,track,video,title,album,upcoming:upcoming ?? trackCount-1,repeat,queueShuffle:this.queueShuffle,
-      entry,state,requesterId,refresh},
+      upNext,entry,state,requesterId,refresh},
       () => this.session === session && session.announced === entry);
   }
 

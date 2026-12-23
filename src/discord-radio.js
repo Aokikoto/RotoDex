@@ -1,6 +1,8 @@
 import {isDiscordId,radioRequest} from './radio.js';
 import {radioSoundtrackChoices,radioVoiceAction,voiceTrack} from './radio-voice.js';
-import {soundtrackGameCover} from './game-covers.js';
+import {soundtrackGameBadge,soundtrackGameCover} from './game-covers.js';
+import {gameTag} from './discord-game-tags.js';
+import {readEditionEmojiIds} from './discord-edition-emojis.js';
 import {linkedPlaylist,soundtrackSelection,spotifyReference,spotifySelection,youtubeReference,youtubeSelection} from '../voice-player/selection.mjs';
 
 const color = 0x27C7E8;
@@ -210,6 +212,16 @@ function trackLabel(track,video,title) {
   return label;
 }
 
+function soundtrackTrackLabel({track,video,title,album},emojiIds) {
+  const badge = gameTag(soundtrackGameBadge(album),emojiIds);
+  return [badge,trackLabel(track,video,title)].filter(Boolean).join(' ');
+}
+
+function nextTrackLine(live,emojiIds) {
+  const next = live?.upNext?.[0];
+  return next ? '**Up next** · ' + soundtrackTrackLabel(next,emojiIds) : '';
+}
+
 const radioControls = {
   play:['▶️','Play'],pause:['⏸️','Pause'],resume:['▶️','Resume'],skip:['⏭️','Skip'],stop:['⏹️','Stop'],
   shuffle:['🔀','Shuffle'],queue:['📋','Queue'],repeat:['🔁','Repeat Queue'],status:['🔄','Refresh'],
@@ -251,12 +263,12 @@ function radioCard(components) {
   };
 }
 
-export function radioNowPlayingCard(live,notice) {
+export function radioNowPlayingCard(live,notice,emojiIds) {
   const track = live.title || (live.video ? 'YouTube track' : live.track || 'Radio track');
   const heading = live.state === 'paused' ? 'Paused' : live.state === 'loading' ? 'Loading next track' : 'Now playing';
   const details = [
     '**RotoDex Radio** · '+heading,
-    '### '+trackLabel(live.track,live.video,clip(track,256)),
+    '### '+soundtrackTrackLabel({...live,title:clip(track,256)},emojiIds),
     live.album ? escape(live.album) : '',
     isDiscordId(live.requesterId) ? 'Queued by <@'+live.requesterId+'>' : '',
     isDiscordId(live.channelId) ? 'Voice channel <#'+live.channelId+'>' : '',
@@ -271,25 +283,24 @@ export function radioNowPlayingCard(live,notice) {
   return radioCard([
     trackSection,
     radioDivider,
-    radioText(notice ? summary+'\n'+notice : summary),
+    radioText([nextTrackLine(live,emojiIds),summary,notice].filter(Boolean).join('\n')),
     ...voiceButtons(live,true),
   ]);
 }
 
-function voiceCard(live,notice) {
+function voiceCard(live,notice,emojiIds) {
   const state = live?.state;
   const active = ['playing','paused','connecting','loading'].includes(state);
   const spotifyInput = spotifyReference(live?.selection);
   const spotifyFailed = spotifyInput && ['youtube-no-match','youtube-unavailable','youtube-sign-in','youtube-lookup-unavailable','lavalink-unavailable'].includes(state);
-  const label = trackLabel(live?.track,live?.video,live?.title);
-  const next = live?.upNext?.[0];
+  const label = soundtrackTrackLabel(live ?? {},emojiIds);
   const summary = [
     '**Voice playback** · ' + (voiceStatus[state] ?? 'Unavailable'),
     isDiscordId(live?.channelId) ? '**Voice channel** · <#'+live.channelId+'>' : '',
     label && active ? '**Track** · ' + label : '',
     ['playing','paused'].includes(state) && Number.isSafeInteger(live.audioProcessedMs)
       ? '**Audio processed** · ' + (live.audioProcessedMs / 1000).toFixed(1) + ' s at last check' : '',
-    next ? '**Up next** · ' + trackLabel(next.track,undefined,next.title) : '',
+    nextTrackLine(live,emojiIds),
     spotifyFailed ? '**Requested** · Spotify ' + spotifyInput.kind : '',
     spotifyFailed ? '**Audio source** · YouTube' : '',
     notice,
@@ -393,20 +404,29 @@ async function voiceResult(interaction,env,userId,command) {
   return response(title,voiceNotice(result.state));
 }
 
+function readVoiceCard(interaction,env) {
+  return Promise.all([
+    radioVoiceAction(env,'status',interaction.guild_id,{includeNextTrack:true}),
+    readEditionEmojiIds(env,interaction.application_id),
+  ]);
+}
+
 async function voiceButtonResult(interaction,env,userId,{voiceAction:action,nowPlaying}) {
   const guildId = interaction.guild_id;
   if (!isDiscordId(guildId)) return response('RotoDex Radio','Open the radio controls in a Discord server.');
   if (action === 'queue') return queueCard(await radioVoiceAction(env,'status',guildId));
   const isNowPlaying = nowPlaying || interaction.message?.embeds?.some(embed => embed.footer?.text === 'RotoDex • Radio' &&
     (['Now playing','Paused'].includes(embed.author?.name) || embed.title === 'RotoDex Radio · Now playing'));
-  const card = (live,notice) => isNowPlaying && ['playing','paused','loading'].includes(live.state)
-    ? radioNowPlayingCard(live,notice)
-    : voiceCard(live,notice);
-  if (action === 'status') return card(await radioVoiceAction(env,'status',guildId));
-  const result = await radioVoiceAction(env,action,guildId,{
-    textChannelId:interaction.channel_id ?? interaction.channel?.id,requesterId:userId,soundtrack:action === 'play' ? {} : undefined,
-  });
-  return card(await radioVoiceAction(env,'status',guildId),voiceNotice(result.state));
+  let notice;
+  if (action !== 'status') {
+    const result = await radioVoiceAction(env,action,guildId,{
+      textChannelId:interaction.channel_id ?? interaction.channel?.id,requesterId:userId,soundtrack:action === 'play' ? {} : undefined,
+    });
+    notice = voiceNotice(result.state);
+  }
+  const [live,emojiIds] = await readVoiceCard(interaction,env);
+  return isNowPlaying && ['playing','paused','loading'].includes(live.state) ? radioNowPlayingCard(live,notice,emojiIds)
+    : voiceCard(live,notice,emojiIds);
 }
 
 export async function radioResult(interaction, env, userId, origin, control) {
@@ -417,7 +437,8 @@ export async function radioResult(interaction, env, userId, origin, control) {
   if (['play','queue','stop'].includes(action)) return voiceResult(interaction,env,userId,command);
   if (action === 'status') {
     if (!isDiscordId(interaction.guild_id)) return response('RotoDex Radio','Run this command in the Discord server with the voice channel.');
-    return voiceCard(await radioVoiceAction(env,'status',interaction.guild_id));
+    const [live,emojiIds] = await readVoiceCard(interaction,env);
+    return voiceCard(live,undefined,emojiIds);
   }
   const data = await radioRequest(env,action,control);
   if (action === 'test') {

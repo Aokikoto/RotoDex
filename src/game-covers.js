@@ -6,11 +6,11 @@ import {normalizedGameTitle as normalized,withoutGameSeries as withoutSeries} fr
 const archive = 'https://archives.bulbagarden.net/media/upload/';
 const bulbapedia = 'https://bulbapedia.bulbagarden.net/wiki/';
 const radioAssets = 'https://rotodex.aokikoto.workers.dev/radio/';
-const animeCover = radioAssets + 'covers/anime.webp';
-const mastersCover = radioAssets + 'covers/masters-ex.webp';
 // Serve the station artwork from RotoDex so browsers can load it directly.
 const soundtrackCovers = Object.fromEntries([
   ['pokopia','pokopia-cover.jpg'],
+  ['masters-ex','covers/masters-ex.webp'],
+  ['anime','covers/anime.webp'],
   ['red blue red-japan green-japan blue-japan','covers/red-green-blue-yellow.webp'],
   ['gold silver','gold-silver-crystal-cover.jpg'],
   ['stadium','covers/stadium.webp'],
@@ -83,12 +83,21 @@ export const soundtrackReleaseDates = [['masters ex','masters-ex'],...names].fla
   return date ? [[title,date]] : [];
 });
 
-export function soundtrackGameCover(folder) {
+function soundtrackEdition(folder) {
   if (typeof folder !== 'string' || !folder) return;
   const name = normalized(folder);
-  if (/\banime\b|\boriginal soundtrack best\b/.test(name)) return animeCover;
+  if (/\banime\b|\boriginal soundtrack best\b/.test(name)) return 'anime';
   const title = withoutSeries(name);
-  if (/^masters ex(?: |$)/.test(title)) return mastersCover;
-  const edition = names.find(([game]) => title === game || title.startsWith(game+' '))?.[1];
+  if (/^masters ex(?: |$)/.test(title)) return 'masters-ex';
+  return names.find(([game]) => title === game || title.startsWith(game+' '))?.[1];
+}
+
+export function soundtrackGameBadge(album) {
+  const edition = soundtrackEdition(album);
+  return mapGameBundles.find(bundle => bundle.editions.length > 1 && bundle.editions.includes(edition))?.id ?? edition;
+}
+
+export function soundtrackGameCover(folder) {
+  const edition = soundtrackEdition(folder);
   if (edition) return soundtrackCovers[edition] ?? soundtrackCovers[mapExpansions[edition]?.[0]] ?? gameCover(edition);
 }

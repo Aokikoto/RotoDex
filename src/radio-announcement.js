@@ -3,7 +3,7 @@ import {radioNowPlayingCard} from './discord-radio.js';
 
 const discord = 'https://discord.com/api/v10';
 
-export function createRadioAnnouncer(storage,token,keepAlive,fetcher = fetch) {
+export function createRadioAnnouncer(storage,token,keepAlive,fetcher = fetch,readCardDetails) {
   let pending = Promise.resolve();
 
   async function request(path,method,body) {
@@ -38,7 +38,9 @@ export function createRadioAnnouncer(storage,token,keepAlive,fetcher = fetch) {
       let current;
       if (!event.clear) {
         if (!isDiscordId(event.textChannelId)) return;
-        const card = radioNowPlayingCard({...event,state:event.state ?? 'playing',controls:true});
+        const {upNext = event.upNext,emojiIds} = await readCardDetails?.(event.guildId) ?? {};
+        if (!isCurrent()) return;
+        const card = radioNowPlayingCard({...event,upNext,state:event.state ?? 'playing',controls:true},undefined,emojiIds);
         if (event.refresh) {
           const message = previous[0];
           if (message?.entry === event.entry && isDiscordId(message?.id) && message.channelId === event.textChannelId && isCurrent()) {
