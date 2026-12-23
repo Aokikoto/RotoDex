@@ -30,9 +30,9 @@ let soundtracks;
 let soundtrackScanAt = 0;
 const detailedAudioErrors = new Set(['youtube-sign-in','youtube-lookup-unavailable','lavalink-unavailable']);
 const musicOutput = [
-  '-af','dynaudnorm=framelen=100:gausssize=7:peak=0.8:maxgain=2.511886:altboundary=true,' +
-    'alimiter=limit=0.8:level=false:latency=true',
-  '-application','audio','-b:a','128k','-vbr','constrained','-cutoff','20000','-page_duration','100000',
+  '-af','alimiter=limit=0.95:level=false:latency=true',
+  '-application','audio','-b:a','192k','-vbr','constrained','-cutoff','20000',
+  '-frame_duration','20','-page_duration','100000',
 ];
 
 function audioFailure(error) {
