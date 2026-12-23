@@ -4,6 +4,7 @@ import {commands,handleDiscord} from '../src/discord.js';
 import {RotoDexRadio} from '../src/radio.js';
 import {RadioVoiceBridge} from '../src/radio-voice.js';
 import {createRadioAnnouncer} from '../src/radio-announcement.js';
+import {radioNowPlayingCard} from '../src/discord-radio.js';
 import {gameCover,soundtrackGameCover} from '../src/game-covers.js';
 
 const origin = 'https://example.com';
@@ -507,4 +508,20 @@ test('soundtrack folders distinguish sequels and match Stadium, Anime Sound, and
   assert.equal(soundtrackGameCover('Pokémon Ultra Sun & Ultra Moon'),ultraCover);
   assert.equal(soundtrackGameCover('Pokémon Ultra Moon'),ultraCover);
   assert.equal(soundtrackGameCover('Some other soundtrack'),undefined);
+});
+
+test('Now Playing shows the artwork belonging to a Masters EX disc or HGSS arrangement',() => {
+  const masters = 'Pokémon Masters EX';
+  const hgss = 'Pokémon HeartGold & SoulSilver';
+  const tracks = [
+    [masters,'Pokémon Masters EX Title Screen','ost-a181a392719642ea0f5e1d4a9f522352','masters-ex/disc-01.webp'],
+    [masters,'Battle! (Volo)','ost-8789e87942a9652147cc388e759c962a','masters-ex/disc-05.webp'],
+    [hgss,'Title Screen','ost-ebfc50712ef755384ac05dfcd32e11a4','hgss-heartgold.webp'],
+    [hgss,'Opening Movie','ost-3e4442a38cf004cbcaf0d2de09c0aaf2','hgss-soulsilver.webp'],
+  ];
+  for (const [album,title,track,cover] of tracks) {
+    const {components} = radioNowPlayingCard({album,title,track,state:'playing'});
+    assert.equal(components[0].components[0].accessory.media.url,'https://rotodex.aokikoto.workers.dev/radio/covers/'+cover);
+  }
+  assert.equal(soundtrackGameCover(masters,'ost-'+'0'.repeat(32)),soundtrackGameCover(masters));
 });

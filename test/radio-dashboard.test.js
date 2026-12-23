@@ -25,7 +25,12 @@ test('Discord sign-in binds the dashboard to the verified account and its curren
     sent.push(request);
     if (request.type !== 'dashboard') return;
     const result = request.action === 'snapshot'
-      ? {playback:{entryId,state:'playing',album:'Pokémon Pokopia',title:'First town',elapsed:12,duration:180},queue:{offset:0,total:1,items:[{entryId,title:'Next town'}]}}
+      ? {
+        playback:{entryId,state:'playing',album:'Pokémon Masters EX',title:'Battle! (Volo)',
+          track:'ost-8789e87942a9652147cc388e759c962a',elapsed:12,duration:180},
+        queue:{offset:0,total:1,items:[{entryId,album:'Pokémon HeartGold & SoulSilver',title:'Opening Movie',
+          track:'ost-3e4442a38cf004cbcaf0d2de09c0aaf2'}]},
+      }
       : request.action === 'seek' ? {state:'seeking',seekId:request.id}
       : request.action === 'previous' ? {state:'rewinding'} : {state:'moved'};
     bridge.message(JSON.stringify({type:'dashboard',id:request.id,result}));
@@ -96,8 +101,9 @@ test('Discord sign-in binds the dashboard to the verified account and its curren
   assert.equal(current.voice.guildName,'Test guild');
   assert.equal(current.voice.guildIcon,'https://cdn.discordapp.com/icons/'+guildId+'/'+guildIcon+'.png?size=64');
   assert.equal(current.playback.elapsed,12);
-  assert.match(current.playback.cover,/\/radio\/pokopia-cover\.jpg$/);
+  assert.match(current.playback.cover,/\/radio\/covers\/masters-ex\/disc-05\.webp$/);
   assert.equal(current.queue.items[0].entryId,entryId);
+  assert.match(current.queue.items[0].cover,/\/radio\/covers\/hgss-soulsilver\.webp$/);
   assert.equal((await post({action:'seek',entryId,position:90})).state,'seeking');
   assert.equal(sent.at(-1).position,90);
   assert.equal((await post({action:'previous',entryId})).state,'rewinding');

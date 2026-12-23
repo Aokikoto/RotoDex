@@ -2,10 +2,13 @@ import {gameName} from './game-versions.js';
 import {mapExpansions,mapGameBundles} from './map-game-bundles.js';
 import {regionReleases} from './region-releases.js';
 import {normalizedGameTitle as normalized,withoutGameSeries as withoutSeries} from '../voice-player/selection.mjs';
+import radioTrackCovers from './radio-track-covers.json' with {type:'json'};
 
 const archive = 'https://archives.bulbagarden.net/media/upload/';
 const bulbapedia = 'https://bulbapedia.bulbagarden.net/wiki/';
 const radioAssets = 'https://rotodex.aokikoto.workers.dev/radio/';
+// Track IDs match the voice player's library, including tracks with identical titles.
+const trackCovers = new Map(Object.entries(radioTrackCovers).flatMap(([file,tracks]) => tracks.map(track => [track,radioAssets+'covers/'+file])));
 // Serve the station artwork from RotoDex so browsers can load it directly.
 const soundtrackCovers = Object.fromEntries([
   ['pokopia','pokopia-cover.jpg'],
@@ -98,7 +101,9 @@ export function soundtrackGameBadge(album) {
   return coverBadges[edition] ?? mapGameBundles.find(bundle => bundle.editions.length > 1 && bundle.editions.includes(edition))?.id ?? edition;
 }
 
-export function soundtrackGameCover(folder) {
+export function soundtrackGameCover(folder,track) {
+  const trackCover = trackCovers.get(track);
+  if (trackCover) return trackCover;
   const edition = soundtrackEdition(folder);
   if (edition) return soundtrackCovers[edition] ?? soundtrackCovers[mapExpansions[edition]?.[0]] ?? gameCover(edition);
 }

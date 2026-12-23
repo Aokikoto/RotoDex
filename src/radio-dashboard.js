@@ -131,7 +131,7 @@ async function finishLogin(request,url,env) {
 
 function artwork(item) {
   if (!item) return item;
-  const cover = item.video ? 'https://i.ytimg.com/vi/'+item.video+'/hqdefault.jpg' : soundtrackGameCover(item.album ?? item.name);
+  const cover = item.video ? 'https://i.ytimg.com/vi/'+item.video+'/hqdefault.jpg' : soundtrackGameCover(item.album ?? item.name,item.track ?? item.id);
   return {...item,cover};
 }
 

@@ -275,7 +275,7 @@ export function radioNowPlayingCard(live,notice,emojiIds) {
   ].filter(Boolean).join('\n');
   const upcoming = live.upcoming ?? Math.max(0,(live.trackCount ?? 1)-1);
   const summary = '**Upcoming** '+upcoming+' · **Repeat Queue** '+(live.repeat ? 'On' : 'Off');
-  const thumbnail = live.video ? 'https://i.ytimg.com/vi/'+live.video+'/hqdefault.jpg' : soundtrackGameCover(live.album);
+  const thumbnail = live.video ? 'https://i.ytimg.com/vi/'+live.video+'/hqdefault.jpg' : soundtrackGameCover(live.album,live.track);
   const detailsText = radioText(details);
   const trackSection = thumbnail ? {
     type:9,components:[detailsText],accessory:{type:11,media:{url:thumbnail},description:clip(track,256)+' artwork'},
